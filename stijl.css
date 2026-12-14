@@ -418,3 +418,22 @@ header{position:relative}#bel{position:relative;order:3;flex:none;display:grid;p
 /* vakantie, zoals in Krijt */
 .vakpil{display:block;max-width:100%;padding:3px 8px;border:0;border-radius:8px;background:color-mix(in srgb,#f59e0b 22%,var(--kaart));color:var(--ink);font-size:12px;font-weight:700;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vrijvak{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;min-height:120px;padding:8px;border-left:1px solid var(--lijn);border-bottom:1px solid var(--lijn);background:repeating-linear-gradient(135deg,color-mix(in srgb,#f59e0b 9%,transparent) 0 8px,transparent 8px 16px);text-align:center;overflow-wrap:anywhere;font-size:13px}
+
+/* Frans is zwart in Smartschool: in donkere modus lichtgrijs, anders valt het weg. */
+:root{--frans:#262626;--frans-op:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-thema=licht]){--frans:#e6e6ee;--frans-op:#14202e}}
+:root[data-thema=donker]{--frans:#e6e6ee;--frans-op:#14202e}
+.pen{min-width:38px;min-height:38px;background:var(--binnen);color:var(--ink)}.pen .ic{width:18px;height:18px}.les .pen{min-width:30px;min-height:30px}
+@media (pointer:coarse){.pen,.les .pen{min-width:48px;min-height:48px;border-radius:14px}.pen .ic{width:23px;height:23px}}
+.regel{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--lijn)}.regel .knop{flex:none}
+.groei>b,.groei>small{display:block}.regel .groei{display:grid;gap:3px;overflow-wrap:anywhere}
+.xpauze{position:absolute;left:0;right:0;z-index:3;display:flex;align-items:center;justify-content:center;pointer-events:none;border-block:1px dashed var(--vk);background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--vk) 34%,var(--kaart)) 0 5px,color-mix(in srgb,var(--vk) 9%,var(--kaart)) 5px 10px)}
+.xpauze[hidden]{display:none}
+.xpauze b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 6px;border-radius:5px;background:color-mix(in srgb,var(--kaart) 92%,transparent);font-size:11px;line-height:1.5;color:var(--mut);font-variant-numeric:tabular-nums}
+.momenten{flex:none;width:46px;display:flex;flex-direction:column}.momenten .moment{flex:1;width:100%;min-height:70px}
+.momenten .moment.tussen{flex:none;min-height:26px;height:26px;flex-direction:row;align-items:center;gap:2px;font-size:11px;color:var(--mut)}
+.dagrij.lang .verder{align-self:center}
+.nieuwhier{display:grid;gap:3px;padding:11px 13px;margin:0 0 12px;border-radius:12px;border:1.5px solid var(--acc);background:color-mix(in srgb,var(--acc) 10%,transparent);font-size:14px}
+.dagrij.lang .pk .pinfo{justify-content:flex-start;padding-top:12px}
+.nieuwhier{margin-top:12px}
+.pk.afspraak .pvak,.pk.afspraak .pwaar{white-space:normal}.ponder{display:block;margin-top:3px;font-size:11px;color:var(--mut)}

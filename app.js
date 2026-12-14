@@ -8,10 +8,10 @@ const getal = x => String(Math.round(x * 10) / 10).replace('.', ',');
 const kleuren = ['#6366f1', '#0891b2', '#16a34a', '#db2777', '#ea580c', '#ca8a04', '#9333ea', '#2563eb'];
 // Vaste kleuren per vak, zoals in Krijt.
 // Zoals in de Smartschool-planner. De deelvakken (biologie, chemie, fysica) gaan voor op "BTCSW".
-const VAKKLEUR = [[/accent/i, '#ade9fb'], [/stemwet|biotechno/i, '#56e09f'], [/geschied/i, '#ff9500'], [/godsd|zedenleer/i, '#da3309'], [/biolog/i, '#2b8315'], [/fysica/i, '#d726a5'], [/chemie/i, '#00b5e2'], [/btcsw/i, '#0f9f76'], [/wiskunde/i, '#2670ea'], [/nederlands/i, '#7b50e6'], [/engels/i, '#ee0000'], [/aardr/i, '#7a7a30'], [/kompas/i, '#e5007f'], [/lichamelijk|^lo\b/i, '#b06510'], [/frans/i, '#262626'], [/duits/i, '#b7791f']];
+const VAKKLEUR = [[/accent/i, '#ade9fb'], [/stemwet|biotechno/i, '#56e09f'], [/geschied/i, '#ff9500'], [/godsd|zedenleer/i, '#da3309'], [/biolog/i, '#2b8315'], [/fysica/i, '#d726a5'], [/chemie/i, '#00b5e2'], [/btcsw/i, '#0f9f76'], [/wiskunde/i, '#2670ea'], [/nederlands/i, '#7b50e6'], [/engels/i, '#ee0000'], [/aardr/i, '#7a7a30'], [/kompas/i, '#e5007f'], [/lichamelijk|^lo\b/i, '#b06510'], [/frans/i, 'var(--frans)'], [/duits/i, '#b7791f']];
 const kleurVan = n => VAKKLEUR.find(([r]) => r.test(n || ''))?.[1] || kleuren[[...(n || '?')].reduce((a, c) => a + c.charCodeAt(0), 0) % kleuren.length];
 const licht = k => { const [r, g, b] = [1, 3, 5].map(i => (parseInt(k.slice(i, i + 2), 16) / 255) ** 2.2); return 0.21 * r + 0.72 * g + 0.07 * b > 0.3; };
-const kleur = (node, naam) => { const k = naam ? kleurVan(naam) : '#64748b'; node.style.setProperty('--vk', k); node.style.setProperty('--op', licht(k) ? '#14202e' : '#ffffff'); return node; };
+const kleur = (node, naam) => { const k = naam ? kleurVan(naam) : '#64748b'; node.style.setProperty('--vk', k); node.style.setProperty('--op', k.startsWith('var') ? 'var(--frans-op)' : licht(k) ? '#14202e' : '#ffffff'); return node; };
 const kort = d => d ? new Date(d).toLocaleDateString('nl-BE', { day: 'numeric', month: 'numeric' }) : '';
 const lang = d => new Date(d).toLocaleDateString('nl-BE', { weekday: 'long', day: 'numeric', month: 'short' });
 const uur = s => new Date(s).toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' });
@@ -136,7 +136,7 @@ function klikbaar(node, actie) {
   return node;
 }
 const meldKnop = (soort, item) => !aan('melden') ? null : knop('knop stil', () => { if ($('venster').open) $('venster').close(); meldVenster(soort, item); }, '⚑ Fout melden');
-const pen = (soort, item) => { if (ligtVast(item)) return null; const k = knop('pen', e => { e.stopPropagation(); bewerk(soort, item); }, '✎'); k.title = 'Aanpassen'; k.setAttribute('aria-label', k.title); return k; };
+const pen = (soort, item) => { if (ligtVast(item)) return null; const k = knop('pen', e => { e.stopPropagation(); bewerk(soort, item); }, icoon('pen')); k.title = 'Aanpassen'; k.setAttribute('aria-label', k.title); return k; };
 
 // Een venster dat zelf een veld of knop kiest, geeft op een gsm meteen een keuzelijst of toetsenbord,
 // en op een Mac een (in Safari halve) blauwe rand. Daarom gaat de aandacht eerst naar de titel.
@@ -399,12 +399,21 @@ const metDuur = e => !e.heleDag && e.tot && +dag0(e.tot) === +dag0(e.van) && min
 const soortTaak = t => /toets|proef|examen/i.test(t.type || '') || t.afkorting === 'TO' ? 'Toets' : /meebreng/i.test(t.type || '') || t.afkorting === 'ME' ? 'Meebrengen' : t.pe === 'planned-to-dos' ? 'To-do' : 'Taak';
 
 // Lessen die samen beginnen met hetzelfde vak vormen één tegel; taken horen bij de les waarin ze vallen.
+// Een afspraak of activiteit hoort op zijn uur in het rooster, ook als ze maar tien minuten duurt.
+const isAfspraak = e => e.soort === 'andere' && !e.heleDag && !isVrijItem(e) && (e.tot ? +dag0(e.tot) === +dag0(e.van) && new Date(e.tot) > new Date(e.van) : !!e.rij && !e.rij.bron);
+const eindMin = e => e.tot ? minuten(e.tot) : minuten(e.van) + 30;
 function dagBlokken(items) {
   const per = new Map(), periodes = aan('examens') ? examenPeriodes() : [];
   const examen = e => metDuur(e) && alsExamen(e, periodes);
   // Eén tegel per examen, ook al is het over meerdere lesuren verdeeld.
-  for (const e of items.filter(e => metDuur(e) && (e.soort !== 'taak' || examen(e)))) { const k = examen(e) ? `ex|${e.vak || e.id}` : `${minuten(e.van)}|${e.vak || e.id}`; per.set(k, [...(per.get(k) || []), e]); }
-  const blokken = [...per.values()].map(g => ({ van: Math.min(...g.map(e => minuten(e.van))), tot: Math.max(...g.map(e => minuten(e.tot))), les: g.find(e => e.naam) || g[0], alle: g, taken: [], examen: examen(g[0]) }));
+  for (const e of items.filter(e => (metDuur(e) && (e.soort !== 'taak' || examen(e))) || isAfspraak(e))) { const k = examen(e) ? `ex|${e.vak || e.id}` : `${minuten(e.van)}|${e.vak || e.id}`; per.set(k, [...(per.get(k) || []), e]); }
+  const blokken = [...per.values()].map(g => ({ van: Math.min(...g.map(e => minuten(e.van))), tot: Math.max(...g.map(eindMin)), les: g.find(e => e.naam) || g[0], alle: g, taken: [], examen: examen(g[0]), afspraak: isAfspraak(g[0]) && !examen(g[0]) }));
+  // Lessen waar een afspraak of activiteit over valt, staan in die tegel.
+  for (const a of blokken.filter(b => b.afspraak)) for (const l of [...blokken]) {
+    if (l.afspraak || l.examen || l.les.soort !== 'les' || Math.min(a.tot, l.tot) - Math.max(a.van, l.van) < 20) continue;
+    blokken.splice(blokken.indexOf(l), 1);
+    (a.onder ||= []).push(l.les.vak || l.les.naam || 'Les');
+  }
   for (const t of items.filter(e => e.soort === 'taak' && !e.heleDag && !examen(e))) {
     const m = minuten(t.van), nu = blokken.filter(b => b.les && m >= b.van - 5 && m < b.tot - 5);
     let blok = nu.find(b => b.les.vak === t.vak) || (t.vak ? null : nu[0]);
@@ -445,6 +454,7 @@ const pauzeNa = (uren, i) => { const a = uren[i], b = uren[i + 1]; return b && b
 const nuMin = () => minuten(new Date());
 const isVandaag = d => +d === +dag0(new Date());
 const ICOON = {
+  pen: 'M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3',
   taak: 'M9 4h6v3H9zM8 5H6v16h12V5h-2M9 12h6M9 16h4', toets: 'M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3', meebrengen: 'M6 9a6 6 0 0 1 12 0v12H6zM9 9h6M9 15h6',
   'to-do': 'M4 12l5 5L20 6', pauze: 'M4 8h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 9h2a2.5 2.5 0 0 1 0 5h-2M8 2v3M12 2v3'
 };
@@ -510,6 +520,24 @@ function taakRegel(t, metVak) {
   return el('div', 'ptaak ' + soort.toLowerCase() + (t.klaar ? ' af' : ''), vink,
     knop('ptekst', () => detailItem(t), el('b', '', soort + (metVak && t.vak ? ' · ' + t.vak : '')), el('span', '', t.naam || t.type || soort)));
 }
+// Pauze binnen een examen ('Pauze 10:05–10:20' in de naam of beschrijving), getekend zoals in Krijt.
+const examenPauzes = e => [...`${e.naam || ''}\n${e.beschrijving || ''}`.matchAll(/pauze\D{0,8}?(\d{1,2})[:u.](\d\d)\s*(?:[-–]|tot)\s*(\d{1,2})[:u.](\d\d)/gi)]
+  .map(m => ({ van: m[1] * 60 + +m[2], tot: m[3] * 60 + +m[4] })).filter((p, i, l) => p.tot > p.van && l.findIndex(q => q.van === p.van) === i);
+// De band komt op de hoogte van dat uur: gemeten aan de urenkolom ernaast.
+function plaatsPauzes(tegelEl, b) {
+  const banden = tegelEl.querySelectorAll('.xpauze'), vak = tegelEl.closest('.rooster, .dagrij');
+  if (!vak || !tegelEl.offsetHeight) return;
+  const t = tegelEl.getBoundingClientRect(), cellen = [...vak.querySelectorAll('[data-van]')]
+    .map(c => ({ van: +c.dataset.van, tot: +c.dataset.tot, r: c.getBoundingClientRect() })).sort((a, c) => a.van - c.van);
+  const y = (min, eind) => {
+    const c = cellen.find(c => eind ? min > c.van && min <= c.tot : min >= c.van && min < c.tot);
+    return c ? c.r.top + (min - c.van) / (c.tot - c.van) * c.r.height - t.top : (min - b.van) / (b.tot - b.van) * t.height;
+  };
+  for (const band of banden) {
+    const boven = y(+band.dataset.p), hoog = Math.max(18, y(+band.dataset.q, true) - boven);
+    band.style.top = boven - 2 + 'px'; band.style.height = hoog + 'px'; band.hidden = false;
+  }
+}
 // Lesblok zoals in Krijt: vak in zijn kleur, onderwerp, leerkracht en lokaal, taken eronder.
 function tegel(b, { nr, chevron } = {}) {
   const e = b.les;
@@ -524,6 +552,18 @@ function tegel(b, { nr, chevron } = {}) {
     k.append(knop('pinfo', () => detailItem(e), el('b', 'pvak', examenTitel(e)),
       el('small', 'pwaar', [`${klok(b.van)}–${klok(b.tot)}`, uniek('lokaal')].filter(Boolean).join(' · ')),
       e.vak && e.naam && !EXAMENLES.test(e.naam) ? el('span', 'ponderwerp', e.naam) : null));
+    const pauzes = examenPauzes(e).filter(p => p.van > b.van && p.tot < b.tot);
+    for (const p of pauzes) {
+      const band = el('span', 'xpauze', el('b', '', `Pauze ${klok(p.van)}–${klok(p.tot)}`));
+      band.dataset.p = p.van; band.dataset.q = p.tot; band.hidden = true; band.setAttribute('aria-hidden', 'true'); k.append(band);
+    }
+    if (pauzes.length) new ResizeObserver(() => plaatsPauzes(k, b)).observe(k);
+  } else if (b.afspraak) {
+    k.className = 'pk afspraak';
+    k.append(knop('pinfo', () => detailItem(e), el('b', 'pvak', e.naam || e.vak || e.type || 'Activiteit'),
+      el('small', 'pwaar', [e.tot ? `${klok(b.van)}–${klok(b.tot)}` : klok(b.van), uniek('lokaal')].filter(Boolean).join(' · ')),
+      uniek('leerkracht') ? el('small', 'pwaar', uniek('leerkracht')) : null,
+      b.onder ? el('small', 'ponder', 'Tijdens: ' + [...new Set(b.onder)].join(', ')) : null));
   } else k.append(knop('pinfo', () => detailLes(b, nr),
     el('b', 'pvak', e.vak || e.naam || e.type || 'Activiteit'),
     e.vak && e.naam ? el('span', 'ponderwerp', e.naam) : null,
@@ -539,6 +579,7 @@ function nuLijn(u) {
   return lijn;
 }
 const uurCel = (boven, onder, rood) => el('div', 'moment' + (rood ? ' nu' : ''), el('b', '', boven), el('span', '', onder));
+const tijdvan = (node, van, tot) => { node.dataset.van = van; node.dataset.tot = tot; return node; };
 function rooster(start) {
   const dagen = dagenVan(start), uren = lesuren(), m = nuMin(), ditWeek = dagen.some(x => isVandaag(x.d));
   const raster = el('div', 'rooster');
@@ -558,11 +599,13 @@ function rooster(start) {
   const bedekt = new Set();
   dagen.forEach((x, k) => {
     // Vakantie zonder iets in het rooster: één vlak over de hele dag.
-    if (x.vrij && !x.blokken.length && rijen.length) {
-      rijen.forEach(r => bedekt.add(`${k}|${r.soort}`));
-      rijen.forEach((r, ri) => r.soort === 'pauze' && bedekt.add(`${k}|p${ri}`));
-      zet(el('div', 'vrijvak', el('b', '', x.vrij.naam), el('small', 'mut', 'geen lessen')), k + 2, `2 / ${rijen.length + 2}`);
-      return;
+    if (x.vrij && rijen.length && !x.blokken.some(b => typeof uurVan(uren, b.van) === 'number')) {
+      // Staat er iets voor of na school, dan loopt het vlak enkel over de lesuren.
+      const vanaf = x.blokken.length ? rijen.findIndex(r => r.soort === 0) : 0, tem = x.blokken.length ? rijen.findIndex(r => r.soort === uren.length - 1) : rijen.length - 1;
+      if (vanaf >= 0) {
+        rijen.slice(vanaf, tem + 1).forEach((r, i) => { bedekt.add(`${k}|${r.soort}`); if (r.soort === 'pauze') bedekt.add(`${k}|p${vanaf + i}`); });
+        zet(el('div', 'vrijvak', el('b', '', x.vrij.naam), el('small', 'mut', 'geen lessen')), k + 2, `${vanaf + 2} / ${tem + 3}`);
+      }
     }
     const in_ = s => x.blokken.filter(b => uurVan(uren, b.van) === s);
     rijen.forEach((r, ri) => {
@@ -583,11 +626,11 @@ function rooster(start) {
     if (r.soort === 'pauze') {
       const bezig = ditWeek && m >= r.p.van && m < r.p.tot;
       const links = el('div', 'pauzetijd' + (bezig ? ' nu' : ''), icoon('pauze'), klok(r.p.van)); links.title = `${r.p.naam} ${klok(r.p.van)}–${klok(r.p.tot)}`;
-      zet(links, 1, ri + 2);
+      zet(tijdvan(links, r.p.van, r.p.tot), 1, ri + 2);
       dagen.forEach((x, k) => { const vak = el('div', 'pauzevak' + (bezig && isVandaag(x.d) ? ' nu' : '')); vak.title = links.title; if (!bedekt.has(`${k}|${r.p ? uurVan(uren, r.p.tot) : ''}`) && !bedekt.has(`${k}|p${ri}`)) zet(vak, k + 2, ri + 2); });
     } else if (r.u) {
       const nu = ditWeek && m >= r.u.van && m < r.u.tot;
-      zet(uurCel(klok(r.u.van), nu ? 'nu' : `${r.u.nr}e`, nu), 1, ri + 2);
+      zet(tijdvan(uurCel(klok(r.u.van), nu ? 'nu' : `${r.u.nr}e`, nu), r.u.van, r.u.tot), 1, ri + 2);
     } else zet(uurCel(r.soort === 'voor' ? 'Voor' : 'Na', 'de les'), 1, ri + 2);
   });
   if (!rijen.length) zet(leeg('Niets in deze week.'), '1 / -1', 2);
@@ -625,9 +668,24 @@ function dagBeeld() {
       const bezig = vandaag && m >= p.van && m < p.tot;
       rijen.push(el('div', 'pauzebalk' + (bezig ? ' nu' : ''), icoon('pauze'), el('b', '', p.naam), el('span', '', `${klok(p.van)}–${klok(p.tot)}`), bezig ? el('span', 'nutekst', 'Nu · ' + klok(m)) : null));
     } }
-    if (u) vorige = s;
-    const nu = u && vandaag && m >= b.van && m < Math.max(b.tot, u.tot);
-    rijen.push(el('div', 'dagrij' + (nu ? ' nu' : ''), nu && m < u.tot && m >= u.van ? nuLijn(u) : null, uurCel(klok(b.van), nu ? 'nu' : u ? `${u.nr}e` : b.les ? klok(b.tot) : '', nu), tegel(b, { nr: u?.nr, chevron: true })));
+    // Een blokuur of examen loopt door over de volgende lesuren, zoals op laptop.
+    let tot = s;
+    if (u && b.les) while (uren[tot + 1] && uren[tot + 1].van < b.tot - 5 && !x.blokken.some(o => o !== b && uurVan(uren, o.van) === tot + 1)) tot++;
+    if (u) vorige = tot;
+    const einde = u ? uren[tot].tot : b.tot, nu = u && vandaag && m >= b.van && m < Math.max(b.tot, einde);
+    let links;
+    if (!u) links = uurCel(klok(b.van), nu ? 'nu' : b.les ? klok(b.tot) : '', nu);
+    else {
+      const cellen = [];
+      for (let i = s; i <= tot; i++) {
+        const hier = vandaag && m >= uren[i].van && m < uren[i].tot;
+        cellen.push(tijdvan(uurCel(klok(i === s ? b.van : uren[i].van), hier ? 'nu' : `${uren[i].nr}e`, hier), uren[i].van, uren[i].tot));
+        const p = i < tot && pauzeNa(uren, i);
+        if (p) cellen.push(tijdvan(el('div', 'moment tussen', icoon('pauze'), el('span', '', klok(p.van))), p.van, p.tot));
+      }
+      links = el('div', 'momenten', ...cellen);
+    }
+    rijen.push(el('div', 'dagrij' + (nu ? ' nu' : '') + (tot !== s ? ' lang' : ''), nu && m < einde && u && m >= u.van ? nuLijn({ van: u.van, tot: einde }) : null, links, tegel(b, { nr: u?.nr, chevron: true })));
   }
   const lijstje = el('div', 'daglijst' + (schuif ? (schuif > 0 ? ' van-rechts' : ' van-links') : ''),
     el('h3', 'dagtitel', volDatum(x.d) + (vandaag ? ' · vandaag' : '')),
@@ -1308,11 +1366,16 @@ $('login').onsubmit = async e => {
     if (!heeftWachtwoord()) db.auth.updateUser({ data: { wachtwoord: true } });
   }
 };
+// Een nieuw account maak je de eerste keer op een laptop; op een telefoon kan je alleen aanmelden.
+const isTelefoon = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600;
+$('nieuwhier').replaceChildren(...(isTelefoon
+  ? [el('b', '', 'Nog geen account? Start op een laptop'), el('span', '', `Een account maak je de eerste keer op een laptop, niet op je telefoon. Ga daar naar ${location.host}${location.pathname.replace(/\/(index\.html)?$/, '')}. Daarna meld je hier aan.`)]
+  : [el('b', '', 'Nog geen account?'), el('span', '', 'Maak het hier op je laptop: vul je e-mailadres in en kies "Stuur een aanmeldlink". De eerste keer kan dit niet op een telefoon.')]));
 $('maillink').onclick = async () => {
   if (!$('email').reportValidity()) return;
   $('loginstatus').textContent = 'Versturen…';
-  const { error } = await db.auth.signInWithOtp({ email: $('email').value.trim(), options: { emailRedirectTo: location.origin + location.pathname } });
-  $('loginstatus').textContent = error ? vertaal(error.message) : 'Verstuurd. Open de link in je e-mail op dit toestel.';
+  const { error } = await db.auth.signInWithOtp({ email: $('email').value.trim(), options: { emailRedirectTo: location.origin + location.pathname, shouldCreateUser: !isTelefoon } });
+  $('loginstatus').textContent = error ? (isTelefoon && /signups? not allowed/i.test(error.message) ? 'Voor dit e-mailadres bestaat nog geen account. Maak het eerst aan op een laptop.' : vertaal(error.message)) : 'Verstuurd. Open de link in je e-mail op dit toestel.';
 };
 if (new URLSearchParams(location.hash.slice(1)).get('error_description')) $('loginstatus').textContent = 'Deze aanmeldlink werkt niet meer. Vraag een nieuwe aan.';
 let hadWachtwoord = false;
