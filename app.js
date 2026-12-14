@@ -6,7 +6,9 @@ function buiten(tekst, url, klas) { const a = el('a', klas, tekst); if (veilig(u
 const pct = x => x === null || x === undefined ? '–' : Math.round(x) + '%';
 const getal = x => String(Math.round(x * 10) / 10).replace('.', ',');
 const kleuren = ['#6366f1', '#0891b2', '#16a34a', '#db2777', '#ea580c', '#ca8a04', '#9333ea', '#2563eb'];
-const kleurVan = n => kleuren[[...(n || '?')].reduce((a, c) => a + c.charCodeAt(0), 0) % kleuren.length];
+// Vaste kleuren per vak, zoals in Krijt.
+const VAKKLEUR = [[/accent/i, '#c9c411'], [/geschied/i, '#ea580c'], [/btcsw/i, '#0f9f76'], [/godsd|zedenleer/i, '#d2490f'], [/biolog/i, '#1f9d4c'], [/fysica/i, '#c026d3'], [/wiskunde/i, '#2f6fed'], [/nederlands/i, '#8b45e8'], [/engels/i, '#dc2f2f'], [/aardr/i, '#8a9a12'], [/kompas/i, '#db2777'], [/frans/i, '#9ca3af'], [/chemie/i, '#0e8fae'], [/duits/i, '#ca8a04']];
+const kleurVan = n => VAKKLEUR.find(([r]) => r.test(n || ''))?.[1] || kleuren[[...(n || '?')].reduce((a, c) => a + c.charCodeAt(0), 0) % kleuren.length];
 const kort = d => d ? new Date(d).toLocaleDateString('nl-BE', { day: 'numeric', month: 'numeric' }) : '';
 const lang = d => new Date(d).toLocaleDateString('nl-BE', { weekday: 'long', day: 'numeric', month: 'short' });
 const uur = s => new Date(s).toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' });
@@ -25,7 +27,7 @@ const doe = async actie => { try { await actie(); teken(); } catch (e) { toast('
 // ---------- formulier voor alles ----------
 const VELDEN = {
   punt: [['titel', 'Titel'], ['vak', 'Vak'], ['score', 'Punt (bv. 14/20)'], ['datum', 'Datum', 'date'], ['onderdeel', 'Onderdeel (bv. DW of PW)'], ['periode', 'Periode'], ['leerkracht', 'Leerkracht'], ['feedback', 'Feedback', 'area']],
-  agenda: [['soort', 'Soort', [['les', 'Les'], ['taak', 'Taak of toets'], ['andere', 'Andere']]], ['vak', 'Vak'], ['naam', 'Omschrijving'], ['van', 'Begin', 'datetime-local'], ['tot', 'Einde', 'datetime-local'], ['lokaal', 'Lokaal'], ['klaar', 'Afgewerkt', 'checkbox']],
+  agenda: [['soort', 'Soort', [['les', 'Les'], ['taak', 'Taak of toets'], ['andere', 'Andere']]], ['vak', 'Vak'], ['naam', 'Omschrijving'], ['van', 'Begin', 'datetime-local'], ['tot', 'Einde', 'datetime-local'], ['lokaal', 'Lokaal'], ['leerkracht', 'Leerkracht'], ['klaar', 'Afgewerkt', 'checkbox']],
   bericht: [['onderwerp', 'Onderwerp'], ['van', 'Van'], ['datum', 'Datum', 'date'], ['tekst', 'Tekst', 'area'], ['ongelezen', 'Ongelezen', 'checkbox']],
   vak: [['naam', 'Naam'], ['leerkracht', 'Leerkracht']],
   bestand: [['naam', 'Naam'], ['vak', 'Vak', 'vak'], ['pad', 'Map (bv. Hoofdstuk 1 / Oefeningen)', 'pad'], ['url', 'Link (https://…)', 'url']]
@@ -129,7 +131,85 @@ function taakKaart(e) {
   return el('div', 'kaart taak' + (e.klaar ? ' klaar' : ''), vink, el('div', 'groei', el('b', 'naam', [e.vak, e.naam].filter(Boolean).join(' · ') || 'Taak'), el('div', 'mut', lang(d))),
     el('span', 'label' + (over < 3 && !e.klaar ? ' dringend' : ''), over < 0 ? 'voorbij' : over === 0 ? 'vandaag' : over === 1 ? 'morgen' : `${over} dagen`), pen('agenda', e));
 }
-const lesBlok = e => { const b = el('div', 'les', el('div', 'rij', el('small', '', e.heleDag ? 'hele dag' : uur(e.van) + (e.tot ? ' – ' + uur(e.tot) : '')), pen('agenda', e)), el('b', 'naam', e.vak || e.naam || 'Activiteit'), el('small', '', [e.lokaal, e.vak && e.naam].filter(Boolean).join(' · '))); b.style.borderLeftColor = kleurVan(e.vak || e.naam); return b; };
+const lesBlok = e => { const b = el('div', 'les', el('div', 'rij', el('small', '', e.heleDag ? 'hele dag' : uur(e.van) + (e.tot ? ' – ' + uur(e.tot) : '')), pen('agenda', e)), el('b', 'naam', e.vak || e.naam || 'Activiteit'), el('small', '', [e.leerkracht, e.lokaal, e.vak && e.naam].filter(Boolean).join(' · '))); b.style.borderLeftColor = kleurVan(e.vak || e.naam); return b; };
+
+// ---------- weekrooster zoals in Krijt ----------
+const minuten = s => { const d = new Date(s); return d.getHours() * 60 + d.getMinutes(); };
+const klok = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+const metDuur = e => !e.heleDag && e.tot && +dag0(e.tot) === +dag0(e.van) && minuten(e.tot) - minuten(e.van) >= 20;
+// De lesuren volgen uit alle lessen: elk beginuur van een gewone les is een rij.
+function lesuren(items) {
+  const bron = items.filter(e => e.soort === 'les' && metDuur(e) && minuten(e.tot) - minuten(e.van) <= 70);
+  const per = new Map();
+  for (const e of bron.length ? bron : items.filter(metDuur)) {
+    const b = minuten(e.van), t = per.get(b) || new Map();
+    t.set(minuten(e.tot), (t.get(minuten(e.tot)) || 0) + 1);
+    per.set(b, t);
+  }
+  const uren = [];
+  for (const [b, t] of [...per].sort((x, y) => x[0] - y[0])) {
+    if (uren.length && b < uren.at(-1).tot - 10) continue;
+    uren.push({ van: b, tot: [...t].sort((x, y) => y[1] - x[1])[0][0] });
+  }
+  return uren;
+}
+function rooster(start) {
+  const alles = agenda(), uren = lesuren(alles);
+  const dagen = [0, 1, 2, 3, 4, 5, 6].map(i => { const d = new Date(start); d.setDate(d.getDate() + i); return { d, items: alles.filter(e => +dag0(e.van) === +d) }; }).filter((x, i) => i < 5 || x.items.length);
+  const raster = el('div', 'rooster');
+  const plaats = (node, kolom, rij, tot) => { node.style.gridColumn = kolom; node.style.gridRow = tot ? `${rij} / ${tot}` : rij; raster.append(node); return node; };
+  const rijVan = [], sjabloon = ['auto'];
+  plaats(el('div', 'hoek'), 1, 1);
+  uren.forEach((u, i) => {
+    const vorige = uren[i - 1];
+    if (vorige && u.van - vorige.tot >= 10) {
+      sjabloon.push('32px');
+      plaats(el('div', 'pauze tijd', '☕ ' + klok(vorige.tot)), 1, sjabloon.length);
+      dagen.forEach((_, k) => plaats(el('div', 'pauze'), k + 2, sjabloon.length));
+    }
+    sjabloon.push('minmax(70px, auto)');
+    rijVan[i] = sjabloon.length;
+    plaats(el('div', 'tijd', el('b', '', klok(u.van)), el('small', '', `${i + 1}e`)), 1, sjabloon.length);
+    dagen.forEach((_, k) => plaats(el('div', 'vak-cel'), k + 2, sjabloon.length));
+  });
+  dagen.forEach(({ d, items }, k) => {
+    const vandaag = +d === +dag0(new Date());
+    const kop = el('div', 'dagkop' + (vandaag ? ' vandaag' : ''), el('small', '', d.toLocaleDateString('nl-BE', { weekday: 'short' }).slice(0, 2).toUpperCase()), el('b', '', d.toLocaleDateString('nl-BE', { day: 'numeric', month: 'short' })));
+    for (const e of items.filter(e => !metDuur(e) || !uren.length)) {
+      const chip = knop('dagchip' + (e.soort === 'taak' ? ' taakchip' : ''), () => bewerk('agenda', e), [!e.heleDag && uur(e.van), e.vak, e.naam].filter(Boolean).join(' · ') || 'Activiteit');
+      chip.title = chip.textContent;
+      kop.append(chip);
+    }
+    plaats(kop, k + 2, 1);
+    if (!uren.length) return;
+    // Wat overlapt, komt samen in één blok.
+    const blokken = [];
+    for (const e of items.filter(metDuur)) {
+      const van = minuten(e.van), tot = minuten(e.tot);
+      let a = uren.findIndex(u => van < u.tot - 5);
+      if (a < 0) a = uren.length - 1;
+      let b = a;
+      while (b + 1 < uren.length && uren[b + 1].van < tot - 5) b++;
+      const vorig = blokken.at(-1);
+      if (vorig && a <= vorig.b) { vorig.items.push(e); vorig.b = Math.max(vorig.b, b); } else blokken.push({ a, b, items: [e] });
+    }
+    for (const blok of blokken) plaats(el('div', 'blok', ...blok.items.map(e => {
+      const groot = e.soort === 'taak' || minuten(e.tot) - minuten(e.van) > 70;
+      const naam = (e.soort === 'taak' && e.vak ? [e.naam || 'Toets', e.vak].join(' ') : e.vak || e.naam) || 'Activiteit';
+      const onder = [groot && `${uur(e.van)}–${uur(e.tot)}`, e.leerkracht, e.lokaal].filter(Boolean).join(' · ');
+      const k2 = knop('lesvak' + (e.soort === 'taak' ? ' toetsvak' : '') + (e.klaar ? ' klaar' : ''), () => bewerk('agenda', e), el('b', '', naam), el('small', '', onder));
+      k2.style.setProperty('--vk', kleurVan(e.vak || e.naam));
+      k2.title = [naam, onder, e.vak && e.naam].filter(Boolean).join('\n');
+      return k2;
+    })), k + 2, rijVan[blok.a], rijVan[blok.b] + 1);
+  });
+  raster.style.gridTemplateRows = sjabloon.join(' ');
+  raster.style.gridTemplateColumns = `72px repeat(${dagen.length}, minmax(128px, 1fr))`;
+  const kader = el('div', 'rooster-kader', raster);
+  // Op een smal scherm meteen bij vandaag beginnen.
+  requestAnimationFrame(() => { const kop = kader.querySelector('.dagkop.vandaag'); if (kop) kader.scrollLeft = kop.offsetLeft - 72; });
+  return kader;
+}
 
 const SCHERMEN = {
   vandaag: { titel: 'Vandaag', teken() {
@@ -161,15 +241,8 @@ const SCHERMEN = {
   } },
   agenda: { titel: 'Agenda', acties: () => [knop('knop stil', () => { week--; teken(); }, '←'), knop('knop stil', () => { week = 0; teken(); }, 'Deze week'), knop('knop stil', () => { week++; teken(); }, '→'), knop('knop', () => bewerk('agenda', null, { soort: 'taak' }), '+ Toevoegen')], teken() {
     const start = dag0(new Date()); start.setDate(start.getDate() - ((start.getDay() + 6) % 7) + week * 7);
-    const items = agenda(), dagen = [];
-    for (let i = 0; i < 7; i++) {
-      const d = new Date(start); d.setDate(d.getDate() + i);
-      const hier = items.filter(e => +dag0(e.van) === +d);
-      if (i > 4 && !hier.length) continue;
-      dagen.push(el('div', 'dag' + (+d === +dag0(new Date()) ? ' vandaag' : ''), el('h3', '', lang(d)), ...(hier.length ? hier.map(lesBlok) : [el('small', 'mut', 'Vrij')])));
-    }
     const taken = takenOpen();
-    return [el('p', 'mut', 'Week van ' + start.toLocaleDateString('nl-BE', { day: 'numeric', month: 'long' })), el('div', 'week', ...dagen), el('h3', 'kopje', 'Taken en toetsen'), el('div', 'taken', ...(taken.length ? taken.map(taakKaart) : [leeg('Niets op de planning.')]))];
+    return [rooster(start), el('h3', 'kopje', 'Taken en toetsen'), el('div', 'taken', ...(taken.length ? taken.map(taakKaart) : [leeg('Niets op de planning.')]))];
   } },
   berichten: { titel: 'Berichten', acties: () => [zoekveld('Zoek in berichten'), knop('knop', () => bewerk('bericht', null, { van: 'Ik', datum: new Date().toISOString() }), '+ Notitie')], teken() {
     const q = zoek.toLowerCase();

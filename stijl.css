@@ -89,3 +89,18 @@ dialog ol{padding-left:20px}dialog li{margin:6px 0}
 @media (max-width:820px){nav button{position:relative}.bolletje{position:absolute;top:2px;right:6px}}
 .melding .knop{background:#fff;color:#7c2d12}
 .procent{font-size:40px;font-weight:800;letter-spacing:-.02em}.spoor.groot-spoor{height:12px}
+
+.rooster-kader{overflow-x:auto;border:1px solid var(--zacht);border-radius:20px;background:var(--kaart);box-shadow:0 10px 30px rgba(30,30,80,.07)}
+.rooster{display:grid;min-width:100%}
+.hoek,.dagkop{border-bottom:1px solid var(--zacht)}.dagkop{display:flex;flex-direction:column;align-items:flex-start;padding:12px 12px 10px;border-left:1px solid var(--zacht);min-width:0}
+.dagkop small{color:var(--mut);font-weight:600}.dagkop>b{font-size:21px;letter-spacing:-.02em}.dagkop.vandaag>b,.dagkop.vandaag small{color:var(--acct)}
+.dagchip{max-width:100%;margin-top:4px;padding:3px 9px;border-radius:8px;background:var(--zacht);color:var(--mut);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.taakchip{background:rgba(234,88,12,.18);color:var(--ink)}
+.tijd{display:flex;flex-direction:column;align-items:flex-end;padding:10px 10px 0;border-bottom:1px solid var(--zacht);position:sticky;left:0;background:var(--bg);z-index:2}.tijd b{font-size:15px}.tijd small{color:var(--mut)}
+.vak-cel{border-left:1px solid var(--zacht);border-bottom:1px solid var(--zacht)}
+.pauze{background:var(--zacht);border-bottom:1px solid var(--zacht);border-left:1px solid var(--zacht)}.pauze.tijd{display:block;text-align:right;padding:6px 10px;color:var(--mut);font-size:12px;font-weight:700;border-left:0;background:var(--bg)}
+.blok{display:flex;flex-direction:column;gap:4px;padding:6px 7px;min-width:0;z-index:1}
+.lesvak{flex:1;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:2px;width:100%;min-width:0;padding:8px 10px;text-align:left;border-radius:14px;border-left:3px solid var(--vk);background:color-mix(in srgb,var(--vk) 15%,transparent)}
+.lesvak:hover{background:color-mix(in srgb,var(--vk) 24%,transparent)}
+.lesvak b{color:color-mix(in srgb,var(--vk) 75%,var(--ink));max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lesvak small{color:var(--mut);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lesvak.toetsvak{border:2px solid var(--vk)}
