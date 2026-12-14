@@ -97,10 +97,23 @@ dialog ol{padding-left:20px}dialog li{margin:6px 0}
 .dagchip{max-width:100%;margin-top:4px;padding:3px 9px;border-radius:8px;background:var(--zacht);color:var(--mut);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.taakchip{background:rgba(234,88,12,.18);color:var(--ink)}
 .tijd{display:flex;flex-direction:column;align-items:flex-end;padding:10px 10px 0;border-bottom:1px solid var(--zacht);position:sticky;left:0;background:var(--bg);z-index:2}.tijd b{font-size:15px}.tijd small{color:var(--mut)}
 .vak-cel{border-left:1px solid var(--zacht);border-bottom:1px solid var(--zacht)}
-.pauze{background:var(--zacht);border-bottom:1px solid var(--zacht);border-left:1px solid var(--zacht)}.pauze.tijd{display:block;text-align:right;padding:6px 10px;color:var(--mut);font-size:12px;font-weight:700;border-left:0;background:var(--bg)}
-.blok{display:flex;flex-direction:column;gap:4px;padding:6px 7px;min-width:0;z-index:1}
-.lesvak{flex:1;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:2px;width:100%;min-width:0;padding:8px 10px;text-align:left;border-radius:14px;border-left:3px solid var(--vk);background:color-mix(in srgb,var(--vk) 15%,transparent)}
-.lesvak:hover{background:color-mix(in srgb,var(--vk) 24%,transparent)}
-.lesvak b{color:color-mix(in srgb,var(--vk) 75%,var(--ink));max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pauze{background:var(--zacht);border-bottom:1px solid var(--zacht);border-left:1px solid var(--zacht)}.pauze.tijd{display:block;white-space:nowrap;text-align:right;padding:7px 6px 0;color:var(--mut);font-size:12px;font-weight:700;border-left:0;background:var(--bg)}
+.blok{display:flex;flex-direction:column;gap:4px;padding:5px;min-width:0;z-index:1}
+.lesrij{flex:1;display:flex;gap:4px;min-width:0}
+.lesvak{flex:1;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:2px;min-width:0;padding:7px 7px;text-align:left;border-radius:12px;border-left:4px solid var(--vk);background:color-mix(in srgb,var(--vk) 17%,transparent)}
+.lesvak:hover{background:color-mix(in srgb,var(--vk) 27%,transparent)}
+.lesvak b,.onderwerp{max-width:100%;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:break-word;hyphens:auto}
+.lesvak b{color:color-mix(in srgb,var(--vk) 72%,var(--ink));line-height:1.25;font-size:13px}
+.onderwerp{font-size:12px;line-height:1.3}
 .lesvak small{color:var(--mut);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lesvak.toetsvak{border:2px solid var(--vk)}
+.badges{display:flex;flex-direction:column;gap:4px;flex:none}
+.badge{display:flex;align-items:center;justify-content:center;flex:none;width:26px;height:28px;padding:0;border-radius:8px;background:var(--vk);color:#fff;font-size:11px;font-weight:800}
+.badge.af{font-size:15px;opacity:.75}
+.agenda-vlak{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start}
+@media (min-width:1150px){.agenda-vlak{grid-template-columns:minmax(0,1fr) 250px}.takenlijst{max-height:calc(100vh - 90px);overflow:auto}}
+.takenlijst{margin:0}.takenlijst h4{margin:14px 0 4px;font-size:13px}
+.taakrij{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--zacht)}
+.taaktekst{flex:1;display:flex;flex-direction:column;min-width:0;padding:0;background:none;text-align:left;overflow-wrap:anywhere}
+.weektitel{white-space:nowrap}input.weekdatum{width:auto}
+.app{max-width:1500px}
