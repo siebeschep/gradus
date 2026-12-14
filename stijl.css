@@ -26,8 +26,8 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;transition:background 
 .seg{display:flex;padding:3px;border-radius:13px;background:var(--zacht)}.seg button{min-height:32px;padding:0 12px;border-radius:10px;background:none;font-weight:600}.seg button[aria-pressed=true]{background:var(--acc);color:#fff}
 select,input[type=search]{font:inherit;color:inherit;min-height:38px;padding:0 12px;border-radius:12px;border:1px solid var(--lijn);background:var(--kaart)}input[type=search]{width:280px;max-width:100%}
 input[type=range],input[type=checkbox]{accent-color:var(--acc)}
-.tr{display:grid;grid-template-columns:minmax(0,1.6fr) 74px 46px 44px;gap:6px;align-items:center;width:100%;min-height:44px;padding:0 8px;background:none;text-align:left;border-top:1px solid var(--zacht)}
-.kop{border:0;min-height:28px}.breed{display:none}@media (min-width:760px){.tr{grid-template-columns:minmax(0,1.6fr) 80px 52px 52px 46px 44px}.breed{display:block}}
+.tr{display:grid;grid-template-columns:minmax(0,1.6fr) 54px 40px 46px;gap:6px;align-items:center;width:100%;min-height:44px;padding:0 8px;background:none;text-align:left;border-top:1px solid var(--zacht)}
+.kop{border:0;min-height:28px}.breed{display:none}@media (min-width:760px){.tr{grid-template-columns:minmax(0,1.6fr) 80px 52px 52px 46px 62px}.breed{display:block}}
 .tr.gekozen,button.tr:not(.kop):hover{background:var(--zacht)}
 .tegels{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-bottom:12px}.tegel{display:block;text-align:left;margin:0}.tegel.gekozen{outline:2px solid var(--acc)}.groot2{font-size:28px;font-weight:800}
 .stip{display:inline-block;flex:none;width:10px;height:10px;border-radius:3px;margin-right:8px}
@@ -284,6 +284,28 @@ details input[type=range]{display:block;width:100%;margin-top:6px}details>b{disp
 .instelstap.van-rechts{animation:stapR .28s ease-out}.instelstap.van-links{animation:stapL .28s ease-out}
 @keyframes stapR{from{opacity:0;transform:translateX(24px)}}@keyframes stapL{from{opacity:0;transform:translateX(-24px)}}
 /* vakken hoger onderwijs */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.w-tekort{color:#c4182b}.w-onder{color:#a35200}
+.kpi.a-tekort b,.kpi.a-tekort .mut:last-child{color:#c4182b}.kpi.a-onder b,.kpi.a-onder .mut:last-child{color:#a35200}
+.alarmkaart{border-left:5px solid #d97706;margin-bottom:12px}.alarmkaart.ernstig{border-left-color:#dc2626}
+.alarmen{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.alarm{display:flex;align-items:center;gap:6px;min-height:36px;max-width:100%;padding:4px 12px;border-radius:12px;background:var(--binnen);border:1px solid var(--lijn);text-align:left}.alarm .naam{min-width:0}.alarm b{flex:none}.alarm small{flex:none;color:var(--mut)}.alarm.a-tekort b{color:#c4182b}.alarm.a-onder b{color:#a35200}
+.label.al-tekort{background:#c4182b;color:#fff}.label.al-onder{background:#a35200;color:#fff}
+.doelknop{min-height:32px;padding:0 12px;border-radius:10px;background:var(--zacht);color:var(--ink);font-weight:600;font-size:13px;white-space:nowrap}
+.vakacties{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px}
+.uitkomst{padding:12px;border-radius:12px;background:var(--zacht)}.uitkomst .groot{display:block}
+.tr .naam{hyphens:auto}.tr .mini{width:46px}@media (min-width:760px){.tr .mini{width:56px}}.mini{width:56px;height:24px;flex:none;justify-self:end;overflow:visible}.mini circle{fill:color-mix(in srgb,var(--vk) 65%,var(--ink))}.mini polyline{fill:none;stroke:color-mix(in srgb,var(--vk) 65%,var(--ink));stroke-width:2;stroke-linejoin:round;stroke-linecap:round}span.mini{text-align:center;line-height:24px}
+.evolutie{margin-bottom:12px}.evolutie .rij h3{margin:0}
+.gbinnen{display:flex;gap:8px;margin-top:14px}.as{display:flex;flex-direction:column;justify-content:space-between;font-size:11px;color:var(--mut);margin:-7px 0}
+.gvlak{position:relative;flex:1;height:150px;margin-right:6px;min-width:0}.gvlak svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.gvlak .lijn{fill:none;stroke:var(--acc);stroke-width:2.5;vector-effect:non-scaling-stroke;stroke-linejoin:round}.gvlak .vlak{fill:var(--acc);opacity:.09}
+.streep{position:absolute;left:0;right:0;border-top:1.5px dashed #dc2626;opacity:.75}.streep.doel{border-color:#15803d}.streep small{position:absolute;right:0;bottom:1px;font-size:11px;color:var(--mut)}.streep.doel small{left:0;right:auto}
+.gvlak .dot{position:absolute;width:22px;height:22px;min-height:0;margin:-11px 0 0 -11px;padding:0;background:none;border:0}.gvlak .dot::after{content:"";position:absolute;inset:7px;border-radius:50%;background:var(--kaart);border:2px solid var(--acc)}.gvlak .dot.aan::after{inset:5px;background:var(--acc)}
+.as-x{display:flex;justify-content:space-between;font-size:11px;padding-left:36px;margin-top:6px}.grafiek .uitleg{margin:6px 0 0;text-align:center}
+.hdeel{display:grid;grid-template-columns:90px minmax(0,1fr) 36px;gap:10px;align-items:center;margin-top:10px}.hdeel b{text-align:right}
+.hbalk{position:relative;display:block;height:8px;border-radius:9px;background:var(--zacht);margin:4px 0}.hbalk .vul{position:absolute;left:0;top:0;bottom:0}.hbalk.a-tekort .vul{background:#dc2626}.hbalk.a-onder .vul{background:#d97706}
+.hbalk .merk10,.hbalk .merkdoel{position:absolute;top:-2px;bottom:-2px;left:50%;width:2px;background:var(--mut)}.hbalk .merkdoel{background:#15803d;width:3px}
+@media (prefers-color-scheme:dark){:root:not([data-thema=licht]) :is(.w-tekort,.kpi.a-tekort b,.kpi.a-tekort .mut:last-child,.alarm.a-tekort b){color:#ff7b88}:root:not([data-thema=licht]) :is(.w-onder,.kpi.a-onder b,.kpi.a-onder .mut:last-child,.alarm.a-onder b){color:#fbbf24}}
+:root[data-thema=donker] :is(.w-tekort,.kpi.a-tekort b,.kpi.a-tekort .mut:last-child,.alarm.a-tekort b){color:#ff7b88}:root[data-thema=donker] :is(.w-onder,.kpi.a-onder b,.kpi.a-onder .mut:last-child,.alarm.a-onder b){color:#fbbf24}
 .item.hvak{width:100%;text-align:left}.hpunt{display:flex;align-items:center;gap:8px;flex:none}.hpunt>b{font-size:19px;min-width:2.2em;text-align:right}
 .label.s-geslaagd,.label.s-getolereerd{background:#15803d;color:#fff}.label.s-getolereerd{background:#a16207}.label.s-tweedezit,.label.s-nietgeslaagd{background:#c2410c;color:#fff}
 @media (max-width:520px){.hpunt{flex-direction:column;align-items:flex-end;gap:3px}}

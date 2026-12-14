@@ -33,6 +33,20 @@ function vakTotaal(lijst, aandeelDW) {
   const alles = berekenVak(gemerkt, aandeelDW);
   return { dw: alles.dw, pw: alles.pw, totaal: delen.length ? delen.reduce((a, b) => a + b, 0) / delen.length : null };
 }
+// Het vaktotaal na elke datum met een punt: zo zie je hoe het evolueerde.
+const verloop = (lijst, bereken) => [...new Set(lijst.map(p => p.datum || ''))].sort()
+  .map(datum => ({ datum, totaal: bereken(lijst.filter(p => (p.datum || '') <= datum)) })).filter(x => x.totaal !== null);
+// Hoeveel moet je op een volgende toets halen? Het totaal stijgt recht evenredig met die ene score.
+function nodigVoor(lijst, aandeelDW, toets, doel) {
+  const met = x => vakTotaal([...lijst, { ...toets, score: `${x}/${toets.max}` }], aandeelDW).totaal;
+  const laag = met(0), hoog = met(toets.max);
+  if (laag >= doel - 1e-9) return { status: 'zeker', laag, hoog };
+  if (hoog < doel - 1e-9) return { status: 'onhaalbaar', laag, hoog };
+  // Naar boven afgerond op een half punt.
+  return { status: 'nodig', nodig: Math.min(toets.max, Math.ceil(toets.max * (doel - laag) / (hoog - laag) * 2 - 1e-6) / 2), laag, hoog };
+}
+// 'tekort' onder de helft, 'onder' onder je doel, anders niets.
+const alarm = (waarde, half, doel) => waarde === null || waarde === undefined ? '' : waarde < half - 1e-9 ? 'tekort' : doel && waarde < doel - 1e-9 ? 'onder' : '';
 // Hoger onderwijs: punten op 20, gewogen met studiepunten. Een 2e zit vervangt de 1e.
 const op20 = x => { if (x === '' || x === null || x === undefined) return null; const n = Number(String(x).replace(',', '.')); return Number.isFinite(n) && n >= 0 && n <= 20 ? n : null; };
 function hogerVak(v) {
@@ -50,4 +64,4 @@ function hogerOverzicht(lijst) {
     tweedeZit: alle.filter(v => v.status === 'tweedezit').length
   };
 }
-if (typeof module !== 'undefined') module.exports = { leesScore, isProefwerk, percent, berekenVak, semesterVan, isPWpunt, vakTotaal, hogerVak, hogerOverzicht };
+if (typeof module !== 'undefined') module.exports = { leesScore, isProefwerk, percent, berekenVak, semesterVan, isPWpunt, vakTotaal, verloop, nodigVoor, alarm, hogerVak, hogerOverzicht };

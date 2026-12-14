@@ -46,7 +46,7 @@ const VELDEN = {
   agenda: [['soort', 'Soort', [['les', 'Les'], ['taak', 'Taak of toets'], ['andere', 'Andere']]], ['vak', 'Vak'], ['naam', 'Onderwerp of omschrijving'], ['heleDag', 'Hele dag', 'checkbox'], ['van', 'Begin', 'datetime-local'], ['tot', 'Einde', 'datetime-local'], ['lokaal', 'Lokaal'], ['leerkracht', 'Leerkracht'], ['klaar', 'Afgewerkt', 'checkbox']],
   bericht: [['onderwerp', 'Onderwerp'], ['van', 'Van'], ['datum', 'Datum', 'date'], ['tekst', 'Tekst', 'area'], ['ongelezen', 'Ongelezen', 'checkbox']],
   vak: [['naam', 'Naam'], ['leerkracht', 'Leerkracht']],
-  hvak: [['naam', 'Naam van het vak'], ['sp', 'Studiepunten', 'number'], ['semester', 'Semester', [['1', 'Semester 1'], ['2', 'Semester 2'], ['jaar', 'Jaarvak']]], ['zit1', 'Punt 1e zit (op 20)', 'number'], ['zit2', 'Punt 2e zit (op 20)', 'number'], ['tolereerd', 'Getolereerd', 'checkbox'], ['leerkracht', 'Docent']],
+  hvak: [['naam', 'Naam van het vak'], ['sp', 'Studiepunten', 'number'], ['semester', 'Semester', [['1', 'Semester 1'], ['2', 'Semester 2'], ['jaar', 'Jaarvak']]], ['doel', 'Doel (op 20)', 'number'], ['zit1', 'Punt 1e zit (op 20)', 'number'], ['zit2', 'Punt 2e zit (op 20)', 'number'], ['tolereerd', 'Getolereerd', 'checkbox'], ['leerkracht', 'Docent']],
   bestand: [['naam', 'Naam'], ['vak', 'Vak', 'vak'], ['pad', 'Map (bv. Hoofdstuk 1 / Oefeningen)', 'pad'], ['url', 'Link (https://…)', 'url']]
 };
 const naarInvoer = (v, type) => type === 'pad' ? (v || []).join(' / ') : type === 'date' ? (v || '').slice(0, 10) : type === 'datetime-local' ? (v ? new Date(new Date(v) - new Date(v).getTimezoneOffset() * 6e4).toISOString().slice(0, 16) : '') : v ?? '';
@@ -197,9 +197,112 @@ const toetsRegel = (p, metVak) => { const k = el('div', 'toets', el('div', 'rij'
   el('div', 'mut', [metVak && p.vak, kort(p.datum), p.onderdeel, p.leerkracht, p.klas?.length && 'klas: ' + p.klas.join(', ')].filter(Boolean).join(' · ')), p.feedback && el('div', '', p.feedback));
   return ligtVast(p) ? klikbaar(k, () => detailPunt(p)) : k; };
 function kpis(c, extra) {
-  return el('div', 'kpis', ...[['Totaal', pct(c.totaal), `gemiddelde van ${c.vakken.filter(v => v.totaal !== null).length} vakken`], ['Sterkste vak', pct(c.rang[0]?.totaal), c.rang[0]?.naam || ''], ['Zwakste vak', pct(c.rang.at(-1)?.totaal), c.rang.at(-1)?.naam || ''], extra]
-    .map(([a, b, d]) => el('div', 'kaart kpi', el('div', 'mut', a), el('b', '', b), el('div', 'mut', d))));
+  const a = alarm(c.totaal, 50, Number(doelen().totaal) || null);
+  return el('div', 'kpis', ...[['Totaal', pct(c.totaal), a ? ALARM[a].toLowerCase() : `gemiddelde van ${c.vakken.filter(v => v.totaal !== null).length} vakken`, a], ['Sterkste vak', pct(c.rang[0]?.totaal), c.rang[0]?.naam || ''], ['Zwakste vak', pct(c.rang.at(-1)?.totaal), c.rang.at(-1)?.naam || ''], extra]
+    .map(([a, b, d, al]) => el('div', 'kaart kpi' + (al ? ' a-' + al : ''), el('div', 'mut', a), el('b', '', b), el('div', 'mut', d))));
 }
+
+// ---------- doelen, waarschuwingen en grafieken ----------
+const doelen = () => inst.doelen || {};
+const doelVak = naam => Number(doelen().vak?.[naam]) || null;
+const alarmVak = v => alarm(v.totaal, 50, doelVak(v.naam));
+const ALARM = { tekort: 'Tekort', onder: 'Onder doel' };
+const getalVeld = (waarde, max, naam) => { const i = el('input'); Object.assign(i, { type: 'number', min: 1, max, step: 'any', inputMode: 'decimal', value: waarde ?? '', ariaLabel: naam }); return i; };
+function venster(...inhoud) {
+  const d = $('venster');
+  delete d.dataset.uitleg;
+  delete d.dataset.ophalen;
+  d.replaceChildren(...inhoud);
+  toonDialoog(d);
+}
+// Een doel instellen: op het totaal (naam leeg) of op een vak.
+function doelVenster(titel, huidig, max, bewaar) {
+  const d = $('venster'), i = getalVeld(huidig, max, 'Doel');
+  i.placeholder = max === 100 ? 'bv. 70' : 'bv. 14';
+  const zet = w => doe(async () => { await bewaar(w); d.close(); teken(); });
+  const kop = el('h3', '', titel); kop.id = 'vtitel';
+  const form = el('form', '', kop, el('label', '', max === 100 ? 'Doel in %' : 'Doel op 20', i),
+    el('div', 'knoppen', el('button', 'knop', 'Opslaan'), knop('knop stil', () => d.close(), 'Annuleer'), huidig && knop('knop stil', () => zet(null), 'Doel wissen')));
+  form.onsubmit = e => { e.preventDefault(); zet(Number(i.value) || null); };
+  venster(form);
+}
+const zetDoelVak = naam => w => { const vak = { ...doelen().vak }; if (w) vak[naam] = w; else delete vak[naam]; return bewaarInst({ doelen: { ...doelen(), vak } }); };
+const zetDoelTotaal = sleutel => w => bewaarInst({ doelen: { ...doelen(), [sleutel]: w } });
+// Klein en weggewerkt: in de beheerweergave is er niets in te stellen.
+const doelKnop = (huidig, eenheid, open) => BEKIJK ? null : knop('doelknop', e => { e.stopPropagation(); open(); }, huidig ? `◎ Doel ${getal(huidig)}${eenheid}` : '◎ Doel');
+
+function nodigVenster(v) {
+  const d = $('venster'), doel = getalVeld(doelVak(v.naam) || 50, 100, 'Gewenst percentage'), max = getalVeld(20, 1000, 'Toets op hoeveel punten');
+  const soort = el('select'); soort.append(new Option('Dagelijks werk (DW)', 'DW'), new Option('Proefwerk (PW)', 'PW'));
+  const uitkomst = el('p', 'uitkomst'); uitkomst.setAttribute('aria-live', 'polite');
+  const reken = () => {
+    const m = Number(max.value), w = Number(doel.value);
+    if (!(m > 0) || !(w > 0)) return uitkomst.replaceChildren('Vul beide getallen in.');
+    const toets = { max: m, onderdeel: soort.value, datum: new Date().toISOString().slice(0, 10), periode: periode ? 'semester ' + periode : '' };
+    const u = nodigVoor(v.eigen, inst.aandeel, toets, w);
+    uitkomst.replaceChildren(...(u.status === 'zeker' ? [el('b', '', 'Je zit goed.'), ` Zelfs met 0/${getal(m)} blijf je op ${pct1(u.laag)}.`]
+      : u.status === 'onhaalbaar' ? [el('b', '', 'Niet haalbaar met één toets.'), ` Met ${getal(m)}/${getal(m)} kom je op ${pct1(u.hoog)}.`]
+      : [el('b', 'groot', `${getal(u.nodig)}/${getal(m)}`), ` heb je minstens nodig voor ${getal(w)}%.`]));
+  };
+  for (const i of [doel, max, soort]) i.oninput = reken;
+  const kop = el('h3', '', 'Wat moet ik halen?'); kop.id = 'vtitel';
+  const form = el('form', '', kop, el('p', 'mut', `${v.naam}: nu ${pct1(v.totaal)}`), el('label', '', 'Volgende toets op', max), el('label', '', 'Soort', soort), el('label', '', 'Ik wil voor dit vak (%)', doel), uitkomst,
+    el('div', 'knoppen', knop('knop stil', () => d.close(), 'Sluiten')));
+  form.onsubmit = e => e.preventDefault();
+  reken();
+  venster(form);
+}
+const pct1 = x => x === null || x === undefined ? '–' : getal(x) + '%';
+
+// Waarschuwingen bovenaan: tik op een vak om het te openen.
+function waarschuwing(lijstje) {
+  if (!lijstje.length) return null;
+  const ernstig = lijstje.some(x => x.alarm === 'tekort');
+  return el('div', 'kaart alarmkaart' + (ernstig ? ' ernstig' : ''), el('b', '', ernstig ? '⚠ Let op' : 'Onder je doel'),
+    el('div', 'alarmen', ...lijstje.sort((a, b) => (a.alarm === 'tekort' ? 0 : 1) - (b.alarm === 'tekort' ? 0 : 1)).map(x => knop('alarm a-' + x.alarm, x.open, stip(x.naam), el('span', 'naam', x.naam), el('b', '', x.waarde), el('small', '', ALARM[x.alarm].toLowerCase())))));
+}
+const vakAlarmen = c => c.vakken.filter(alarmVak).map(v => ({ naam: v.naam, waarde: pct(v.totaal), alarm: alarmVak(v),
+  open: () => { gekozenVak = v.naam; scherm = 'punten'; teken(); if (smal()) $('scherm').querySelector('.vakpaneel')?.scrollIntoView({ behavior: 'smooth' }); else scrollTo(0, 0); } }));
+
+// ---------- grafieken ----------
+const svgEl = (naam, attr) => { const n = document.createElementNS('http://www.w3.org/2000/svg', naam); for (const [k, v] of Object.entries(attr)) n.setAttribute(k, v); return n; };
+function miniLijn(punten, naam) {
+  if (punten.length < 2) return el('span', 'mini mut', '–');
+  const w = punten.map(p => p.totaal), laag = Math.min(...w), hoog = Math.max(...w), bereik = Math.max(hoog - laag, 8), midden = (hoog + laag) / 2;
+  const svg = svgEl('svg', { viewBox: '0 0 60 24', class: 'mini', role: 'img', 'aria-label': `Verloop ${naam}: van ${Math.round(w[0])}% naar ${Math.round(w.at(-1))}%` });
+  const xy = w.map((v, i) => [2 + i / (w.length - 1) * 56, 12 - (v - midden) / bereik * 18]);
+  svg.style.setProperty('--vk', kleurVan(naam));
+  svg.append(svgEl('polyline', { points: xy.map(p => p.join(',')).join(' ') }), svgEl('circle', { cx: xy.at(-1)[0], cy: xy.at(-1)[1], r: 2.2 }));
+  return svg;
+}
+// Evolutie van het totaal. Lijn in een uitrekbare SVG, punten en tekst in HTML zodat ze niet vervormen.
+function grafiek(punten, doel) {
+  if (punten.length < 2) return el('p', 'mut', 'De grafiek verschijnt zodra er punten van twee verschillende dagen zijn.');
+  const w = punten.map(p => p.totaal).concat(doel || []);
+  const onder = Math.max(0, Math.floor((Math.min(...w) - 5) / 10) * 10), boven = Math.min(100, Math.ceil((Math.max(...w) + 5) / 10) * 10);
+  const t = punten.map(p => Date.parse(p.datum) || 0), van = t[0], tot = t.at(-1);
+  const x = i => tot > van ? (t[i] - van) / (tot - van) * 100 : i / (punten.length - 1) * 100, y = v => (boven - v) / (boven - onder) * 100;
+  const svg = svgEl('svg', { viewBox: '0 0 100 100', preserveAspectRatio: 'none', 'aria-hidden': 'true' });
+  const lijnpunten = punten.map((p, i) => `${x(i)},${y(p.totaal)}`).join(' ');
+  svg.append(svgEl('polygon', { points: `0,100 ${lijnpunten} 100,100`, class: 'vlak' }), svgEl('polyline', { points: lijnpunten, class: 'lijn' }));
+  const streep = (v, klas, tekst) => { if (v < onder || v > boven) return null; const s = el('div', 'streep ' + klas, el('small', '', tekst)); s.style.top = y(v) + '%'; return s; };
+  const uitleg = el('p', 'mut uitleg');
+  const toon = i => { uitleg.replaceChildren(`${kort(punten[i].datum)}: `, el('b', '', pct1(punten[i].totaal))); [...stippen].forEach((s, j) => s.classList.toggle('aan', i === j)); };
+  const stippen = punten.map((p, i) => { const k = knop('dot', () => toon(i)); k.style.left = x(i) + '%'; k.style.top = y(p.totaal) + '%'; k.setAttribute('aria-label', `${kort(p.datum)}: ${pct1(p.totaal)}`); k.onpointerenter = () => toon(i); return k; });
+  const vlak = el('div', 'gvlak', streep(50, 'helft', '50%'), doel ? streep(doel, 'doel', `doel ${getal(doel)}%`) : null, svg, ...stippen);
+  toon(punten.length - 1);
+  return el('div', 'grafiek', el('div', 'gbinnen', el('div', 'as', el('span', '', boven + '%'), el('span', '', onder + '%')), vlak),
+    el('div', 'as-x mut', el('span', '', kort(punten[0].datum)), el('span', '', kort(punten.at(-1).datum))), uitleg);
+}
+const totaalVerloop = punten => verloop(punten, l => {
+  const per = new Map();
+  for (const p of l) { const n = p.vak || 'Zonder vak'; if (!per.has(n)) per.set(n, []); per.get(n).push(p); }
+  const t = [...per.values()].map(v => vakTotaal(v, inst.aandeel).totaal).filter(x => x !== null);
+  return t.length ? t.reduce((a, b) => a + b, 0) / t.length : null;
+});
+const vakVerloop = v => verloop(v.eigen, l => vakTotaal(l, inst.aandeel).totaal);
+const totaalKaart = c => el('section', 'kaart evolutie', el('div', 'rij', el('h3', '', 'Evolutie van je totaal'), el('span', 'rechts', doelKnop(Number(doelen().totaal) || null, '%', () => doelVenster('Doel voor je totaal', doelen().totaal, 100, zetDoelTotaal('totaal'))))),
+  grafiek(totaalVerloop(c.punten), Number(doelen().totaal) || null));
 
 // ---------- hoger onderwijs ----------
 const STATUS = { open: 'Nog geen punt', geslaagd: 'Geslaagd', getolereerd: 'Getolereerd', tweedezit: '2e zit', nietgeslaagd: 'Niet geslaagd' };
@@ -207,15 +310,42 @@ const hVakken = () => mijnVakken().filter(v => !periode || v.semester === period
 const punt20 = x => x === null ? '–' : getal(x);
 function hKpis() {
   const o = hogerOverzicht(hVakken());
-  return el('div', 'kpis', ...[['Gemiddelde', o.gemiddelde === null ? '–' : getal(o.gemiddelde) + '/20', 'gewogen met studiepunten'],
+  const a = alarm(o.gemiddelde, 10, Number(doelen().hoger) || null);
+  return el('div', 'kpis', ...[['Gemiddelde', o.gemiddelde === null ? '–' : getal(o.gemiddelde) + '/20', a ? ALARM[a].toLowerCase() : 'gewogen met studiepunten', a],
     ['Studiepunten', `${getal(o.spBehaald)}/${getal(o.spTotaal)}`, 'behaald'], ['Studierendement', pct(o.rendement), 'van wat al een punt heeft'],
     ['2e zit', String(o.tweedeZit), o.tweedeZit === 1 ? 'vak' : 'vakken']]
-    .map(([a, b, d]) => el('div', 'kaart kpi', el('div', 'mut', a), el('b', '', b), el('div', 'mut', d))));
+    .map(([a, b, d, al]) => el('div', 'kaart kpi' + (al ? ' a-' + al : ''), el('div', 'mut', a), el('b', '', b), el('div', 'mut', d))));
+}
+const alarmH = v => { const s = hogerVak(v); return s.status === 'getolereerd' ? '' : alarm(s.punt, 10, Number(v.doel) || null); };
+const hAlarmen = vakken => vakken.filter(alarmH).map(v => ({ naam: v.naam, waarde: punt20(hogerVak(v).punt) + '/20', alarm: alarmH(v), open: () => bewerk('hvak', v) }));
+// Balk op 20 met een streepje op 10 en op je doel.
+function hBalk(punt, doel, naam, al) {
+  const b = el('div', 'hbalk' + (al ? ' a-' + al : ''));
+  const vul = el('i', 'vul'); vul.style.width = (punt || 0) * 5 + '%'; if (!al) vul.style.background = kleurVan(naam);
+  b.append(vul, el('i', 'merk10'));
+  if (doel) { const m = el('i', 'merkdoel'); m.style.left = doel * 5 + '%'; b.append(m); }
+  return b;
+}
+// Evolutie: je gemiddelde per semester en over alles.
+function hEvolutie(vakken, doel) {
+  const delen = [['Semester 1', vakken.filter(v => v.semester === '1')], ['Semester 2', vakken.filter(v => v.semester === '2')], ['Alles samen', vakken]]
+    .map(([n, l]) => [n, hogerOverzicht(l).gemiddelde]);
+  const nodig = () => {
+    const o = hogerOverzicht(vakken), open = vakken.map(hogerVak).filter(v => v.punt === null && v.sp > 0);
+    const spOpen = open.reduce((a, v) => a + v.sp, 0), spMet = vakken.map(hogerVak).filter(v => v.punt !== null).reduce((a, v) => a + v.sp, 0);
+    if (!doel || !spOpen) return null;
+    const x = (doel * (spMet + spOpen) - (o.gemiddelde || 0) * spMet) / spOpen;
+    return el('p', 'uitkomst', x > 20 ? `Je doel ${getal(doel)}/20 is niet meer haalbaar met de vakken zonder punt.` : x <= 0 ? `Je doel ${getal(doel)}/20 haal je sowieso.`
+      : `Voor ${getal(doel)}/20 heb je op je vakken zonder punt (${getal(spOpen)} SP) gemiddeld ${getal(Math.ceil(x * 10 - 1e-6) / 10)}/20 nodig.`);
+  };
+  return el('section', 'kaart evolutie', el('div', 'rij', el('h3', '', 'Evolutie van je gemiddelde'), el('span', 'rechts', doelKnop(doel, '/20', () => doelVenster('Doel voor je gemiddelde', doel, 20, zetDoelTotaal('hoger'))))),
+    ...delen.map(([n, g]) => el('div', 'hdeel', el('span', '', n), hBalk(g, doel, 'Gemiddelde', alarm(g, 10, doel)), el('b', '', g === null ? '–' : getal(g)))), nodig());
 }
 function hRij(v) {
   const s = hogerVak(v);
+  const al = alarmH(v);
   return knop('item hvak', () => bewerk('hvak', v), stip(v.naam),
-    el('span', 'groei', el('b', 'naam', v.naam), el('small', 'mut', [`${getal(s.sp)} SP`, v.semester === 'jaar' ? 'jaarvak' : 'semester ' + v.semester, s.zit2 !== null && `1e zit ${punt20(s.zit1)}`].filter(Boolean).join(' · '))),
+    el('span', 'groei', el('b', 'naam', v.naam), el('small', 'mut', [`${getal(s.sp)} SP`, v.semester === 'jaar' ? 'jaarvak' : 'semester ' + v.semester, s.zit2 !== null && `1e zit ${punt20(s.zit1)}`, Number(v.doel) && `doel ${getal(Number(v.doel))}`, al === 'onder' && 'onder doel'].filter(Boolean).join(' · ')), s.punt === null ? null : hBalk(s.punt, Number(v.doel) || null, v.naam, al)),
     el('span', 'hpunt', el('b', '', s.punt === null ? '–' : punt20(s.punt)), el('span', 'label s-' + s.status, STATUS[s.status])));
 }
 const nieuwVak = () => bewerk('hvak', null, { hoger: true, semester: periode || '1' });
@@ -223,7 +353,7 @@ const hLijst = (vakken, niets) => vakken.length ? el('div', 'lijst', ...vakken.m
 function hogerPunten() {
   const vakken = hVakken();
   if (!vakken.length) return [el('div', 'kaart', el('h3', '', 'Nog geen vakken'), el('p', '', 'Voeg je vakken toe met hun studiepunten. Een punt vul je in zodra je het kent.'), knop('knop', nieuwVak, '+ Vak'))];
-  return [hKpis(), kaart('Mijn vakken', hLijst(vakken, ''))];
+  return [waarschuwing(hAlarmen(vakken)), hKpis(), hEvolutie(vakken, Number(doelen().hoger) || null), kaart('Mijn vakken', hLijst(vakken, ''))];
 }
 
 // ---------- schermen ----------
@@ -518,7 +648,7 @@ const SCHERMEN = {
     if (isHoger()) {
       const nu = dag0(new Date()), lessen = agenda().filter(e => e.soort !== 'taak' && opDag(e, nu)), taken = takenOpen().filter(e => !e.klaar);
       const herkansen = hVakken().filter(v => hogerVak(v).status === 'tweedezit');
-      return [hKpis(), el('div', 'kolommen',
+      return [waarschuwing(hAlarmen(hVakken())), hKpis(), el('div', 'kolommen',
         el('div', '', kaart('Lessen vandaag', ...(lessen.length ? lessen.map(lesBlok) : [leeg('Geen lessen vandaag.')])), kaart('Deadlines en examens', ...(taken.length ? taken.slice(0, 6).map(taakKaart) : [leeg('Niets op de planning.')]), knop('knop stil', () => bewerk('agenda', null, { soort: 'taak' }), '+ Deadline'))),
         el('div', '', kaart('2e zit', hLijst(herkansen, 'Geen vakken in 2e zit.'), mijnVakken().length ? null : knop('knop', nieuwVak, '+ Voeg je eerste vak toe'))))];
     }
@@ -526,7 +656,7 @@ const SCHERMEN = {
     const lessen = agenda().filter(e => e.soort !== 'taak' && opDag(e, nu));
     const taken = takenOpen().filter(e => !e.klaar);
     const laatste = opDatum(c.punten).slice(0, 5);
-    return [kpis(c, ['Te doen', String(taken.length), taken.length === 1 ? 'taak of toets' : 'taken en toetsen']), el('div', 'kolommen',
+    return [waarschuwing(vakAlarmen(c)), kpis(c, ['Te doen', String(taken.length), taken.length === 1 ? 'taak of toets' : 'taken en toetsen']), el('div', 'kolommen',
       el('div', '', kaart('Lessen vandaag', ...(lessen.length ? lessen.map(lesBlok) : [leeg('Geen lessen vandaag.')])), kaart('Binnenkort', ...(taken.length ? taken.slice(0, 5).map(taakKaart) : [leeg('Niets op de planning.')]))),
       el('div', '', kaart('Laatste punten', ...(laatste.length ? laatste.map(p => toetsRegel(p, true)) : [leeg('Nog geen punten. Koppel de extensie onder Profiel.')]))))];
   } },
@@ -547,13 +677,17 @@ const SCHERMEN = {
     if (!c.vakken.some(v => v.naam === gekozenVak)) gekozenVak = c.vakken[0]?.naam || '';
     const kies = v => () => { gekozenVak = v.naam; teken(); if (smal()) $('scherm').querySelector('.kolommen > div:last-child')?.scrollIntoView({ behavior: 'smooth' }); };
     const overzicht = weergave === 'tabel'
-      ? el('div', 'kaart lijst', el('div', 'tr kop mut', ...['Vak', 'Punten', 'DW', 'PW', '%', 'Trend'].map((t, i) => el('span', i === 2 || i === 3 ? 'breed' : '', t))),
-          ...c.vakken.map(v => knop('tr' + (v.naam === gekozenVak ? ' gekozen' : ''), kies(v), el('b', 'naam', stip(v.naam), v.naam), el('span', '', v.punt), el('span', 'breed', pct(v.dw)), el('span', 'breed', pct(v.pw)), el('b', '', pct(v.totaal)), trendEl(v.trend))))
+      ? el('div', 'kaart lijst', el('div', 'tr kop mut', ...['Vak', 'Punten', 'DW', 'PW', '%', 'Verloop'].map((t, i) => el('span', i === 2 || i === 3 ? 'breed' : '', t))),
+          ...c.vakken.map(v => knop('tr' + (v.naam === gekozenVak ? ' gekozen' : ''), kies(v), el('b', 'naam', stip(v.naam), v.naam), el('span', '', v.punt), el('span', 'breed', pct(v.dw)), el('span', 'breed', pct(v.pw)), el('b', 'w-' + (alarmVak(v) || 'goed'), pct(v.totaal), alarmVak(v) ? el('span', 'sr', ' ' + ALARM[alarmVak(v)]) : null), miniLijn(vakVerloop(v), v.naam))))
       : el('div', 'tegels', ...c.vakken.map(v => { const vul = el('div', 'vul'); vul.style.width = (v.totaal || 0) + '%'; vul.style.background = kleurVan(v.naam);
-          return knop('kaart tegel' + (v.naam === gekozenVak ? ' gekozen' : ''), kies(v), el('div', 'rij', el('b', 'naam', v.naam), trendEl(v.trend)), el('div', 'groot', pct(v.totaal)), el('div', 'spoor', vul), el('div', 'mut', v.punt)); }));
+          return knop('kaart tegel' + (v.naam === gekozenVak ? ' gekozen' : ''), kies(v), el('div', 'rij', el('b', 'naam', v.naam), miniLijn(vakVerloop(v), v.naam)), el('div', 'groot w-' + (alarmVak(v) || 'goed'), pct(v.totaal)), el('div', 'spoor', vul), el('div', 'mut', [v.punt, alarmVak(v) && ALARM[alarmVak(v)].toLowerCase()].filter(Boolean).join(' · '))); }));
     const v = c.vakken.find(x => x.naam === gekozenVak);
     if (!v) return [leeg('Nog geen punten.')];
-    return [kpis(c, ['Toetsen', String(c.punten.length), c.vakken.length === 1 ? '1 vak' : `${c.vakken.length} vakken`]), el('div', 'kolommen', el('div', '', overzicht), el('div', '', kaart(`${v.naam} · ${pct(v.totaal)}`, ...opDatum(v.eigen).map(p => toetsRegel(p, false)))))];
+    const paneel = kaart(`${v.naam} · ${pct(v.totaal)}`,
+      el('div', 'vakacties', alarmVak(v) ? el('span', 'label al-' + alarmVak(v), ALARM[alarmVak(v)]) : null, doelKnop(doelVak(v.naam), '%', () => doelVenster('Doel voor ' + v.naam, doelVak(v.naam), 100, zetDoelVak(v.naam))), knop('doelknop', () => nodigVenster(v), 'Wat moet ik halen?')),
+      ...opDatum(v.eigen).map(p => toetsRegel(p, false)));
+    paneel.classList.add('vakpaneel');
+    return [waarschuwing(vakAlarmen(c)), kpis(c, ['Toetsen', String(c.punten.length), c.vakken.length === 1 ? '1 vak' : `${c.vakken.length} vakken`]), totaalKaart(c), el('div', 'kolommen', el('div', '', overzicht), el('div', '', paneel))];
   } },
   agenda: { titel: 'Agenda', acties: () => plannerKop(), teken() {
     const start = weekStart();
