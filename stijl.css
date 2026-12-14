@@ -224,3 +224,7 @@ nav button.pop svg{animation:pop .4s ease-out}
 .kruimels button{max-width:100%;text-align:left;overflow-wrap:anywhere}
 .label,.chip{flex:none}
 dialog h3:focus{outline:none}
+/* gsm: bovenaan exact de kleur van de statusbalk, de kleurvlekken komen pas lager en heel geleidelijk op */
+@media (max-width:820px){
+ .sfeer{-webkit-mask-image:linear-gradient(to bottom,transparent calc(env(safe-area-inset-top) + 20px),rgba(0,0,0,.08) 16%,rgba(0,0,0,.35) 30%,rgba(0,0,0,.75) 45%,#000 60%);mask-image:linear-gradient(to bottom,transparent calc(env(safe-area-inset-top) + 20px),rgba(0,0,0,.08) 16%,rgba(0,0,0,.35) 30%,rgba(0,0,0,.75) 45%,#000 60%)}
+}
