@@ -93,9 +93,18 @@ function bewerk(soort, item, start = {}) {
   delete d.dataset.uitleg;
   delete d.dataset.ophalen;
   d.replaceChildren(form);
-  d.showModal();
+  toonDialoog(d);
 }
 const pen = (soort, item) => { const k = knop('pen', e => { e.stopPropagation(); bewerk(soort, item); }, '✎'); k.setAttribute('aria-label', 'Aanpassen'); return k; };
+
+// Op een gsm geeft een venster dat zelf een veld kiest meteen een keuzelijst of toetsenbord.
+// Daarom gaat de aandacht daar eerst naar de titel.
+function toonDialoog(d) {
+  const titel = aanraak() && d.querySelector('h3');
+  if (titel) { titel.tabIndex = -1; titel.autofocus = true; }
+  d.showModal();
+  if (titel) titel.focus({ preventScroll: true });
+}
 
 // ---------- verschillen ----------
 const NAMEN = Object.fromEntries(Object.values(VELDEN).flat().map(([k, n]) => [k, n]));
@@ -113,7 +122,7 @@ function toonVerschillen() {
       knop('knop stil', () => doe(async () => { await houdMijn(r); toonVerschillen(); }), r.verwijderd ? 'Verwijderd laten' : 'Mijn versie houden'),
       knop('knop', () => doe(async () => { await neemSmartschool(r); toonVerschillen(); }), 'Smartschool nemen')));
   }), el('div', 'knoppen', knop('knop stil', () => d.close(), 'Later')));
-  if (!d.open) d.showModal();
+  if (!d.open) toonDialoog(d);
 }
 
 // ---------- punten ----------
@@ -348,7 +357,7 @@ function vensterOphalen(pct, titel, uitleg, ...knoppen) {
   balk.setAttribute('role', 'progressbar'); balk.setAttribute('aria-valuenow', pct);
   d.replaceChildren(el('h3', '', titel), el('div', 'procent', pct + '%'), balk, el('p', 'mut', uitleg),
     el('div', 'knoppen', ...knoppen, knop('knop stil', () => d.close(), knoppen.length || pct === 100 ? 'Sluiten' : 'Op de achtergrond verder')));
-  if (!d.open) d.showModal();
+  if (!d.open) toonDialoog(d);
 }
 function begin() {
   ophaalStart = Date.now();
@@ -461,7 +470,7 @@ async function leesKoppeling() {
 }
 async function toonUitleg() {
   await leesKoppeling();
-  if (!$('venster').open && !$('installeer').open) { tekenUitleg(); $('venster').showModal(); }
+  if (!$('venster').open && !$('installeer').open) { tekenUitleg(); toonDialoog($('venster')); }
 }
 function tekenUitleg() {
   const d = $('venster');
@@ -687,6 +696,6 @@ function vraagInstallatie() {
     el('p', '', 'Dan opent het als een echte app, op volledig scherm.'), el('ol', '', ...stappen.map(t => el('li', '', t))),
     el('p', 'mut', 'Meld je in de app aan met je e-mailadres en wachtwoord. Een aanmeldlink uit je mail opent in de browser, niet in de app.'),
     knop('knop stil', () => { d.close(); if (gebruiker && !uitlegWeg()) toonUitleg(); }, 'Toch verder in de browser'));
-  d.showModal();
+  toonDialoog(d);
 }
 vraagInstallatie();

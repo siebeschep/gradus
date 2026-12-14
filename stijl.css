@@ -215,3 +215,12 @@ nav button.pop svg{animation:pop .4s ease-out}
 #update{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:8;display:flex;align-items:center;gap:12px;width:min(430px,calc(100vw - 16px));padding:12px 12px 12px 16px;border-radius:16px;background:var(--kaart);border:1px solid var(--acc);box-shadow:0 12px 34px rgba(0,0,0,.25);animation:op .35s ease-out}
 #update span{flex:1;min-width:0}#update b,#update small{display:block}#update small{color:var(--mut)}
 @media (max-width:820px){#update{bottom:calc(78px + env(safe-area-inset-bottom))}}
+/* tekst blijft altijd binnen zijn vak: lange woorden breken af, naast elkaar schuift niets over elkaar */
+.kaart,.toets,.les,.item,.taak,.tegel,.melding,.taakrij,.kruimels,dialog{overflow-wrap:anywhere}
+.knop,.seg button,.label,.periodepil,.omlijnd,.weektitel,nav button{overflow-wrap:normal}
+.kolommen>*,.twee>*,.tegels>*,.kpis>*,.tr>*,.rij>*,.toets,.les,.item,.taak,#venster label{min-width:0}
+.rij>.naam,.rij>h3{flex:1 1 0}
+.rij>.rechts{flex:0 0 auto;max-width:45%;flex-wrap:nowrap}.rechts>b{min-width:0;overflow-wrap:anywhere}.rechts>.pen{flex:none}
+.kruimels button{max-width:100%;text-align:left;overflow-wrap:anywhere}
+.label,.chip{flex:none}
+dialog h3:focus{outline:none}
