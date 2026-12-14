@@ -512,11 +512,31 @@ function tekenInhoud() {
   $('scherm').querySelectorAll('.lijst').forEach((l, i) => { l.scrollTop = stand[i] || 0; });
   if (taakStand) $('scherm').querySelector('.takenlijst').scrollTop = taakStand;
   if (links !== null) requestAnimationFrame(() => { const k = $('scherm').querySelector('.rooster-kader'); if (k) k.scrollLeft = links; });
+  if (getekend !== scherm) speelBinnen();
   getekend = scherm;
 }
+let binnenTijd;
+function speelBinnen() {
+  const s = $('scherm');
+  clearTimeout(binnenTijd);
+  s.classList.remove('binnen'); void s.offsetWidth; // opnieuw starten
+  s.querySelectorAll('.kaart,.les,.taak,.tegel,.agenda-vlak').forEach((e, i) => e.style.setProperty('--i', Math.min(i, 10)));
+  s.classList.add('binnen');
+  binnenTijd = setTimeout(() => s.classList.remove('binnen'), 1100);
+  [...document.querySelectorAll('nav button[aria-current]')].forEach(k => k.classList.add('pop'));
+}
+// golfje vanaf de plek waar je klikt of tikt
+document.addEventListener('pointerdown', e => {
+  const k = e.target.closest('.knop, nav button, .seg button');
+  if (!k || k.disabled) return;
+  const r = k.getBoundingClientRect(), d = Math.max(r.width, r.height) * 2.2, g = el('span', 'golf');
+  g.style.cssText = `width:${d}px;height:${d}px;left:${e.clientX - r.left - d / 2}px;top:${e.clientY - r.top - d / 2}px`;
+  k.append(g);
+  setTimeout(() => g.remove(), 600);
+});
 function teken() {
   document.documentElement.dataset.thema = inst.thema || '';
-  document.querySelectorAll('meta[name=theme-color]').forEach(m => m.content = inst.thema === 'donker' ? '#0e0f1c' : inst.thema === 'licht' ? '#eef0fa' : m.media.includes('dark') ? '#0e0f1c' : '#eef0fa');
+  document.querySelectorAll('meta[name=theme-color]').forEach(m => m.content = inst.thema === 'donker' ? '#0a0b14' : inst.thema === 'licht' ? '#dde0f0' : m.media.includes('dark') ? '#0a0b14' : '#dde0f0');
   menu();
   $('titel').textContent = SCHERMEN[scherm].titel;
   $('acties').replaceChildren(...(SCHERMEN[scherm].acties?.() || []));
