@@ -51,7 +51,7 @@ const VELDEN = {
 };
 const naarInvoer = (v, type) => type === 'pad' ? (v || []).join(' / ') : type === 'date' ? (v || '').slice(0, 10) : type === 'datetime-local' ? (v ? new Date(new Date(v) - new Date(v).getTimezoneOffset() * 6e4).toISOString().slice(0, 16) : '') : v ?? '';
 function bewerk(soort, item, start = {}) {
-  if (item?.rij?.bron) return meldVenster(soort === 'hvak' ? 'vak' : soort, item);
+  if (item?.rij?.bron && !BEKIJK) return meldVenster(soort === 'hvak' ? 'vak' : soort, item);
   const r = item?.rij, huidig = item || start, d = $('venster'), invoer = {};
   const form = el('form', '', el('h3', 'vtitel', r ? 'Aanpassen' : 'Nieuw'));
   form.firstChild.id = 'vtitel';
@@ -85,6 +85,7 @@ function bewerk(soort, item, start = {}) {
   form.append(el('div', 'knoppen',
     el('button', 'knop', 'Opslaan'),
     knop('knop stil', sluit, 'Annuleer'),
+    ...(BEKIJK && r?.bron && r.eigen ? [knop('knop stil', () => doe(async () => { await zetRij(r, { eigen: null, verwijderd: false, gezien: null }); sluit(); }), 'Terug naar Smartschool')] : []),
     r && knop('knop stil rood', () => { if (confirm('Dit item verwijderen?')) doe(async () => { await verwijderItem(r); sluit(); }); }, 'Verwijder')));
   let opslaan = false;
   form.onsubmit = e => {
@@ -102,7 +103,7 @@ function bewerk(soort, item, start = {}) {
   d.replaceChildren(form);
   toonDialoog(d);
 }
-const pen = (soort, item) => { const vast = !!item?.rij?.bron, k = knop('pen', e => { e.stopPropagation(); bewerk(soort, item); }, vast ? '⚑' : '✎'); k.title = vast ? 'Fout melden' : 'Aanpassen'; k.setAttribute('aria-label', k.title); return k; };
+const pen = (soort, item) => { const vast = !!item?.rij?.bron && !BEKIJK, k = knop('pen', e => { e.stopPropagation(); bewerk(soort, item); }, vast ? '⚑' : '✎'); k.title = vast ? 'Fout melden' : 'Aanpassen'; k.setAttribute('aria-label', k.title); return k; };
 
 // Op een gsm geeft een venster dat zelf een veld kiest meteen een keuzelijst of toetsenbord.
 // Daarom gaat de aandacht daar eerst naar de titel.
@@ -297,7 +298,7 @@ function detailVenster(kopTekst, kleur, onder, gegevens, extra, knoppen) {
     extra, el('div', 'knoppen', ...knoppen, knop('knop stil', () => d.close(), 'Sluiten'))));
   toonDialoog(d);
 }
-const wijzigKnop = e => knop('knop stil', () => { $('venster').close(); bewerk('agenda', e); }, e.rij?.bron ? '⚑ Fout melden' : '✎ Aanpassen');
+const wijzigKnop = e => knop('knop stil', () => { $('venster').close(); bewerk('agenda', e); }, e.rij?.bron && !BEKIJK ? '⚑ Fout melden' : '✎ Aanpassen');
 function detailItem(e) {
   const taak = e.soort === 'taak', soort = taak ? soortTaak(e) : 'Activiteit';
   detailVenster(taak ? `${soort}: ${titelTaak(e)}` : e.naam || e.vak || soort, kleurVan(e.vak || e.naam), `${volDatum(e.van)} · ${tijdvak(e)}`,
@@ -528,7 +529,7 @@ const SCHERMEN = {
     const vlak = rooster(start); vlak.classList.add('met-todo'); vlak.append(takenLijst(start));
     return [vlak];
   } },
-  berichten: { titel: 'Berichten', acties: () => [zoekveld('Zoek in berichten'), knop('knop', () => bewerk('bericht', null, { van: 'Ik', datum: new Date().toISOString() }), '+ Notitie')], teken() {
+  berichten: { titel: 'Berichten', acties: () => [zoekveld('Zoek in berichten'), ...(BEKIJK ? [] : [knop('knop', () => bewerk('bericht', null, { van: 'Ik', datum: new Date().toISOString() }), '+ Notitie')])], teken() {
     const q = zoek.toLowerCase();
     const l = lijst('bericht').filter(b => !q || `${b.van} ${b.onderwerp} ${b.tekst}`.toLowerCase().includes(q)).sort((a, b) => (b.datum || '').localeCompare(a.datum || ''));
     if (!l.some(b => b.id === gekozenBericht)) gekozenBericht = l[0]?.id || '';
@@ -622,6 +623,7 @@ function profiel() {
       el('p', '', el('b', '', inst.naam || 'Nog geen naam'), el('br'), [NIVEAUS[inst.niveau || 'secundair'][0], schoolVan(inst.school)?.naam, inst.klas, inst.jaar].filter(Boolean).join(' · ')),
       el('div', 'knoppen', knop('knop stil', () => instellen(), 'Aanpassen'))),
     !hoger && kaart('Smartschool-extensie', el('p', '', extensie ? 'Extensie gevonden in deze browser.' : aanraak() ? 'De extensie werkt op je laptop in Chrome. Wat ze daar ophaalt, verschijnt hier vanzelf.' : 'Niet gevonden. Installeer of herlaad de extensie in Chrome op je laptop en herlaad deze pagina.'),
+      gekoppeld && el('p', 'opgehaald', el('b', '', 'Laatst opgehaald: '), laatstOpgehaald ? wanneer(laatstOpgehaald) : 'nog niet'),
       el('div', 'knoppen', extensie && knop('knop', koppel, 'Koppel extensie'), extensie && knop('knop stil', haalNu, 'Nu ophalen'), knop('knop stil', () => toonUitleg(), 'Uitleg'))),
     hoger ? kaart('Zo wordt je gemiddelde berekend', ...hogerUitleg()) : kaart('Zo wordt je totaal berekend',
       el('p', '', el('b', '', 'Per vak: '), `dagelijks werk ${inst.aandeel}% + proefwerken ${100 - inst.aandeel}%.`, ' Nog geen proefwerk, dan telt enkel dagelijks werk.'),
@@ -823,6 +825,10 @@ $('instel').oncancel = e => { if (!wizard?.zelf) e.preventDefault(); else sluitI
 const WEG = 'gradus-uitleg-weg';
 const uitlegWeg = () => { try { return localStorage.getItem(WEG) === '1'; } catch (_) { return false; } };
 let laatstOpgehaald = null, gekoppeld = null; // null = nog niet gekend
+function wanneer(s) {
+  const d = new Date(s), dagen = Math.round((dag0(new Date()) - dag0(d)) / 864e5);
+  return (dagen === 0 ? 'vandaag' : dagen === 1 ? 'gisteren' : d.toLocaleDateString('nl-BE', { day: 'numeric', month: 'long' })) + ' om ' + klok(minuten(d));
+}
 async function leesKoppeling() {
   const { data, error } = await db.from('koppelingen').select('laatst').maybeSingle();
   if (error) return;
@@ -859,7 +865,7 @@ function tekenUitleg() {
 // ---------- tekenen ----------
 const ICONEN = { vandaag: 'M12 3v2M12 19v2M3 12h2M19 12h2M12 8a4 4 0 100 8 4 4 0 000-8', punten: 'M4 20V10M10 20V4M16 20v-7M22 20H2', agenda: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', berichten: 'M3 6h18v13H3zM3 7l9 7 9-7', bestanden: 'M3 6h6l2 2h10v11H3z', profiel: 'M12 4a4 4 0 100 8 4 4 0 000-8M4 21c1-5 15-5 16 0' };
 function menu() {
-  document.querySelector('nav').replaceChildren(...Object.keys(ICONEN).filter(n => n !== 'berichten' || !isHoger()).map(n => {
+  document.querySelector('nav').replaceChildren(...Object.keys(ICONEN).filter(n => (n !== 'berichten' || !isHoger()) && (n !== 'profiel' || !BEKIJK)).map(n => {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('viewBox', '0 0 24 24');
     const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', ICONEN[n]); svg.append(p);
     const k = knop('', () => { scherm = n; zoek = ''; detail = false; teken(); scrollTo(0, 0); const s = $('scherm'); s.classList.remove('in'); void s.offsetWidth; s.classList.add('in'); }, svg, el('span', '', n === 'bestanden' ? 'Vakken' : n[0].toUpperCase() + n.slice(1)));
@@ -912,7 +918,7 @@ function teken() {
   $('titel').textContent = scherm === 'vandaag' && inst.naam ? 'Dag ' + inst.naam.split(' ')[0] : SCHERMEN[scherm].titel;
   if (scherm === 'agenda') $('titel').append(weekKiezer());
   $('acties').replaceChildren(...(SCHERMEN[scherm].acties?.() || []));
-  $('wwmelding').hidden = !gebruiker || heeftWachtwoord() || scherm === 'profiel';
+  $('wwmelding').hidden = !gebruiker || !!BEKIJK || heeftWachtwoord() || scherm === 'profiel';
   tekenInhoud();
 }
 $('wwmelding').onclick = naarWachtwoord;
@@ -941,7 +947,7 @@ function voortgang(v) {
   bezig = actief;
 }
 addEventListener('message', e => {
-  if (e.source !== window || e.origin !== location.origin) return;
+  if (BEKIJK || e.source !== window || e.origin !== location.origin) return;
   if (e.data?.gradus === 'extensie') { const nieuw = !extensie; extensie = true; if (e.data.voortgang) voortgang(e.data.voortgang); if (nieuw && gebruiker && scherm === 'profiel') teken(); if (nieuw && $('venster').open && $('venster').dataset.uitleg) tekenUitleg(); if (nieuw && wizard) tekenInstel(0); }
   if (e.data?.gradus === 'gekoppeld') { gekoppeld = true; teken(); if (wizard) tekenInstel(0); }
   if (e.data?.gradus === 'gekoppeld') { toast('Gekoppeld.'); if ($('venster').dataset.uitleg) $('venster').close(); }
@@ -954,13 +960,14 @@ async function peil() {
     db.from('items').select('bijgewerkt', { count: 'exact' }).order('bijgewerkt', { ascending: false }).limit(1),
     db.from('instellingen').select('data').maybeSingle(),
     db.from('koppelingen').select('laatst').maybeSingle()]);
-  return a.error || b.error || c.error ? null : vast([a.count, a.data?.[0]?.bijgewerkt, b.data?.data, !!c.data]);
+  return a.error || b.error || c.error ? null : vast([a.count, a.data?.[0]?.bijgewerkt, b.data?.data, !!c.data, c.data?.laatst]);
 }
 // Niet hertekenen onder je vingers: wacht tot het venster dicht is en je niet typt.
 const magTekenen = () => (!$('venster').open || $('venster').dataset.ophalen) && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName);
 async function ververs() {
   if (!gebruiker) return;
   try {
+    if (BEKIJK) { await laad(); tekenNodig = !magTekenen(); if (!tekenNodig) teken(); return; }
     const stand = await peil().catch(() => null);
     await laad(); await leesKoppeling();
     gezienStand = stand;
@@ -970,7 +977,7 @@ async function ververs() {
   } catch (e) { toast('Kon niet laden: ' + e.message); }
 }
 async function kijk() {
-  if (!gebruiker || document.hidden || kijkt || bezig) return;
+  if (!gebruiker || BEKIJK || document.hidden || kijkt || bezig) return;
   kijkt = true;
   try {
     const stand = await peil();
@@ -988,7 +995,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { ve
 const VERSIE = document.querySelector('meta[name=versie]')?.content;
 let genegeerd = null, gevonden = null;
 // De melding over een nieuwe versie is er alleen voor wie aangemeld is.
-function toonUpdate() { $('update').hidden = !gebruiker || !gevonden || gevonden === VERSIE || gevonden === genegeerd; }
+function toonUpdate() { $('update').hidden = !gebruiker || !!BEKIJK || !gevonden || gevonden === VERSIE || gevonden === genegeerd; }
 async function kijkVersie() {
   try {
     const r = await fetch('versie.json?t=' + Date.now(), { cache: 'no-store' });
@@ -1045,7 +1052,9 @@ db.auth.onAuthStateChange((_, sessie) => setTimeout(async () => {
   if (!gebruiker) { meldingen = []; beheerder = false; scholen = null; geladen = false; $('instel').close(); rijen = []; inst = { methode: 'punten', aandeel: 40, pw: {}, thema: '' }; gekoppeld = null; laatstOpgehaald = null; $('venster').close(); return; }
   if (gebruiker.id === vorige) { if (hadWachtwoord !== heeftWachtwoord()) { hadWachtwoord = heeftWachtwoord(); teken(); } return; }
   hadWachtwoord = heeftWachtwoord();
-  teken(); await ververs(); window.postMessage({ gradus: 'ping' }, location.origin); await naStart();
+  teken(); await ververs();
+  if (BEKIJK) return;
+  window.postMessage({ gradus: 'ping' }, location.origin); await naStart();
   beheerder = (await db.rpc('is_beheerder')).data === true;
   if (beheerder && scherm === 'profiel') teken();
 }, 0));
@@ -1061,7 +1070,7 @@ function installStappen() {
 }
 function vraagInstallatie() {
   const stappen = installStappen();
-  if (!stappen) return;
+  if (!stappen || BEKIJK) return;
   const d = $('installeer');
   d.replaceChildren(el('div', 'merk', Object.assign(el('img'), { src: 'icoon180.png', alt: '', width: 48, height: 48 }), el('h3', '', 'Zet Gradus op je beginscherm')),
     el('p', '', 'Dan opent het als een echte app, op volledig scherm.'), el('ol', '', ...stappen.map(t => el('li', '', t))),

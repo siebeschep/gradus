@@ -146,6 +146,20 @@ function itemFormulier(user, s, r) {
   d.showModal();
 }
 
+// ---------- kijken zoals de leerling ----------
+// Dezelfde app als de leerling ziet, in een venster over de beheerapp heen. Aanpassen gaat via de beheerfuncties.
+function bekijk(user) {
+  const g = gebruikers.find(x => x.id === user), o = $('bekijk');
+  const venster = Object.assign(el('iframe'), { title: 'Gradus van ' + (g?.naam || g?.email || ''), src: '../index.html?bekijk=' + encodeURIComponent(user) });
+  o.replaceChildren(el('div', 'bekijkkop', knop('knop stil', () => history.back(), '‹ Terug'), el('b', 'wiens', g?.naam || g?.email || ''),
+    knop('knop stil', () => { sluitKijken(); history.replaceState(null, ''); toonGegevens(user); }, 'Lijst')), venster);
+  o.hidden = false;
+  document.body.classList.add('kijkt');
+  history.pushState({ bekijk: user }, '');
+}
+function sluitKijken() { const o = $('bekijk'); if (o.hidden) return false; o.hidden = true; o.replaceChildren(); document.body.classList.remove('kijkt'); return true; }
+addEventListener('popstate', () => { if (sluitKijken()) ververs(); });
+
 // ---------- meldingen ----------
 const openMeldingen = () => meldingen.filter(m => m.status === 'open');
 async function openMelding(m) {
@@ -187,7 +201,7 @@ const SCHERMEN = {
       return el('div', 'regel', el('div', 'groei', el('b', '', m.titel, el('span', 'label ' + (open ? 'wacht' : 'goed'), open ? 'Open' : 'Afgehandeld')),
         el('div', '', m.tekst), el('small', 'mut', [g?.naam || g?.email, SOORTEN[m.soort], datum(m.aangemaakt), m.antwoord && 'antwoord: ' + m.antwoord].filter(Boolean).join(' · '))),
         el('div', 'knoppen', open && m.item_id ? knop('knop', () => openMelding(m), 'Aanpassen') : null,
-          open && !m.item_id ? knop('knop', () => toonGegevens(m.user_id), 'Gegevens') : null,
+          open && !m.item_id ? knop('knop', () => bekijk(m.user_id), 'Gegevens') : null,
           open ? knop('knop stil', () => handelAf(m), 'Afhandelen') : knop('knop stil rood', () => { if (confirm('Melding verwijderen?')) doe(async () => ok(await db.from('meldingen').delete().eq('id', m.id))); }, 'Wis')));
     }) : [leeg('Geen meldingen.')]))];
   } },
@@ -205,7 +219,7 @@ const SCHERMEN = {
     const g = gebruikers.find(x => x.id === wie_);
     const tabs = el('div', 'seg soorten', ...Object.entries(SOORTEN).map(([k, t]) => { const b = knop('', () => toonGegevens(wie_, k), t); b.setAttribute('aria-pressed', soort === k); return b; }));
     const lijstje = kaart('', el('div', '', ...this.lijst())); lijstje.lastChild.id = 'resultaat';
-    return [el('div', 'filters', knop('knop stil', () => { scherm = 'gebruikers'; zoek = ''; filter = ''; teken(); }, '‹ Gebruikers'), el('b', 'wiens', g?.naam || g?.email || '')), tabs, el('div', 'filters', zoekveld('Zoek')), lijstje];
+    return [el('div', 'filters', knop('knop stil', () => { scherm = 'gebruikers'; zoek = ''; filter = ''; teken(); }, '‹ Gebruikers'), el('b', 'wiens', g?.naam || g?.email || ''), knop('knop', () => bekijk(wie_), 'Zoals in Gradus')), tabs, el('div', 'filters', zoekveld('Zoek')), lijstje];
   } },
   scholen: { titel: 'Scholen', acties: () => [knop('knop', () => bewerkSchool(), '+ School')], lijst() {
     const q = zoek.toLowerCase();
@@ -225,7 +239,7 @@ const SCHERMEN = {
     return l.length ? l.map(g => el('div', 'regel', el('div', 'groei', el('b', '', g.naam || 'Zonder naam', g.beheerder ? el('span', 'label goed', 'Beheerder') : null, g.geblokkeerd ? el('span', 'label wacht', 'Geblokkeerd') : null),
       el('div', '', g.email), el('small', 'mut', [NIVEAUS[g.niveau], schoolVan(g.school)?.naam, g.klas, g.jaar].filter(Boolean).join(' · ') || 'Nog niet ingesteld'),
       el('div', 'mut', `Sinds ${datum(g.aangemaakt)} · actief ${datum(g.actief)} · ${g.gekoppeld ? 'gekoppeld' : 'niet gekoppeld'}`)),
-      el('div', 'knoppen', knop('knop', () => toonGegevens(g.id), 'Gegevens'), knop('knop stil', () => bewerkGebruiker(g), 'Profiel')))) : [leeg('Geen gebruikers gevonden.')];
+      el('div', 'knoppen', knop('knop', () => bekijk(g.id), 'Gegevens'), knop('knop stil', () => bewerkGebruiker(g), 'Profiel')))) : [leeg('Geen gebruikers gevonden.')];
   }, teken() { return [el('div', 'filters', zoekveld('Zoek op naam, e-mail, school of klas'), keuzeFilter([['', 'Iedereen'], ...Object.entries(NIVEAUS), ['geblokkeerd', 'Geblokkeerd']])), kaart('', el('div', '', ...this.lijst()))].map((e, i) => { if (i) e.lastChild.id = 'resultaat'; return e; }); } }
 };
 const ICONEN = { overzicht: 'M4 20V10M10 20V4M16 20v-7M22 20H2', meldingen: 'M5 21V4h13l-2 4 2 4H5', scholen: 'M3 10l9-5 9 5-9 5zM7 12v5c3 2 7 2 10 0v-5', gebruikers: 'M9 4a4 4 0 100 8 4 4 0 000-8M2 21c1-5 13-5 14 0M16 5a3.5 3.5 0 010 7M18 16c2 1 3.5 2.5 4 5' };

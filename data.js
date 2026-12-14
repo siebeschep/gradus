@@ -1,5 +1,25 @@
 // Gegevens: bron = wat uit Smartschool komt, eigen = wat jij aanpaste. Jij ziet de combinatie.
 const db = supabase.createClient(GRADUS.url, GRADUS.sleutel);
+// Beheerapp: ?bekijk=<gebruiker> toont Gradus met de gegevens van die leerling. De database laat dat enkel aan de beheerder toe.
+const BEKIJK = new URLSearchParams(location.search).get('bekijk');
+const viaBeheer = async (naam, velden) => { const { data, error } = await db.rpc(naam, velden); fout(error); return data; };
+const beheerItem = (r, eigen, verwijderd) => viaBeheer('beheer_pas_item', { p_user: BEKIJK, p_soort: r.soort, p_id: r.id, p_eigen: eigen ?? null, p_verwijderd: !!verwijderd });
+async function laadBekijk() {
+  const g = (await viaBeheer('beheer_gebruikers')).find(x => x.id === BEKIJK);
+  if (!g) throw new Error('Deze gebruiker bestaat niet meer.');
+  const alles = [];
+  for (const soort of ['punt', 'agenda', 'vak', 'bestand', 'bericht']) for (let van = 0; ; van += 1000) {
+    const { data, error } = await db.rpc('beheer_items', { p_user: BEKIJK, p_soort: soort }).range(van, van + 999);
+    fout(error);
+    alles.push(...data.map(r => ({ ...r, soort })));
+    if (data.length < 1000) break;
+  }
+  const mijn = await db.from('instellingen').select('data').maybeSingle();
+  rijen = alles;
+  inst = { methode: 'punten', pw: {}, thema: mijn.data?.data?.thema || '', naam: g.naam || g.email, niveau: g.niveau, school: g.school, klas: g.klas, jaar: g.jaar, aandeel: g.aandeel ?? 40, ingesteld: true };
+  geladen = true;
+  await laadScholen();
+}
 let geladen = false; // pas na laden weten we of het account al ingesteld is
 let meldingen = [];
 let scholen = null; // null = lijst (nog) niet geladen
@@ -16,6 +36,7 @@ const fout = e => { if (e) throw new Error(e.message); };
 const actueel = r => r && (rijen.find(x => x.soort === r.soort && x.id === r.id) || r);
 
 async function laad() {
+  if (BEKIJK) return laadBekijk();
   const alles = [];
   for (let van = 0; ; van += 1000) {
     const { data, error } = await db.from('items').select('soort,id,bron,eigen,gezien,verwijderd').order('soort').order('id').range(van, van + 999);
@@ -39,8 +60,11 @@ async function laadScholen() {
 const schoolVan = id => scholen?.find(s => s.id === id);
 async function zetRij(r, w) {
   r = actueel(r);
-  const { error } = await db.from('items').update({ ...w, bijgewerkt: new Date().toISOString() }).eq('soort', r.soort).eq('id', r.id);
-  fout(error);
+  if (BEKIJK) { const nieuw = { ...r, ...w }; await beheerItem(r, nieuw.eigen, nieuw.verwijderd); }
+  else {
+    const { error } = await db.from('items').update({ ...w, bijgewerkt: new Date().toISOString() }).eq('soort', r.soort).eq('id', r.id);
+    fout(error);
+  }
   Object.assign(r, w);
 }
 // velden = de volledige inhoud uit het formulier; enkel wat afwijkt van Smartschool wordt bewaard.
@@ -48,8 +72,8 @@ async function bewaarItem(soort, r, velden) {
   r = actueel(r);
   if (!r) {
     const nieuw = { soort, id: 'eigen-' + crypto.randomUUID(), bron: null, eigen: velden, gezien: null, verwijderd: false };
-    const { error } = await db.from('items').insert(nieuw);
-    fout(error);
+    if (BEKIJK) await beheerItem(nieuw, velden);
+    else fout((await db.from('items').insert(nieuw)).error);
     rijen.push(nieuw);
     return;
   }
@@ -69,8 +93,8 @@ async function bewaarItem(soort, r, velden) {
 async function verwijderItem(r) {
   r = actueel(r);
   if (r.bron) return zetRij(r, { verwijderd: true, gezien: r.bron });
-  const { error } = await db.from('items').delete().eq('soort', r.soort).eq('id', r.id);
-  fout(error);
+  if (BEKIJK) await beheerItem(r, r.eigen, true);
+  else fout((await db.from('items').delete().eq('soort', r.soort).eq('id', r.id)).error);
   const i = rijen.indexOf(r);
   if (i >= 0) rijen.splice(i, 1);
 }
@@ -78,6 +102,7 @@ async function verwijderItem(r) {
 const herstel = r => zetRij(r, { verwijderd: false, gezien: actueel(r).eigen ? actueel(r).bron : null });
 async function bewaarInst(w) {
   Object.assign(inst, w);
+  if (BEKIJK) return viaBeheer('beheer_pas_gebruiker', { p_id: BEKIJK, p_velden: w });
   const { data } = await db.auth.getUser();
   const { error } = await db.from('instellingen').upsert({ user_id: data.user.id, data: inst });
   fout(error);
