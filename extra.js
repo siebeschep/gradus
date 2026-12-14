@@ -221,8 +221,8 @@ async function noteerTaak(t, klaar) {
 function aftelLijst() {
   const vandaag = dag0(new Date()), p = examenNu(), bijExamens = new Set(p ? examenLijst(p).flatMap(e => e.leden) : []);
   const komend = agenda().filter(e => dag0(e.van) > vandaag && !bijExamens.has(e.id)); // examens staan al in hun eigen blok
-  const vakantie = [], gezien = new Set();
-  for (const e of komend) { const n = (e.naam || e.vak || '').trim(); if (e.soort !== 'les' && /vakantie|verlof|vrijaf/i.test(n) && !gezien.has(n.toLowerCase())) { gezien.add(n.toLowerCase()); vakantie.push({ naam: n, datum: e.van }); } }
+  const vakantie = [], gezien = new Set(), eigenBlok = !(inst.vandaag?.uit || []).includes('vakantie');
+  for (const e of eigenBlok ? [] : komend) { const n = (e.naam || e.vak || '').trim(); if (e.soort !== 'les' && /vakantie|verlof|vrijaf/i.test(n) && !gezien.has(n.toLowerCase())) { gezien.add(n.toLowerCase()); vakantie.push({ naam: n, datum: e.van }); } }
   const toetsen = komend.filter(e => e.soort === 'taak' && !e.klaar && (/toets|examen/i.test(e.type || '') || /examen|proefwerk|herhalingstoets|grote toets|\bexam\b/i.test(e.naam || '')))
     .slice(0, 3).map(e => ({ naam: [e.vak, e.naam].filter(Boolean).join(' · ') || 'Toets', datum: e.van }));
   const eigen = (inst.aftellers || []).filter(a => dag0(a.datum + 'T00:00') >= vandaag).map(a => ({ naam: a.naam, datum: a.datum + 'T00:00', id: a.id }));

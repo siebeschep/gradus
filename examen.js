@@ -50,7 +50,7 @@ function verborgenBereiken(alle = agenda()) {
   return examenPeriodes(alle).map(p => { const eerste = examenLijst(p, alle)[0]; return { van: eerste ? dagSleutel(dag0(eerste.van)) : p.van, tot: p.tot }; });
 }
 function zichtbareAgenda() {
-  const alle = agenda(), weg = verborgenBereiken(alle);
+  const vrij = vrijPeriodes(), alle = agenda().filter(e => !valtWeg(e, vrij)), weg = verborgenBereiken();
   if (!weg.length) return alle;
   // Wat je zelf toevoegde, blijft altijd staan.
   return alle.filter(e => { if ((e.soort !== 'les' && e.soort !== 'taak') || !e.rij?.bron) return true; const d = dagSleutel(dag0(e.van)); return !weg.some(w => d >= w.van && d <= w.tot) || isExamenItem(e); });
@@ -136,14 +136,16 @@ function volgendeLesKaart() {
   const eerste = lessen[0];
   // Dubbele regels van hetzelfde lesuur: die met een onderwerp wint.
   const les = eerste && (lessen.find(e => e.van === eerste.van && e.vak === eerste.vak && e.naam) || eerste);
-  const ook = alle.filter(e => e.soort === 'andere' && e.type !== 'Algemeen' && +laatsteDag(e) === +dag0(e.van) && +dag0(e.van) === +dag0(nu) && (e.heleDag || new Date(e.tot || e.van) > nu));
+  const ook = alle.filter(e => e.soort === 'andere' && e.type !== 'Algemeen' && !(e.heleDag && isVrijItem(e)) && +laatsteDag(e) === +dag0(e.van) && +dag0(e.van) === +dag0(nu) && (e.heleDag || new Date(e.tot || e.van) > nu));
+  const vrij = vrijOp(nu);
   return kaart('Volgende les',
+    vrij ? el('p', '', `${vrij.naam} · vandaag geen lessen`) : null,
     ...(les ? [el('p', 'mut', new Date(les.van) <= nu ? 'Nu bezig' : +dag0(les.van) === +dag0(nu) ? 'Vandaag' : volDatum(les.van)), lesBlok(les)] : [leeg('Geen lessen gepland.')]),
     ...(ook.length ? [el('h4', '', 'Vandaag ook'), ...ook.map(lesBlok)] : []));
 }
 
 // ---------- volgorde van het Vandaag-scherm ----------
-const blokNamen = () => ({ alarm: 'Let op', kpis: 'Overzichtcijfers', examens: 'Examens', les: 'Volgende les', binnenkort: isHoger() ? 'Deadlines' : 'Binnenkort', aftellen: 'Aftellers', streak: 'Streak', punten: isHoger() ? '2e zit' : 'Laatste punten' });
+const blokNamen = () => ({ alarm: 'Let op', kpis: 'Overzichtcijfers', examens: 'Examens', vakantie: 'Vakantie', les: 'Volgende les', binnenkort: isHoger() ? 'Deadlines' : 'Binnenkort', aftellen: 'Aftellers', streak: 'Streak', punten: isHoger() ? '2e zit' : 'Laatste punten' });
 const BREED = ['alarm', 'kpis'];
 function blokVolgorde() {
   const alle = Object.keys(blokNamen()), uit = (inst.vandaag?.volgorde || []).filter(k => alle.includes(k));

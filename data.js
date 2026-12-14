@@ -19,6 +19,7 @@ async function laadBekijk() {
   inst = { methode: 'punten', pw: {}, thema: mijn.data?.data?.thema || '', naam: g.naam || g.email, niveau: g.niveau, school: g.school, klas: g.klas, jaar: g.jaar, aandeel: g.aandeel ?? 40, ingesteld: true };
   geladen = true;
   await Promise.all([laadScholen(), laadExtra()]);
+  await laadVakanties();
 }
 let geladen = false; // pas na laden weten we of het account al ingesteld is
 let meldingen = [];
@@ -49,7 +50,7 @@ async function laad() {
   rijen = alles;
   inst = { ...inst, ...data?.data };
   geladen = true;
-  await Promise.all([laadScholen(), laadExtra(), laadNotis(), db.rpc('is_beheerder').then(r => { beheerder = r.data === true; })]);
+  await Promise.all([laadScholen(), laadVakanties(), laadExtra(), laadNotis(), db.rpc('is_beheerder').then(r => { beheerder = r.data === true; })]);
   const m = await db.from('meldingen').select('id,soort,item_id,titel,tekst,status,antwoord,aangemaakt').order('aangemaakt', { ascending: false }).limit(50);
   if (!m.error && Array.isArray(m.data)) meldingen = m.data;
 }

@@ -8,7 +8,7 @@ const leeg = t => el('div', 'leeg mut', t);
 const NIVEAUS = { secundair: 'Secundair', hogeschool: 'Hogeschool', universiteit: 'Universiteit' };
 const datum = d => d ? new Date(d).toLocaleDateString('nl-BE', { day: 'numeric', month: 'short', year: 'numeric' }) : 'nooit';
 
-let meldingen = [], wie_ = null, soort = 'punt', items = [], info = { contact: '', ouder: '' }, gebruikers = [], scholen = [], scherm = 'overzicht', zoek = '', filter = '';
+let meldingen = [], wie_ = null, soort = 'punt', items = [], info = { contact: '', ouder: '' }, gebruikers = [], scholen = [], vakanties = [], scherm = 'overzicht', zoek = '', filter = '';
 const schoolVan = id => scholen.find(s => s.id === id);
 const opSchool = id => gebruikers.filter(g => g.school === id).length;
 
@@ -20,6 +20,8 @@ async function laad() {
   gebruikers = ok(g); scholen = ok(s); info = ok(i) || info; meldingen = ok(m);
   const f = await db.from('schakelaars').select('bereik,doel,functie,stand');
   schakel = Array.isArray(f.data) ? f.data : ok(f) || [];
+  const v = await db.from('vakanties').select('*').order('van');
+  vakanties = Array.isArray(v.data) ? v.data : ok(v) || [];
   if (scherm === 'gegevens') await laadItems();
   await laadNotis();
 }
@@ -138,13 +140,13 @@ function bewerkGebruiker(g) {
 // ---------- gegevens van een gebruiker (berichten enkel na een melding; de database bewaakt dat) ----------
 const SOORTEN = { punt: 'Punten', agenda: 'Agenda', vak: 'Vakken', bestand: 'Bestanden', bericht: 'Berichten' };
 // Wat je kiest als soort, en hoe het bewaard wordt.
-const AGENDASOORT = { les: ['les', ''], taak: ['taak', 'Taak'], toets: ['taak', 'Toets'], meebrengen: ['taak', 'Meebrengen'], afspraak: ['andere', 'Afspraak'], algemeen: ['andere', 'Algemeen'], examen: ['andere', 'Examen'] };
+const AGENDASOORT = { les: ['les', ''], taak: ['taak', 'Taak'], toets: ['taak', 'Toets'], meebrengen: ['taak', 'Meebrengen'], afspraak: ['andere', 'Afspraak'], algemeen: ['andere', 'Algemeen'], examen: ['andere', 'Examen'], activiteit: ['andere', 'Activiteit'], vrij: ['andere', 'Vrije dag'] };
 const keuzeVan = e => e.soort === 'taak' ? (/toets|proef|examen/i.test(e.type || '') || e.afkorting === 'TO' ? 'toets' : /meebreng/i.test(e.type || '') || e.afkorting === 'ME' ? 'meebrengen' : 'taak')
-  : e.soort === 'andere' ? (/^examen$/i.test(e.type || '') ? 'examen' : /algemeen/i.test(e.type || '') || e.pe === 'planned-generics' ? 'algemeen' : 'afspraak') : 'les';
+  : e.soort === 'andere' ? (/^vrije dag$/i.test(e.type || '') || e.pe === 'planned-lesson-free-days' ? 'vrij' : /^activiteit$/i.test(e.type || '') ? 'activiteit' : /^examen$/i.test(e.type || '') ? 'examen' : /algemeen/i.test(e.type || '') || e.pe === 'planned-generics' ? 'algemeen' : 'afspraak') : 'les';
 const naarSoort = v => { if (v.keuze === undefined) return v; const [soort, type] = AGENDASOORT[v.keuze]; const { keuze, ...rest } = v; return { ...rest, soort, type }; };
 const VELDEN = {
   punt: [['titel', 'Titel'], ['vak', 'Vak'], ['score', 'Punt (bv. 14/20)'], ['datum', 'Datum', 'date'], ['onderdeel', 'Onderdeel (DW of PW)'], ['periode', 'Periode'], ['leerkracht', 'Leerkracht'], ['feedback', 'Feedback', 'area'], ['formatief', 'Formatief (telt niet mee)', [['', 'Automatisch herkennen'], ['ja', 'Ja'], ['nee', 'Nee']]]],
-  agenda: [['keuze', 'Soort', [['les', 'Les'], ['taak', 'Taak'], ['toets', 'Toets'], ['examen', 'Examen'], ['afspraak', 'Afspraak'], ['algemeen', 'Algemeen'], ['meebrengen', 'Meebrengen']]], ['vak', 'Vak'], ['naam', 'Onderwerp of omschrijving'], ['heleDag', 'Hele dag', 'checkbox'], ['van', 'Begin', 'datetime-local'], ['tot', 'Einde', 'datetime-local'], ['lokaal', 'Lokaal'], ['leerkracht', 'Leerkracht'], ['klaar', 'Afgewerkt', 'checkbox']],
+  agenda: [['keuze', 'Soort', [['les', 'Les'], ['taak', 'Taak'], ['toets', 'Toets'], ['examen', 'Examen'], ['afspraak', 'Afspraak'], ['algemeen', 'Algemeen'], ['meebrengen', 'Meebrengen'], ['activiteit', 'Activiteit'], ['vrij', 'Vrije dag']]], ['vak', 'Vak'], ['naam', 'Onderwerp of omschrijving'], ['heleDag', 'Hele dag', 'checkbox'], ['van', 'Begin', 'datetime-local'], ['tot', 'Einde', 'datetime-local'], ['lokaal', 'Lokaal'], ['leerkracht', 'Leerkracht'], ['klaar', 'Afgewerkt', 'checkbox']],
   vak: [['naam', 'Naam'], ['leerkracht', 'Leerkracht']],
   hvak: [['naam', 'Naam'], ['sp', 'Studiepunten'], ['semester', 'Semester', [['1', 'Semester 1'], ['2', 'Semester 2'], ['jaar', 'Jaarvak']]], ['zit1', 'Punt 1e zit (op 20)'], ['zit2', 'Punt 2e zit (op 20)'], ['tolereerd', 'Getolereerd', 'checkbox'], ['leerkracht', 'Docent']],
   bestand: [['naam', 'Naam'], ['pad', 'Map (Hoofdstuk 1 / Oefeningen)', 'pad'], ['url', 'Link (https://…)', 'url']],
@@ -272,6 +274,14 @@ function onderhoudKaart() {
 }
 
 const SCHERMEN = {
+  vakanties: { titel: 'Vakanties', acties: () => [knop('knop', () => bewerkVakantie(), '+ Vakantie')], teken() {
+    const mist = KALENDER.filter(([, van, tot]) => !vakanties.some(v => v.van <= van && v.tot >= tot && v.bereik !== 'school'));
+    const vandaag = new Date().toLocaleDateString('sv-SE');
+    return [mist.length ? kaart('Vlaamse schoolkalender 2026-2027', el('p', 'mut', `${mist.length} periode${mist.length > 1 ? 's staan' : ' staat'} er nog niet in.`), el('div', 'knoppen', knop('knop', () => doe(async () => ok(await db.from('vakanties').insert(mist.map(([naam, van, tot]) => ({ naam, van, tot, bereik: 'niveau', doel: 'secundair' })))), 'Ingevuld.'), 'Invullen'))) : null,
+      kaart('', el('p', 'mut', 'Op deze dagen zijn er geen lessen.'), ...(vakanties.length ? vakanties.map(v => el('div', 'regel' + (v.tot < vandaag ? ' voorbij' : ''),
+        el('div', 'groei', el('b', '', v.naam), el('small', 'mut', `${periodeTekst(v)} · ${voorWieVrij(v)}`)),
+        el('div', 'knoppen', knop('knop stil', () => bewerkVakantie(v), 'Aanpassen'), knop('knop stil rood', () => { if (confirm(`${v.naam} verwijderen?`)) doe(async () => ok(await db.from('vakanties').delete().eq('id', v.id)), 'Verwijderd.'); }, 'Wis')))) : [leeg('Nog geen vakanties.')]))];
+  } },
   functies: { titel: 'Functies', teken() {
     const g = gebruikers.find(x => x.id === voorWie);
     const wie = el('select'); wie.ariaLabel = 'Voor wie';
@@ -347,7 +357,7 @@ const SCHERMEN = {
       el('div', 'knoppen', knop('knop', () => bekijk(g.id), 'Gegevens'), knop('knop stil', () => bewerkGebruiker(g), 'Profiel'), knop('knop stil', () => { voorWie = g.id; scherm = 'functies'; teken(); scrollTo(0, 0); }, 'Functies')))) : [leeg('Geen gebruikers gevonden.')];
   }, teken() { return [el('div', 'filters', zoekveld('Zoek op naam, e-mail, school of klas'), keuzeFilter([['', 'Iedereen'], ...Object.entries(NIVEAUS), ['geblokkeerd', 'Geblokkeerd']])), kaart('', el('div', '', ...this.lijst()))].map((e, i) => { if (i) e.lastChild.id = 'resultaat'; return e; }); } }
 };
-const ICONEN = { overzicht: 'M4 20V10M10 20V4M16 20v-7M22 20H2', meldingen: 'M5 21V4h13l-2 4 2 4H5', scholen: 'M3 10l9-5 9 5-9 5zM7 12v5c3 2 7 2 10 0v-5', functies: 'M4 7h10M18 7h2M4 17h4M12 17h8M16 4v6M10 14v6', gebruikers: 'M9 4a4 4 0 100 8 4 4 0 000-8M2 21c1-5 13-5 14 0M16 5a3.5 3.5 0 010 7M18 16c2 1 3.5 2.5 4 5' };
+const ICONEN = { overzicht: 'M4 20V10M10 20V4M16 20v-7M22 20H2', vakanties: 'M12 8a4 4 0 100 8 4 4 0 000-8M12 2v2M12 20v2M4 12H2M22 12h-2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19', meldingen: 'M5 21V4h13l-2 4 2 4H5', scholen: 'M3 10l9-5 9 5-9 5zM7 12v5c3 2 7 2 10 0v-5', functies: 'M4 7h10M18 7h2M4 17h4M12 17h8M16 4v6M10 14v6', gebruikers: 'M9 4a4 4 0 100 8 4 4 0 000-8M2 21c1-5 13-5 14 0M16 5a3.5 3.5 0 010 7M18 16c2 1 3.5 2.5 4 5' };
 function teken() {
   document.querySelector('nav').replaceChildren(...Object.keys(ICONEN).map(n => {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('viewBox', '0 0 24 24');
@@ -360,6 +370,28 @@ function teken() {
   $('titel').textContent = SCHERMEN[scherm].titel;
   $('acties').replaceChildren(Object.assign(el('a', 'knop stil', 'Open Gradus'), { href: '../' }), ...(SCHERMEN[scherm].acties?.() || []), knop('knop stil', ververs, 'Vernieuw'), knop('knop stil', () => db.auth.signOut({ scope: 'local' }), 'Afmelden'));
   $('scherm').replaceChildren(...SCHERMEN[scherm].teken().filter(Boolean));
+}
+
+// ---------- vakanties en vrije dagen ----------
+// Vlaamse schoolkalender 2026-2027 (secundair).
+const KALENDER = [['Herfstvakantie', '2026-11-02', '2026-11-08'], ['Wapenstilstand', '2026-11-11', '2026-11-11'], ['Kerstvakantie', '2026-12-21', '2027-01-03'], ['Krokusvakantie', '2027-02-08', '2027-02-14'],
+  ['Paasvakantie', '2027-03-29', '2027-04-11'], ['Dag van de arbeid', '2027-05-01', '2027-05-01'], ['Hemelvaart', '2027-05-06', '2027-05-06'], ['Pinkstermaandag', '2027-05-17', '2027-05-17'], ['Zomervakantie', '2027-07-01', '2027-08-31']];
+const voorWieVrij = v => v.bereik === 'iedereen' ? 'Iedereen' : v.bereik === 'niveau' ? NIVEAUS[v.doel] || v.doel : schoolVan(v.doel)?.naam || 'Onbekende school';
+const kortDag = d => new Date(d + 'T12:00').toLocaleDateString('nl-BE', { day: 'numeric', month: 'short', year: 'numeric' });
+const periodeTekst = v => v.van === v.tot ? kortDag(v.van) : `${kortDag(v.van)} – ${kortDag(v.tot)}`;
+function bewerkVakantie(x) {
+  const keuzes = [['iedereen:', 'Iedereen'], ...Object.entries(NIVEAUS).map(([k, t]) => ['niveau:' + k, t]), ...scholen.filter(s => s.status === 'goed').map(s => ['school:' + s.id, s.naam])];
+  const rij = v => { const [bereik, doel] = v.voor.split(':'); return { naam: v.naam, van: v.van, tot: v.tot || v.van, bereik, doel }; };
+  const opslaan = async v => {
+    const r = rij(v);
+    if (!r.naam || !r.van) throw new Error('Vul een naam en een datum in.');
+    if (r.tot < r.van) throw new Error('Het einde ligt voor het begin.');
+    ok(x ? await db.from('vakanties').update(r).eq('id', x.id) : await db.from('vakanties').insert(r));
+  };
+  // Na het opslaan kies je zelf of je dit meldt.
+  opslaan.melding = v => { const r = rij(v); return { doelen: [[r.bereik, r.doel]], titel: x ? 'Vakantie aangepast' : 'Nieuwe vrije periode', tekst: `${r.naam}: ${periodeTekst(r)}`, scherm: 'agenda' }; };
+  formulier(x ? 'Vakantie aanpassen' : 'Vakantie of vrije dag', [['naam', 'Naam', x?.naam, 'text'], ['van', 'Van', x?.van, 'date'], ['tot', 'Tot en met', x?.tot, 'date'],
+    ['voor', 'Voor wie', x ? `${x.bereik}:${x.bereik === 'iedereen' ? '' : x.doel}` : 'niveau:secundair', keuzes]], opslaan);
 }
 
 // ---------- meldingen voor de beheerder: bel en pushberichten ----------
@@ -467,7 +499,7 @@ db.auth.onAuthStateChange((_, sessie) => setTimeout(async () => {
   wie = id;
   $('app').hidden = true; $('aanmelden').hidden = !!id;
   toonUpdate();
-  if (!id) { pushAan = false; notis = []; gebruikers = []; scholen = []; meldingen = []; items = []; scherm = 'overzicht'; $('venster').close(); return; }
+  if (!id) { vakanties = []; pushAan = false; notis = []; gebruikers = []; scholen = []; meldingen = []; items = []; scherm = 'overzicht'; $('venster').close(); return; }
   if ((await db.rpc('is_beheerder')).data !== true) {
     $('aanmelden').hidden = false; $('loginstatus').textContent = 'Dit account heeft geen toegang tot de beheerapp.';
     return db.auth.signOut({ scope: 'local' });
