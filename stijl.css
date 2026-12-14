@@ -270,3 +270,4 @@ details input[type=range]{display:block;width:100%;margin-top:6px}details>b{disp
 .schoollijst{max-height:38vh;overflow:auto;margin-top:8px;padding:2px}.instelstap input[type=search]{font-size:16px}
 .nietbij{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:12px}
 a.knop{display:inline-block;text-decoration:none}
+.instelstap label.akkoord{display:flex;gap:8px;align-items:flex-start;margin-top:14px}.akkoord input{flex:none;width:20px;height:20px;margin:0}

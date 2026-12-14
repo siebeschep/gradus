@@ -502,7 +502,7 @@ function profiel() {
           const { error } = await db.rpc('gradus_verwijder_account');
           if (error) return toast(error.message);
           await db.auth.signOut({ scope: 'local' });
-        }, 'Verwijder account')), el('p', 'mut', 'Versie ' + VERSIE)),
+        }, 'Verwijder account')), el('p', 'mut', 'Versie ' + VERSIE + ' · ', privacyLink())),
       wachtwoordKaart(),
       kaart('Verwijderde items', ...(weg.length ? weg.slice(0, 50).map(r => { const w = waarde(r); return el('div', 'toets rij', el('span', 'naam', w.titel || w.onderwerp || w.naam || w.vak || 'Item'), knop('knop stil klein', () => doe(() => herstel(r)), 'Zet terug')); }) : [leeg('Niets verwijderd.')]))))];
 }
@@ -552,6 +552,9 @@ async function exporteer() {
 }
 
 // ---------- account instellen (eerste keer) ----------
+// Verander deze datum enkel als de verklaring wezenlijk wijzigt: iedereen geeft dan opnieuw akkoord.
+const PRIVACY = '2026-12-14';
+const privacyLink = () => Object.assign(el('a', '', 'privacyverklaring'), { href: 'privacy.html', target: '_blank' });
 const NIVEAUS = { secundair: ['Secundair', 'Punten uit Smartschool, rooster en taken'], hogeschool: ['Hogeschool', 'Studiepunten, punten op 20, 2e zit'], universiteit: ['Universiteit', 'Studiepunten, punten op 20, 2e zit'] };
 const hogerUitleg = () => [el('p', '', el('b', '', 'Gemiddelde: '), 'op 20, elk vak weegt volgens zijn studiepunten. Een 2e zit vervangt de 1e.'),
   el('p', '', el('b', '', 'Geslaagd: '), 'vanaf 10/20. Een getolereerd vak vink je zelf aan, want die regels verschillen per opleiding.'),
@@ -560,7 +563,7 @@ let wizard = null; // { stap, w: de keuzes }
 function naStartNodig() { if (wizard && inst.ingesteld && !wizard.zelf) sluitInstel(); } // op een ander toestel al gedaan
 async function naStart() {
   if (!geladen || $('installeer').open) return;
-  if (!inst.ingesteld || (!inst.school && scholen?.length)) return instellen();
+  if (!inst.ingesteld || (!inst.school && scholen?.length) || inst.akkoord !== PRIVACY) return instellen();
   if (!uitlegWeg()) await toonUitleg();
 }
 const normaal = s => `${s.afkorting || s.naam} rekent normaal ${s.dw}% dagelijks werk en ${100 - s.dw}% proefwerken.`;
@@ -600,10 +603,15 @@ async function voegSchoolToe(knopje, meld) {
   }
   kiesSchool(s); wizard.nieuw = null; wizard.zoek = ''; tekenInstel(-1);
 }
+function akkoordVeld() {
+  const i = el('input'); Object.assign(i, { type: 'checkbox', checked: wizard.w.akkoord }); i.onchange = () => wizard.w.akkoord = i.checked;
+  return el('label', 'keuze akkoord', i, el('span', '', ' Ik ben 13 jaar of ouder, heb de ', privacyLink(), ' gelezen en ga akkoord.'));
+}
 function sluitInstel() { wizard = null; $('instel').close(); }
 function instellen() {
-  wizard = { stap: 0, zelf: !!inst.ingesteld, w: { niveau: inst.niveau || '', school: inst.school || '', naam: inst.naam || '', klas: inst.klas || '', jaar: inst.jaar || '', aandeel: inst.aandeel, thema: inst.thema || '' } };
+  wizard = { stap: 0, zelf: !!inst.ingesteld, w: { niveau: inst.niveau || '', school: inst.school || '', naam: inst.naam || '', klas: inst.klas || '', jaar: inst.jaar || '', aandeel: inst.aandeel, thema: inst.thema || '', akkoord: inst.akkoord === PRIVACY } };
   if (wizard.zelf && inst.niveau && !inst.school) wizard.stap = 1; // enkel de school ontbreekt nog
+  else if (wizard.zelf && inst.akkoord !== PRIVACY) wizard.stap = 2; // enkel het akkoord ontbreekt nog
   tekenInstel();
   if (!$('instel').open) $('instel').showModal();
 }
@@ -618,8 +626,9 @@ function tekenInstel(richting = 1) {
   let titel, inhoud;
   if (stap === 'niveau') { titel = 'Waar studeer je?'; inhoud = [keuzes(Object.entries(NIVEAUS).map(([k, [t, u]]) => [k, t, u]), 'niveau', () => { if (schoolVan(w.school)?.niveau !== w.niveau) w.school = ''; })]; }
   if (stap === 'school') { titel = wizard.nieuw ? 'School toevoegen' : 'Op welke school zit je?'; inhoud = wizard.nieuw ? schoolFormulier(hoger) : schoolKeuze(); }
-  if (stap === 'jij') { titel = 'Wie ben je?'; inhoud = [el('p', 'mut', 'De beheerder van Gradus ziet je naam, e-mailadres, school en klas, niet je punten of berichten.'), veld('naam', 'Voornaam', { required: true, autocomplete: 'given-name' }),
-    ...(hoger ? [veld('klas', 'Opleiding', { placeholder: 'bv. Bio-ingenieur' }), veld('jaar', 'Jaar', { placeholder: 'bv. 1e bachelor' })] : [veld('klas', 'Klas', { placeholder: 'bv. 5BTCSW1' })])]; }
+  if (stap === 'jij') { titel = 'Wie ben je?'; inhoud = [veld('naam', 'Voornaam', { required: true, autocomplete: 'given-name' }),
+    ...(hoger ? [veld('klas', 'Opleiding', { placeholder: 'bv. Bio-ingenieur' }), veld('jaar', 'Jaar', { placeholder: 'bv. 1e bachelor' })] : [veld('klas', 'Klas', { placeholder: 'bv. 5BTCSW1' })]),
+    akkoordVeld()]; }
   if (stap === 'punten') {
     titel = 'Je punten';
     if (hoger) inhoud = hogerUitleg();
@@ -648,7 +657,7 @@ function tekenInstel(richting = 1) {
   const klaar = async knopje => {
     knopje.disabled = true;
     try {
-      await bewaarInst({ niveau: w.niveau, school: w.school, naam: w.naam.trim(), klas: w.klas.trim(), jaar: hoger ? w.jaar.trim() : '', aandeel: w.aandeel, thema: w.thema, ingesteld: true });
+      await bewaarInst({ niveau: w.niveau, school: w.school, naam: w.naam.trim(), klas: w.klas.trim(), jaar: hoger ? w.jaar.trim() : '', aandeel: w.aandeel, thema: w.thema, ingesteld: true, akkoord: PRIVACY });
       sluitInstel(); periode = ''; scherm = (hoger && !mijnVakken().length ? 'punten' : 'vandaag'); teken();
     } catch (e) { knopje.disabled = false; toastIn('Niet gelukt: ' + e.message); }
   };
@@ -664,6 +673,7 @@ function tekenInstel(richting = 1) {
     if (stap === 'school' && wizard.nieuw) return voegSchoolToe(verder, toastIn);
     if (stap === 'school' && scholen && !w.school) return toastIn('Kies je school, of voeg ze toe.');
     if (stap === 'jij' && !w.naam.trim()) return toastIn('Vul je voornaam in.');
+    if (stap === 'jij' && !w.akkoord) return toastIn('Vink aan dat je 13 jaar of ouder bent en akkoord gaat.');
     laatste ? klaar(verder) : ga(1);
   };
   const h = form.querySelector('h3'); h.tabIndex = -1; h.id = 'insteltitel';

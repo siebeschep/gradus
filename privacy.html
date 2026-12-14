@@ -1,0 +1,61 @@
+<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Privacyverklaring Gradus</title>
+<link rel="icon" href="icoon48.png"><link rel="stylesheet" href="stijl.css">
+<style>article{max-width:720px;margin:0 auto;padding:18px}article h2{margin:8px 0 4px}article h3{margin:0 0 8px;font-size:17px}article .kaart{padding:18px 20px;font-size:15px;line-height:1.55}article ul{padding-left:20px}article li{margin:4px 0}.invul{background:#c2410c;color:#fff;border-radius:6px;padding:0 6px}</style></head>
+<body><article>
+<p><a href="./">‹ Terug naar Gradus</a></p>
+<h2>Privacyverklaring</h2>
+<p class="mut">Versie van 14 december 2026</p>
+
+<section class="kaart"><h3>In het kort</h3><ul>
+<li>Gradus toont je punten, agenda en vakken. Daarvoor bewaren we je gegevens in je eigen account.</li>
+<li>Geen reclame, geen trackers, niets wordt verkocht.</li>
+<li>Je kan alles zelf wissen via <b>Profiel → Verwijder account</b>.</li>
+<li>Je moet <b>13 jaar of ouder</b> zijn.</li></ul></section>
+
+<section class="kaart"><h3>Wie is verantwoordelijk?</h3>
+<p>Siebe Schepens, samen met <span data-veld="ouder">de ouder</span>.<br>Vragen of verzoeken: <span data-veld="contact">e-mailadres</span></p>
+<p>Gradus is een eigen project. Het hoort niet bij Smartschool of bij een school.</p></section>
+
+<section class="kaart"><h3>Welke gegevens?</h3><ul>
+<li><b>Account:</b> je e-mailadres en wachtwoord. Het wachtwoord wordt versleuteld bewaard; wij kunnen het niet lezen.</li>
+<li><b>Over jou:</b> voornaam, niveau, school, klas of opleiding, jaar, puntenweging en thema.</li>
+<li><b>Uit Smartschool</b> (alleen als je de extensie koppelt): punten met feedback en klasgemiddelden, lessenrooster, taken en toetsen, berichten met hun tekst, namen van leerkrachten, vakken en de namen en links van cursusbestanden.</li>
+<li><b>Wat je zelf invoert:</b> punten, vakken, studiepunten, agendapunten en links.</li>
+<li><b>Gebruik:</b> wanneer je account is aangemaakt en laatst actief was.</li></ul>
+<p>Berichten en feedback kunnen persoonlijke dingen bevatten. Koppel de extensie alleen als je wil dat die in Gradus staan.</p></section>
+
+<section class="kaart"><h3>Hoe werkt de extensie?</h3>
+<p>Ze leest Smartschool in jouw eigen browser, terwijl jij daar aangemeld bent. Je Smartschool-wachtwoord ziet of bewaart ze niet. Ze stuurt de gegevens enkel naar jouw Gradus-account. Verwijder je de extensie, dan stopt het ophalen.</p></section>
+
+<section class="kaart"><h3>Waarom en op welke grond?</h3>
+<p>Alleen om Gradus te laten werken: je overzicht tonen, je account beveiligen en de lijst met scholen beheren. We doen dat met jouw toestemming. Die kan je altijd intrekken door je account te verwijderen.</p></section>
+
+<section class="kaart"><h3>Wie kan je gegevens zien?</h3><ul>
+<li><b>Jijzelf.</b> Andere gebruikers zien niets van jou. Voeg je een school toe, dan zien anderen na goedkeuring enkel de school.</li>
+<li><b>De beheerder</b> ziet in de beheerapp je voornaam, e-mailadres, niveau, school, klas of opleiding, jaar, puntenweging, en wanneer je actief was. Hij kan die aanpassen en je account blokkeren of verwijderen.</li>
+<li>Je punten en berichten staan niet in de beheerapp. Als eigenaar van de databank heeft de verantwoordelijke er technisch wel toegang toe. Hij bekijkt ze niet, tenzij jij dat vraagt om een probleem op te lossen, of de wet het verplicht.</li></ul></section>
+
+<section class="kaart"><h3>Waar staan ze?</h3><ul>
+<li><b>Supabase</b>: databank en aanmelden, op servers in Parijs (EU). Supabase is een Amerikaans bedrijf. Het verstuurt ook de aanmeldmails.</li>
+<li><b>GitHub Pages</b>: toont de website. GitHub (VS) kan daarbij je IP-adres registreren.</li></ul>
+<p>Op je toestel bewaart de app alleen wat nodig is om je aangemeld te houden en je voorkeuren te onthouden. De extensie bewaart daar ook een koppelsleutel en een deel van de opgehaalde gegevens.</p></section>
+
+<section class="kaart"><h3>Hoe lang?</h3>
+<p>Zolang je account bestaat. Verwijder je het, dan worden je account en gegevens meteen uit de databank gewist.</p></section>
+
+<section class="kaart"><h3>Jouw rechten</h3>
+<p>Je mag je gegevens inkijken, verbeteren, wissen of meenemen, en bezwaar maken tegen het gebruik ervan. Veel doe je zelf in de app (aanpassen, <b>Exporteer gegevens</b>, <b>Verwijder account</b>). Voor de rest mail je ons; we antwoorden binnen een maand.</p>
+<p>Niet tevreden? Je kan klacht indienen bij de Gegevensbeschermingsautoriteit, Drukpersstraat 35, 1000 Brussel, contact@apd-gba.be.</p></section>
+
+<section class="kaart"><h3>Wijzigingen</h3><p>Verandert er iets belangrijks, dan vragen we je in de app opnieuw om akkoord.</p></section>
+</article>
+<script src="supabase.js"></script><script src="config.js"></script>
+<script>
+(async () => {
+  const toon = (veld, tekst) => { const e = document.querySelector(`[data-veld=${veld}]`); e.textContent = tekst || `[${veld === 'ouder' ? 'naam ouder' : 'e-mailadres'} nog in te vullen]`; e.className = tekst ? '' : 'invul'; };
+  let info = null;
+  try { info = (await supabase.createClient(GRADUS.url, GRADUS.sleutel, { auth: { persistSession: false, storageKey: 'gradus-privacy' } }).from('app_info').select('contact,ouder').maybeSingle()).data; } catch (_) {}
+  toon('ouder', info?.ouder); toon('contact', info?.contact);
+})();
+</script>
+</body></html>

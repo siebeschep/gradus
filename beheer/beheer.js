@@ -8,7 +8,7 @@ const leeg = t => el('div', 'leeg mut', t);
 const NIVEAUS = { secundair: 'Secundair', hogeschool: 'Hogeschool', universiteit: 'Universiteit' };
 const datum = d => d ? new Date(d).toLocaleDateString('nl-BE', { day: 'numeric', month: 'short', year: 'numeric' }) : 'nooit';
 
-let gebruikers = [], scholen = [], scherm = 'overzicht', zoek = '', filter = '';
+let info = { contact: '', ouder: '' }, gebruikers = [], scholen = [], scherm = 'overzicht', zoek = '', filter = '';
 const schoolVan = id => scholen.find(s => s.id === id);
 const opSchool = id => gebruikers.filter(g => g.school === id).length;
 
@@ -16,8 +16,8 @@ let toastTijd;
 function toast(t) { $('toast').textContent = t; $('toast').hidden = false; clearTimeout(toastTijd); toastTijd = setTimeout(() => $('toast').hidden = true, 4000); }
 const ok = ({ data, error }) => { if (error) throw new Error(error.message); return data; };
 async function laad() {
-  const [g, s] = await Promise.all([db.rpc('beheer_gebruikers'), db.from('scholen').select('*').order('naam')]);
-  gebruikers = ok(g); scholen = ok(s);
+  const [g, s, i] = await Promise.all([db.rpc('beheer_gebruikers'), db.from('scholen').select('*').order('naam'), db.from('app_info').select('contact,ouder').maybeSingle()]);
+  gebruikers = ok(g); scholen = ok(s); info = ok(i) || info;
 }
 const ververs = async () => { try { await laad(); teken(); } catch (e) { toast('Kon niet laden: ' + e.message); } };
 // Voert iets uit, sluit het venster en laadt opnieuw; een fout blijft zichtbaar in het venster.
@@ -92,6 +92,9 @@ const SCHERMEN = {
     const zonder = gebruikers.filter(g => !schoolVan(g.school)).length;
     return [el('div', 'kpis', ...tel.map(([a, b, c]) => el('div', 'kaart kpi', el('div', 'mut', a), el('b', '', b), el('div', 'mut', c)))),
       wacht.length ? kaart(`${wacht.length} school${wacht.length > 1 ? 'en wachten' : ' wacht'} op goedkeuring`, knop('knop', () => { scherm = 'scholen'; filter = 'wacht'; teken(); }, 'Bekijk')) : null,
+      kaart('Privacyverklaring', el('p', info.contact && info.ouder ? '' : 'rood', info.contact && info.ouder ? `Verantwoordelijke: Siebe Schepens en ${info.ouder}. Contact: ${info.contact}.` : 'Vul de naam van je ouder en een contactadres in voor je anderen uitnodigt.'),
+        el('div', 'knoppen', knop('knop stil', () => formulier('Privacyverklaring', [['ouder', 'Naam van je ouder', info.ouder], ['contact', 'E-mailadres voor vragen (openbaar)', info.contact, 'email']], async v => ok(await db.from('app_info').update(v).eq('id', true))), 'Invullen'),
+          Object.assign(el('a', 'knop stil', 'Bekijk'), { href: '../privacy.html', target: '_blank' }))),
       el('div', 'kolommen', kaart('Per school', ...perSchool.map(([a, b]) => balk(a, b, n)), zonder ? balk('Nog geen school', zonder, n) : null),
         kaart('Per niveau', ...Object.entries(NIVEAUS).map(([k, t]) => balk(t, gebruikers.filter(g => g.niveau === k).length, n))))];
   } },
