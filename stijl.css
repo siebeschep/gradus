@@ -163,3 +163,5 @@ input[type=date],input[type=datetime-local]{-webkit-appearance:none;appearance:n
 dialog{max-height:85dvh;overscroll-behavior:contain}
 @media (pointer:coarse){input[type=checkbox]{width:22px;height:22px;flex:none}.blok .badge{width:32px;height:34px}.badges{max-width:67px}}
 @media (pointer:coarse){.eigentodo,.toonaf{min-height:40px}}
+.wwform label input{display:block;width:100%;max-width:360px;margin-top:4px;min-height:42px}
+.label.gedaan{background:#15803d;color:#fff}#wachtwoordkaart .label{vertical-align:middle;margin-left:6px}

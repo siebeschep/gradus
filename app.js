@@ -402,21 +402,43 @@ function profiel() {
           if (error) return toast(error.message);
           await db.auth.signOut({ scope: 'local' });
         }, 'Verwijder account'))),
-      kaart('Wachtwoord voor je gsm', wachtwoordFormulier()),
+      wachtwoordKaart(),
       kaart('Verwijderde items', ...(weg.length ? weg.slice(0, 50).map(r => { const w = waarde(r); return el('div', 'toets rij', el('span', 'naam', w.titel || w.onderwerp || w.naam || w.vak || 'Item'), knop('knop stil klein', () => doe(() => herstel(r)), 'Zet terug')); }) : [leeg('Niets verwijderd.')]))))];
+}
+// Supabase zegt niet of een account een wachtwoord heeft, dus houden we dat zelf bij.
+const heeftWachtwoord = () => !!gebruiker?.user_metadata?.wachtwoord;
+function wachtwoordKaart() {
+  const klaar = heeftWachtwoord(), form = wachtwoordFormulier();
+  const k = kaart('Wachtwoord voor je gsm');
+  k.id = 'wachtwoordkaart';
+  k.querySelector('h2, h3')?.append(' ', el('span', 'label ' + (klaar ? 'gedaan' : 'dringend'), klaar ? '✓ Ingesteld' : 'Nog te doen'));
+  if (klaar) {
+    form.hidden = true;
+    k.append(el('p', '', 'Meld je op je gsm aan met je e-mailadres en wachtwoord.'), knop('knop stil', e => { form.hidden = false; e.currentTarget.remove(); }, 'Wijzig wachtwoord'), form);
+  } else k.append(el('p', '', 'Zonder wachtwoord kan je niet aanmelden in de app op je gsm. Stel het nu in, dat duurt een halve minuut.'), form);
+  return k;
+}
+function naarWachtwoord() {
+  scherm = 'profiel'; teken();
+  const k = $('wachtwoordkaart');
+  k.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  k.querySelector('input[name=nieuw]').focus({ preventScroll: true });
 }
 function wachtwoordFormulier() {
   const veld = (naam, tekst) => { const i = el('input'); Object.assign(i, { type: 'password', name: naam, autocomplete: 'new-password', minLength: 8, required: true, ariaLabel: tekst }); return i; };
-  const een = veld('nieuw', 'Nieuw wachtwoord'), twee = veld('herhaal', 'Herhaal het wachtwoord'), status = el('p', 'mut', 'Daarmee meld je je op je gsm aan, zonder e-mail.');
+  const een = veld('nieuw', 'Nieuw wachtwoord'), twee = veld('herhaal', 'Herhaal het wachtwoord'), status = el('p', 'mut');
   const mail = el('input'); Object.assign(mail, { type: 'email', autocomplete: 'username', value: gebruiker?.email || '', hidden: true });
-  const form = el('form', '', mail, el('label', '', 'Nieuw wachtwoord (minstens 8 tekens)', een), el('label', '', 'Herhaal', twee), el('button', 'knop', 'Wachtwoord instellen'), status);
+  const form = el('form', 'wwform', mail, el('label', '', 'Nieuw wachtwoord (minstens 8 tekens)', een), el('label', '', 'Herhaal het wachtwoord', twee), el('button', 'knop', 'Wachtwoord instellen'), status);
   form.onsubmit = async e => {
     e.preventDefault();
     if (een.value !== twee.value) { status.textContent = 'De twee wachtwoorden zijn niet gelijk.'; return; }
     status.textContent = 'Bewaren…';
-    const { error } = await db.auth.updateUser({ password: een.value });
-    if (!error) form.reset();
-    status.textContent = error ? 'Niet gelukt: ' + vertaal(error.message) : 'Ingesteld. Meld je nu op je gsm aan met je e-mailadres en dit wachtwoord.';
+    let { error } = await db.auth.updateUser({ password: een.value, data: { wachtwoord: true } });
+    // "Zelfde als het vorige" betekent dat er al een was: dat enkel nog onthouden.
+    if (error && /different from the old/i.test(error.message)) ({ error } = await db.auth.updateUser({ data: { wachtwoord: true } }));
+    if (error) { status.textContent = 'Niet gelukt: ' + vertaal(error.message); return; }
+    form.reset();
+    toast('Wachtwoord ingesteld. Meld je nu op je gsm aan.');
   };
   return form;
 }
@@ -473,7 +495,7 @@ function menu() {
     const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', ICONEN[n]); svg.append(p);
     const k = knop('', () => { scherm = n; zoek = ''; detail = false; teken(); scrollTo(0, 0); const s = $('scherm'); s.classList.remove('in'); void s.offsetWidth; s.classList.add('in'); }, svg, el('span', '', n === 'bestanden' ? 'Vakken' : n[0].toUpperCase() + n.slice(1)));
     if (n === scherm) k.setAttribute('aria-current', 'page');
-    if (n === 'profiel' && gekoppeld === false) { k.append(el('i', 'bolletje', '!')); k.setAttribute('aria-label', 'Profiel: koppel de extensie'); }
+    if (n === 'profiel' && (gekoppeld === false || !heeftWachtwoord())) { k.append(el('i', 'bolletje', '!')); k.setAttribute('aria-label', heeftWachtwoord() ? 'Profiel: koppel de extensie' : 'Profiel: stel een wachtwoord in'); }
     return k;
   }));
 }
@@ -484,7 +506,9 @@ function tekenInhoud() {
   const taakStand = getekend === scherm && $('scherm').querySelector(`.rooster-kader[data-week="${week}"]`) ? $('scherm').querySelector('.takenlijst')?.scrollTop : 0;
   const oud = getekend === scherm && $('scherm').querySelector('.rooster-kader');
   const links = oud && oud.dataset.week === String(week) ? oud.scrollLeft : null;
+  const getypt = getekend === scherm && $('wachtwoordkaart');
   $('scherm').replaceChildren(...SCHERMEN[scherm].teken().filter(Boolean));
+  if (getypt && [...getypt.querySelectorAll('input[type=password]')].some(i => i.value)) $('wachtwoordkaart').replaceWith(getypt);
   $('scherm').querySelectorAll('.lijst').forEach((l, i) => { l.scrollTop = stand[i] || 0; });
   if (taakStand) $('scherm').querySelector('.takenlijst').scrollTop = taakStand;
   if (links !== null) requestAnimationFrame(() => { const k = $('scherm').querySelector('.rooster-kader'); if (k) k.scrollLeft = links; });
@@ -497,11 +521,13 @@ function teken() {
   $('titel').textContent = SCHERMEN[scherm].titel;
   $('acties').replaceChildren(...(SCHERMEN[scherm].acties?.() || []));
   const n = rijen.filter(verschilt).length;
+  $('wwmelding').hidden = !gebruiker || heeftWachtwoord() || scherm === 'profiel';
   $('verschillen').hidden = !n;
   $('verschillen').textContent = `${n} verschil${n > 1 ? 'len' : ''} met Smartschool. Kies wat je wil houden →`;
   tekenInhoud();
 }
 $('verschillen').onclick = toonVerschillen;
+$('wwmelding').onclick = naarWachtwoord;
 
 // ---------- extensie ----------
 let bezig = false, stilte;
@@ -556,7 +582,10 @@ $('login').onsubmit = async e => {
   $('loginstatus').textContent = 'Aanmelden…';
   const { error } = await db.auth.signInWithPassword({ email: $('email').value.trim(), password: $('wachtwoord').value });
   $('loginstatus').textContent = error ? vertaal(error.message) : '';
-  if (!error) $('wachtwoord').value = '';
+  if (!error) {
+    $('wachtwoord').value = '';
+    if (!heeftWachtwoord()) db.auth.updateUser({ data: { wachtwoord: true } });
+  }
 };
 $('maillink').onclick = async () => {
   if (!$('email').reportValidity()) return;
@@ -565,13 +594,16 @@ $('maillink').onclick = async () => {
   $('loginstatus').textContent = error ? vertaal(error.message) : 'Verstuurd. Open de link in je e-mail op dit toestel.';
 };
 if (new URLSearchParams(location.hash.slice(1)).get('error_description')) $('loginstatus').textContent = 'Deze aanmeldlink werkt niet meer. Vraag een nieuwe aan.';
+let hadWachtwoord = false;
 db.auth.onAuthStateChange((_, sessie) => setTimeout(async () => {
   const vorige = gebruiker?.id;
   gebruiker = sessie?.user || null;
   $('aanmelden').hidden = !!gebruiker;
   $('app').hidden = !gebruiker;
   if (!gebruiker) { rijen = []; inst = { methode: 'punten', aandeel: 40, pw: {}, thema: '' }; gekoppeld = null; laatstOpgehaald = null; $('venster').close(); return; }
-  if (gebruiker.id !== vorige) { teken(); await ververs(); window.postMessage({ gradus: 'ping' }, location.origin); if (!uitlegWeg()) await toonUitleg(); }
+  if (gebruiker.id === vorige) { if (hadWachtwoord !== heeftWachtwoord()) { hadWachtwoord = heeftWachtwoord(); teken(); } return; }
+  hadWachtwoord = heeftWachtwoord();
+  teken(); await ververs(); window.postMessage({ gradus: 'ping' }, location.origin); if (!uitlegWeg()) await toonUitleg();
 }, 0));
 
 // ---------- op het beginscherm zetten (enkel in de browser van een gsm of tablet) ----------
