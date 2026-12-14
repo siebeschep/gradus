@@ -85,7 +85,7 @@ function bewerkGebruiker(g) {
 // ---------- gegevens van een gebruiker (berichten enkel na een melding; de database bewaakt dat) ----------
 const SOORTEN = { punt: 'Punten', agenda: 'Agenda', vak: 'Vakken', bestand: 'Bestanden', bericht: 'Berichten' };
 const VELDEN = {
-  punt: [['titel', 'Titel'], ['vak', 'Vak'], ['score', 'Punt (bv. 14/20)'], ['datum', 'Datum', 'date'], ['onderdeel', 'Onderdeel (DW of PW)'], ['periode', 'Periode'], ['leerkracht', 'Leerkracht'], ['feedback', 'Feedback', 'area']],
+  punt: [['titel', 'Titel'], ['vak', 'Vak'], ['score', 'Punt (bv. 14/20)'], ['datum', 'Datum', 'date'], ['onderdeel', 'Onderdeel (DW of PW)'], ['periode', 'Periode'], ['leerkracht', 'Leerkracht'], ['feedback', 'Feedback', 'area'], ['formatief', 'Formatief (telt niet mee)', [['', 'Automatisch herkennen'], ['ja', 'Ja'], ['nee', 'Nee']]]],
   agenda: [['soort', 'Soort', [['les', 'Les'], ['taak', 'Taak of toets'], ['andere', 'Andere']]], ['vak', 'Vak'], ['naam', 'Onderwerp of omschrijving'], ['heleDag', 'Hele dag', 'checkbox'], ['van', 'Begin', 'datetime-local'], ['tot', 'Einde', 'datetime-local'], ['lokaal', 'Lokaal'], ['leerkracht', 'Leerkracht'], ['klaar', 'Afgewerkt', 'checkbox']],
   vak: [['naam', 'Naam'], ['leerkracht', 'Leerkracht']],
   hvak: [['naam', 'Naam'], ['sp', 'Studiepunten'], ['semester', 'Semester', [['1', 'Semester 1'], ['2', 'Semester 2'], ['jaar', 'Jaarvak']]], ['zit1', 'Punt 1e zit (op 20)'], ['zit2', 'Punt 2e zit (op 20)'], ['tolereerd', 'Getolereerd', 'checkbox'], ['leerkracht', 'Docent']],

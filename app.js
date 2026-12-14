@@ -42,7 +42,7 @@ const mijnVakken = () => lijst('vak').filter(v => !!v.hoger === isHoger());
 
 // ---------- formulier voor alles ----------
 const VELDEN = {
-  punt: [['titel', 'Titel'], ['vak', 'Vak'], ['score', 'Punt (bv. 14/20)'], ['datum', 'Datum', 'date'], ['onderdeel', 'Onderdeel (bv. DW of PW)'], ['periode', 'Periode'], ['leerkracht', 'Leerkracht'], ['feedback', 'Feedback', 'area']],
+  punt: [['titel', 'Titel'], ['vak', 'Vak'], ['score', 'Punt (bv. 14/20)'], ['datum', 'Datum', 'date'], ['onderdeel', 'Onderdeel (bv. DW of PW)'], ['periode', 'Periode'], ['leerkracht', 'Leerkracht'], ['feedback', 'Feedback', 'area'], ['formatief', 'Formatief (telt niet mee)', [['', 'Automatisch herkennen'], ['ja', 'Ja'], ['nee', 'Nee']]]],
   agenda: [['soort', 'Soort', [['les', 'Les'], ['taak', 'Taak of toets'], ['andere', 'Andere']]], ['vak', 'Vak'], ['naam', 'Onderwerp of omschrijving'], ['heleDag', 'Hele dag', 'checkbox'], ['van', 'Begin', 'datetime-local'], ['tot', 'Einde', 'datetime-local'], ['lokaal', 'Lokaal'], ['leerkracht', 'Leerkracht'], ['klaar', 'Afgewerkt', 'checkbox']],
   bericht: [['onderwerp', 'Onderwerp'], ['van', 'Van'], ['datum', 'Datum', 'date'], ['tekst', 'Tekst', 'area'], ['ongelezen', 'Ongelezen', 'checkbox']],
   vak: [['naam', 'Naam'], ['leerkracht', 'Leerkracht']],
@@ -146,7 +146,7 @@ function meldVenster(soort, item) {
   const d = $('venster'), al = item && meldingen.find(m => m.status === 'open' && m.soort === soort && m.item_id === item.id);
   const kop = el('h3', '', 'Fout melden'); kop.id = 'vtitel';
   const tekst = el('textarea'); Object.assign(tekst, { rows: 4, maxLength: 1000, required: true, placeholder: item ? 'Bv. het punt moet 14/20 zijn' : 'Bv. de toets van wiskunde ontbreekt' });
-  const velden = item ? (VELDEN[soort] || []).filter(([k]) => k !== 'klaar' && k !== 'url' && toonWaarde(item[k]) !== '') : [];
+  const velden = item ? (VELDEN[soort] || []).filter(([k]) => k !== 'klaar' && k !== 'formatief' && k !== 'url' && toonWaarde(item[k]) !== '') : [];
   const form = el('form', '', kop,
     item && el('p', 'mut', 'Dit komt uit Smartschool en kan je niet zelf aanpassen. Meld wat er fout is, dan past de beheerder het aan.'),
     item && el('dl', 'gegevens', ...velden.flatMap(([k, n]) => [el('dt', '', n.split(' (')[0]), el('dd', '', toonWaarde(item[k]))])),
@@ -176,8 +176,8 @@ const meldKaart = () => !aan('melden') ? null : kaart('Mijn meldingen', el('p', 
 
 // ---------- punten ----------
 const opDatum = l => [...l].sort((a, b) => (b.datum || '').localeCompare(a.datum || ''));
-function behaald(l) { let s = 0, m = 0; for (const p of l) { const x = leesScore(p.score); if (x) { s += x.s; m += x.max; } } return m ? `${getal(s)}/${getal(m)}` : '–'; }
-function trend(l) { const r = opDatum(l).map(p => leesScore(p.score)).filter(Boolean).map(x => x.s / x.max * 100); return r.length < 2 ? 0 : Math.round(r[0] - r.slice(1).reduce((a, b) => a + b, 0) / (r.length - 1)); }
+function behaald(l) { let s = 0, m = 0; for (const p of l) { const x = !isFormatief(p) && leesScore(p.score); if (x) { s += x.s; m += x.max; } } return m ? `${getal(s)}/${getal(m)}` : '–'; }
+function trend(l) { const r = opDatum(l).filter(p => !isFormatief(p)).map(p => leesScore(p.score)).filter(Boolean).map(x => x.s / x.max * 100); return r.length < 2 ? 0 : Math.round(r[0] - r.slice(1).reduce((a, b) => a + b, 0) / (r.length - 1)); }
 const trendEl = t => el('span', t > 2 ? 'op' : t < -2 ? 'neer' : 'mut', t > 2 ? `▲ ${t}` : t < -2 ? `▼ ${-t}` : '=');
 function cijfers() {
   const punten = lijst('punt').filter(p => !periode || semesterVan(p) === Number(periode));
@@ -190,11 +190,19 @@ function cijfers() {
   const totaal = met.length ? met.reduce((a, v) => a + v.totaal, 0) / met.length : null;
   return { punten, vakken, totaal, rang: [...met].sort((a, b) => b.totaal - a.totaal) };
 }
+const formatiefLabel = p => isFormatief(p) ? el('span', 'label formatief', 'Formatief') : null;
+const zetFormatief = p => doe(async () => {
+  const wil = !isFormatief(p), waarde_ = wil === herkendFormatief(p) ? '' : wil ? 'ja' : 'nee';
+  await bewaarItem('punt', p.rij, p.rij.bron ? { formatief: waarde_ } : { ...p.rij.eigen, formatief: waarde_ });
+  toast(wil ? 'Formatief: telt niet meer mee.' : 'Telt weer mee.'); teken();
+});
 function detailPunt(p) {
+  const f = isFormatief(p);
   detailVenster(p.titel || 'Toets', kleurVan(p.vak), [p.vak, kort(p.datum)].filter(Boolean).join(' · '),
-    [['Punt', p.score], ['Onderdeel', p.onderdeel], ['Periode', p.periode], ['Leerkracht', p.leerkracht], ['Feedback', p.feedback]], null, [meldKnop('punt', p)]);
+    [['Punt', p.score], ['Telt mee', f ? 'Nee, formatief' : 'Ja'], ['Onderdeel', p.onderdeel], ['Periode', p.periode], ['Leerkracht', p.leerkracht], ['Beschrijving', p.beschrijving], ['Feedback', p.feedback]], null,
+    [knop('knop', () => { $('venster').close(); zetFormatief(p); }, f ? 'Toch laten meetellen' : 'Formatief maken'), meldKnop('punt', p)]);
 }
-const toetsRegel = (p, metVak) => { const k = el('div', 'toets', el('div', 'rij', el('b', 'naam', p.titel || 'Toets'), el('span', 'rechts', el('b', '', p.score || '–'), pen('punt', p))),
+const toetsRegel = (p, metVak) => { const k = el('div', 'toets', el('div', 'rij', el('b', 'naam', p.titel || 'Toets'), el('span', 'rechts', formatiefLabel(p), el('b', '', p.score || '–'), pen('punt', p))),
   el('div', 'mut', [metVak && p.vak, kort(p.datum), p.onderdeel, p.leerkracht, p.klas?.length && 'klas: ' + p.klas.join(', ')].filter(Boolean).join(' · ')), p.feedback && el('div', '', p.feedback));
   return ligtVast(p) ? klikbaar(k, () => detailPunt(p)) : k; };
 function kpis(c, extra) {

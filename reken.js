@@ -5,9 +5,12 @@ function leesScore(tekst) {
   return max > 0 ? { s, max } : null;
 }
 const isProefwerk = o => /^(pw|ex|proefwerk|examen)/i.test(o.replace(/\./g, '').trim());
+// Formatief (of diagnostisch) telt niet mee. 'ja'/'nee' is zelf gekozen; anders telt wat in titel of beschrijving staat.
+const herkendFormatief = p => /formati(ef|eve)|diagnosti(sch|sche)/i.test([p.titel, p.beschrijving, p.feedback].join(' '));
+const isFormatief = p => p.formatief === 'ja' || p.formatief !== 'nee' && herkendFormatief(p);
 function percent(lijst) {
   let s = 0, max = 0;
-  for (const p of lijst) { const x = leesScore(p.score); if (x) { s += x.s; max += x.max; } }
+  for (const p of lijst) { const x = !isFormatief(p) && leesScore(p.score); if (x) { s += x.s; max += x.max; } }
   return max ? (s / max) * 100 : null;
 }
 function berekenVak(lijst, aandeelDW, isPW = o => isProefwerk(o)) {

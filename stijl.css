@@ -362,4 +362,7 @@ dialog.ruim{width:min(680px,calc(100vw - 20px));max-width:none}
 .tijden .eigentijd{display:inline-flex;align-items:center;gap:8px;margin:0}.tijden .eigentijd input{display:block;width:72px;height:44px;min-height:44px;margin:0;text-align:center}
 .skelet i.blok{height:92px;margin:0}.skelet i.hoog{height:150px;margin-bottom:12px}.skeletrij{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}
 @media (max-width:380px){.seg.modi{display:flex;justify-content:center}.seg.modi button{padding:0 8px;font-size:13px}}
-.timerkaart .tijden label.eigentijd{display:flex;flex-basis:100%;align-items:center;justify-content:center;gap:8px;white-space:nowrap;margin:0}
+.tijden div.eigentijd{display:flex;flex-basis:100%;align-items:center;justify-content:center;gap:8px;white-space:nowrap;margin:0}
+.label.formatief{background:var(--zacht);color:var(--mut)}.toets .rechts{display:inline-flex;align-items:center;gap:8px}
+.tijden .eigentijd input{-moz-appearance:textfield;appearance:textfield}.tijden .eigentijd input::-webkit-inner-spin-button,.tijden .eigentijd input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.stap{flex:none;width:44px;height:44px;border-radius:12px;background:var(--zacht);font-size:22px;font-weight:600;line-height:1;touch-action:manipulation;user-select:none;-webkit-user-select:none}

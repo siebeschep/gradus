@@ -144,8 +144,19 @@ function timerKaart() {
   let tijden = null, voor = null;
   if (!t && modus === 'vrij') {
     const eigen = el('input'); Object.assign(eigen, { type: 'number', min: 1, max: 240, value: k.minuten, inputMode: 'numeric', ariaLabel: 'Aantal minuten' });
-    eigen.onchange = () => { zetKeuze({ minuten: Math.min(240, Math.max(1, Math.round(Number(eigen.value) || 25))) }); teken(); };
-    tijden = el('div', 'tijden', ...[15, 25, 50].map(m => { const b = knop('minuut', () => { zetKeuze({ minuten: m }); teken(); }, m + ' min'); b.setAttribute('aria-pressed', m === k.minuten); return b; }), el('label', 'eigentijd', eigen, ' min'));
+    // Niet hertekenen: dan verdwijnt de knop onder je vinger en gaat de volgende klik verloren.
+    const minuten = () => keuzeFocus().minuten;
+    const zet = (m, veld = true) => {
+      m = Math.min(240, Math.max(1, Math.round(m || 25)));
+      zetKeuze({ minuten: m }); if (veld) eigen.value = m;
+      ring.querySelector('b').textContent = stopklok(m * 60);
+      snel.forEach(([w, b]) => b.setAttribute('aria-pressed', w === m));
+    };
+    eigen.oninput = () => { if (Number(eigen.value) >= 1) zet(Number(eigen.value), false); };
+    eigen.onchange = () => zet(Number(eigen.value));
+    const snel = [15, 25, 50].map(m => { const b = knop('minuut', () => zet(m), m + ' min'); b.setAttribute('aria-pressed', m === k.minuten); return [m, b]; });
+    const stap = (d, teken_, naam) => { const b = knop('stap', () => zet(minuten() + d), teken_); b.setAttribute('aria-label', naam); return b; };
+    tijden = el('div', 'tijden', ...snel.map(x => x[1]), el('div', 'eigentijd', stap(-1, '−', 'Een minuut minder'), eigen, stap(1, '+', 'Een minuut meer'), el('span', '', 'min')));
   }
   if (!t) {
     const s = el('select'); s.append(new Option('Niets gekozen', ''));
