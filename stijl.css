@@ -95,47 +95,11 @@ dialog ol{padding-left:20px}dialog li{margin:6px 0}
 :root{--vel:#fff;--streep:#d5d7e0}
 @media (prefers-color-scheme:dark){:root:not([data-thema=licht]){--vel:#181a2b;--streep:#3a3d57}}
 :root[data-thema=donker]{--vel:#181a2b;--streep:#3a3d57}
-.agenda-vlak{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;background:var(--vel);border-radius:18px;overflow:hidden;box-shadow:0 10px 30px rgba(30,30,80,.09)}
-.rooster-kader{overflow:auto}
-.rooster{display:grid;min-width:100%;align-content:start}
-.hoek,.dagkop{position:sticky;top:0;z-index:3;background:var(--vel);box-shadow:0 8px 10px -8px rgba(0,0,0,.25);margin-bottom:8px}
-.hoek{left:0;z-index:4}
-.dagkop{display:flex;flex-direction:column;align-items:center;padding:14px 4px 10px;min-width:0;gap:4px}
-.dagnaam{font-size:17px;font-weight:600}.dagnaam span{font-weight:400;margin-left:4px}.dagkop.vandaag .dagnaam{color:var(--acct);font-weight:800}
-.dagchip{max-width:100%;padding:3px 9px;border-radius:8px;background:var(--zacht);color:var(--mut);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.taakchip{background:rgba(234,88,12,.18);color:var(--ink)}
-.tijdas{position:sticky;left:0;z-index:2;background:var(--vel)}.tijdas span{position:absolute;right:6px;transform:translateY(-50%);font-size:12px;color:var(--mut)}
-.dagkolom{position:relative;min-width:0;margin:0 5px}
-.dagkolom hr{position:absolute;left:-5px;right:-5px;margin:0;border:0;border-top:1px dotted var(--streep)}
-.blok{position:absolute;display:flex;gap:4px;padding:0 1px;z-index:1;min-width:0}
-.lesvak{position:relative;flex:1;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:3px;height:100%;min-width:0;padding:6px 9px;overflow:hidden;text-align:left;border-radius:11px;background:var(--vk);color:var(--op);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
-.lesvak:hover{filter:brightness(1.08)}
-.lesvak b{flex:none;max-width:100%;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.2;font-size:13.5px;overflow-wrap:break-word;hyphens:auto}
-.onderwerp{max-width:100%;font-size:11px;line-height:1.35;text-transform:uppercase;overflow-wrap:anywhere;overflow:hidden}
-.leegvak{text-transform:none;opacity:.85}
-.lagen{position:absolute;top:7px;right:7px;width:9px;height:9px;border:1.5px solid currentColor;border-radius:2px;box-shadow:3px -3px 0 -1px var(--vk),3px -3px 0 0 currentColor}
-.badges{display:flex;flex-wrap:wrap;align-content:flex-start;gap:3px;flex:none;max-width:61px}.badges.los{max-width:100%;margin-left:auto}
-.badge{display:flex;align-items:center;justify-content:center;flex:none;width:29px;height:29px;padding:0;border-radius:9px;background:var(--vk);color:var(--op);font-size:11.5px;font-weight:800;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
-.badge.af{font-size:16px;opacity:.92}
-.takenlijst{padding:14px 14px 18px;border-top:1px solid var(--streep);min-width:0}
-.takenkop{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-bottom:10px;box-shadow:0 8px 8px -8px rgba(0,0,0,.2)}
-.eigentodo{display:flex;align-items:center;gap:8px;padding:0;background:none;font-weight:700;color:#1673c4}.eigentodo i{font-style:normal;font-size:19px;color:#43b81f}
-:root[data-thema=donker] .eigentodo{color:#6cc0ff}@media (prefers-color-scheme:dark){:root:not([data-thema=licht]) .eigentodo{color:#6cc0ff}}
-.periodepil{padding:6px 10px;border-radius:9px;background:#ffcc00;color:#14202e;font-weight:700;font-size:12px;white-space:nowrap}
-.takenlijst h4{margin:18px 0 4px;font-size:14px}
-.taakrij{display:flex;align-items:flex-start;gap:12px;padding:8px 0}
-.groot-badge{width:34px;height:34px;font-size:12.5px}
-.taaktekst{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0;padding:0;background:none;text-align:left;overflow-wrap:anywhere;line-height:1.35}
-.taaktekst small{text-transform:uppercase;font-size:11px}
-.vink{flex:none;width:26px;height:26px;padding:0;border-radius:50%;background:var(--zacht);color:var(--mut)}.vink.aan{background:#15803d;color:#fff}
-@media (hover:hover){.vink:not(.aan){opacity:0}.taakrij:hover .vink,.vink:focus-visible{opacity:1}}
-.toonaf{margin-top:12px;padding:6px 0;background:none;color:var(--acct);font-weight:600}
-@media (min-width:1100px){.agenda-vlak{grid-template-columns:minmax(0,1fr) 270px;height:calc(100vh - 96px)}.rooster-kader{height:100%}.takenlijst{height:100%;overflow:auto;border-top:0;border-left:1px solid var(--streep)}}
 .omlijnd{min-height:36px;padding:0 14px;border:1px solid var(--streep);border-radius:9px;background:var(--vel);font-weight:700}
 .pijlen{display:flex;border:1px solid var(--streep);border-radius:9px;background:var(--vel);overflow:hidden}.pijlen button{min-width:38px;min-height:34px;background:none;font-size:20px;line-height:1}.pijlen button+button{border-left:1px solid var(--streep)}
 .kiezer{position:relative}.weektitel{padding:4px 6px;background:none;font-size:20px;white-space:nowrap}input.weekdatum{position:absolute;inset:0;width:100%;height:100%;min-height:0;padding:0;border:0;opacity:0;cursor:pointer}
 header:has(.weektitel){justify-content:flex-start;gap:18px}header:has(.weektitel) #acties{flex:1}.rechtsuit{margin-left:auto}
 .app{max-width:1600px}
-.lesvak:has(.lagen) b{padding-right:14px}
 @media (max-width:820px){header:has(.weektitel){gap:10px}header:has(.weektitel) #acties{flex-basis:100%}}
 /* gsm */
 #maillink{width:100%;margin-top:8px}#wachtwoord{display:block;width:100%;margin:6px 0 12px}
@@ -155,12 +119,11 @@ header:has(.weektitel){justify-content:flex-start;gap:18px}header:has(.weektitel
 @media (pointer:coarse){
  input,select,textarea{font-size:16px!important}
  .pen{min-width:40px;min-height:40px}.les .pen{min-width:36px;min-height:36px}
- .vink{width:34px;height:34px}.knop,.klein{min-height:42px}
+ .knop,.klein{min-height:42px}
 }
 input[type=date],input[type=datetime-local]{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%}
 dialog{max-height:85dvh;overscroll-behavior:contain}
-@media (pointer:coarse){input[type=checkbox]{width:22px;height:22px;flex:none}.blok .badge{width:32px;height:34px}.badges{max-width:67px}}
-@media (pointer:coarse){.eigentodo,.toonaf{min-height:40px}}
+@media (pointer:coarse){input[type=checkbox]{width:22px;height:22px;flex:none}}
 .wwform label input{display:block;width:100%;max-width:360px;margin-top:4px;min-height:42px}
 .label.gedaan{background:#15803d;color:#fff}#wachtwoordkaart .label{vertical-align:middle;margin-left:6px}
 
@@ -169,7 +132,6 @@ dialog{max-height:85dvh;overscroll-behavior:contain}
 .les,.kaart .taak,.tegel.kaart{background:var(--binnen);border-color:var(--lijn);box-shadow:0 1px 3px rgba(30,30,80,.10)}
 .tegels>.tegel.kaart,.kpis>.kaart{background:var(--kaart);box-shadow:var(--schaduw)}
 .kaart .toets{margin-bottom:6px;padding:8px 10px;border:1px solid var(--lijn);border-radius:12px;background:var(--binnen)}
-.agenda-vlak{border:1px solid var(--lijn);box-shadow:var(--schaduw)}
 select,input[type=search]{box-shadow:0 1px 3px rgba(30,30,80,.08)}
 .stil,.seg,.chip{background:rgba(79,70,229,.10)}
 :root[data-thema=donker] .stil,:root[data-thema=donker] .seg,:root[data-thema=donker] .chip{background:rgba(255,255,255,.10)}
@@ -200,7 +162,7 @@ nav svg{transition:transform .2s}
 nav button.pop svg{animation:pop .4s ease-out}
 @keyframes pop{40%{transform:scale(1.3) translateY(-2px)}}
 /* bij het wisselen van scherm komen de tegels na elkaar binnen */
-#scherm.binnen :is(.kaart,.les,.taak,.tegel,.agenda-vlak){animation:op .42s cubic-bezier(.2,.8,.3,1) both;animation-delay:calc(var(--i,0)*45ms)}
+#scherm.binnen :is(.kaart,.les,.taak,.tegel,.agenda-vlak,.dagrij){animation:op .42s cubic-bezier(.2,.8,.3,1) both;animation-delay:calc(var(--i,0)*45ms)}
 #scherm.binnen .vul{animation:vol .9s cubic-bezier(.2,.8,.3,1) both}
 @keyframes vol{from{width:0}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -216,7 +178,7 @@ nav button.pop svg{animation:pop .4s ease-out}
 #update span{flex:1;min-width:0}#update b,#update small{display:block}#update small{color:var(--mut)}
 @media (max-width:820px){#update{bottom:calc(78px + env(safe-area-inset-bottom))}}
 /* tekst blijft altijd binnen zijn vak: lange woorden breken af, naast elkaar schuift niets over elkaar */
-.kaart,.toets,.les,.item,.taak,.tegel,.melding,.taakrij,.kruimels,dialog{overflow-wrap:anywhere}
+.kaart,.toets,.les,.item,.taak,.tegel,.melding,.pk,.dagchip,.kruimels,dialog{overflow-wrap:anywhere}
 .knop,.seg button,.label,.periodepil,.omlijnd,.weektitel,nav button{overflow-wrap:normal}
 .kolommen>*,.twee>*,.tegels>*,.kpis>*,.tr>*,.rij>*,.toets,.les,.item,.taak,#venster label{min-width:0}
 .rij>.naam,.rij>h3{flex:1 1 0}
@@ -228,3 +190,48 @@ dialog h3:focus{outline:none}
 @media (max-width:820px){
  .sfeer{-webkit-mask-image:linear-gradient(to bottom,transparent calc(env(safe-area-inset-top) + 20px),rgba(0,0,0,.08) 16%,rgba(0,0,0,.35) 30%,rgba(0,0,0,.75) 45%,#000 60%);mask-image:linear-gradient(to bottom,transparent calc(env(safe-area-inset-top) + 20px),rgba(0,0,0,.08) 16%,rgba(0,0,0,.35) 30%,rgba(0,0,0,.75) 45%,#000 60%)}
 }
+
+/* agenda */
+.agenda-vlak{background:var(--kaart);border:1px solid var(--lijn);border-radius:18px;box-shadow:var(--schaduw);overflow:hidden}
+.rooster-kader{overflow:auto}
+.rooster{display:grid;column-gap:8px;padding:0 10px 10px 0;min-width:100%}
+.hoek,.dagkop{position:sticky;top:0;z-index:3;background:var(--kaart)}
+.dagkop{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 2px 8px;min-width:0}
+.dagnaam{font-weight:700;font-size:14px;text-transform:capitalize}.dagnaam span{font-weight:400;color:var(--mut);margin-left:2px}
+.dagkop.vandaag .dagnaam,.dagkop.vandaag .dagnaam span{color:var(--acct);font-weight:800}
+.dagchip{max-width:100%;padding:4px 10px;border-radius:9px;background:var(--binnen);border:1px solid var(--lijn);font-size:12px;text-align:left}.taakchip{background:rgba(234,88,12,.16)}
+.moment{font-size:11px;color:var(--mut);text-align:right;padding-top:9px;font-variant-numeric:tabular-nums}
+.vakje{display:flex;flex-direction:column;gap:6px;min-width:0;padding:4px 0;border-top:1px solid var(--zacht)}
+.rooster>.moment{border-top:1px solid var(--zacht);padding-left:4px;margin-right:-4px}
+.pk{--streep-vak:color-mix(in srgb,var(--vk) 72%,#8b8fad);position:relative;display:flex;flex-direction:column;flex:1;min-width:0;border-radius:12px;border:1px solid var(--lijn);border-left:4px solid var(--streep-vak);background:color-mix(in srgb,var(--vk) 8%,var(--binnen));transition:transform .2s,box-shadow .2s}
+.pk.enkeltaak{background:var(--binnen);border-style:dashed;border-left-style:solid}
+.pk.nu{box-shadow:0 0 0 2px var(--acc)}
+.nupil{position:absolute;top:-7px;right:8px;padding:1px 7px;border-radius:8px;background:var(--acc);color:#fff;font:700 10px sans-serif;font-style:normal}
+.pinfo{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;min-width:0;padding:7px 9px;background:none;text-align:left;border-radius:10px}
+.pinfo b{font-size:13px;line-height:1.25}.pinfo small{color:var(--mut);font-size:11px}
+.ponderwerp{font-size:12px;line-height:1.35;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.ptaak{display:flex;gap:7px;align-items:flex-start;margin:0 5px 5px;padding:6px;border-radius:9px;background:rgba(234,88,12,.13);min-width:0}
+.ptaak.toets{background:rgba(220,38,38,.14)}.ptaak.meebrengen{background:rgba(79,70,229,.12)}.ptaak.to-do{background:rgba(21,128,61,.14)}
+.enkeltaak .ptaak{margin-top:5px}
+.ptekst{flex:1;display:flex;flex-direction:column;min-width:0;padding:0;background:none;text-align:left;font-size:12px;line-height:1.35}
+.ptekst b{font-size:11px}.ptaak.af{opacity:.55}.ptaak.af span{text-decoration:line-through}
+.vink{flex:none;width:22px;height:22px;padding:0;border-radius:50%;background:var(--kaart);border:2px solid var(--mut);color:transparent;font-size:12px}
+.vink.aan{background:#15803d;border-color:#15803d;color:#fff}
+.dagvlak{min-height:60vh}
+.dagkeuze{display:flex;gap:6px;margin-bottom:12px}
+.dagkeuze button{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0;min-height:56px;padding:6px 0;border-radius:14px;background:var(--kaart);border:1px solid var(--lijn)}
+.dagkeuze small{color:var(--mut);text-transform:capitalize}.dagkeuze b{font-size:18px}
+.dagkeuze button.vandaag b{color:var(--acct)}
+.dagkeuze button.aan{background:var(--acc);border-color:var(--acc);color:#fff}.dagkeuze button.aan small,.dagkeuze button.aan b{color:#fff}
+.stipje{width:5px;height:5px;border-radius:50%;background:#ea580c}.stipje.geen{visibility:hidden}
+.losse{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.dagrij{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;margin-bottom:8px}
+.dagrij .moment{display:flex;flex-direction:column;align-items:flex-end;padding-top:10px}.dagrij .moment b{font-size:13px;color:var(--ink)}
+.dagrij .pinfo{padding:10px 12px}.dagrij .pinfo b{font-size:15px}.dagrij .pinfo small{font-size:12px}.dagrij .ponderwerp{font-size:13px}
+.dagrij .ptekst{font-size:14px}.dagrij .ptekst b{font-size:12px}.dagrij .ptaak{padding:8px}
+.daglijst.van-rechts{animation:van-rechts .28s ease-out}.daglijst.van-links{animation:van-links .28s ease-out}
+@keyframes van-rechts{from{opacity:0;transform:translateX(40px)}}@keyframes van-links{from{opacity:0;transform:translateX(-40px)}}
+@media (hover:hover){.pk:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(30,30,80,.16)}.pk.nu:hover{box-shadow:0 0 0 2px var(--acc),0 8px 18px rgba(30,30,80,.16)}}
+@media (min-width:1100px){.rooster-kader{max-height:calc(100vh - 96px)}}
+@media (pointer:coarse){.vink{width:28px;height:28px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
