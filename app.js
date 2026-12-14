@@ -411,7 +411,7 @@ function wachtwoordKaart() {
   const klaar = heeftWachtwoord(), form = wachtwoordFormulier();
   const k = kaart('Wachtwoord voor je gsm');
   k.id = 'wachtwoordkaart';
-  k.querySelector('h2, h3')?.append(' ', el('span', 'label ' + (klaar ? 'gedaan' : 'dringend'), klaar ? '✓ Ingesteld' : 'Nog te doen'));
+  k.querySelector('h2, h3')?.append(' ', el('span', 'label ' + (klaar ? 'gedaan' : 'dringend'), klaar ? '✓ Ingesteld' : 'Niet ingesteld'));
   if (klaar) {
     form.hidden = true;
     k.append(el('p', '', 'Meld je op je gsm aan met je e-mailadres en wachtwoord.'), knop('knop stil', e => { form.hidden = false; e.currentTarget.remove(); }, 'Wijzig wachtwoord'), form);
