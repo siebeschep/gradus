@@ -20,6 +20,9 @@ const leeg = t => el('div', 'leeg mut', t);
 const kaart = (titel, ...inhoud) => el('section', 'kaart', titel && el('h3', '', titel), ...inhoud);
 const stip = naam => { const s = el('i', 'stip'); s.style.background = kleurVan(naam); return s; };
 
+const smal = () => matchMedia('(max-width:820px)').matches;
+const aanraak = () => matchMedia('(pointer:coarse)').matches;
+let detail = false, lijstStand = 0; // op gsm: lijst of inhoud
 let scherm = 'vandaag', week = 0, weergave = 'tabel', periode = '', gekozenVak = '', gekozenBericht = '', gekozenMap = '', pad = [], zoek = '';
 
 // ---------- melding en fouten ----------
@@ -203,7 +206,7 @@ function rooster(start) {
   const begin = Math.min(505, ...blokken.map(b => b.van)), einde = Math.max(990, ...blokken.map(b => b.tot));
   const hoogte = (einde - begin) * PX, y = m => (m - begin) * PX;
   const raster = el('div', 'rooster');
-  raster.style.gridTemplateColumns = `52px repeat(${dagen.length}, minmax(140px, 1fr))`;
+  raster.style.gridTemplateColumns = `52px repeat(${dagen.length}, minmax(${smal() ? 158 : 140}px, 1fr))`;
   const koppen = [el('div', 'hoek')], kolommen = [];
   const as = el('div', 'tijdas'); as.style.height = hoogte + 'px';
   for (let m = Math.ceil(begin / 60) * 60; m < einde; m += 60) { const t = el('span', '', klok(m)); t.style.top = y(m) + 'px'; as.append(t); }
@@ -241,7 +244,7 @@ function takenLijst(start) {
   for (const t of alle.filter(t => toonAf || !t.klaar)) dagen.set(+dag0(t.van), [...(dagen.get(+dag0(t.van)) || []), t]);
   const datum = d => d.toLocaleDateString('nl-BE', { day: 'numeric', month: 'short', year: '2-digit' });
   const af = alle.filter(t => t.klaar).length;
-  return el('aside', 'takenlijst',
+  return el('section', 'takenlijst',
     el('div', 'takenkop', knop('eigentodo', () => bewerk('agenda', null, { soort: 'taak' }), el('i', '', '✚'), 'Eigen to-do'), el('span', 'periodepil', `${datum(start)} → ${datum(new Date(eind - 1))}`)),
     ...(dagen.size ? [...dagen].flatMap(([d, taken]) => [el('h4', '', new Date(d).toLocaleDateString('nl-BE', { weekday: 'long', day: 'numeric', month: 'long' })), ...taken.map(t => {
       const zet = () => doe(() => bewaarItem('agenda', t.rij, t.rij.bron ? { klaar: !t.klaar } : { ...t.rij.eigen, klaar: !t.klaar }));
@@ -255,11 +258,13 @@ const maandagVan = d => { const x = dag0(d); x.setDate(x.getDate() - ((x.getDay(
 const weekStart = () => { const x = maandagVan(new Date()); x.setDate(x.getDate() + week * 7); return x; };
 function plannerKop() {
   const start = weekStart(), eind = new Date(start); eind.setDate(eind.getDate() + 4);
-  const veld = el('input', 'weekdatum'); veld.type = 'date'; veld.tabIndex = -1; veld.ariaLabel = 'Ga naar datum';
+  const veld = el('input', 'weekdatum'); veld.type = 'date'; veld.ariaLabel = 'Ga naar datum';
   veld.value = `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, '0')}-${String(start.getDate()).padStart(2, '0')}`;
   veld.onchange = () => { if (!veld.value) return; week = Math.round((maandagVan(veld.value + 'T12:00') - maandagVan(new Date())) / 6048e5); teken(); };
   const periodeTekst = `${start.toLocaleDateString('nl-BE', start.getMonth() === eind.getMonth() ? { day: 'numeric' } : { day: 'numeric', month: 'short' })} – ${eind.toLocaleDateString('nl-BE', { day: 'numeric', month: 'short', year: 'numeric' })}`;
-  const titel = knop('weektitel', () => { try { veld.showPicker(); } catch (_) { veld.focus(); } }, periodeTekst + ' ▾');
+  // Het onzichtbare datumveld ligt over de titel: een tik opent de kiezer van je toestel.
+  veld.onclick = () => { try { veld.showPicker(); } catch (_) {} };
+  const titel = el('b', 'weektitel', periodeTekst + ' ▾');
   const pijl = (t, stap, naam) => { const k = knop('', () => { week += stap; teken(); }, t); k.setAttribute('aria-label', naam); return k; };
   return [knop('omlijnd', () => { week = 0; teken(); }, 'Vandaag'), el('div', 'pijlen', pijl('‹', -1, 'Vorige week'), pijl('›', 1, 'Volgende week')), el('span', 'kiezer', titel, veld), knop('knop rechtsuit', () => bewerk('agenda', null, { soort: 'taak' }), '+ Toevoegen')];
 }
@@ -282,7 +287,7 @@ const SCHERMEN = {
   }, teken() {
     const c = cijfers();
     if (!c.vakken.some(v => v.naam === gekozenVak)) gekozenVak = c.vakken[0]?.naam || '';
-    const kies = v => () => { gekozenVak = v.naam; teken(); };
+    const kies = v => () => { gekozenVak = v.naam; teken(); if (smal()) $('scherm').querySelector('.kolommen > div:last-child')?.scrollIntoView({ behavior: 'smooth' }); };
     const overzicht = weergave === 'tabel'
       ? el('div', 'kaart lijst', el('div', 'tr kop mut', ...['Vak', 'Punten', 'DW', 'PW', '%', 'Trend'].map((t, i) => el('span', i === 2 || i === 3 ? 'breed' : '', t))),
           ...c.vakken.map(v => knop('tr' + (v.naam === gekozenVak ? ' gekozen' : ''), kies(v), el('b', 'naam', stip(v.naam), v.naam), el('span', '', v.punt), el('span', 'breed', pct(v.dw)), el('span', 'breed', pct(v.pw)), el('b', '', pct(v.totaal)), trendEl(v.trend))))
@@ -301,9 +306,9 @@ const SCHERMEN = {
     const l = lijst('bericht').filter(b => !q || `${b.van} ${b.onderwerp} ${b.tekst}`.toLowerCase().includes(q)).sort((a, b) => (b.datum || '').localeCompare(a.datum || ''));
     if (!l.some(b => b.id === gekozenBericht)) gekozenBericht = l[0]?.id || '';
     const b = l.find(x => x.id === gekozenBericht);
-    return [el('div', 'twee', el('div', 'kaart lijst', ...(l.length ? l.map(x => { const rond = el('span', 'rond', (x.van || '?').trim()[0]?.toUpperCase() || '?'); rond.style.background = kleurVan(x.van);
-      return knop('item' + (x.id === gekozenBericht ? ' gekozen' : '') + (x.ongelezen ? ' nieuw' : ''), () => { gekozenBericht = x.id; teken(); }, rond, el('span', 'groei', el(x.ongelezen ? 'b' : 'span', 'knip', x.van || ''), el('span', 'knip mut', x.onderwerp || '(geen onderwerp)')), el('small', 'mut', kort(x.datum))); }) : [leeg('Geen berichten.')])),
-      el('article', 'kaart', ...(b ? [el('div', 'rij', el('h3', 'naam', b.onderwerp || '(geen onderwerp)'), pen('bericht', b)), el('p', 'mut', `${b.van || ''} · ${kort(b.datum)}`), el('div', 'tekst', b.tekst || (b.ongelezen ? 'Nog ongelezen in Smartschool. Gradus opent het niet, zodat het ongelezen blijft.' : 'Geen tekst opgehaald.'))] : [leeg('Kies een bericht.')])))];
+    return [el('div', 'twee' + (detail && b ? ' open' : ''), el('div', 'kaart lijst', ...(l.length ? l.map(x => { const rond = el('span', 'rond', (x.van || '?').trim()[0]?.toUpperCase() || '?'); rond.style.background = kleurVan(x.van);
+      return knop('item' + (x.id === gekozenBericht ? ' gekozen' : '') + (x.ongelezen ? ' nieuw' : ''), () => { gekozenBericht = x.id; toonDetail(); }, rond, el('span', 'groei', el(x.ongelezen ? 'b' : 'span', 'knip', x.van || ''), el('span', 'knip mut', x.onderwerp || '(geen onderwerp)')), el('small', 'mut', kort(x.datum))); }) : [leeg('Geen berichten.')])),
+      el('article', 'kaart', terugKnop('Berichten'), ...(b ? [el('div', 'rij', el('h3', 'naam', b.onderwerp || '(geen onderwerp)'), pen('bericht', b)), el('p', 'mut', `${b.van || ''} · ${kort(b.datum)}`), el('div', 'tekst', b.tekst || (b.ongelezen ? 'Nog ongelezen in Smartschool. Gradus opent het niet, zodat het ongelezen blijft.' : 'Geen tekst opgehaald.'))] : [leeg('Kies een bericht.')])))];
   } },
   bestanden: { titel: 'Vakken en bestanden', acties: () => [zoekveld('Zoek een bestand'), knop('knop stil', () => bewerk('vak', null), '+ Vak'), knop('knop', () => lijst('vak').length ? bewerk('bestand', null, { vak: gekozenMap, pad }) : toast('Maak eerst een vak aan.'), '+ Link')], teken() {
     const vakken = lijst('vak').sort((a, b) => a.naam.localeCompare(b.naam, 'nl')), bestanden = lijst('bestand').sort((a, b) => a.naam.localeCompare(b.naam, 'nl'));
@@ -324,10 +329,12 @@ const SCHERMEN = {
       if (inhoud.length === 1) inhoud.push(leeg('Deze map is leeg.'));
       if (veilig(v.url)) inhoud.push(buiten('Vak openen in Smartschool', v.url, 'knop stil'));
     } else inhoud = [leeg('Nog geen vakken.')];
-    return [el('div', 'twee', el('div', 'kaart lijst', ...vakken.map(x => knop('item' + (x.id === gekozenMap ? ' gekozen' : ''), () => { gekozenMap = x.id; pad = []; zoek = ''; teken(); }, stip(x.naam), el('span', 'groei', el('b', 'naam', x.naam), el('small', 'mut', x.leerkracht || '')), el('small', 'mut', bestanden.filter(f => f.vak === x.id).length)))), el('div', 'kaart', ...inhoud))];
+    return [el('div', 'twee' + (detail || q ? ' open' : ''), el('div', 'kaart lijst', ...vakken.map(x => knop('item' + (x.id === gekozenMap ? ' gekozen' : ''), () => { gekozenMap = x.id; pad = []; zoek = ''; toonDetail(); }, stip(x.naam), el('span', 'groei', el('b', 'naam', x.naam), el('small', 'mut', x.leerkracht || '')), el('small', 'mut', bestanden.filter(f => f.vak === x.id).length)))), el('div', 'kaart', q ? null : terugKnop('Vakken'), ...inhoud))];
   } },
   profiel: { titel: 'Profiel', teken: () => profiel() }
 };
+function toonDetail() { if (smal()) lijstStand = scrollY; detail = true; teken(); if (smal()) scrollTo(0, 0); }
+const terugKnop = naam => knop('terug', () => { detail = false; teken(); scrollTo(0, lijstStand); }, '‹ ' + naam);
 function zoekveld(t) { const i = el('input'); Object.assign(i, { type: 'search', placeholder: t, value: zoek, id: 'zoek', ariaLabel: t }); i.oninput = () => { zoek = i.value; tekenInhoud(); }; return i; }
 
 // ---------- venster met voortgang ----------
@@ -383,7 +390,7 @@ function profiel() {
   return [gekoppeld === false && el('div', 'melding', el('div', '', 'Koppel de extensie om je gegevens uit Smartschool op te halen.'),
       extensie ? knop('knop stil', koppel, 'Koppel extensie') : el('small', '', 'Doe dit op je laptop in Chrome, met de Gradus-extensie aan.')),
     el('div', 'kolommen', el('div', '',
-    kaart('Smartschool-extensie', el('p', '', extensie ? 'Extensie gevonden in deze browser.' : 'Niet gevonden. Installeer of herlaad de extensie in Chrome op je laptop en herlaad deze pagina.'),
+    kaart('Smartschool-extensie', el('p', '', extensie ? 'Extensie gevonden in deze browser.' : aanraak() ? 'De extensie werkt op je laptop in Chrome. Wat ze daar ophaalt, verschijnt hier vanzelf.' : 'Niet gevonden. Installeer of herlaad de extensie in Chrome op je laptop en herlaad deze pagina.'),
       el('div', 'knoppen', extensie && knop('knop', koppel, 'Koppel extensie'), extensie && knop('knop stil', haalNu, 'Nu ophalen'), knop('knop stil', () => toonUitleg(), 'Uitleg'))),
     kaart('Berekening van het totaal', keuze([['punten', 'Alle punten samengeteld'], ['gelijk', 'Elk vak even zwaar']], inst.methode, v => bewaarInst({ methode: v }), 'Totaal volgens'),
       el('label', '', verdelingTekst, bereik), onderdelen.length ? el('p', 'mut', 'Wat telt als proefwerk?') : null, ...onderdelen)),
@@ -395,9 +402,29 @@ function profiel() {
           if (error) return toast(error.message);
           await db.auth.signOut({ scope: 'local' });
         }, 'Verwijder account'))),
+      kaart('Wachtwoord voor je gsm', wachtwoordFormulier()),
       kaart('Verwijderde items', ...(weg.length ? weg.slice(0, 50).map(r => { const w = waarde(r); return el('div', 'toets rij', el('span', 'naam', w.titel || w.onderwerp || w.naam || w.vak || 'Item'), knop('knop stil klein', () => doe(() => herstel(r)), 'Zet terug')); }) : [leeg('Niets verwijderd.')]))))];
 }
-function exporteer() {
+function wachtwoordFormulier() {
+  const veld = (naam, tekst) => { const i = el('input'); Object.assign(i, { type: 'password', name: naam, autocomplete: 'new-password', minLength: 8, required: true, ariaLabel: tekst }); return i; };
+  const een = veld('nieuw', 'Nieuw wachtwoord'), twee = veld('herhaal', 'Herhaal het wachtwoord'), status = el('p', 'mut', 'Daarmee meld je je op je gsm aan, zonder e-mail.');
+  const mail = el('input'); Object.assign(mail, { type: 'email', autocomplete: 'username', value: gebruiker?.email || '', hidden: true });
+  const form = el('form', '', mail, el('label', '', 'Nieuw wachtwoord (minstens 8 tekens)', een), el('label', '', 'Herhaal', twee), el('button', 'knop', 'Wachtwoord instellen'), status);
+  form.onsubmit = async e => {
+    e.preventDefault();
+    if (een.value !== twee.value) { status.textContent = 'De twee wachtwoorden zijn niet gelijk.'; return; }
+    status.textContent = 'Bewaren…';
+    const { error } = await db.auth.updateUser({ password: een.value });
+    if (!error) form.reset();
+    status.textContent = error ? 'Niet gelukt: ' + vertaal(error.message) : 'Ingesteld. Meld je nu op je gsm aan met je e-mailadres en dit wachtwoord.';
+  };
+  return form;
+}
+async function exporteer() {
+  const tekst = JSON.stringify(rijen.filter(r => !r.verwijderd).map(r => ({ ...waarde(r), categorie: r.soort, rij: undefined })), null, 2);
+  const bestand = new File([tekst], 'gradus.json', { type: 'application/json' });
+  // Op gsm via het deelmenu: een download zou de app op je beginscherm vastzetten.
+  if (aanraak() && navigator.canShare?.({ files: [bestand] })) return navigator.share({ files: [bestand] }).catch(() => {});
   const a = el('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(rijen.filter(r => !r.verwijderd).map(r => ({ ...waarde(r), categorie: r.soort, rij: undefined })), null, 2)], { type: 'application/json' })); a.download = 'gradus.json'; a.click();
 }
 
@@ -412,7 +439,7 @@ async function leesKoppeling() {
 }
 async function toonUitleg() {
   await leesKoppeling();
-  if (!$('venster').open) { tekenUitleg(); $('venster').showModal(); }
+  if (!$('venster').open && !$('installeer').open) { tekenUitleg(); $('venster').showModal(); }
 }
 function tekenUitleg() {
   const d = $('venster');
@@ -444,7 +471,7 @@ function menu() {
   document.querySelector('nav').replaceChildren(...Object.keys(ICONEN).map(n => {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('viewBox', '0 0 24 24');
     const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', ICONEN[n]); svg.append(p);
-    const k = knop('', () => { scherm = n; zoek = ''; teken(); const s = $('scherm'); s.classList.remove('in'); void s.offsetWidth; s.classList.add('in'); }, svg, el('span', '', n === 'bestanden' ? 'Vakken' : n[0].toUpperCase() + n.slice(1)));
+    const k = knop('', () => { scherm = n; zoek = ''; detail = false; teken(); scrollTo(0, 0); const s = $('scherm'); s.classList.remove('in'); void s.offsetWidth; s.classList.add('in'); }, svg, el('span', '', n === 'bestanden' ? 'Vakken' : n[0].toUpperCase() + n.slice(1)));
     if (n === scherm) k.setAttribute('aria-current', 'page');
     if (n === 'profiel' && gekoppeld === false) { k.append(el('i', 'bolletje', '!')); k.setAttribute('aria-label', 'Profiel: koppel de extensie'); }
     return k;
@@ -465,6 +492,7 @@ function tekenInhoud() {
 }
 function teken() {
   document.documentElement.dataset.thema = inst.thema || '';
+  document.querySelectorAll('meta[name=theme-color]').forEach(m => m.content = inst.thema === 'donker' ? '#0e0f1c' : inst.thema === 'licht' ? '#eef0fa' : m.media.includes('dark') ? '#0e0f1c' : '#eef0fa');
   menu();
   $('titel').textContent = SCHERMEN[scherm].titel;
   $('acties').replaceChildren(...(SCHERMEN[scherm].acties?.() || []));
@@ -511,13 +539,30 @@ async function ververs() {
   catch (e) { toast('Kon niet laden: ' + e.message); }
 }
 addEventListener('focus', ververs);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) ververs(); });
 
 // ---------- aanmelden ----------
+function vertaal(t) {
+  if (/rate limit/i.test(t)) return 'Er zijn te veel aanmeldmails verstuurd. Wacht een uur, of meld je aan met je wachtwoord.';
+  if (/invalid login/i.test(t)) return 'E-mailadres of wachtwoord klopt niet.';
+  if (/security purposes|only request this after/i.test(t)) return 'Wacht een minuut en probeer opnieuw.';
+  if (/different from the old/i.test(t)) return 'Kies een ander wachtwoord dan je vorige.';
+  if (/failed to fetch|network|load failed/i.test(t)) return 'Geen verbinding. Controleer je internet.';
+  return t;
+}
 $('login').onsubmit = async e => {
   e.preventDefault();
+  if (!$('wachtwoord').value) { $('loginstatus').textContent = 'Vul je wachtwoord in, of vraag een aanmeldlink.'; return; }
+  $('loginstatus').textContent = 'Aanmelden…';
+  const { error } = await db.auth.signInWithPassword({ email: $('email').value.trim(), password: $('wachtwoord').value });
+  $('loginstatus').textContent = error ? vertaal(error.message) : '';
+  if (!error) $('wachtwoord').value = '';
+};
+$('maillink').onclick = async () => {
+  if (!$('email').reportValidity()) return;
   $('loginstatus').textContent = 'Versturen…';
-  const { error } = await db.auth.signInWithOtp({ email: $('email').value, options: { emailRedirectTo: location.origin + location.pathname } });
-  $('loginstatus').textContent = error ? 'Niet gelukt: ' + error.message : 'Verstuurd. Open de link in je e-mail op dit toestel.';
+  const { error } = await db.auth.signInWithOtp({ email: $('email').value.trim(), options: { emailRedirectTo: location.origin + location.pathname } });
+  $('loginstatus').textContent = error ? vertaal(error.message) : 'Verstuurd. Open de link in je e-mail op dit toestel.';
 };
 if (new URLSearchParams(location.hash.slice(1)).get('error_description')) $('loginstatus').textContent = 'Deze aanmeldlink werkt niet meer. Vraag een nieuwe aan.';
 db.auth.onAuthStateChange((_, sessie) => setTimeout(async () => {
@@ -528,3 +573,19 @@ db.auth.onAuthStateChange((_, sessie) => setTimeout(async () => {
   if (!gebruiker) { rijen = []; inst = { methode: 'punten', aandeel: 40, pw: {}, thema: '' }; gekoppeld = null; laatstOpgehaald = null; $('venster').close(); return; }
   if (gebruiker.id !== vorige) { teken(); await ververs(); window.postMessage({ gradus: 'ping' }, location.origin); if (!uitlegWeg()) await toonUitleg(); }
 }, 0));
+
+// ---------- op het beginscherm zetten (enkel in de browser van een gsm of tablet) ----------
+function vraagInstallatie() {
+  const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), android = /Android/.test(ua);
+  if ((!ios && !android) || navigator.standalone || matchMedia('(display-mode: standalone)').matches) return;
+  const d = $('installeer');
+  const stappen = android
+    ? ['Tik rechtsboven op ⋮ (het menu van je browser).', 'Kies "App installeren" of "Toevoegen aan startscherm".', 'Open Gradus via het nieuwe icoon.']
+    : [...(/CriOS|FxiOS|EdgiOS/.test(ua) ? ['Open deze pagina eerst in Safari.'] : []), 'Tik op de deelknop (vierkant met een pijl omhoog). Zie je die niet, tik dan eerst op ⋯.', 'Scrol naar beneden en kies "Zet op beginscherm".', 'Tik op "Voeg toe" en open Gradus via het nieuwe icoon.'];
+  d.replaceChildren(el('div', 'merk', Object.assign(el('img'), { src: 'icoon180.png', alt: '', width: 48, height: 48 }), el('h3', '', 'Zet Gradus op je beginscherm')),
+    el('p', '', 'Dan opent het als een echte app, op volledig scherm.'), el('ol', '', ...stappen.map(t => el('li', '', t))),
+    el('p', 'mut', 'Meld je in de app aan met je e-mailadres en wachtwoord. Een aanmeldlink uit je mail opent in de browser, niet in de app.'),
+    knop('knop stil', () => { d.close(); if (gebruiker && !uitlegWeg()) toonUitleg(); }, 'Toch verder in de browser'));
+  d.showModal();
+}
+vraagInstallatie();
