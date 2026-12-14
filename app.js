@@ -42,13 +42,13 @@ const mijnVakken = () => lijst('vak').filter(v => !!v.hoger === isHoger());
 
 // ---------- formulier voor alles ----------
 // Wat je kiest als soort, en hoe het bewaard wordt.
-const AGENDASOORT = { les: ['les', ''], taak: ['taak', 'Taak'], toets: ['taak', 'Toets'], meebrengen: ['taak', 'Meebrengen'], afspraak: ['andere', 'Afspraak'], algemeen: ['andere', 'Algemeen'] };
+const AGENDASOORT = { les: ['les', ''], taak: ['taak', 'Taak'], toets: ['taak', 'Toets'], meebrengen: ['taak', 'Meebrengen'], afspraak: ['andere', 'Afspraak'], algemeen: ['andere', 'Algemeen'], examen: ['andere', 'Examen'] };
 const keuzeVan = e => e.soort === 'taak' ? (/toets|proef|examen/i.test(e.type || '') || e.afkorting === 'TO' ? 'toets' : /meebreng/i.test(e.type || '') || e.afkorting === 'ME' ? 'meebrengen' : 'taak')
-  : e.soort === 'andere' ? (/algemeen/i.test(e.type || '') || e.pe === 'planned-generics' ? 'algemeen' : 'afspraak') : 'les';
+  : e.soort === 'andere' ? (/^examen$/i.test(e.type || '') ? 'examen' : /algemeen/i.test(e.type || '') || e.pe === 'planned-generics' ? 'algemeen' : 'afspraak') : 'les';
 const naarSoort = v => { if (v.keuze === undefined) return v; const [soort, type] = AGENDASOORT[v.keuze]; const { keuze, ...rest } = v; return { ...rest, soort, type }; };
 const VELDEN = {
   punt: [['titel', 'Titel'], ['vak', 'Vak'], ['score', 'Punt (bv. 14/20)'], ['datum', 'Datum', 'date'], ['onderdeel', 'Onderdeel (bv. DW of PW)'], ['periode', 'Periode'], ['leerkracht', 'Leerkracht'], ['feedback', 'Feedback', 'area'], ['formatief', 'Formatief (telt niet mee)', [['', 'Automatisch herkennen'], ['ja', 'Ja'], ['nee', 'Nee']]]],
-  agenda: [['keuze', 'Soort', [['les', 'Les'], ['taak', 'Taak'], ['toets', 'Toets'], ['afspraak', 'Afspraak'], ['algemeen', 'Algemeen (bv. proefwerken)'], ['meebrengen', 'Meebrengen']]], ['vak', 'Vak'], ['naam', 'Onderwerp of omschrijving'], ['heleDag', 'Hele dag', 'checkbox'], ['van', 'Begin', 'datetime-local'], ['tot', 'Einde', 'datetime-local'], ['lokaal', 'Lokaal'], ['leerkracht', 'Leerkracht'], ['klaar', 'Afgewerkt', 'checkbox']],
+  agenda: [['keuze', 'Soort', [['les', 'Les'], ['taak', 'Taak'], ['toets', 'Toets'], ['examen', 'Examen'], ['afspraak', 'Afspraak'], ['algemeen', 'Algemeen'], ['meebrengen', 'Meebrengen']]], ['vak', 'Vak'], ['naam', 'Onderwerp of omschrijving'], ['heleDag', 'Hele dag', 'checkbox'], ['van', 'Begin', 'datetime-local'], ['tot', 'Einde', 'datetime-local'], ['lokaal', 'Lokaal'], ['leerkracht', 'Leerkracht'], ['klaar', 'Afgewerkt', 'checkbox']],
   bericht: [['onderwerp', 'Onderwerp'], ['van', 'Van'], ['datum', 'Datum', 'date'], ['tekst', 'Tekst', 'area'], ['ongelezen', 'Ongelezen', 'checkbox']],
   vak: [['naam', 'Naam'], ['leerkracht', 'Leerkracht']],
   hvak: [['naam', 'Naam van het vak'], ['sp', 'Studiepunten', 'number'], ['semester', 'Semester', [['1', 'Semester 1'], ['2', 'Semester 2'], ['jaar', 'Jaarvak']]], ['doel', 'Doel (op 20)', 'number'], ['zit1', 'Punt 1e zit (op 20)', 'number'], ['zit2', 'Punt 2e zit (op 20)', 'number'], ['tolereerd', 'Getolereerd', 'checkbox'], ['leerkracht', 'Docent']],
@@ -388,7 +388,7 @@ function taakKaart(e) {
     el('span', 'label' + (over < 3 && !e.klaar ? ' dringend' : ''), over < 0 ? 'voorbij' : over === 0 ? 'vandaag' : over === 1 ? 'morgen' : `${over} dagen`), pen('agenda', e));
   return ligtVast(e) ? klikbaar(k, () => detailItem(e)) : k;
 }
-const lesBlok = e => { const b = el('div', 'les', el('div', 'rij', el('small', '', e.heleDag ? 'hele dag' : uur(e.van) + (e.tot ? ' – ' + uur(e.tot) : '')), pen('agenda', e)), el('b', 'naam', e.vak || e.naam || 'Activiteit'), el('small', '', [e.leerkracht, e.lokaal, e.vak && e.naam].filter(Boolean).join(' · '))); b.style.borderLeftColor = kleurVan(e.vak || e.naam); return ligtVast(e) ? klikbaar(b, () => detailItem(e)) : b; };
+const lesBlok = e => { const b = el('div', 'les', el('div', 'rij', el('small', '', e.heleDag ? 'hele dag' : uur(e.van) + (e.tot ? ' – ' + uur(e.tot) : '')), pen('agenda', e)), el('b', 'naam', echtExamen(e) ? examenTitel(e) : e.vak || e.naam || 'Activiteit'), el('small', '', [e.leerkracht, e.lokaal, e.vak && e.naam].filter(Boolean).join(' · '))); b.style.borderLeftColor = kleurVan(e.vak || e.naam); return ligtVast(e) ? klikbaar(b, () => detailItem(e)) : b; };
 
 // ---------- agenda: zelfde indeling als Krijt (weekrooster op laptop, dag per dag op gsm) ----------
 const minuten = s => { const d = new Date(s); return d.getHours() * 60 + d.getMinutes(); };
@@ -398,10 +398,12 @@ const soortTaak = t => /toets|proef|examen/i.test(t.type || '') || t.afkorting =
 
 // Lessen die samen beginnen met hetzelfde vak vormen één tegel; taken horen bij de les waarin ze vallen.
 function dagBlokken(items) {
-  const per = new Map();
-  for (const e of items.filter(e => e.soort !== 'taak' && metDuur(e))) { const k = `${minuten(e.van)}|${e.vak || e.id}`; per.set(k, [...(per.get(k) || []), e]); }
-  const blokken = [...per.values()].map(g => ({ van: minuten(g[0].van), tot: Math.max(...g.map(e => minuten(e.tot))), les: g.find(e => e.naam) || g[0], alle: g, taken: [] }));
-  for (const t of items.filter(e => e.soort === 'taak' && !e.heleDag)) {
+  const per = new Map(), periodes = aan('examens') ? examenPeriodes() : [];
+  const examen = e => metDuur(e) && alsExamen(e, periodes);
+  // Eén tegel per examen, ook al is het over meerdere lesuren verdeeld.
+  for (const e of items.filter(e => metDuur(e) && (e.soort !== 'taak' || examen(e)))) { const k = examen(e) ? `ex|${e.vak || e.id}` : `${minuten(e.van)}|${e.vak || e.id}`; per.set(k, [...(per.get(k) || []), e]); }
+  const blokken = [...per.values()].map(g => ({ van: Math.min(...g.map(e => minuten(e.van))), tot: Math.max(...g.map(e => minuten(e.tot))), les: g.find(e => e.naam) || g[0], alle: g, taken: [], examen: examen(g[0]) }));
+  for (const t of items.filter(e => e.soort === 'taak' && !e.heleDag && !examen(e))) {
     const m = minuten(t.van), nu = blokken.filter(b => b.les && m >= b.van - 5 && m < b.tot - 5);
     let blok = nu.find(b => b.les.vak === t.vak) || (t.vak ? null : nu[0]);
     if (!blok) blok = blokken.find(b => !b.les && Math.abs(b.van - m) < 10);
@@ -457,8 +459,11 @@ function itemChip(t) {
   return k;
 }
 const chip = e => {
-  if (e.soort === 'taak') return itemChip(e);
-  const c = knop('dagchip', () => detailItem(e), [e.vak, e.naam].filter(Boolean).join(' · ') || 'Activiteit'); c.title = c.textContent; return c;
+  const examen = alsExamen(e, aan('examens') ? examenPeriodes() : []);
+  if (e.soort === 'taak' && !examen) return itemChip(e);
+  const c = knop('dagchip' + (examen ? ' examenchip' : ''), () => detailItem(e), examen ? examenTitel(e) : [e.vak, e.naam].filter(Boolean).join(' · ') || 'Activiteit'); c.title = c.textContent;
+  if (examen) c.style.setProperty('--vk', kleurVan(e.vak || e.naam));
+  return c;
 };
 const zetKlaar = t => doe(async () => { const klaar = !t.klaar; await bewaarItem('agenda', t.rij, t.rij.bron ? { klaar } : { ...t.rij.eigen, klaar }); await noteerTaak(t, klaar); teken(); });
 
@@ -478,11 +483,12 @@ function detailVenster(kopTekst, kleur, onder, gegevens, extra, knoppen) {
 }
 const wijzigKnop = e => knop('knop stil', () => { $('venster').close(); bewerk('agenda', e); }, e.rij?.bron && !BEKIJK ? '⚑ Fout melden' : '✎ Aanpassen');
 function detailItem(e) {
-  const taak = e.soort === 'taak', soort = taak ? soortTaak(e) : ['Afspraak', 'Algemeen'].includes(e.type) ? e.type : 'Activiteit';
+  const examen = alsExamen(e, aan('examens') ? examenPeriodes() : []);
+  const taak = e.soort === 'taak' && !examen, soort = examen ? 'Examen' : taak ? soortTaak(e) : ['Afspraak', 'Algemeen'].includes(e.type) ? e.type : 'Activiteit';
   // Loopt het over meerdere dagen (vakantie, proefwerken), toon dan van wanneer tot wanneer.
   const laatste = e.tot && dag0(new Date(new Date(e.tot) - 1));
   const wanneerTekst = laatste > dag0(e.van) ? `${volDatum(e.van)} t.e.m. ${volDatum(laatste)}` : `${volDatum(e.van)} · ${tijdvak(e)}`;
-  detailVenster(taak ? `${soort}: ${titelTaak(e)}` : e.naam || e.vak || soort, kleurVan(e.vak || e.naam), wanneerTekst,
+  detailVenster(examen ? examenTitel(e) : taak ? `${soort}: ${titelTaak(e)}` : e.naam || e.vak || soort, kleurVan(e.vak || e.naam), wanneerTekst,
     [['Vak', e.vak], ['Leerkracht', e.leerkracht], ['Lokaal', e.lokaal], ['Status', taak && (e.klaar ? 'Afgewerkt' : 'Nog te maken')], ['Geleerd', taak && geleerdVoor(e.id) && duurTekst(geleerdVoor(e.id))]], null,
     [taak ? knop('knop', () => { $('venster').close(); zetKlaar(e); }, e.klaar ? 'Toch niet af' : '✓ Afgewerkt') : null,
       taak && !e.klaar && !BEKIJK && aan('focus') && !timer() ? knop('knop stil', () => { $('venster').close(); zetKeuze({ voor: 't:' + e.id }); scherm = 'focus'; teken(); naarHoogte(0); }, '⏱ Focus hierop') : null, wijzigKnop(e)].filter(Boolean));
@@ -509,7 +515,13 @@ function tegel(b, { nr, chevron } = {}) {
   k.style.setProperty('--vk', kleurVan(e.vak || e.naam));
   const uniek = sleutel => [...new Set(b.alle.map(x => x[sleutel]).filter(Boolean))].join(', ');
   const waar = [uniek('leerkracht'), uniek('lokaal')].filter(Boolean).join(' · ');
-  k.append(knop('pinfo', () => detailLes(b, nr),
+  if (b.examen) {
+    // Zoals in Krijt: een omrande tegel in de kleur van het vak, met uur en lokaal.
+    k.className = 'pk examentegel';
+    k.append(knop('pinfo', () => detailItem(e), el('b', 'pvak', examenTitel(e)),
+      el('small', 'pwaar', [`${klok(b.van)}–${klok(b.tot)}`, uniek('lokaal')].filter(Boolean).join(' · ')),
+      e.vak && e.naam && !EXAMENLES.test(e.naam) ? el('span', 'ponderwerp', e.naam) : null));
+  } else k.append(knop('pinfo', () => detailLes(b, nr),
     el('b', 'pvak', e.vak || e.naam || 'Activiteit'),
     e.vak && e.naam ? el('span', 'ponderwerp', e.naam) : null,
     waar ? el('small', 'pwaar', waar) : null));

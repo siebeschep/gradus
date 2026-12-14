@@ -21,6 +21,7 @@ async function laad() {
   const f = await db.from('schakelaars').select('bereik,doel,functie,stand');
   schakel = Array.isArray(f.data) ? f.data : ok(f) || [];
   if (scherm === 'gegevens') await laadItems();
+  await laadNotis();
 }
 const ververs = async () => { try { await laad(); teken(); } catch (e) { toast('Kon niet laden: ' + e.message); } };
 // Voert iets uit, sluit het venster en laadt opnieuw; een fout blijft zichtbaar in het venster.
@@ -137,13 +138,13 @@ function bewerkGebruiker(g) {
 // ---------- gegevens van een gebruiker (berichten enkel na een melding; de database bewaakt dat) ----------
 const SOORTEN = { punt: 'Punten', agenda: 'Agenda', vak: 'Vakken', bestand: 'Bestanden', bericht: 'Berichten' };
 // Wat je kiest als soort, en hoe het bewaard wordt.
-const AGENDASOORT = { les: ['les', ''], taak: ['taak', 'Taak'], toets: ['taak', 'Toets'], meebrengen: ['taak', 'Meebrengen'], afspraak: ['andere', 'Afspraak'], algemeen: ['andere', 'Algemeen'] };
+const AGENDASOORT = { les: ['les', ''], taak: ['taak', 'Taak'], toets: ['taak', 'Toets'], meebrengen: ['taak', 'Meebrengen'], afspraak: ['andere', 'Afspraak'], algemeen: ['andere', 'Algemeen'], examen: ['andere', 'Examen'] };
 const keuzeVan = e => e.soort === 'taak' ? (/toets|proef|examen/i.test(e.type || '') || e.afkorting === 'TO' ? 'toets' : /meebreng/i.test(e.type || '') || e.afkorting === 'ME' ? 'meebrengen' : 'taak')
-  : e.soort === 'andere' ? (/algemeen/i.test(e.type || '') || e.pe === 'planned-generics' ? 'algemeen' : 'afspraak') : 'les';
+  : e.soort === 'andere' ? (/^examen$/i.test(e.type || '') ? 'examen' : /algemeen/i.test(e.type || '') || e.pe === 'planned-generics' ? 'algemeen' : 'afspraak') : 'les';
 const naarSoort = v => { if (v.keuze === undefined) return v; const [soort, type] = AGENDASOORT[v.keuze]; const { keuze, ...rest } = v; return { ...rest, soort, type }; };
 const VELDEN = {
   punt: [['titel', 'Titel'], ['vak', 'Vak'], ['score', 'Punt (bv. 14/20)'], ['datum', 'Datum', 'date'], ['onderdeel', 'Onderdeel (DW of PW)'], ['periode', 'Periode'], ['leerkracht', 'Leerkracht'], ['feedback', 'Feedback', 'area'], ['formatief', 'Formatief (telt niet mee)', [['', 'Automatisch herkennen'], ['ja', 'Ja'], ['nee', 'Nee']]]],
-  agenda: [['keuze', 'Soort', [['les', 'Les'], ['taak', 'Taak'], ['toets', 'Toets'], ['afspraak', 'Afspraak'], ['algemeen', 'Algemeen (bv. proefwerken)'], ['meebrengen', 'Meebrengen']]], ['vak', 'Vak'], ['naam', 'Onderwerp of omschrijving'], ['heleDag', 'Hele dag', 'checkbox'], ['van', 'Begin', 'datetime-local'], ['tot', 'Einde', 'datetime-local'], ['lokaal', 'Lokaal'], ['leerkracht', 'Leerkracht'], ['klaar', 'Afgewerkt', 'checkbox']],
+  agenda: [['keuze', 'Soort', [['les', 'Les'], ['taak', 'Taak'], ['toets', 'Toets'], ['examen', 'Examen'], ['afspraak', 'Afspraak'], ['algemeen', 'Algemeen'], ['meebrengen', 'Meebrengen']]], ['vak', 'Vak'], ['naam', 'Onderwerp of omschrijving'], ['heleDag', 'Hele dag', 'checkbox'], ['van', 'Begin', 'datetime-local'], ['tot', 'Einde', 'datetime-local'], ['lokaal', 'Lokaal'], ['leerkracht', 'Leerkracht'], ['klaar', 'Afgewerkt', 'checkbox']],
   vak: [['naam', 'Naam'], ['leerkracht', 'Leerkracht']],
   hvak: [['naam', 'Naam'], ['sp', 'Studiepunten'], ['semester', 'Semester', [['1', 'Semester 1'], ['2', 'Semester 2'], ['jaar', 'Jaarvak']]], ['zit1', 'Punt 1e zit (op 20)'], ['zit2', 'Punt 2e zit (op 20)'], ['tolereerd', 'Getolereerd', 'checkbox'], ['leerkracht', 'Docent']],
   bestand: [['naam', 'Naam'], ['pad', 'Map (Hoofdstuk 1 / Oefeningen)', 'pad'], ['url', 'Link (https://…)', 'url']],
@@ -361,6 +362,78 @@ function teken() {
   $('scherm').replaceChildren(...SCHERMEN[scherm].teken().filter(Boolean));
 }
 
+// ---------- meldingen voor de beheerder: bel en pushberichten ----------
+const PUSH_BEHEER = 'gradus-push-beheer';
+const SCHERM_VAN = { 'admin:meldingen': ['meldingen', ''], 'admin:scholen': ['scholen', 'wacht'], 'admin:gebruikers': ['gebruikers', ''] };
+let notis = [], pushAan = false, startScherm = new URLSearchParams(location.search).get('scherm');
+const kanPush = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const sleutelBytes = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4)), c => c.charCodeAt(0));
+const abonnement = async () => (await navigator.serviceWorker.getRegistration('../'))?.pushManager.getSubscription();
+async function laadNotis() {
+  const r = await db.from('notificaties').select('id,titel,tekst,scherm,aangemaakt,gelezen').eq('soort', 'admin').order('aangemaakt', { ascending: false }).limit(50);
+  if (!r.error && Array.isArray(r.data)) notis = r.data;
+  tekenBel();
+}
+function tekenBel() {
+  const b = $('bel'), n = notis.filter(x => !x.gelezen).length;
+  b.querySelector('i').textContent = n > 9 ? '9+' : n || '';
+  b.querySelector('i').hidden = !n;
+  b.setAttribute('aria-label', n ? `Meldingen: ${n} ongelezen` : 'Meldingen');
+}
+async function markeer(lijst) {
+  const ids = lijst.filter(n => !n.gelezen).map(n => n.id);
+  if (!ids.length) return;
+  notis.forEach(n => { if (ids.includes(n.id)) n.gelezen = true; });
+  tekenBel();
+  await db.from('notificaties').update({ gelezen: true }).in('id', ids);
+}
+function openMeldScherm(naam) {
+  const [s, f] = SCHERM_VAN[naam] || ['overzicht', ''];
+  sluitKijken(); $('venster').close(); scherm = s; filter = f; zoek = ''; teken(); scrollTo(0, 0);
+}
+async function aanmeldenPush(sub) {
+  const j = sub.toJSON();
+  ok(await db.rpc('push_aanmelden_beheer', { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_toestel: (/iPhone|iPad|Android|Mac/.exec(navigator.userAgent)?.[0] || 'Computer') + ' (beheer)' }));
+  localStorage.setItem(PUSH_BEHEER, wie); pushAan = true;
+}
+async function volgPush() {
+  if (!kanPush()) return;
+  try {
+    const sub = await abonnement();
+    pushAan = !!sub && Notification.permission === 'granted' && (localStorage.getItem(PUSH_BEHEER) === wie || localStorage.getItem('gradus-push') === wie);
+    if (pushAan) await aanmeldenPush(sub);
+  } catch (_) {}
+}
+async function zetPushAan() {
+  // Eerst de toestemming vragen: dat mag alleen meteen na een tik.
+  if (await Notification.requestPermission() !== 'granted') return toast('Meldingen zijn niet toegestaan.');
+  try {
+    await navigator.serviceWorker.register('../sw.js');
+    const reg = await navigator.serviceWorker.ready.catch(() => null) || await navigator.serviceWorker.getRegistration('../');
+    const sleutel = ok(await db.rpc('push_sleutel'));
+    await aanmeldenPush(await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: sleutelBytes(sleutel) }));
+    toast('Meldingen staan aan op dit toestel.');
+    belVenster();
+  } catch (e) { toast('Aanzetten lukt niet: ' + e.message); }
+}
+function belVenster() {
+  const d = $('venster'), ios = /iPhone|iPad/.test(navigator.userAgent);
+  const regels = notis.map(n => knop('noti' + (n.gelezen ? '' : ' nieuw'), () => { markeer([n]); openMeldScherm(n.scherm); },
+    el('b', '', n.titel), n.tekst ? el('span', '', n.tekst) : null, el('small', 'mut', new Date(n.aangemaakt).toLocaleString('nl-BE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))));
+  const stand = pushAan ? el('p', 'mut pushstand', '✓ Pushmeldingen staan aan op dit toestel.')
+    : kanPush() ? el('div', 'knoppen', knop('knop', zetPushAan, 'Pushmeldingen aanzetten'))
+    : el('p', 'mut pushstand', ios ? 'Voor pushmeldingen op iPhone: open deze app vanaf je beginscherm.' : 'Deze browser kan geen pushmeldingen tonen.');
+  d.replaceChildren(el('div', '', el('h3', '', 'Meldingen voor jou'), stand,
+    regels.length ? el('div', 'notilijst', ...regels) : el('p', 'mut', 'Nog niets. Je krijgt hier gemelde fouten, scholen om goed te keuren en nieuwe gebruikers.'),
+    el('div', 'knoppen', knop('knop stil', () => d.close(), 'Sluiten'),
+      notis.length ? knop('knop stil', async () => { const ids = notis.map(n => n.id); notis = []; tekenBel(); d.close(); await db.from('notificaties').delete().in('id', ids); }, 'Wis alles') : null)));
+  if (!d.open) d.showModal();
+  markeer(notis);
+}
+$('bel').onclick = belVenster;
+navigator.serviceWorker?.addEventListener('message', async e => { if (e.data?.gradus !== 'open' || !wie) return; await ververs(); openMeldScherm(e.data.scherm); });
+setInterval(() => { if (!document.hidden && !$('app').hidden) laadNotis(); }, 60000);
+
 // ---------- aanmelden ----------
 $('login').onsubmit = async e => {
   e.preventDefault();
@@ -394,11 +467,12 @@ db.auth.onAuthStateChange((_, sessie) => setTimeout(async () => {
   wie = id;
   $('app').hidden = true; $('aanmelden').hidden = !!id;
   toonUpdate();
-  if (!id) { gebruikers = []; scholen = []; meldingen = []; items = []; scherm = 'overzicht'; $('venster').close(); return; }
+  if (!id) { pushAan = false; notis = []; gebruikers = []; scholen = []; meldingen = []; items = []; scherm = 'overzicht'; $('venster').close(); return; }
   if ((await db.rpc('is_beheerder')).data !== true) {
     $('aanmelden').hidden = false; $('loginstatus').textContent = 'Dit account heeft geen toegang tot de beheerapp.';
     return db.auth.signOut({ scope: 'local' });
   }
-  $('app').hidden = false; teken(); kijkVersie(); await ververs();
+  $('app').hidden = false; teken(); kijkVersie(); await ververs(); await volgPush();
+  if (startScherm) { openMeldScherm(startScherm); startScherm = null; history.replaceState(null, '', location.pathname); }
 }, 0));
 addEventListener('focus', () => { if (!$('app').hidden && !$('venster').open && !['INPUT', 'SELECT'].includes(document.activeElement?.tagName)) ververs(); });

@@ -4,7 +4,7 @@ const MELD_STANDAARD = { examen: true, examenUur: '18:00', taken: true, nieuw: t
 const meldKeuze = () => ({ ...MELD_STANDAARD, ...inst.meld });
 
 async function laadNotis() {
-  const r = await db.from('notificaties').select('id,titel,tekst,scherm,aangemaakt,gelezen').order('aangemaakt', { ascending: false }).limit(50);
+  const r = await db.from('notificaties').select('id,titel,tekst,scherm,aangemaakt,gelezen').neq('soort', 'admin').order('aangemaakt', { ascending: false }).limit(50);
   if (!r.error && Array.isArray(r.data)) notis = r.data;
 }
 const ongelezen = () => notis.filter(n => !n.gelezen).length;
@@ -46,7 +46,8 @@ function notiVenster() {
 }
 
 // ---------- pushberichten op dit toestel ----------
-const PUSH = 'gradus-push';
+const PUSH = 'gradus-push', PUSH_BEHEER = 'gradus-push-beheer';
+const beheerPush = () => !!gebruiker && localStorage.getItem(PUSH_BEHEER) === gebruiker.id;
 const kanPush = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 let pushAan = false;
 const toestelNaam = () => (/iPhone/.test(navigator.userAgent) ? 'iPhone' : /iPad/.test(navigator.userAgent) ? 'iPad' : /Android/.test(navigator.userAgent) ? 'Android' : /Mac/.test(navigator.userAgent) ? 'Mac' : 'Computer');
@@ -74,7 +75,12 @@ async function zetPushAan() {
 async function zetPushUit() {
   try {
     const sub = await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription();
-    if (sub) { await db.from('push_abonnementen').delete().eq('endpoint', sub.endpoint); await sub.unsubscribe(); }
+    if (sub) {
+      await db.from('push_abonnementen').delete().eq('endpoint', sub.endpoint);
+      // De beheerder houdt zijn beheerdersmeldingen op dit toestel.
+      if (beheerPush()) { const j = sub.toJSON(); await db.rpc('push_aanmelden_beheer', { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_toestel: toestelNaam() + ' (beheer)' }); }
+      else await sub.unsubscribe();
+    }
   } catch (_) {}
   localStorage.removeItem(PUSH); pushAan = false; teken();
 }
@@ -83,6 +89,8 @@ async function volgPush() {
   if (!kanPush() || BEKIJK) return;
   try {
     const reg = await navigator.serviceWorker.getRegistration(), sub = await reg?.pushManager.getSubscription();
+    // Enkel voor de beheerapp aangemeld: zo laten.
+    if (sub && beheerPush() && localStorage.getItem(PUSH) !== gebruiker.id) { pushAan = false; return; }
     if (sub && (!gebruiker || localStorage.getItem(PUSH) !== gebruiker.id)) { await sub.unsubscribe(); localStorage.removeItem(PUSH); pushAan = false; return; }
     pushAan = !!sub && Notification.permission === 'granted';
     if (pushAan) await meldAanServer(sub);

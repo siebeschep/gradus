@@ -16,13 +16,20 @@ function examenPeriodes(alle = agenda(), ookUit = false) {
   return [...auto.map(p => ({ ...p, ...eigen.find(x => x.sleutel === p.sleutel) })), ...eigen.filter(x => String(x.sleutel).startsWith('eigen-'))]
     .filter(p => ookUit || !p.uit).sort((a, b) => a.van.localeCompare(b.van));
 }
-const isExamenItem = e => e.soort === 'taak' ? soortTaak(e) === 'Toets' : e.soort === 'les' && !!e.vak && EXAMENLES.test(e.naam || '');
+// Zelf als examen toegevoegd: telt altijd, ook buiten een examenperiode.
+const echtExamen = e => e.soort === 'andere' && /^examen$/i.test(e.type || '');
+const inBereik = (d, periodes) => periodes.some(p => d >= p.van && d <= p.tot);
+// Wat in de agenda als examen getekend wordt. Een toets buiten de examens blijft gewoon een toets.
+const alsExamen = (e, periodes) => echtExamen(e) || (isExamenItem(e) && inBereik(dagSleutel(dag0(e.van)), periodes));
+const examenTitel = e => 'Examen ' + (e.vak || e.naam || '');
+const isExamenItem = e => echtExamen(e) || (e.soort === 'taak' ? soortTaak(e) === 'Toets' : e.soort === 'les' && !!e.vak && EXAMENLES.test(e.naam || ''));
 // Twee lesuren voor hetzelfde vak op één dag zijn samen één examen.
 function examenLijst(p, alle = agenda()) {
   const weg = new Set(inst.examen?.verberg || []), per = new Map();
   for (const e of alle) {
     const d = dagSleutel(dag0(e.van));
-    if (d < p.van || d > p.tot || weg.has(e.id) || !isExamenItem(e)) continue;
+    const binnen = (!p.virtueel && d >= p.van && d <= p.tot) || !!p.los?.includes(d) && echtExamen(e);
+    if (!binnen || weg.has(e.id) || !isExamenItem(e)) continue;
     const k = `${d}|${e.vak || e.naam}`, al = per.get(k);
     if (!al) per.set(k, { ...e, leden: [e.id] });
     else { al.leden.push(e.id); if (e.tot && e.tot > al.tot) al.tot = e.tot; }
@@ -30,7 +37,13 @@ function examenLijst(p, alle = agenda()) {
   return [...per.values()];
 }
 // De periode die nu loopt of binnen twee weken begint.
-const examenNu = () => !aan('examens') ? null : examenPeriodes().find(p => p.tot >= dagNa(0) && p.van <= dagNa(VOORAF)) || null;
+function examenNu() {
+  if (!aan('examens')) return null;
+  const alle = agenda(), periodes = examenPeriodes(alle), p = periodes.find(x => x.tot >= dagNa(0) && x.van <= dagNa(VOORAF));
+  const los = alle.filter(echtExamen).map(e => dagSleutel(dag0(e.van))).filter(d => d >= dagNa(0) && d <= dagNa(VOORAF) && !inBereik(d, periodes)).sort();
+  if (p) return { ...p, los };
+  return los.length ? { naam: 'Examens', van: los[0], tot: los.at(-1), los, virtueel: true } : null;
+}
 // Vanaf het eerste examen tot het einde: gewone lessen en taken verbergen. Wat ervoor valt, blijft staan.
 function verborgenBereiken(alle = agenda()) {
   if (!aan('examens')) return [];
@@ -49,7 +62,7 @@ function examenNotitie(start) {
 
 const nieuwExamen = p => {
   const dag = p && p.van > dagNa(0) ? p.van : dagNa(0);
-  bewerk('agenda', null, { soort: 'taak', type: 'Toets', van: new Date(dag + 'T08:25').toISOString(), tot: new Date(dag + 'T10:05').toISOString() });
+  bewerk('agenda', null, { soort: 'andere', type: 'Examen', van: new Date(dag + 'T08:25').toISOString(), tot: new Date(dag + 'T10:05').toISOString() });
 };
 const bewaarExamen = w => bewaarInst({ examen: { ...inst.examen, ...w } });
 function examenRegel(e) {

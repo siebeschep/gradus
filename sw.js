@@ -9,7 +9,14 @@ self.addEventListener('push', e => {
 self.addEventListener('notificationclick', e => {
   e.notification.close();
   const { scherm, id } = e.notification.data || {};
+  const naarBeheer = String(scherm || '').startsWith('admin:');
   e.waitUntil((async () => {
+    if (naarBeheer) {
+      const b = (await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).find(c => c.url.startsWith(self.registration.scope + 'beheer/'));
+      if (!b) return self.clients.openWindow(`beheer/?scherm=${encodeURIComponent(scherm)}&melding=${Number(id) || 0}`);
+      b.postMessage({ gradus: 'open', scherm, id });
+      return b.focus();
+    }
     const open = (await self.clients.matchAll({ type: 'window', includeUncontrolled: true }))
       .find(c => c.url.startsWith(self.registration.scope) && !/\/beheer\/|privacy\.html|[?&]bekijk=/.test(c.url));
     if (!open) return self.clients.openWindow(`./?scherm=${encodeURIComponent(scherm || 'vandaag')}&melding=${Number(id) || 0}`);
