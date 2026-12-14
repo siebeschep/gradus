@@ -276,6 +276,28 @@ function dagBeeld() {
   return vlak;
 }
 matchMedia('(max-width:820px)').addEventListener('change', () => { if (scherm === 'agenda' && gebruiker) teken(); });
+// De to-dolijst: vijf weken vanaf de getoonde week. Laptop: naast het rooster. Gsm: achter een knop.
+let toonAf = false, toonTodo = false;
+function takenLijst(start) {
+  const eind = new Date(start); eind.setDate(eind.getDate() + 35);
+  const alle = agenda().filter(e => e.soort === 'taak' && new Date(e.van) >= start && new Date(e.van) < eind);
+  const dagen = new Map();
+  for (const t of alle.filter(t => toonAf || !t.klaar)) dagen.set(+dag0(t.van), [...(dagen.get(+dag0(t.van)) || []), t]);
+  const kortDatum = d => d.toLocaleDateString('nl-BE', { day: 'numeric', month: 'short' });
+  const af = alle.filter(t => t.klaar).length;
+  return el('section', 'takenlijst',
+    el('div', 'takenkop', el('div', '', el('h3', '', 'To-do'), el('small', 'mut', `${kortDatum(start)} – ${kortDatum(new Date(eind - 1))}`)),
+      knop('knop stil klein', () => bewerk('agenda', null, { soort: 'taak' }), '+ Eigen to-do')),
+    ...(dagen.size ? [...dagen].flatMap(([d, taken]) => [el('h4', '', lang(d)), ...taken.map(t => taakRegel(t, true))]) : [leeg('Niets meer te doen in deze periode.')]),
+    af ? knop('toonaf', () => { toonAf = !toonAf; teken(); }, toonAf ? 'Verberg afgewerkte' : `Toon afgewerkte (${af})`) : null);
+}
+// Gsm: kiezen tussen de dag en de to-dolijst.
+function gsmAgenda() {
+  const open = takenOpen().filter(t => !t.klaar).length;
+  const tab = (naam, todo) => { const k = knop('', () => { toonTodo = todo; teken(); }, naam); k.setAttribute('aria-pressed', toonTodo === todo); return k; };
+  const inhoud = toonTodo ? takenLijst(weekStart()) : dagBeeld();
+  return el('div', '', el('div', 'seg tabs', tab('Rooster', false), tab(open ? `To-do (${open})` : 'To-do', true)), inhoud);
+}
 const maandagVan = d => { const x = dag0(d); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
 const weekStart = () => { const x = maandagVan(new Date()); x.setDate(x.getDate() + week * 7); return x; };
 function plannerKop() {
@@ -321,7 +343,9 @@ const SCHERMEN = {
   } },
   agenda: { titel: 'Agenda', acties: () => plannerKop(), teken() {
     const start = weekStart();
-    return [smal() ? dagBeeld() : rooster(start)];
+    if (smal()) return [gsmAgenda()];
+    const vlak = rooster(start); vlak.classList.add('met-todo'); vlak.append(takenLijst(start));
+    return [vlak];
   } },
   berichten: { titel: 'Berichten', acties: () => [zoekveld('Zoek in berichten'), knop('knop', () => bewerk('bericht', null, { van: 'Ik', datum: new Date().toISOString() }), '+ Notitie')], teken() {
     const q = zoek.toLowerCase();
@@ -525,12 +549,14 @@ function menu() {
 let getekend = '';
 function tekenInhoud() {
   const stand = getekend === scherm ? [...$('scherm').querySelectorAll('.lijst')].map(l => l.scrollTop) : [];
+  const taakStand = getekend === scherm ? $('scherm').querySelector('.takenlijst')?.scrollTop : 0;
   const oud = getekend === scherm && $('scherm').querySelector('.rooster-kader');
   const links = oud && oud.dataset.week === String(week) ? oud.scrollLeft : null;
   const getypt = getekend === scherm && $('wachtwoordkaart');
   $('scherm').replaceChildren(...SCHERMEN[scherm].teken().filter(Boolean));
   if (getypt && [...getypt.querySelectorAll('input[type=password]')].some(i => i.value)) $('wachtwoordkaart').replaceWith(getypt);
   $('scherm').querySelectorAll('.lijst').forEach((l, i) => { l.scrollTop = stand[i] || 0; });
+  if (taakStand && $('scherm').querySelector('.takenlijst')) $('scherm').querySelector('.takenlijst').scrollTop = taakStand;
   if (links !== null) requestAnimationFrame(() => { const k = $('scherm').querySelector('.rooster-kader'); if (k) k.scrollLeft = links; });
   if (getekend !== scherm) speelBinnen();
   getekend = scherm;
