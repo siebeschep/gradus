@@ -36,12 +36,17 @@ function meldFout(t) {
 }
 const doe = async actie => { try { await actie(); teken(); } catch (e) { meldFout('Niet gelukt: ' + e.message); } };
 
+// ---------- soort onderwijs ----------
+const isHoger = () => inst.niveau === 'hogeschool' || inst.niveau === 'universiteit';
+const mijnVakken = () => lijst('vak').filter(v => !!v.hoger === isHoger());
+
 // ---------- formulier voor alles ----------
 const VELDEN = {
   punt: [['titel', 'Titel'], ['vak', 'Vak'], ['score', 'Punt (bv. 14/20)'], ['datum', 'Datum', 'date'], ['onderdeel', 'Onderdeel (bv. DW of PW)'], ['periode', 'Periode'], ['leerkracht', 'Leerkracht'], ['feedback', 'Feedback', 'area']],
   agenda: [['soort', 'Soort', [['les', 'Les'], ['taak', 'Taak of toets'], ['andere', 'Andere']]], ['vak', 'Vak'], ['naam', 'Onderwerp of omschrijving'], ['van', 'Begin', 'datetime-local'], ['tot', 'Einde', 'datetime-local'], ['lokaal', 'Lokaal'], ['leerkracht', 'Leerkracht'], ['klaar', 'Afgewerkt', 'checkbox']],
   bericht: [['onderwerp', 'Onderwerp'], ['van', 'Van'], ['datum', 'Datum', 'date'], ['tekst', 'Tekst', 'area'], ['ongelezen', 'Ongelezen', 'checkbox']],
   vak: [['naam', 'Naam'], ['leerkracht', 'Leerkracht']],
+  hvak: [['naam', 'Naam van het vak'], ['sp', 'Studiepunten', 'number'], ['semester', 'Semester', [['1', 'Semester 1'], ['2', 'Semester 2'], ['jaar', 'Jaarvak']]], ['zit1', 'Punt 1e zit (op 20)', 'number'], ['zit2', 'Punt 2e zit (op 20)', 'number'], ['tolereerd', 'Getolereerd', 'checkbox'], ['leerkracht', 'Docent']],
   bestand: [['naam', 'Naam'], ['vak', 'Vak', 'vak'], ['pad', 'Map (bv. Hoofdstuk 1 / Oefeningen)', 'pad'], ['url', 'Link (https://…)', 'url']]
 };
 const naarInvoer = (v, type) => type === 'pad' ? (v || []).join(' / ') : type === 'date' ? (v || '').slice(0, 10) : type === 'datetime-local' ? (v ? new Date(new Date(v) - new Date(v).getTimezoneOffset() * 6e4).toISOString().slice(0, 16) : '') : v ?? '';
@@ -53,12 +58,14 @@ function bewerk(soort, item, start = {}) {
     let i;
     if (Array.isArray(type) || type === 'vak') {
       i = el('select');
-      for (const [w, t] of type === 'vak' ? lijst('vak').map(v => [v.id, v.naam]) : type) i.append(new Option(t, w));
+      for (const [w, t] of type === 'vak' ? mijnVakken().map(v => [v.id, v.naam]) : type) i.append(new Option(t, w));
       i.value = huidig[sleutel] ?? i.options[0]?.value ?? '';
     } else {
       i = el(type === 'area' ? 'textarea' : 'input');
       if (type === 'area') i.rows = 6; else i.type = type === 'pad' ? 'text' : type;
       if (type === 'checkbox') i.checked = !!huidig[sleutel]; else i.value = naarInvoer(huidig[sleutel], type);
+      if (type === 'number') Object.assign(i, sleutel === 'sp' ? { min: 1, max: 60, step: 'any', required: true, inputMode: 'numeric' } : { min: 0, max: 20, step: 'any', inputMode: 'decimal' });
+      if (soort === 'hvak' && sleutel === 'naam') i.required = true;
       if (soort === 'punt' && sleutel === 'score' && !r) Object.assign(i, { pattern: '\\s*\\d+([.,]\\d+)?\\s*/\\s*\\d+([.,]\\d+)?\\s*', title: 'Schrijf het punt als 14/20' });
       if (sleutel === 'titel' || (sleutel === 'onderwerp' && !r) || (soort === 'vak' && sleutel === 'naam') || (soort === 'bestand' && ['naam', 'url'].includes(sleutel)) || sleutel === 'van' && soort === 'agenda') i.required = true;
       if (sleutel === 'url') i.pattern = 'https://.*';
@@ -88,7 +95,7 @@ function bewerk(soort, item, start = {}) {
     const velden = {};
     for (const [k, lees] of Object.entries(invoer)) { const v = lees(); if (v !== undefined) velden[k] = v; }
     opslaan = true;
-    doe(async () => { await bewaarItem(soort, r, r && !r.bron ? { ...r.eigen, ...velden } : r ? velden : { ...start, ...velden }); sluit(); }).finally(() => opslaan = false);
+    doe(async () => { await bewaarItem(soort === 'hvak' ? 'vak' : soort, r, r && !r.bron ? { ...r.eigen, ...velden } : r ? velden : { ...start, ...velden }); sluit(); }).finally(() => opslaan = false);
   };
   delete d.dataset.uitleg;
   delete d.dataset.ophalen;
@@ -107,7 +114,7 @@ function toonDialoog(d) {
 }
 
 // ---------- verschillen ----------
-const NAMEN = Object.fromEntries(Object.values(VELDEN).flat().map(([k, n]) => [k, n]));
+const NAMEN = Object.fromEntries(Object.entries(VELDEN).filter(([s]) => s !== 'hvak').flatMap(([, v]) => v).map(([k, n]) => [k, n]));
 function toonVerschillen() {
   const d = $('venster'), open = rijen.filter(verschilt);
   if (!open.length) return d.close();
@@ -146,6 +153,31 @@ const toetsRegel = (p, metVak) => el('div', 'toets', el('div', 'rij', el('b', 'n
 function kpis(c, extra) {
   return el('div', 'kpis', ...[['Totaal', pct(c.totaal), `gemiddelde van ${c.vakken.filter(v => v.totaal !== null).length} vakken`], ['Sterkste vak', pct(c.rang[0]?.totaal), c.rang[0]?.naam || ''], ['Zwakste vak', pct(c.rang.at(-1)?.totaal), c.rang.at(-1)?.naam || ''], extra]
     .map(([a, b, d]) => el('div', 'kaart kpi', el('div', 'mut', a), el('b', '', b), el('div', 'mut', d))));
+}
+
+// ---------- hoger onderwijs ----------
+const STATUS = { open: 'Nog geen punt', geslaagd: 'Geslaagd', getolereerd: 'Getolereerd', tweedezit: '2e zit', nietgeslaagd: 'Niet geslaagd' };
+const hVakken = () => mijnVakken().filter(v => !periode || v.semester === periode || v.semester === 'jaar').sort((a, b) => String(a.semester).localeCompare(String(b.semester)) || a.naam.localeCompare(b.naam, 'nl'));
+const punt20 = x => x === null ? '–' : getal(x);
+function hKpis() {
+  const o = hogerOverzicht(hVakken());
+  return el('div', 'kpis', ...[['Gemiddelde', o.gemiddelde === null ? '–' : getal(o.gemiddelde) + '/20', 'gewogen met studiepunten'],
+    ['Studiepunten', `${getal(o.spBehaald)}/${getal(o.spTotaal)}`, 'behaald'], ['Studierendement', pct(o.rendement), 'van wat al een punt heeft'],
+    ['2e zit', String(o.tweedeZit), o.tweedeZit === 1 ? 'vak' : 'vakken']]
+    .map(([a, b, d]) => el('div', 'kaart kpi', el('div', 'mut', a), el('b', '', b), el('div', 'mut', d))));
+}
+function hRij(v) {
+  const s = hogerVak(v);
+  return knop('item hvak', () => bewerk('hvak', v), stip(v.naam),
+    el('span', 'groei', el('b', 'naam', v.naam), el('small', 'mut', [`${getal(s.sp)} SP`, v.semester === 'jaar' ? 'jaarvak' : 'semester ' + v.semester, s.zit2 !== null && `1e zit ${punt20(s.zit1)}`].filter(Boolean).join(' · '))),
+    el('span', 'hpunt', el('b', '', s.punt === null ? '–' : punt20(s.punt)), el('span', 'label s-' + s.status, STATUS[s.status])));
+}
+const nieuwVak = () => bewerk('hvak', null, { hoger: true, semester: periode || '1' });
+const hLijst = (vakken, niets) => vakken.length ? el('div', 'lijst', ...vakken.map(hRij)) : leeg(niets);
+function hogerPunten() {
+  const vakken = hVakken();
+  if (!vakken.length) return [el('div', 'kaart', el('h3', '', 'Nog geen vakken'), el('p', '', 'Voeg je vakken toe met hun studiepunten. Een punt vul je in zodra je het kent.'), knop('knop', nieuwVak, '+ Vak'))];
+  return [hKpis(), kaart('Mijn vakken', hLijst(vakken, ''))];
 }
 
 // ---------- schermen ----------
@@ -315,6 +347,13 @@ function plannerKop() {
 
 const SCHERMEN = {
   vandaag: { titel: 'Vandaag', teken() {
+    if (isHoger()) {
+      const nu = dag0(new Date()), lessen = agenda().filter(e => e.soort !== 'taak' && opDag(e, nu)), taken = takenOpen().filter(e => !e.klaar);
+      const herkansen = hVakken().filter(v => hogerVak(v).status === 'tweedezit');
+      return [hKpis(), el('div', 'kolommen',
+        el('div', '', kaart('Lessen vandaag', ...(lessen.length ? lessen.map(lesBlok) : [leeg('Geen lessen vandaag.')])), kaart('Deadlines en examens', ...(taken.length ? taken.slice(0, 6).map(taakKaart) : [leeg('Niets op de planning.')]), knop('knop stil', () => bewerk('agenda', null, { soort: 'taak' }), '+ Deadline'))),
+        el('div', '', kaart('2e zit', hLijst(herkansen, 'Geen vakken in 2e zit.'), mijnVakken().length ? null : knop('knop', nieuwVak, '+ Voeg je eerste vak toe'))))];
+    }
     const c = cijfers(), nu = dag0(new Date());
     const lessen = agenda().filter(e => e.soort !== 'taak' && opDag(e, nu));
     const taken = takenOpen().filter(e => !e.klaar);
@@ -324,11 +363,18 @@ const SCHERMEN = {
       el('div', '', kaart('Laatste punten', ...(laatste.length ? laatste.map(p => toetsRegel(p, true)) : [leeg('Nog geen punten. Koppel de extensie onder Profiel.')]))))];
   } },
   punten: { titel: 'Punten', acties() {
+    if (isHoger()) {
+      const h = el('select'); h.ariaLabel = 'Periode';
+      h.append(new Option('Heel het jaar', ''), new Option('Semester 1', '1'), new Option('Semester 2', '2'));
+      h.value = periode; h.onchange = () => { periode = h.value; teken(); };
+      return [h, knop('knop', nieuwVak, '+ Vak')];
+    }
     const s = el('select'); s.ariaLabel = 'Periode';
     s.append(new Option('Heel het jaar', ''), ...[...new Set(lijst('punt').map(semesterVan))].sort().map(n => new Option('Semester ' + n, String(n))));
     s.value = periode; s.onchange = () => { periode = s.value; teken(); };
     return [s, el('div', 'seg', ...['tabel', 'tegels'].map(w => { const k = knop('', () => { weergave = w; teken(); }, w[0].toUpperCase() + w.slice(1)); k.setAttribute('aria-pressed', weergave === w); return k; })), knop('knop', () => bewerk('punt', null, { vak: gekozenVak, datum: new Date().toISOString().slice(0, 10) }), '+ Punt')];
   }, teken() {
+    if (isHoger()) return hogerPunten();
     const c = cijfers();
     if (!c.vakken.some(v => v.naam === gekozenVak)) gekozenVak = c.vakken[0]?.naam || '';
     const kies = v => () => { gekozenVak = v.naam; teken(); if (smal()) $('scherm').querySelector('.kolommen > div:last-child')?.scrollIntoView({ behavior: 'smooth' }); };
@@ -356,8 +402,8 @@ const SCHERMEN = {
       return knop('item' + (x.id === gekozenBericht ? ' gekozen' : '') + (x.ongelezen ? ' nieuw' : ''), () => { gekozenBericht = x.id; toonDetail(); }, rond, el('span', 'groei', el(x.ongelezen ? 'b' : 'span', 'knip', x.van || ''), el('span', 'knip mut', x.onderwerp || '(geen onderwerp)')), el('small', 'mut', kort(x.datum))); }) : [leeg('Geen berichten.')])),
       el('article', 'kaart', terugKnop('Berichten'), ...(b ? [el('div', 'rij', el('h3', 'naam', b.onderwerp || '(geen onderwerp)'), pen('bericht', b)), el('p', 'mut', `${b.van || ''} · ${kort(b.datum)}`), el('div', 'tekst', b.tekst || (b.ongelezen ? 'Nog ongelezen in Smartschool. Gradus opent het niet, zodat het ongelezen blijft.' : 'Geen tekst opgehaald.'))] : [leeg('Kies een bericht.')])))];
   } },
-  bestanden: { titel: 'Vakken en bestanden', acties: () => [zoekveld('Zoek een bestand'), knop('knop stil', () => bewerk('vak', null), '+ Vak'), knop('knop', () => lijst('vak').length ? bewerk('bestand', null, { vak: gekozenMap, pad }) : toast('Maak eerst een vak aan.'), '+ Link')], teken() {
-    const vakken = lijst('vak').sort((a, b) => a.naam.localeCompare(b.naam, 'nl')), bestanden = lijst('bestand').sort((a, b) => a.naam.localeCompare(b.naam, 'nl'));
+  bestanden: { titel: 'Vakken en bestanden', acties: () => [zoekveld('Zoek een bestand'), knop('knop stil', () => isHoger() ? nieuwVak() : bewerk('vak', null), '+ Vak'), knop('knop', () => mijnVakken().length ? bewerk('bestand', null, { vak: gekozenMap, pad }) : toast('Maak eerst een vak aan.'), '+ Link')], teken() {
+    const vakken = mijnVakken().sort((a, b) => a.naam.localeCompare(b.naam, 'nl')), bestanden = lijst('bestand').filter(f => !isHoger() || vakken.some(v => v.id === f.vak)).sort((a, b) => a.naam.localeCompare(b.naam, 'nl'));
     if (!vakken.some(v => v.id === gekozenMap)) { gekozenMap = vakken[0]?.id || ''; pad = []; }
     const v = vakken.find(x => x.id === gekozenMap);
     const rij = (f, waar) => { const s = (/\.([a-z0-9]{2,4})$/i.exec(f.naam)?.[1] || (/pdf/i.test(f.soort) ? 'pdf' : /word/i.test(f.soort) ? 'doc' : /powerpoint/i.test(f.soort) ? 'ppt' : /excel/i.test(f.soort) ? 'xls' : 'link')).slice(0, 4).toLowerCase();
@@ -369,7 +415,7 @@ const SCHERMEN = {
       const eigen = bestanden.filter(f => f.vak === v.id);
       const paden = [...(v.mappen || []), ...eigen.map(f => f.pad || [])].flatMap(p => p.map((_, i) => p.slice(0, i + 1)));
       const sub = [...new Map(paden.filter(p => p.length === pad.length + 1 && pad.every((x, i) => p[i] === x)).map(p => [p.join('\n'), p])).values()];
-      inhoud = [el('div', 'kruimels', ...[v.naam, ...pad].map((n, i) => knop('', () => { pad = pad.slice(0, i); teken(); }, (i ? '› ' : '') + n)), pen('vak', v)),
+      inhoud = [el('div', 'kruimels', ...[v.naam, ...pad].map((n, i) => knop('', () => { pad = pad.slice(0, i); teken(); }, (i ? '› ' : '') + n)), pen(v.hoger ? 'hvak' : 'vak', v)),
         ...sub.map(p => knop('item', () => { pad = p; teken(); }, el('span', 'type t-map', '▸'), el('b', 'groei naam', p.at(-1)))),
         ...eigen.filter(f => gelijk(f.pad || [], pad)).map(f => rij(f))];
       if (inhoud.length === 1) inhoud.push(leeg('Deze map is leeg.'));
@@ -433,12 +479,16 @@ function profiel() {
   bereik.onchange = () => doe(() => bewaarInst({ aandeel: Number(bereik.value) }));
   const ander = el('details', '', el('summary', '', 'Andere verdeling op jouw school?'), verdelingTekst, bereik);
   const weg = rijen.filter(r => r.verwijderd);
-  return [gekoppeld === false && el('div', 'melding', el('div', '', 'Koppel de extensie om je gegevens uit Smartschool op te halen.'),
+  const hoger = isHoger();
+  return [!hoger && gekoppeld === false && el('div', 'melding', el('div', '', 'Koppel de extensie om je gegevens uit Smartschool op te halen.'),
       extensie ? knop('knop stil', koppel, 'Koppel extensie') : el('small', '', 'Doe dit op je laptop in Chrome, met de Gradus-extensie aan.')),
     el('div', 'kolommen', el('div', '',
-    kaart('Smartschool-extensie', el('p', '', extensie ? 'Extensie gevonden in deze browser.' : aanraak() ? 'De extensie werkt op je laptop in Chrome. Wat ze daar ophaalt, verschijnt hier vanzelf.' : 'Niet gevonden. Installeer of herlaad de extensie in Chrome op je laptop en herlaad deze pagina.'),
+    kaart('Mijn gegevens',
+      el('p', '', el('b', '', inst.naam || 'Nog geen naam'), el('br'), [NIVEAUS[inst.niveau || 'secundair'][0], inst.klas, inst.jaar].filter(Boolean).join(' · ')),
+      el('div', 'knoppen', knop('knop stil', () => instellen(), 'Aanpassen'))),
+    !hoger && kaart('Smartschool-extensie', el('p', '', extensie ? 'Extensie gevonden in deze browser.' : aanraak() ? 'De extensie werkt op je laptop in Chrome. Wat ze daar ophaalt, verschijnt hier vanzelf.' : 'Niet gevonden. Installeer of herlaad de extensie in Chrome op je laptop en herlaad deze pagina.'),
       el('div', 'knoppen', extensie && knop('knop', koppel, 'Koppel extensie'), extensie && knop('knop stil', haalNu, 'Nu ophalen'), knop('knop stil', () => toonUitleg(), 'Uitleg'))),
-    kaart('Zo wordt je totaal berekend',
+    hoger ? kaart('Zo wordt je gemiddelde berekend', ...hogerUitleg()) : kaart('Zo wordt je totaal berekend',
       el('p', '', el('b', '', 'Per vak: '), `dagelijks werk ${inst.aandeel}% + proefwerken ${100 - inst.aandeel}%.`, ' Nog geen proefwerk, dan telt enkel dagelijks werk.'),
       el('p', '', el('b', '', 'Totaal: '), 'het gemiddelde van al je vakken. Elk vak telt even zwaar.'),
       el('p', '', el('b', '', 'Heel het jaar: '), 'het gemiddelde van semester 1 en 2.'),
@@ -499,6 +549,87 @@ async function exporteer() {
   const a = el('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(rijen.filter(r => !r.verwijderd).map(r => ({ ...waarde(r), categorie: r.soort, rij: undefined })), null, 2)], { type: 'application/json' })); a.download = 'gradus.json'; a.click();
 }
 
+// ---------- account instellen (eerste keer) ----------
+const NIVEAUS = { secundair: ['Secundair', 'Punten uit Smartschool, rooster en taken'], hogeschool: ['Hogeschool', 'Studiepunten, punten op 20, 2e zit'], universiteit: ['Universiteit', 'Studiepunten, punten op 20, 2e zit'] };
+const hogerUitleg = () => [el('p', '', el('b', '', 'Gemiddelde: '), 'op 20, elk vak weegt volgens zijn studiepunten. Een 2e zit vervangt de 1e.'),
+  el('p', '', el('b', '', 'Geslaagd: '), 'vanaf 10/20. Een getolereerd vak vink je zelf aan, want die regels verschillen per opleiding.'),
+  el('p', '', el('b', '', 'Studierendement: '), 'behaalde studiepunten ten opzichte van de vakken die al een punt hebben.')];
+let wizard = null; // { stap, w: de keuzes }
+function naStartNodig() { if (wizard && inst.ingesteld && !wizard.zelf) sluitInstel(); } // op een ander toestel al gedaan
+async function naStart() {
+  if (!geladen || $('installeer').open) return;
+  if (!inst.ingesteld) return instellen();
+  if (!uitlegWeg()) await toonUitleg();
+}
+function sluitInstel() { wizard = null; $('instel').close(); }
+function instellen() {
+  wizard = { stap: 0, zelf: !!inst.ingesteld, w: { niveau: inst.niveau || '', naam: inst.naam || '', klas: inst.klas || '', jaar: inst.jaar || '', aandeel: inst.aandeel, thema: inst.thema || '' } };
+  tekenInstel();
+  if (!$('instel').open) $('instel').showModal();
+}
+function tekenInstel(richting = 1) {
+  if (!wizard) return;
+  const d = $('instel'), w = wizard.w, hoger = w.niveau === 'hogeschool' || w.niveau === 'universiteit';
+  const stappen = ['niveau', 'jij', 'punten', ...(hoger ? [] : ['smartschool']), 'uiterlijk'];
+  const stap = stappen[wizard.stap], laatste = wizard.stap === stappen.length - 1;
+  const ga = n => { wizard.stap += n; tekenInstel(n); };
+  const veld = (sleutel, naam, extra) => { const i = el('input'); Object.assign(i, { value: w[sleutel], maxLength: 60, ...extra }); i.oninput = () => w[sleutel] = i.value; return el('label', '', naam, i); };
+  const keuzes = (opties, sleutel, na) => el('div', 'keuzes', ...opties.map(([waarde_, titel, uitleg]) => { const k = knop('keus', () => { w[sleutel] = waarde_; na?.(); tekenInstel(0); }, el('b', '', titel), uitleg ? el('small', 'mut', uitleg) : null); k.setAttribute('aria-pressed', w[sleutel] === waarde_); return k; }));
+  let titel, inhoud;
+  if (stap === 'niveau') { titel = 'Waar studeer je?'; inhoud = [keuzes(Object.entries(NIVEAUS).map(([k, [t, u]]) => [k, t, u]), 'niveau')]; }
+  if (stap === 'jij') { titel = 'Wie ben je?'; inhoud = [veld('naam', 'Voornaam', { required: true, autocomplete: 'given-name' }),
+    ...(hoger ? [veld('klas', 'Opleiding', { placeholder: 'bv. Bio-ingenieur' }), veld('jaar', 'Jaar', { placeholder: 'bv. 1e bachelor' })] : [veld('klas', 'Klas', { placeholder: 'bv. 5BTCSW1' })])]; }
+  if (stap === 'punten') {
+    titel = 'Je punten';
+    if (hoger) inhoud = hogerUitleg();
+    else {
+      const bereik = el('input'); Object.assign(bereik, { type: 'range', min: 0, max: 100, step: 5, value: w.aandeel, ariaLabel: 'Aandeel dagelijks werk' });
+      const tekst = () => `Dagelijks werk ${w.aandeel}% · proefwerken ${100 - w.aandeel}%`, b = el('b', 'verdeling', tekst());
+      bereik.oninput = () => { w.aandeel = Number(bereik.value); b.textContent = tekst(); };
+      inhoud = [el('p', '', 'Hoe weegt jouw school dagelijks werk en proefwerken?'), b, bereik, el('p', 'mut', 'Weet je het niet? Laat 40/60 staan, je kan het later aanpassen.')];
+    }
+  }
+  if (stap === 'smartschool') {
+    titel = 'Koppel Smartschool';
+    inhoud = [el('p', '', 'De Gradus-extensie zet je punten, rooster, taken en bestanden vanzelf in de app.'),
+      gekoppeld ? el('p', 'klaarregel', '✓ Al gekoppeld') : extensie ? el('div', 'knoppen', knop('knop', koppel, 'Koppel extensie'))
+        : el('ol', '', ...['Open Gradus op je laptop in Chrome, met de Gradus-extensie aan.', 'Meld je in Chrome aan bij Smartschool.', 'Klik bij Profiel op "Koppel extensie".'].map(t => el('li', '', t))),
+      gekoppeld || extensie ? null : el('p', 'mut', 'Dit kan ook later.')];
+  }
+  if (stap === 'uiterlijk') {
+    titel = 'Hoe wil je Gradus zien?';
+    const zet = () => document.documentElement.dataset.thema = w.thema;
+    const op = installStappen();
+    inhoud = [keuzes([['', 'Zoals toestel'], ['licht', 'Licht'], ['donker', 'Donker']], 'thema', zet),
+      ...(op ? [el('h4', '', 'Zet Gradus op je beginscherm'), el('ol', '', ...op.map(t => el('li', '', t)))] : [])];
+  }
+  const klaar = async knopje => {
+    knopje.disabled = true;
+    try {
+      await bewaarInst({ niveau: w.niveau, naam: w.naam.trim(), klas: w.klas.trim(), jaar: hoger ? w.jaar.trim() : '', aandeel: w.aandeel, thema: w.thema, ingesteld: true });
+      sluitInstel(); periode = ''; scherm = (hoger && !mijnVakken().length ? 'punten' : 'vandaag'); teken();
+    } catch (e) { knopje.disabled = false; toastIn('Niet gelukt: ' + e.message); }
+  };
+  const toastIn = t => { d.querySelector('.fout-tekst')?.remove(); d.querySelector('form').append(el('p', 'fout-tekst rood', t)); };
+  const verder = el('button', 'knop', laatste ? 'Klaar' : 'Volgende');
+  const form = el('form', 'instelstap' + (richting ? (richting > 0 ? ' van-rechts' : ' van-links') : ''),
+    el('h3', '', titel), ...inhoud.filter(Boolean),
+    el('div', 'knoppen', wizard.stap ? knop('knop stil', () => ga(-1), 'Terug') : wizard.zelf ? knop('knop stil', () => { document.documentElement.dataset.thema = inst.thema || ''; sluitInstel(); }, 'Annuleer') : null, verder));
+  form.noValidate = true;
+  form.onsubmit = e => {
+    e.preventDefault();
+    if (stap === 'niveau' && !w.niveau) return toastIn('Kies eerst waar je studeert.');
+    if (stap === 'jij' && !w.naam.trim()) return toastIn('Vul je voornaam in.');
+    laatste ? klaar(verder) : ga(1);
+  };
+  const h = form.querySelector('h3'); h.tabIndex = -1; h.id = 'insteltitel';
+  const bolletjes = el('div', 'stappen', ...stappen.map((_, i) => el('i', i <= wizard.stap ? 'aan' : '')));
+  bolletjes.setAttribute('aria-label', `Stap ${wizard.stap + 1} van ${stappen.length}`);
+  d.replaceChildren(el('div', 'merk', Object.assign(el('img'), { src: 'icoon48.png', alt: '', width: 30, height: 30 }), el('b', '', 'Gradus'), bolletjes), form);
+  if (d.open && richting) h.focus({ preventScroll: true });
+}
+$('instel').oncancel = e => { if (!wizard?.zelf) e.preventDefault(); else sluitInstel(); };
+
 // ---------- uitleg bij het openen ----------
 const WEG = 'gradus-uitleg-weg';
 const uitlegWeg = () => { try { return localStorage.getItem(WEG) === '1'; } catch (_) { return false; } };
@@ -510,7 +641,7 @@ async function leesKoppeling() {
 }
 async function toonUitleg() {
   await leesKoppeling();
-  if (!$('venster').open && !$('installeer').open) { tekenUitleg(); toonDialoog($('venster')); }
+  if (!$('venster').open && !$('installeer').open && !$('instel').open && !isHoger()) { tekenUitleg(); toonDialoog($('venster')); }
 }
 function tekenUitleg() {
   const d = $('venster');
@@ -539,12 +670,13 @@ function tekenUitleg() {
 // ---------- tekenen ----------
 const ICONEN = { vandaag: 'M12 3v2M12 19v2M3 12h2M19 12h2M12 8a4 4 0 100 8 4 4 0 000-8', punten: 'M4 20V10M10 20V4M16 20v-7M22 20H2', agenda: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', berichten: 'M3 6h18v13H3zM3 7l9 7 9-7', bestanden: 'M3 6h6l2 2h10v11H3z', profiel: 'M12 4a4 4 0 100 8 4 4 0 000-8M4 21c1-5 15-5 16 0' };
 function menu() {
-  document.querySelector('nav').replaceChildren(...Object.keys(ICONEN).map(n => {
+  document.querySelector('nav').replaceChildren(...Object.keys(ICONEN).filter(n => n !== 'berichten' || !isHoger()).map(n => {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('viewBox', '0 0 24 24');
     const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', ICONEN[n]); svg.append(p);
     const k = knop('', () => { scherm = n; zoek = ''; detail = false; teken(); scrollTo(0, 0); const s = $('scherm'); s.classList.remove('in'); void s.offsetWidth; s.classList.add('in'); }, svg, el('span', '', n === 'bestanden' ? 'Vakken' : n[0].toUpperCase() + n.slice(1)));
     if (n === scherm) k.setAttribute('aria-current', 'page');
-    if (n === 'profiel' && (gekoppeld === false || !heeftWachtwoord())) { k.append(el('i', 'bolletje', '!')); k.setAttribute('aria-label', heeftWachtwoord() ? 'Profiel: koppel de extensie' : 'Profiel: stel een wachtwoord in'); }
+    const koppelNodig = gekoppeld === false && !isHoger();
+    if (n === 'profiel' && (koppelNodig || !heeftWachtwoord())) { k.append(el('i', 'bolletje', '!')); k.setAttribute('aria-label', heeftWachtwoord() ? 'Profiel: koppel de extensie' : 'Profiel: stel een wachtwoord in'); }
     return k;
   }));
 }
@@ -584,10 +716,11 @@ document.addEventListener('pointerdown', e => {
   setTimeout(() => g.remove(), 600);
 });
 function teken() {
+  if (scherm === 'berichten' && isHoger()) scherm = 'vandaag';
   document.documentElement.dataset.thema = inst.thema || '';
   document.querySelectorAll('meta[name=theme-color]').forEach(m => m.content = inst.thema === 'donker' ? '#0a0b14' : inst.thema === 'licht' ? '#dde0f0' : m.media.includes('dark') ? '#0a0b14' : '#dde0f0');
   menu();
-  $('titel').textContent = SCHERMEN[scherm].titel;
+  $('titel').textContent = scherm === 'vandaag' && inst.naam ? 'Dag ' + inst.naam.split(' ')[0] : SCHERMEN[scherm].titel;
   $('acties').replaceChildren(...(SCHERMEN[scherm].acties?.() || []));
   const n = rijen.filter(verschilt).length;
   $('wwmelding').hidden = !gebruiker || heeftWachtwoord() || scherm === 'profiel';
@@ -623,8 +756,8 @@ function voortgang(v) {
 }
 addEventListener('message', e => {
   if (e.source !== window || e.origin !== location.origin) return;
-  if (e.data?.gradus === 'extensie') { const nieuw = !extensie; extensie = true; if (e.data.voortgang) voortgang(e.data.voortgang); if (nieuw && gebruiker && scherm === 'profiel') teken(); if (nieuw && $('venster').open && $('venster').dataset.uitleg) tekenUitleg(); }
-  if (e.data?.gradus === 'gekoppeld') { gekoppeld = true; teken(); }
+  if (e.data?.gradus === 'extensie') { const nieuw = !extensie; extensie = true; if (e.data.voortgang) voortgang(e.data.voortgang); if (nieuw && gebruiker && scherm === 'profiel') teken(); if (nieuw && $('venster').open && $('venster').dataset.uitleg) tekenUitleg(); if (nieuw && wizard) tekenInstel(0); }
+  if (e.data?.gradus === 'gekoppeld') { gekoppeld = true; teken(); if (wizard) tekenInstel(0); }
   if (e.data?.gradus === 'gekoppeld') { toast('Gekoppeld.'); if ($('venster').dataset.uitleg) $('venster').close(); }
   if (e.data?.gradus === 'voortgang') voortgang(e.data.voortgang);
 });
@@ -645,6 +778,7 @@ async function ververs() {
     const stand = await peil().catch(() => null);
     await laad(); await leesKoppeling();
     gezienStand = stand;
+    naStartNodig();
     tekenNodig = !magTekenen();
     if (!tekenNodig) teken();
   } catch (e) { toast('Kon niet laden: ' + e.message); }
@@ -718,24 +852,30 @@ db.auth.onAuthStateChange((_, sessie) => setTimeout(async () => {
   gebruiker = sessie?.user || null;
   $('aanmelden').hidden = !!gebruiker;
   $('app').hidden = !gebruiker;
-  if (!gebruiker) { rijen = []; inst = { methode: 'punten', aandeel: 40, pw: {}, thema: '' }; gekoppeld = null; laatstOpgehaald = null; $('venster').close(); return; }
+  if (!gebruiker) { geladen = false; $('instel').close(); rijen = []; inst = { methode: 'punten', aandeel: 40, pw: {}, thema: '' }; gekoppeld = null; laatstOpgehaald = null; $('venster').close(); return; }
   if (gebruiker.id === vorige) { if (hadWachtwoord !== heeftWachtwoord()) { hadWachtwoord = heeftWachtwoord(); teken(); } return; }
   hadWachtwoord = heeftWachtwoord();
-  teken(); await ververs(); window.postMessage({ gradus: 'ping' }, location.origin); if (!uitlegWeg()) await toonUitleg();
+  teken(); await ververs(); window.postMessage({ gradus: 'ping' }, location.origin); await naStart();
 }, 0));
 
 // ---------- op het beginscherm zetten (enkel in de browser van een gsm of tablet) ----------
-function vraagInstallatie() {
+// null als dit geen gsm-browser is (of Gradus al als app openstaat).
+function installStappen() {
   const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), android = /Android/.test(ua);
-  if ((!ios && !android) || navigator.standalone || matchMedia('(display-mode: standalone)').matches) return;
-  const d = $('installeer');
-  const stappen = android
+  if ((!ios && !android) || navigator.standalone || matchMedia('(display-mode: standalone)').matches) return null;
+  return android
     ? ['Tik rechtsboven op ⋮ (het menu van je browser).', 'Kies "App installeren" of "Toevoegen aan startscherm".', 'Open Gradus via het nieuwe icoon.']
     : [...(/CriOS|FxiOS|EdgiOS/.test(ua) ? ['Open deze pagina eerst in Safari.'] : []), 'Tik op de deelknop (vierkant met een pijl omhoog). Zie je die niet, tik dan eerst op ⋯.', 'Scrol naar beneden en kies "Zet op beginscherm".', 'Tik op "Voeg toe" en open Gradus via het nieuwe icoon.'];
+}
+function vraagInstallatie() {
+  const stappen = installStappen();
+  if (!stappen) return;
+  const d = $('installeer');
   d.replaceChildren(el('div', 'merk', Object.assign(el('img'), { src: 'icoon180.png', alt: '', width: 48, height: 48 }), el('h3', '', 'Zet Gradus op je beginscherm')),
     el('p', '', 'Dan opent het als een echte app, op volledig scherm.'), el('ol', '', ...stappen.map(t => el('li', '', t))),
     el('p', 'mut', 'Meld je in de app aan met je e-mailadres en wachtwoord. Een aanmeldlink uit je mail opent in de browser, niet in de app.'),
-    knop('knop stil', () => { d.close(); if (gebruiker && !uitlegWeg()) toonUitleg(); }, 'Toch verder in de browser'));
+    knop('knop stil', () => d.close(), 'Toch verder in de browser'));
+  d.onclose = () => { if (gebruiker) naStart(); };
   toonDialoog(d);
 }
 vraagInstallatie();

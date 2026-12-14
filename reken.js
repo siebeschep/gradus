@@ -33,4 +33,21 @@ function vakTotaal(lijst, aandeelDW) {
   const alles = berekenVak(gemerkt, aandeelDW);
   return { dw: alles.dw, pw: alles.pw, totaal: delen.length ? delen.reduce((a, b) => a + b, 0) / delen.length : null };
 }
-if (typeof module !== 'undefined') module.exports = { leesScore, isProefwerk, percent, berekenVak, semesterVan, isPWpunt, vakTotaal };
+// Hoger onderwijs: punten op 20, gewogen met studiepunten. Een 2e zit vervangt de 1e.
+const op20 = x => { if (x === '' || x === null || x === undefined) return null; const n = Number(String(x).replace(',', '.')); return Number.isFinite(n) && n >= 0 && n <= 20 ? n : null; };
+function hogerVak(v) {
+  const zit1 = op20(v.zit1), zit2 = op20(v.zit2), punt = zit2 ?? zit1;
+  const status = punt === null ? 'open' : punt >= 10 ? 'geslaagd' : v.tolereerd ? 'getolereerd' : zit2 === null ? 'tweedezit' : 'nietgeslaagd';
+  return { zit1, zit2, punt, sp: Number(v.sp) || 0, status, behaald: status === 'geslaagd' || status === 'getolereerd' };
+}
+function hogerOverzicht(lijst) {
+  const alle = lijst.map(hogerVak), met = alle.filter(v => v.punt !== null && v.sp > 0);
+  const som = (l, f) => l.reduce((a, v) => a + f(v), 0), spPunt = som(met, v => v.sp);
+  return {
+    gemiddelde: spPunt ? som(met, v => v.punt * v.sp) / spPunt : null,
+    spTotaal: som(alle, v => v.sp), spBehaald: som(alle.filter(v => v.behaald), v => v.sp),
+    rendement: spPunt ? som(met.filter(v => v.behaald), v => v.sp) / spPunt * 100 : null,
+    tweedeZit: alle.filter(v => v.status === 'tweedezit').length
+  };
+}
+if (typeof module !== 'undefined') module.exports = { leesScore, isProefwerk, percent, berekenVak, semesterVan, isPWpunt, vakTotaal, hogerVak, hogerOverzicht };
