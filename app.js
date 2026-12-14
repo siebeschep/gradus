@@ -71,6 +71,7 @@ function bewerk(soort, item, start = {}) {
     doe(async () => { await bewaarItem(soort, r, r && !r.bron ? { ...r.eigen, ...velden } : r ? velden : { ...start, ...velden }); sluit(); });
   };
   delete d.dataset.uitleg;
+  delete d.dataset.ophalen;
   d.replaceChildren(form);
   d.showModal();
 }
@@ -82,6 +83,7 @@ function toonVerschillen() {
   const d = $('venster'), open = rijen.filter(verschilt);
   if (!open.length) return d.close();
   delete d.dataset.uitleg;
+  delete d.dataset.ophalen;
   const tekst = v => v === true ? 'ja' : v === false ? 'nee' : Array.isArray(v) ? v.join(' / ') : String(v ?? '–').slice(0, 300) || '–';
   d.replaceChildren(el('h3', '', `${open.length} verschil${open.length > 1 ? 'len' : ''} met Smartschool`), ...open.slice(0, 30).map(r => {
     const w = waarde(r);
@@ -203,6 +205,37 @@ const SCHERMEN = {
 };
 function zoekveld(t) { const i = el('input'); Object.assign(i, { type: 'search', placeholder: t, value: zoek, id: 'zoek', ariaLabel: t }); i.oninput = () => { zoek = i.value; tekenInhoud(); }; return i; }
 
+// ---------- venster met voortgang ----------
+let ophaalStart = 0, ophaalWacht;
+function vensterOphalen(pct, titel, uitleg, ...knoppen) {
+  const d = $('venster');
+  delete d.dataset.uitleg;
+  d.dataset.ophalen = '1';
+  const vul = el('div', 'vul'); vul.style.width = pct + '%';
+  const balk = el('div', 'spoor groot-spoor', vul);
+  balk.setAttribute('role', 'progressbar'); balk.setAttribute('aria-valuenow', pct);
+  d.replaceChildren(el('h3', '', titel), el('div', 'procent', pct + '%'), balk, el('p', 'mut', uitleg),
+    el('div', 'knoppen', ...knoppen, knop('knop stil', () => d.close(), knoppen.length || pct === 100 ? 'Sluiten' : 'Op de achtergrond verder')));
+  if (!d.open) d.showModal();
+}
+function begin() {
+  ophaalStart = Date.now();
+  clearTimeout(ophaalWacht);
+  vensterOphalen(0, 'Verbinden met de extensie…', 'Even geduld.');
+  ophaalWacht = setTimeout(() => {
+    if ($('venster').open && $('venster').dataset.ophalen) vensterOphalen(0, 'Geen reactie van de extensie', 'Herlaad de extensie in chrome://extensions en herlaad daarna deze pagina.', knop('knop', () => location.reload(), 'Pagina herladen'));
+  }, 10000);
+}
+function haalNu() { begin(); window.postMessage({ gradus: 'haal' }, location.origin); }
+function volgOphalen(v) {
+  const d = $('venster');
+  if (!d.open || !d.dataset.ophalen || v.tijd < ophaalStart - 1000) return;
+  clearTimeout(ophaalWacht);
+  if (v.bezig) vensterOphalen(v.pct || 1, v.stap || 'Ophalen…', 'Laat Chrome open. Je mag dit venster sluiten.');
+  else if (v.fouten?.length) vensterOphalen(v.pct === 100 ? 100 : 0, 'Niet alles gelukt', v.fouten.join(' · '), knop('knop', haalNu, 'Opnieuw proberen'));
+  else vensterOphalen(100, 'Alles opgehaald', 'Je gegevens staan in Gradus.');
+}
+
 // ---------- profiel en koppelen ----------
 let extensie = false, gebruiker = null;
 async function koppel() {
@@ -210,6 +243,7 @@ async function koppel() {
   const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(sleutel)))].map(x => x.toString(16).padStart(2, '0')).join('');
   const { error } = await db.from('koppelingen').upsert({ user_id: gebruiker.id, hash });
   if (error) return toast('Koppelen mislukt: ' + error.message);
+  begin();
   window.postMessage({ gradus: 'koppel', sleutel }, location.origin);
 }
 function profiel() {
@@ -222,7 +256,7 @@ function profiel() {
       extensie ? knop('knop stil', koppel, 'Koppel extensie') : el('small', '', 'Doe dit op je laptop in Chrome, met de Gradus-extensie aan.')),
     el('div', 'kolommen', el('div', '',
     kaart('Smartschool-extensie', el('p', '', extensie ? 'Extensie gevonden in deze browser.' : 'Niet gevonden. Installeer of herlaad de extensie in Chrome op je laptop en herlaad deze pagina.'),
-      el('div', 'knoppen', extensie && knop('knop', koppel, 'Koppel extensie'), extensie && knop('knop stil', () => window.postMessage({ gradus: 'haal' }, location.origin), 'Nu ophalen'), knop('knop stil', () => toonUitleg(), 'Uitleg'))),
+      el('div', 'knoppen', extensie && knop('knop', koppel, 'Koppel extensie'), extensie && knop('knop stil', haalNu, 'Nu ophalen'), knop('knop stil', () => toonUitleg(), 'Uitleg'))),
     kaart('Berekening van het totaal', keuze([['punten', 'Alle punten samengeteld'], ['gelijk', 'Elk vak even zwaar']], inst.methode, v => bewaarInst({ methode: v }), 'Totaal volgens'),
       el('label', '', `Per vak: dagelijks werk ${inst.aandeel}% · proefwerken ${100 - inst.aandeel}%`, bereik), onderdelen.length ? el('p', 'mut', 'Wat telt als proefwerk?') : null, ...onderdelen)),
     el('div', '',
@@ -254,6 +288,7 @@ async function toonUitleg() {
 }
 function tekenUitleg() {
   const d = $('venster');
+  delete d.dataset.ophalen;
   const niet = el('input'); Object.assign(niet, { type: 'checkbox', checked: uitlegWeg() });
   niet.onchange = () => { try { localStorage.setItem(WEG, niet.checked ? '1' : '0'); } catch (_) {} };
   const sluit = () => d.close();
@@ -267,7 +302,7 @@ function tekenUitleg() {
     laatstOpgehaald && el('p', 'mut', 'Laatst opgehaald: ' + new Date(laatstOpgehaald).toLocaleString('nl-BE', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })),
     el('div', 'knoppen',
       extensie && !gekoppeld && knop('knop', koppel, 'Koppel extensie'),
-      extensie && gekoppeld && knop('knop', () => { window.postMessage({ gradus: 'haal' }, location.origin); sluit(); }, 'Nu ophalen'),
+      extensie && gekoppeld && knop('knop', haalNu, 'Nu ophalen'),
       extensie && gekoppeld && knop('knop stil', koppel, 'Opnieuw koppelen'),
       !extensie && !gekoppeld && knop('knop', () => { sluit(); scherm = 'profiel'; teken(); }, 'Naar Profiel'),
       knop('knop stil', sluit, 'Sluiten')),
@@ -312,6 +347,7 @@ function voortgang(v) {
     s.querySelector('span').textContent = actief ? v.stap : 'Niet alles gelukt';
     s.querySelector('small').textContent = actief ? 'Je kan gewoon verder werken.' : v.fouten.join(' · ');
   }
+  volgOphalen(v);
   if (bezig && !actief) ververs();
   bezig = actief;
 }
@@ -319,12 +355,12 @@ addEventListener('message', e => {
   if (e.source !== window || e.origin !== location.origin) return;
   if (e.data?.gradus === 'extensie') { const nieuw = !extensie; extensie = true; if (e.data.voortgang) voortgang(e.data.voortgang); if (nieuw && gebruiker && scherm === 'profiel') teken(); if (nieuw && $('venster').open && $('venster').dataset.uitleg) tekenUitleg(); }
   if (e.data?.gradus === 'gekoppeld') { gekoppeld = true; teken(); }
-  if (e.data?.gradus === 'gekoppeld') { toast('Gekoppeld. De extensie haalt nu je gegevens op.'); if ($('venster').dataset.uitleg) $('venster').close(); }
+  if (e.data?.gradus === 'gekoppeld') { toast('Gekoppeld.'); if ($('venster').dataset.uitleg) $('venster').close(); }
   if (e.data?.gradus === 'voortgang') voortgang(e.data.voortgang);
 });
 async function ververs() {
   if (!gebruiker) return;
-  try { await laad(); await leesKoppeling(); if (!$('venster').open && document.activeElement?.tagName !== 'INPUT') teken(); }
+  try { await laad(); await leesKoppeling(); if ((!$('venster').open || $('venster').dataset.ophalen) && document.activeElement?.tagName !== 'INPUT') teken(); }
   catch (e) { toast('Kon niet laden: ' + e.message); }
 }
 addEventListener('focus', ververs);

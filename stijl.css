@@ -88,3 +88,4 @@ dialog ol{padding-left:20px}dialog li{margin:6px 0}
 .melding .knop{margin-top:8px}.melding small{display:block;margin-top:4px;font-weight:500}
 @media (max-width:820px){nav button{position:relative}.bolletje{position:absolute;top:2px;right:6px}}
 .melding .knop{background:#fff;color:#7c2d12}
+.procent{font-size:40px;font-weight:800;letter-spacing:-.02em}.spoor.groot-spoor{height:12px}
