@@ -68,7 +68,7 @@ input:not([type=checkbox]):not([type=range]),textarea{font:inherit;color:inherit
 dialog{width:min(520px,94vw);max-height:90vh;overflow:auto;border:1px solid var(--lijn);border-radius:20px;background:var(--bg);color:var(--ink);padding:20px}dialog::backdrop{background:rgba(10,10,30,.45)}
 dialog label input:not([type=checkbox]),dialog textarea,dialog select{display:block;width:100%;margin-top:4px}
 dialog[open]{animation:op .25s ease-out}
-.pen{background:none;min-width:32px;min-height:32px;border-radius:9px;color:var(--mut);flex:none}.pen:hover{background:var(--zacht);color:var(--ink)}
+.pen{display:inline-flex;align-items:center;justify-content:center;padding:0;text-align:center;background:none;min-width:32px;min-height:32px;border-radius:9px;color:var(--mut);flex:none}.pen:hover{background:var(--zacht);color:var(--ink)}
 .rechts{display:flex;align-items:center;justify-content:flex-end;gap:4px;min-width:0;max-width:60%;text-align:right}.rood{color:#dc2626}
 .melding{display:block;width:100%;margin-bottom:12px;padding:12px 16px;border-radius:14px;background:#b45309;color:#fff;font-weight:700;text-align:left}
 #toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:9;max-width:90vw}
@@ -269,6 +269,13 @@ details input[type=range]{display:block;width:100%;margin-top:6px}details>b{disp
 
 .schoollijst{max-height:38vh;overflow:auto;margin-top:8px;padding:2px}.instelstap input[type=search]{font-size:16px}
 .nietbij{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:12px}
-a.knop{display:inline-block;text-decoration:none}
+/* knoppen: links zien er exact uit als knoppen, tekst altijd in het midden, rijen raken elkaar niet */
+.knop{text-align:center;line-height:1.25;padding-block:6px}
+.kaart>*+.knoppen,dialog *+.knoppen,.kaart>*+.knop{margin-top:10px}
+.accountknoppen{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}.accountknoppen>.breedknop{grid-column:1/-1}
 .instelstap label.akkoord{display:flex;gap:8px;align-items:flex-start;margin-top:14px}.akkoord input{flex:none;width:20px;height:20px;margin:0}
 dl.gegevens{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:0 0 12px}dl.gegevens dt{color:var(--mut)}dl.gegevens dd{margin:0;overflow-wrap:anywhere;white-space:pre-wrap}
+/* gsm: knoppen bovenaan vullen samen de rij, een zoekveld krijgt een eigen rij */
+@media (max-width:820px){#acties>.knop{flex:1 1 auto}header:has(input[type=search]) #acties{flex-basis:100%}#acties input[type=search]{flex-basis:100%;width:100%}}
+/* Opslaan en Annuleer blijven zichtbaar in lange vensters */
+#venster>form:last-child>.knoppen:last-child{position:sticky;bottom:-20px;z-index:2;margin:12px -20px -20px;padding:12px 20px 20px;background:var(--bg)}

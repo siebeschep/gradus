@@ -8,3 +8,4 @@
 .soorten{flex-wrap:wrap;margin-bottom:12px;width:max-content;max-width:100%}.wiens{align-self:center;overflow-wrap:anywhere;min-width:0}
 nav button{position:relative}.bolletje{margin-left:auto;min-width:18px;padding:0 5px;border-radius:9px;background:#c2410c;color:#fff;font:700 11px/18px sans-serif;text-align:center}
 @media (max-width:820px){nav .bolletje{position:absolute;top:2px;right:4px}nav button{font-size:12px}}
+@media (max-width:820px){header #acties{flex-basis:100%}#acties>.knop{flex:1 1 40%}}

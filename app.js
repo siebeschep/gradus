@@ -513,8 +513,7 @@ function profiel() {
       ander)),
     el('div', '',
       kaart('Account', el('p', '', gebruiker?.email || ''), keuze([['', 'Zoals toestel'], ['licht', 'Licht'], ['donker', 'Donker']], inst.thema, v => bewaarInst({ thema: v }), 'Thema'),
-        beheerder ? el('div', 'knoppen', Object.assign(el('a', 'knop', 'Open je beheerapp'), { href: 'beheer/' })) : null,
-        el('div', 'knoppen', knop('knop stil', () => $('vernieuw').onclick(), 'App vernieuwen'), knop('knop stil', exporteer, 'Exporteer gegevens'), knop('knop stil', () => db.auth.signOut(), 'Afmelden'), knop('knop stil rood', async () => {
+        el('div', 'accountknoppen', beheerder ? Object.assign(el('a', 'knop breedknop', 'Open je beheerapp'), { href: 'beheer/' }) : null, knop('knop stil', () => $('vernieuw').onclick(), 'App vernieuwen'), knop('knop stil', exporteer, 'Exporteer gegevens'), knop('knop stil', () => db.auth.signOut(), 'Afmelden'), knop('knop stil rood', async () => {
           if (!confirm('Je account en alle gegevens in Gradus definitief verwijderen? Dit kan niet ongedaan gemaakt worden.')) return;
           const { error } = await db.rpc('gradus_verwijder_account');
           if (error) return toast(error.message);
@@ -869,12 +868,14 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { ve
 // ---------- nieuwe versie van de app ----------
 const VERSIE = document.querySelector('meta[name=versie]')?.content;
 let genegeerd = null, gevonden = null;
+// De melding over een nieuwe versie is er alleen voor wie aangemeld is.
+function toonUpdate() { $('update').hidden = !gebruiker || !gevonden || gevonden === VERSIE || gevonden === genegeerd; }
 async function kijkVersie() {
   try {
     const r = await fetch('versie.json?t=' + Date.now(), { cache: 'no-store' });
     if (!r.ok) return;
     gevonden = (await r.json()).versie;
-    $('update').hidden = !gevonden || gevonden === VERSIE || gevonden === genegeerd;
+    toonUpdate();
   } catch (_) {}
 }
 $('later').onclick = () => { genegeerd = gevonden; $('update').hidden = true; };
@@ -919,6 +920,7 @@ let hadWachtwoord = false;
 db.auth.onAuthStateChange((_, sessie) => setTimeout(async () => {
   const vorige = gebruiker?.id;
   gebruiker = sessie?.user || null;
+  toonUpdate();
   $('aanmelden').hidden = !!gebruiker;
   $('app').hidden = !gebruiker;
   if (!gebruiker) { meldingen = []; beheerder = false; scholen = null; geladen = false; $('instel').close(); rijen = []; inst = { methode: 'punten', aandeel: 40, pw: {}, thema: '' }; gekoppeld = null; laatstOpgehaald = null; $('venster').close(); return; }

@@ -239,7 +239,7 @@ function teken() {
     return k;
   }));
   $('titel').textContent = SCHERMEN[scherm].titel;
-  $('acties').replaceChildren(...(SCHERMEN[scherm].acties?.() || []), knop('knop stil', ververs, 'Vernieuw'), knop('knop stil', () => db.auth.signOut(), 'Afmelden'));
+  $('acties').replaceChildren(Object.assign(el('a', 'knop stil', 'Open Gradus'), { href: '../' }), ...(SCHERMEN[scherm].acties?.() || []), knop('knop stil', ververs, 'Vernieuw'), knop('knop stil', () => db.auth.signOut(), 'Afmelden'));
   $('scherm').replaceChildren(...SCHERMEN[scherm].teken().filter(Boolean));
 }
 
