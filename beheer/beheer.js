@@ -16,8 +16,10 @@ let toastTijd;
 function toast(t) { $('toast').textContent = t; $('toast').hidden = false; clearTimeout(toastTijd); toastTijd = setTimeout(() => $('toast').hidden = true, 4000); }
 const ok = ({ data, error }) => { if (error) throw new Error(error.message); return data; };
 async function laad() {
-  const [g, s, i, m] = await Promise.all([db.rpc('beheer_gebruikers'), db.from('scholen').select('*').order('naam'), db.from('app_info').select('contact,ouder').maybeSingle(), db.from('meldingen').select('*').order('aangemaakt', { ascending: false }).limit(500)]);
+  const [g, s, i, m] = await Promise.all([db.rpc('beheer_gebruikers'), db.from('scholen').select('*').order('naam'), db.from('app_info').select('contact,ouder,onderhoud,onderhoud_tekst').maybeSingle(), db.from('meldingen').select('*').order('aangemaakt', { ascending: false }).limit(500)]);
   gebruikers = ok(g); scholen = ok(s); info = ok(i) || info; meldingen = ok(m);
+  const f = await db.from('schakelaars').select('bereik,doel,functie,stand');
+  schakel = Array.isArray(f.data) ? f.data : ok(f) || [];
   if (scherm === 'gegevens') await laadItems();
 }
 const ververs = async () => { try { await laad(); teken(); } catch (e) { toast('Kon niet laden: ' + e.message); } };
@@ -179,14 +181,56 @@ function handelAf(m) {
 const balk = (naam, n, totaal) => { const i = el('i'); i.style.width = (totaal ? n / totaal * 100 : 0) + '%'; return el('div', 'balk', el('div', 'rij', el('span', '', naam), el('b', '', n)), el('div', 'spoor', i)); };
 function zoekveld(tekst) { const i = el('input'); Object.assign(i, { type: 'search', placeholder: tekst, value: zoek, ariaLabel: tekst }); i.oninput = () => { zoek = i.value; const plek = $('resultaat'); plek.replaceChildren(...SCHERMEN[scherm].lijst()); }; return i; }
 function keuzeFilter(opties) { const s = el('select'); s.ariaLabel = 'Filter'; for (const [w, t] of opties) s.append(new Option(t, w)); s.value = filter; s.onchange = () => { filter = s.value; teken(); }; return s; }
+// ---------- functies aan/uit en onderhoud ----------
+const FUNCTIES = { punten: 'Punten', agenda: 'Agenda', berichten: 'Berichten', vakken: 'Vakken en bestanden', focus: 'Focustimer', streak: 'Streak', aftellen: 'Aftellers', notities: 'Notities', grafieken: 'Grafieken', doelen: 'Doelen en waarschuwingen', halen: 'Wat moet ik halen', melden: 'Fout melden' };
+const STANDEN = { aan: 'Aan', grijs: 'Grijs (binnenkort)', weg: 'Verborgen' };
+let schakel = [], voorWie = 'iedereen'; // 'iedereen', een niveau, of het id van een gebruiker
+const bereikVan = w => w === 'iedereen' ? ['iedereen', ''] : NIVEAUS[w] ? ['niveau', w] : ['gebruiker', w];
+const regelVan = (w, functie) => { const [b, d] = bereikVan(w); return schakel.find(s => s.bereik === b && s.doel === d && s.functie === functie)?.stand; };
+async function zetStand(w, functie, stand) {
+  const [bereik, doel] = bereikVan(w);
+  // Bij iedereen is "aan" de standaard; bij niveau en gebruiker betekent leeg: volg wat erboven staat.
+  if (!stand || (w === 'iedereen' && stand === 'aan')) ok(await db.from('schakelaars').delete().eq('bereik', bereik).eq('doel', doel).eq('functie', functie));
+  else ok(await db.from('schakelaars').upsert({ bereik, doel, functie, stand }));
+}
+function functieRij(f, naam) {
+  const s = el('select'); s.ariaLabel = naam;
+  if (voorWie !== 'iedereen') {
+    const erboven = !NIVEAUS[voorWie] && regelVan(gebruikers.find(g => g.id === voorWie)?.niveau || 'secundair', f) || regelVan('iedereen', f) || 'aan';
+    s.append(new Option(`Volgt algemeen (${STANDEN[erboven].toLowerCase()})`, ''));
+  }
+  for (const [w, t] of Object.entries(STANDEN)) s.append(new Option(t, w));
+  s.value = regelVan(voorWie, f) || (voorWie === 'iedereen' ? 'aan' : '');
+  s.onchange = () => doe(() => zetStand(voorWie, f, s.value), 'Opgeslagen.');
+  return el('div', 'regel', el('b', 'groei', naam), s);
+}
+function onderhoudKaart() {
+  const tekst = el('textarea'); Object.assign(tekst, { rows: 2, maxLength: 500, value: info.onderhoud_tekst || '', placeholder: 'Bericht voor de leerlingen (optioneel)', ariaLabel: 'Onderhoudsbericht' });
+  const zet = aan_ => doe(async () => ok(await db.from('app_info').update({ onderhoud: aan_, onderhoud_tekst: tekst.value.trim() }).eq('id', true)), aan_ ? 'Onderhoud staat aan.' : 'Onderhoud staat uit.');
+  return kaart('Onderhoudsmodus', el('p', info.onderhoud ? 'rood' : 'mut', info.onderhoud ? 'Aan: niemand behalve jij kan Gradus gebruiken.' : 'Uit: Gradus werkt gewoon.'), tekst,
+    el('div', 'knoppen', info.onderhoud ? knop('knop', () => zet(false), 'Onderhoud uitzetten') : knop('knop stil rood', () => { if (confirm('Onderhoud aanzetten? Niemand behalve jij kan Gradus dan gebruiken.')) zet(true); }, 'Onderhoud aanzetten'),
+      info.onderhoud ? knop('knop stil', () => zet(true), 'Bericht opslaan') : null));
+}
+
 const SCHERMEN = {
+  functies: { titel: 'Functies', teken() {
+    const g = gebruikers.find(x => x.id === voorWie);
+    const wie = el('select'); wie.ariaLabel = 'Voor wie';
+    wie.append(new Option('Iedereen', 'iedereen'), ...Object.entries(NIVEAUS).map(([k, t]) => new Option('Niveau: ' + t, k)), ...gebruikers.map(x => new Option('Gebruiker: ' + (x.naam ? `${x.naam} (${x.email})` : x.email), x.id)));
+    wie.value = voorWie; wie.onchange = () => { voorWie = wie.value; teken(); };
+    const uitzonderingen = gebruikers.filter(x => schakel.some(s => s.bereik === 'gebruiker' && s.doel === x.id));
+    return [onderhoudKaart(), el('div', 'filters', wie),
+      kaart(voorWie === 'iedereen' ? 'Voor iedereen' : NIVEAUS[voorWie] ? 'Enkel ' + NIVEAUS[voorWie].toLowerCase() : 'Enkel ' + (g?.naam || g?.email || ''), el('p', 'mut', 'Een gebruiker gaat voor op zijn niveau, een niveau op iedereen.'), ...Object.entries(FUNCTIES).map(([f, n]) => functieRij(f, n))),
+      uitzonderingen.length ? kaart('Gebruikers met een uitzondering', el('div', 'knoppen', ...uitzonderingen.map(x => knop('knop stil', () => { voorWie = x.id; teken(); }, x.naam || x.email)))) : null];
+  } },
   overzicht: { titel: 'Overzicht', teken() {
     const sinds = dagen => Date.now() - dagen * 864e5, n = gebruikers.length, wacht = scholen.filter(s => s.status === 'wacht');
     const tel = [['Gebruikers', n, 'accounts'], ['Nieuw', gebruikers.filter(g => new Date(g.aangemaakt) > sinds(7)).length, 'laatste 7 dagen'],
       ['Actief', gebruikers.filter(g => g.actief && new Date(g.actief) > sinds(7)).length, 'laatste 7 dagen'], ['Gekoppeld', gebruikers.filter(g => g.gekoppeld).length, 'met Smartschool']];
     const perSchool = scholen.map(s => [s.naam, opSchool(s.id)]).filter(x => x[1]).sort((a, b) => b[1] - a[1]);
     const zonder = gebruikers.filter(g => !schoolVan(g.school)).length;
-    return [el('div', 'kpis', ...tel.map(([a, b, c]) => el('div', 'kaart kpi', el('div', 'mut', a), el('b', '', b), el('div', 'mut', c)))),
+    return [info.onderhoud ? kaart('Onderhoud staat aan', knop('knop', () => { scherm = 'functies'; teken(); }, 'Bekijk')) : null,
+      el('div', 'kpis', ...tel.map(([a, b, c]) => el('div', 'kaart kpi', el('div', 'mut', a), el('b', '', b), el('div', 'mut', c)))),
       openMeldingen().length ? kaart(`${openMeldingen().length} open melding${openMeldingen().length > 1 ? 'en' : ''}`, knop('knop', () => { scherm = 'meldingen'; filter = ''; teken(); }, 'Bekijk')) : null,
       wacht.length ? kaart(`${wacht.length} school${wacht.length > 1 ? 'en wachten' : ' wacht'} op goedkeuring`, knop('knop', () => { scherm = 'scholen'; filter = 'wacht'; teken(); }, 'Bekijk')) : null,
       kaart('Privacyverklaring', el('p', info.contact && info.ouder ? '' : 'rood', info.contact && info.ouder ? `Verantwoordelijke: Siebe Schepens en ${info.ouder}. Contact: ${info.contact}.` : 'Vul de naam van je ouder en een contactadres in voor je anderen uitnodigt.'),
@@ -240,10 +284,10 @@ const SCHERMEN = {
     return l.length ? l.map(g => el('div', 'regel', el('div', 'groei', el('b', '', g.naam || 'Zonder naam', g.beheerder ? el('span', 'label goed', 'Beheerder') : null, g.geblokkeerd ? el('span', 'label wacht', 'Geblokkeerd') : null),
       el('div', '', g.email), el('small', 'mut', [NIVEAUS[g.niveau], schoolVan(g.school)?.naam, g.klas, g.jaar].filter(Boolean).join(' · ') || 'Nog niet ingesteld'),
       el('div', 'mut', `Sinds ${datum(g.aangemaakt)} · actief ${datum(g.actief)} · ${g.gekoppeld ? 'gekoppeld' : 'niet gekoppeld'}`)),
-      el('div', 'knoppen', knop('knop', () => bekijk(g.id), 'Gegevens'), knop('knop stil', () => bewerkGebruiker(g), 'Profiel')))) : [leeg('Geen gebruikers gevonden.')];
+      el('div', 'knoppen', knop('knop', () => bekijk(g.id), 'Gegevens'), knop('knop stil', () => bewerkGebruiker(g), 'Profiel'), knop('knop stil', () => { voorWie = g.id; scherm = 'functies'; teken(); scrollTo(0, 0); }, 'Functies')))) : [leeg('Geen gebruikers gevonden.')];
   }, teken() { return [el('div', 'filters', zoekveld('Zoek op naam, e-mail, school of klas'), keuzeFilter([['', 'Iedereen'], ...Object.entries(NIVEAUS), ['geblokkeerd', 'Geblokkeerd']])), kaart('', el('div', '', ...this.lijst()))].map((e, i) => { if (i) e.lastChild.id = 'resultaat'; return e; }); } }
 };
-const ICONEN = { overzicht: 'M4 20V10M10 20V4M16 20v-7M22 20H2', meldingen: 'M5 21V4h13l-2 4 2 4H5', scholen: 'M3 10l9-5 9 5-9 5zM7 12v5c3 2 7 2 10 0v-5', gebruikers: 'M9 4a4 4 0 100 8 4 4 0 000-8M2 21c1-5 13-5 14 0M16 5a3.5 3.5 0 010 7M18 16c2 1 3.5 2.5 4 5' };
+const ICONEN = { overzicht: 'M4 20V10M10 20V4M16 20v-7M22 20H2', meldingen: 'M5 21V4h13l-2 4 2 4H5', scholen: 'M3 10l9-5 9 5-9 5zM7 12v5c3 2 7 2 10 0v-5', functies: 'M4 7h10M18 7h2M4 17h4M12 17h8M16 4v6M10 14v6', gebruikers: 'M9 4a4 4 0 100 8 4 4 0 000-8M2 21c1-5 13-5 14 0M16 5a3.5 3.5 0 010 7M18 16c2 1 3.5 2.5 4 5' };
 function teken() {
   document.querySelector('nav').replaceChildren(...Object.keys(ICONEN).map(n => {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('viewBox', '0 0 24 24');

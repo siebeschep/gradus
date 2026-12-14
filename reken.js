@@ -47,6 +47,20 @@ function nodigVoor(lijst, aandeelDW, toets, doel) {
 }
 // 'tekort' onder de helft, 'onder' onder je doel, anders niets.
 const alarm = (waarde, half, doel) => waarde === null || waarde === undefined ? '' : waarde < half - 1e-9 ? 'tekort' : doel && waarde < doel - 1e-9 ? 'onder' : '';
+// Streak: aaneengesloten actieve dagen. Per week (ma-zo) mag je één dag overslaan; vandaag telt nog niet als gemist.
+function streak(dagen, vandaag) {
+  const d = new Date(vandaag + 'T12:00:00Z'), vrij = new Set();
+  let n = 0;
+  for (let i = 0; i < 3000; i++, d.setUTCDate(d.getUTCDate() - 1)) {
+    if (dagen.has(d.toISOString().slice(0, 10))) { n++; continue; }
+    if (i === 0) continue;
+    const maandag = new Date(d); maandag.setUTCDate(maandag.getUTCDate() - (maandag.getUTCDay() + 6) % 7);
+    const week = maandag.toISOString().slice(0, 10);
+    if (vrij.has(week)) break;
+    vrij.add(week);
+  }
+  return n;
+}
 // Hoger onderwijs: punten op 20, gewogen met studiepunten. Een 2e zit vervangt de 1e.
 const op20 = x => { if (x === '' || x === null || x === undefined) return null; const n = Number(String(x).replace(',', '.')); return Number.isFinite(n) && n >= 0 && n <= 20 ? n : null; };
 function hogerVak(v) {
@@ -64,4 +78,4 @@ function hogerOverzicht(lijst) {
     tweedeZit: alle.filter(v => v.status === 'tweedezit').length
   };
 }
-if (typeof module !== 'undefined') module.exports = { leesScore, isProefwerk, percent, berekenVak, semesterVan, isPWpunt, vakTotaal, verloop, nodigVoor, alarm, hogerVak, hogerOverzicht };
+if (typeof module !== 'undefined') module.exports = { leesScore, isProefwerk, percent, berekenVak, semesterVan, isPWpunt, vakTotaal, verloop, nodigVoor, alarm, streak, hogerVak, hogerOverzicht };

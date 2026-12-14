@@ -125,12 +125,13 @@ function klikbaar(node, actie) {
   node.onkeydown = e => { if (e.target === node && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); actie(); } };
   return node;
 }
-const meldKnop = (soort, item) => knop('knop stil', () => { if ($('venster').open) $('venster').close(); meldVenster(soort, item); }, '⚑ Fout melden');
+const meldKnop = (soort, item) => !aan('melden') ? null : knop('knop stil', () => { if ($('venster').open) $('venster').close(); meldVenster(soort, item); }, '⚑ Fout melden');
 const pen = (soort, item) => { if (ligtVast(item)) return null; const k = knop('pen', e => { e.stopPropagation(); bewerk(soort, item); }, '✎'); k.title = 'Aanpassen'; k.setAttribute('aria-label', k.title); return k; };
 
 // Een venster dat zelf een veld of knop kiest, geeft op een gsm meteen een keuzelijst of toetsenbord,
 // en op een Mac een (in Safari halve) blauwe rand. Daarom gaat de aandacht eerst naar de titel.
 function toonDialoog(d) {
+  d.classList.remove('ruim');
   const titel = d.querySelector('h3');
   if (titel) { titel.tabIndex = -1; titel.autofocus = true; }
   d.showModal();
@@ -168,7 +169,7 @@ function meldVenster(soort, item) {
   d.replaceChildren(form);
   toonDialoog(d);
 }
-const meldKaart = () => kaart('Mijn meldingen', el('p', 'mut', 'Klopt er iets niet aan wat uit Smartschool komt? Tik het item aan en kies "Fout melden", of meld het hier.'),
+const meldKaart = () => !aan('melden') ? null : kaart('Mijn meldingen', el('p', 'mut', 'Klopt er iets niet aan wat uit Smartschool komt? Tik het item aan en kies "Fout melden", of meld het hier.'),
   ...meldingen.slice(0, 10).map(m => el('div', 'toets', el('div', 'rij', el('b', 'naam', m.titel), el('span', 'label' + (m.status === 'klaar' ? ' gedaan' : ''), m.status === 'klaar' ? 'Afgehandeld' : 'Open')),
     el('div', 'mut', m.tekst), m.antwoord ? el('div', '', 'Antwoord: ' + m.antwoord) : null)),
   el('div', 'knoppen', knop('knop stil', () => meldVenster('', null), '⚑ Fout melden')));
@@ -197,15 +198,16 @@ const toetsRegel = (p, metVak) => { const k = el('div', 'toets', el('div', 'rij'
   el('div', 'mut', [metVak && p.vak, kort(p.datum), p.onderdeel, p.leerkracht, p.klas?.length && 'klas: ' + p.klas.join(', ')].filter(Boolean).join(' · ')), p.feedback && el('div', '', p.feedback));
   return ligtVast(p) ? klikbaar(k, () => detailPunt(p)) : k; };
 function kpis(c, extra) {
-  const a = alarm(c.totaal, 50, Number(doelen().totaal) || null);
+  const a = aan('doelen') ? alarm(c.totaal, 50, doelVan('totaal')) : '';
   return el('div', 'kpis', ...[['Totaal', pct(c.totaal), a ? ALARM[a].toLowerCase() : `gemiddelde van ${c.vakken.filter(v => v.totaal !== null).length} vakken`, a], ['Sterkste vak', pct(c.rang[0]?.totaal), c.rang[0]?.naam || ''], ['Zwakste vak', pct(c.rang.at(-1)?.totaal), c.rang.at(-1)?.naam || ''], extra]
     .map(([a, b, d, al]) => el('div', 'kaart kpi' + (al ? ' a-' + al : ''), el('div', 'mut', a), el('b', '', b), el('div', 'mut', d))));
 }
 
 // ---------- doelen, waarschuwingen en grafieken ----------
 const doelen = () => inst.doelen || {};
-const doelVak = naam => Number(doelen().vak?.[naam]) || null;
-const alarmVak = v => alarm(v.totaal, 50, doelVak(v.naam));
+const doelVak = naam => aan('doelen') ? Number(doelen().vak?.[naam]) || null : null;
+const doelVan = sleutel => aan('doelen') ? Number(doelen()[sleutel]) || null : null;
+const alarmVak = v => aan('doelen') ? alarm(v.totaal, 50, doelVak(v.naam)) : '';
 const ALARM = { tekort: 'Tekort', onder: 'Onder doel' };
 const getalVeld = (waarde, max, naam) => { const i = el('input'); Object.assign(i, { type: 'number', min: 1, max, step: 'any', inputMode: 'decimal', value: waarde ?? '', ariaLabel: naam }); return i; };
 function venster(...inhoud) {
@@ -229,7 +231,7 @@ function doelVenster(titel, huidig, max, bewaar) {
 const zetDoelVak = naam => w => { const vak = { ...doelen().vak }; if (w) vak[naam] = w; else delete vak[naam]; return bewaarInst({ doelen: { ...doelen(), vak } }); };
 const zetDoelTotaal = sleutel => w => bewaarInst({ doelen: { ...doelen(), [sleutel]: w } });
 // Klein en weggewerkt: in de beheerweergave is er niets in te stellen.
-const doelKnop = (huidig, eenheid, open) => BEKIJK ? null : knop('doelknop', e => { e.stopPropagation(); open(); }, huidig ? `◎ Doel ${getal(huidig)}${eenheid}` : '◎ Doel');
+const doelKnop = (huidig, eenheid, open) => BEKIJK || stand('doelen') === 'weg' ? null : !aan('doelen') ? Object.assign(knop('doelknop', null, '◎ Doel: binnenkort'), { disabled: true }) : knop('doelknop', e => { e.stopPropagation(); open(); }, huidig ? `◎ Doel ${getal(huidig)}${eenheid}` : '◎ Doel');
 
 function nodigVenster(v) {
   const d = $('venster'), doel = getalVeld(doelVak(v.naam) || 50, 100, 'Gewenst percentage'), max = getalVeld(20, 1000, 'Toets op hoeveel punten');
@@ -267,6 +269,7 @@ const vakAlarmen = c => c.vakken.filter(alarmVak).map(v => ({ naam: v.naam, waar
 // ---------- grafieken ----------
 const svgEl = (naam, attr) => { const n = document.createElementNS('http://www.w3.org/2000/svg', naam); for (const [k, v] of Object.entries(attr)) n.setAttribute(k, v); return n; };
 function miniLijn(punten, naam) {
+  if (!aan('grafieken')) return el('span', 'mini');
   if (punten.length < 2) return el('span', 'mini mut', '–');
   const w = punten.map(p => p.totaal), laag = Math.min(...w), hoog = Math.max(...w), bereik = Math.max(hoog - laag, 8), midden = (hoog + laag) / 2;
   const svg = svgEl('svg', { viewBox: '0 0 60 24', class: 'mini', role: 'img', 'aria-label': `Verloop ${naam}: van ${Math.round(w[0])}% naar ${Math.round(w.at(-1))}%` });
@@ -301,8 +304,8 @@ const totaalVerloop = punten => verloop(punten, l => {
   return t.length ? t.reduce((a, b) => a + b, 0) / t.length : null;
 });
 const vakVerloop = v => verloop(v.eigen, l => vakTotaal(l, inst.aandeel).totaal);
-const totaalKaart = c => el('section', 'kaart evolutie', el('div', 'rij', el('h3', '', 'Evolutie van je totaal'), el('span', 'rechts', doelKnop(Number(doelen().totaal) || null, '%', () => doelVenster('Doel voor je totaal', doelen().totaal, 100, zetDoelTotaal('totaal'))))),
-  grafiek(totaalVerloop(c.punten), Number(doelen().totaal) || null));
+const totaalKaart = c => onderdeel('grafieken', () => el('section', 'kaart evolutie', el('div', 'rij', el('h3', '', 'Evolutie van je totaal'), el('span', 'rechts', doelKnop(doelVan('totaal'), '%', () => doelVenster('Doel voor je totaal', doelVan('totaal'), 100, zetDoelTotaal('totaal'))))),
+  grafiek(totaalVerloop(c.punten), doelVan('totaal'))));
 
 // ---------- hoger onderwijs ----------
 const STATUS = { open: 'Nog geen punt', geslaagd: 'Geslaagd', getolereerd: 'Getolereerd', tweedezit: '2e zit', nietgeslaagd: 'Niet geslaagd' };
@@ -310,13 +313,13 @@ const hVakken = () => mijnVakken().filter(v => !periode || v.semester === period
 const punt20 = x => x === null ? '–' : getal(x);
 function hKpis() {
   const o = hogerOverzicht(hVakken());
-  const a = alarm(o.gemiddelde, 10, Number(doelen().hoger) || null);
+  const a = aan('doelen') ? alarm(o.gemiddelde, 10, doelVan('hoger')) : '';
   return el('div', 'kpis', ...[['Gemiddelde', o.gemiddelde === null ? '–' : getal(o.gemiddelde) + '/20', a ? ALARM[a].toLowerCase() : 'gewogen met studiepunten', a],
     ['Studiepunten', `${getal(o.spBehaald)}/${getal(o.spTotaal)}`, 'behaald'], ['Studierendement', pct(o.rendement), 'van wat al een punt heeft'],
     ['2e zit', String(o.tweedeZit), o.tweedeZit === 1 ? 'vak' : 'vakken']]
     .map(([a, b, d, al]) => el('div', 'kaart kpi' + (al ? ' a-' + al : ''), el('div', 'mut', a), el('b', '', b), el('div', 'mut', d))));
 }
-const alarmH = v => { const s = hogerVak(v); return s.status === 'getolereerd' ? '' : alarm(s.punt, 10, Number(v.doel) || null); };
+const alarmH = v => { const s = hogerVak(v); return !aan('doelen') || s.status === 'getolereerd' ? '' : alarm(s.punt, 10, Number(v.doel) || null); };
 const hAlarmen = vakken => vakken.filter(alarmH).map(v => ({ naam: v.naam, waarde: punt20(hogerVak(v).punt) + '/20', alarm: alarmH(v), open: () => bewerk('hvak', v) }));
 // Balk op 20 met een streepje op 10 en op je doel.
 function hBalk(punt, doel, naam, al) {
@@ -353,7 +356,7 @@ const hLijst = (vakken, niets) => vakken.length ? el('div', 'lijst', ...vakken.m
 function hogerPunten() {
   const vakken = hVakken();
   if (!vakken.length) return [el('div', 'kaart', el('h3', '', 'Nog geen vakken'), el('p', '', 'Voeg je vakken toe met hun studiepunten. Een punt vul je in zodra je het kent.'), knop('knop', nieuwVak, '+ Vak'))];
-  return [waarschuwing(hAlarmen(vakken)), hKpis(), hEvolutie(vakken, Number(doelen().hoger) || null), kaart('Mijn vakken', hLijst(vakken, ''))];
+  return [waarschuwing(hAlarmen(vakken)), hKpis(), onderdeel('grafieken', () => hEvolutie(vakken, doelVan('hoger'))), kaart('Mijn vakken', hLijst(vakken, ''))];
 }
 
 // ---------- schermen ----------
@@ -364,7 +367,7 @@ const takenOpen = () => agenda().filter(e => e.soort === 'taak' && dag0(e.van) >
 function taakKaart(e) {
   const d = new Date(e.van), over = Math.round((dag0(d) - dag0(new Date())) / 864e5);
   const vink = el('input'); Object.assign(vink, { type: 'checkbox', checked: !!e.klaar, ariaLabel: 'Afgewerkt' });
-  vink.onchange = () => doe(() => bewaarItem('agenda', e.rij, e.rij.bron ? { klaar: vink.checked } : { ...e.rij.eigen, klaar: vink.checked }));
+  vink.onchange = () => doe(async () => { await bewaarItem('agenda', e.rij, e.rij.bron ? { klaar: vink.checked } : { ...e.rij.eigen, klaar: vink.checked }); await noteerTaak(e, vink.checked); teken(); });
   const k = el('div', 'kaart taak' + (e.klaar ? ' klaar' : ''), vink, el('div', 'groei', el('b', 'naam', [e.vak, e.naam].filter(Boolean).join(' · ') || 'Taak'), el('div', 'mut', lang(d))),
     el('span', 'label' + (over < 3 && !e.klaar ? ' dringend' : ''), over < 0 ? 'voorbij' : over === 0 ? 'vandaag' : over === 1 ? 'morgen' : `${over} dagen`), pen('agenda', e));
   return ligtVast(e) ? klikbaar(k, () => detailItem(e)) : k;
@@ -441,7 +444,7 @@ const chip = e => {
   if (e.soort === 'taak') return itemChip(e);
   const c = knop('dagchip', () => detailItem(e), [e.vak, e.naam].filter(Boolean).join(' · ') || 'Activiteit'); c.title = c.textContent; return c;
 };
-const zetKlaar = t => doe(() => bewaarItem('agenda', t.rij, t.rij.bron ? { klaar: !t.klaar } : { ...t.rij.eigen, klaar: !t.klaar }));
+const zetKlaar = t => doe(async () => { const klaar = !t.klaar; await bewaarItem('agenda', t.rij, t.rij.bron ? { klaar } : { ...t.rij.eigen, klaar }); await noteerTaak(t, klaar); teken(); });
 
 // ---------- meer info over een les of item (zoals in Krijt) ----------
 const volDatum = d => new Date(d).toLocaleDateString('nl-BE', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -464,8 +467,9 @@ function detailItem(e) {
   const laatste = e.tot && dag0(new Date(new Date(e.tot) - 1));
   const wanneerTekst = laatste > dag0(e.van) ? `${volDatum(e.van)} t.e.m. ${volDatum(laatste)}` : `${volDatum(e.van)} · ${tijdvak(e)}`;
   detailVenster(taak ? `${soort}: ${titelTaak(e)}` : e.naam || e.vak || soort, kleurVan(e.vak || e.naam), wanneerTekst,
-    [['Vak', e.vak], ['Leerkracht', e.leerkracht], ['Lokaal', e.lokaal], ['Status', taak && (e.klaar ? 'Afgewerkt' : 'Nog te maken')]], null,
-    [taak ? knop('knop', () => { $('venster').close(); zetKlaar(e); }, e.klaar ? 'Toch niet af' : '✓ Afgewerkt') : null, wijzigKnop(e)].filter(Boolean));
+    [['Vak', e.vak], ['Leerkracht', e.leerkracht], ['Lokaal', e.lokaal], ['Status', taak && (e.klaar ? 'Afgewerkt' : 'Nog te maken')], ['Geleerd', taak && geleerdVoor(e.id) && duurTekst(geleerdVoor(e.id))]], null,
+    [taak ? knop('knop', () => { $('venster').close(); zetKlaar(e); }, e.klaar ? 'Toch niet af' : '✓ Afgewerkt') : null,
+      taak && !e.klaar && !BEKIJK && aan('focus') && !timer() ? knop('knop stil', () => { $('venster').close(); zetKeuze({ voor: 't:' + e.id }); scherm = 'focus'; teken(); scrollTo(0, 0); }, '⏱ Focus hierop') : null, wijzigKnop(e)].filter(Boolean));
 }
 function detailLes(b, nr) {
   const e = b.les, uniek = sleutel => [...new Set(b.alle.map(x => x[sleutel]).filter(Boolean))].join(', ');
@@ -648,17 +652,17 @@ const SCHERMEN = {
     if (isHoger()) {
       const nu = dag0(new Date()), lessen = agenda().filter(e => e.soort !== 'taak' && opDag(e, nu)), taken = takenOpen().filter(e => !e.klaar);
       const herkansen = hVakken().filter(v => hogerVak(v).status === 'tweedezit');
-      return [waarschuwing(hAlarmen(hVakken())), hKpis(), el('div', 'kolommen',
-        el('div', '', kaart('Lessen vandaag', ...(lessen.length ? lessen.map(lesBlok) : [leeg('Geen lessen vandaag.')])), kaart('Deadlines en examens', ...(taken.length ? taken.slice(0, 6).map(taakKaart) : [leeg('Niets op de planning.')]), knop('knop stil', () => bewerk('agenda', null, { soort: 'taak' }), '+ Deadline'))),
-        el('div', '', kaart('2e zit', hLijst(herkansen, 'Geen vakken in 2e zit.'), mijnVakken().length ? null : knop('knop', nieuwVak, '+ Voeg je eerste vak toe'))))];
+      return [waarschuwing(aan('punten') ? hAlarmen(hVakken()) : []), aan('punten') ? hKpis() : null, el('div', 'kolommen',
+        el('div', '', onderdeel('agenda', () => kaart('Lessen vandaag', ...(lessen.length ? lessen.map(lesBlok) : [leeg('Geen lessen vandaag.')]))), aan('agenda') && kaart('Deadlines en examens', ...(taken.length ? taken.slice(0, 6).map(taakKaart) : [leeg('Niets op de planning.')]), knop('knop stil', () => bewerk('agenda', null, { soort: 'taak' }), '+ Deadline'))),
+        el('div', '', ...vandaagExtra(), aan('punten') && kaart('2e zit', hLijst(herkansen, 'Geen vakken in 2e zit.'), mijnVakken().length ? null : knop('knop', nieuwVak, '+ Voeg je eerste vak toe'))))];
     }
     const c = cijfers(), nu = dag0(new Date());
     const lessen = agenda().filter(e => e.soort !== 'taak' && opDag(e, nu));
     const taken = takenOpen().filter(e => !e.klaar);
     const laatste = opDatum(c.punten).slice(0, 5);
-    return [waarschuwing(vakAlarmen(c)), kpis(c, ['Te doen', String(taken.length), taken.length === 1 ? 'taak of toets' : 'taken en toetsen']), el('div', 'kolommen',
-      el('div', '', kaart('Lessen vandaag', ...(lessen.length ? lessen.map(lesBlok) : [leeg('Geen lessen vandaag.')])), kaart('Binnenkort', ...(taken.length ? taken.slice(0, 5).map(taakKaart) : [leeg('Niets op de planning.')]))),
-      el('div', '', kaart('Laatste punten', ...(laatste.length ? laatste.map(p => toetsRegel(p, true)) : [leeg('Nog geen punten. Koppel de extensie onder Profiel.')]))))];
+    return [waarschuwing(aan('punten') ? vakAlarmen(c) : []), aan('punten') ? kpis(c, ['Te doen', String(taken.length), taken.length === 1 ? 'taak of toets' : 'taken en toetsen']) : null, el('div', 'kolommen',
+      el('div', '', onderdeel('agenda', () => kaart('Lessen vandaag', ...(lessen.length ? lessen.map(lesBlok) : [leeg('Geen lessen vandaag.')]))), onderdeel('agenda', () => kaart('Binnenkort', ...(taken.length ? taken.slice(0, 5).map(taakKaart) : [leeg('Niets op de planning.')])))),
+      el('div', '', ...vandaagExtra(), onderdeel('punten', () => kaart('Laatste punten', ...(laatste.length ? laatste.map(p => toetsRegel(p, true)) : [leeg('Nog geen punten. Koppel de extensie onder Profiel.')])))))];
   } },
   punten: { titel: 'Punten', acties() {
     if (isHoger()) {
@@ -684,7 +688,7 @@ const SCHERMEN = {
     const v = c.vakken.find(x => x.naam === gekozenVak);
     if (!v) return [leeg('Nog geen punten.')];
     const paneel = kaart(`${v.naam} · ${pct(v.totaal)}`,
-      el('div', 'vakacties', alarmVak(v) ? el('span', 'label al-' + alarmVak(v), ALARM[alarmVak(v)]) : null, doelKnop(doelVak(v.naam), '%', () => doelVenster('Doel voor ' + v.naam, doelVak(v.naam), 100, zetDoelVak(v.naam))), knop('doelknop', () => nodigVenster(v), 'Wat moet ik halen?')),
+      el('div', 'vakacties', alarmVak(v) ? el('span', 'label al-' + alarmVak(v), ALARM[alarmVak(v)]) : null, doelKnop(doelVak(v.naam), '%', () => doelVenster('Doel voor ' + v.naam, doelVak(v.naam), 100, zetDoelVak(v.naam))), aan('halen') ? knop('doelknop', () => nodigVenster(v), 'Wat moet ik halen?') : stand('halen') === 'grijs' ? Object.assign(knop('doelknop', null, 'Wat moet ik halen: binnenkort'), { disabled: true }) : null),
       ...opDatum(v.eigen).map(p => toetsRegel(p, false)));
     paneel.classList.add('vakpaneel');
     return [waarschuwing(vakAlarmen(c)), kpis(c, ['Toetsen', String(c.punten.length), c.vakken.length === 1 ? '1 vak' : `${c.vakken.length} vakken`]), totaalKaart(c), el('div', 'kolommen', el('div', '', overzicht), el('div', '', paneel))];
@@ -695,7 +699,8 @@ const SCHERMEN = {
     const vlak = rooster(start); vlak.classList.add('met-todo'); vlak.append(takenLijst(start));
     return [vlak];
   } },
-  berichten: { titel: 'Berichten', acties: () => [zoekveld('Zoek in berichten'), ...(BEKIJK ? [] : [knop('knop', () => bewerk('bericht', null, { van: 'Ik', datum: new Date().toISOString() }), '+ Notitie')])], teken() {
+  focus: { titel: 'Focus', teken: () => focusScherm() },
+  berichten: { titel: 'Berichten', acties: () => [zoekveld('Zoek in berichten'), ...(BEKIJK ? [] : [knop('knop', () => bewerk('bericht', null, { van: 'Ik', datum: new Date().toISOString() }), '+ Eigen bericht')])], teken() {
     const q = zoek.toLowerCase();
     const l = lijst('bericht').filter(b => !q || `${b.van} ${b.onderwerp} ${b.tekst}`.toLowerCase().includes(q)).sort((a, b) => (b.datum || '').localeCompare(a.datum || ''));
     if (!l.some(b => b.id === gekozenBericht)) gekozenBericht = l[0]?.id || '';
@@ -721,6 +726,7 @@ const SCHERMEN = {
         ...sub.map(p => knop('item', () => { pad = p; teken(); }, el('span', 'type t-map', '▸'), el('b', 'groei naam', p.at(-1)))),
         ...eigen.filter(f => gelijk(f.pad || [], pad)).map(f => rij(f))];
       if (inhoud.length === 1) inhoud.push(leeg('Deze map is leeg.'));
+      if (!pad.length) inhoud.push(notitieBlok(v));
       if (veilig(v.url) || ligtVast(v)) inhoud.push(el('div', 'knoppen', veilig(v.url) && buiten('Vak openen in Smartschool', v.url, 'knop stil'), ligtVast(v) && meldKnop('vak', v)));
     } else inhoud = [leeg('Nog geen vakken.')];
     return [el('div', 'twee' + (detail || q ? ' open' : ''), el('div', 'kaart lijst', ...vakken.map(x => knop('item' + (x.id === gekozenMap ? ' gekozen' : ''), () => { gekozenMap = x.id; pad = []; zoek = ''; toonDetail(); }, stip(x.naam), el('span', 'groei', el('b', 'naam', x.naam), el('small', 'mut', x.leerkracht || '')), el('small', 'mut', bestanden.filter(f => f.vak === x.id).length)))), el('div', 'kaart', q ? null : terugKnop('Vakken'), ...inhoud))];
@@ -847,16 +853,19 @@ function wachtwoordFormulier() {
   return form;
 }
 async function exporteer() {
-  const tekst = JSON.stringify(rijen.filter(r => !r.verwijderd).map(r => ({ ...waarde(r), categorie: r.soort, rij: undefined })), null, 2);
+  const fotos = BEKIJK ? [] : (await db.from('notitie_fotos').select('notitie_id,data')).data || [];
+  const alles = [...rijen.filter(r => !r.verwijderd).map(r => ({ ...waarde(r), categorie: r.soort, rij: undefined })),
+    ...activiteit.map(a => ({ ...a, categorie: 'studietijd' })), ...notities.map(n => ({ ...n, categorie: 'notitie', fotos: fotos.filter(f => f.notitie_id === n.id).map(f => f.data) }))];
+  const tekst = JSON.stringify(alles, null, 2);
   const bestand = new File([tekst], 'gradus.json', { type: 'application/json' });
   // Op gsm via het deelmenu: een download zou de app op je beginscherm vastzetten.
   if (aanraak() && navigator.canShare?.({ files: [bestand] })) return navigator.share({ files: [bestand] }).catch(() => {});
-  const a = el('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(rijen.filter(r => !r.verwijderd).map(r => ({ ...waarde(r), categorie: r.soort, rij: undefined })), null, 2)], { type: 'application/json' })); a.download = 'gradus.json'; a.click();
+  const a = el('a'); a.href = URL.createObjectURL(new Blob([tekst], { type: 'application/json' })); a.download = 'gradus.json'; a.click();
 }
 
 // ---------- account instellen (eerste keer) ----------
 // Verander deze datum enkel als de verklaring wezenlijk wijzigt: iedereen geeft dan opnieuw akkoord.
-const PRIVACY = '2026-12-14.2';
+const PRIVACY = '2026-12-14.3';
 const privacyLink = () => Object.assign(el('a', '', 'privacyverklaring'), { href: 'privacy.html', target: '_blank' });
 const NIVEAUS = { secundair: ['Secundair', 'Punten uit Smartschool, rooster en taken'], hogeschool: ['Hogeschool', 'Studiepunten, punten op 20, 2e zit'], universiteit: ['Universiteit', 'Studiepunten, punten op 20, 2e zit'] };
 const hogerUitleg = () => [el('p', '', el('b', '', 'Gemiddelde: '), 'op 20, elk vak weegt volgens zijn studiepunten. Een 2e zit vervangt de 1e.'),
@@ -1029,13 +1038,18 @@ function tekenUitleg() {
 }
 
 // ---------- tekenen ----------
-const ICONEN = { vandaag: 'M12 3v2M12 19v2M3 12h2M19 12h2M12 8a4 4 0 100 8 4 4 0 000-8', punten: 'M4 20V10M10 20V4M16 20v-7M22 20H2', agenda: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', berichten: 'M3 6h18v13H3zM3 7l9 7 9-7', bestanden: 'M3 6h6l2 2h10v11H3z', profiel: 'M12 4a4 4 0 100 8 4 4 0 000-8M4 21c1-5 15-5 16 0' };
+const ICONEN = { vandaag: 'M12 3v2M12 19v2M3 12h2M19 12h2M12 8a4 4 0 100 8 4 4 0 000-8', punten: 'M4 20V10M10 20V4M16 20v-7M22 20H2', agenda: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', focus: 'M12 5a8 8 0 100 16 8 8 0 000-16M12 9v4l3 2M9 2h6', berichten: 'M3 6h18v13H3zM3 7l9 7 9-7', bestanden: 'M3 6h6l2 2h10v11H3z', profiel: 'M12 4a4 4 0 100 8 4 4 0 000-8M4 21c1-5 15-5 16 0' };
+const SCHERMFUNCTIE = { punten: 'punten', agenda: 'agenda', focus: 'focus', berichten: 'berichten', bestanden: 'vakken' };
+const zichtbaar = n => (n !== 'berichten' || !isHoger()) && (!['profiel', 'focus'].includes(n) || !BEKIJK) && !(SCHERMFUNCTIE[n] && stand(SCHERMFUNCTIE[n]) === 'weg');
+// Aftellers en (zonder Focus-tab) de streak op Vandaag.
+const vandaagExtra = () => [onderdeel('aftellen', aftelKaart), !BEKIJK && aan('focus') ? onderdeel('streak', streakKaart) : null];
 function menu() {
-  document.querySelector('nav').replaceChildren(...Object.keys(ICONEN).filter(n => (n !== 'berichten' || !isHoger()) && (n !== 'profiel' || !BEKIJK)).map(n => {
+  document.querySelector('nav').replaceChildren(...Object.keys(ICONEN).filter(zichtbaar).map(n => {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('viewBox', '0 0 24 24');
     const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', ICONEN[n]); svg.append(p);
     const k = knop('', () => { scherm = n; zoek = ''; detail = false; teken(); scrollTo(0, 0); const s = $('scherm'); s.classList.remove('in'); void s.offsetWidth; s.classList.add('in'); }, svg, el('span', '', n === 'bestanden' ? 'Vakken' : n[0].toUpperCase() + n.slice(1)));
     if (n === scherm) k.setAttribute('aria-current', 'page');
+    if (SCHERMFUNCTIE[n] && !aan(SCHERMFUNCTIE[n])) k.classList.add('grijs');
     const koppelNodig = gekoppeld === false && !isHoger();
     if (n === 'profiel' && (koppelNodig || !heeftWachtwoord())) { k.append(el('i', 'bolletje', '!')); k.setAttribute('aria-label', heeftWachtwoord() ? 'Profiel: koppel de extensie' : 'Profiel: stel een wachtwoord in'); }
     return k;
@@ -1049,7 +1063,8 @@ function tekenInhoud() {
   const oud = getekend === scherm && $('scherm').querySelector('.rooster-kader');
   const links = oud && oud.dataset.week === String(week) ? oud.scrollLeft : null;
   const getypt = getekend === scherm && $('wachtwoordkaart');
-  $('scherm').replaceChildren(...SCHERMEN[scherm].teken().filter(Boolean));
+  const functie = SCHERMFUNCTIE[scherm];
+  $('scherm').replaceChildren(...(functie && !aan(functie) ? [binnenkort(functie)] : SCHERMEN[scherm].teken()).filter(Boolean));
   if (getypt && [...getypt.querySelectorAll('input[type=password]')].some(i => i.value)) $('wachtwoordkaart').replaceWith(getypt);
   $('scherm').querySelectorAll('.lijst').forEach((l, i) => { l.scrollTop = stand[i] || 0; });
   if (taakStand && $('scherm').querySelector('.takenlijst')) $('scherm').querySelector('.takenlijst').scrollTop = taakStand;
@@ -1077,16 +1092,21 @@ document.addEventListener('pointerdown', e => {
   setTimeout(() => g.remove(), 600);
 });
 function teken() {
-  if (scherm === 'berichten' && isHoger()) scherm = 'vandaag';
+  if (!zichtbaar(scherm)) scherm = 'vandaag';
   document.documentElement.dataset.thema = inst.thema || '';
   document.querySelectorAll('meta[name=theme-color]').forEach(m => m.content = inst.thema === 'donker' ? '#0a0b14' : inst.thema === 'licht' ? '#dde0f0' : m.media.includes('dark') ? '#0a0b14' : '#dde0f0');
   menu();
   $('titel').textContent = scherm === 'vandaag' && inst.naam ? 'Dag ' + inst.naam.split(' ')[0] : SCHERMEN[scherm].titel;
   if (scherm === 'agenda') $('titel').append(weekKiezer());
-  $('acties').replaceChildren(...(SCHERMEN[scherm].acties?.() || []));
+  $('acties').replaceChildren(...((!SCHERMFUNCTIE[scherm] || aan(SCHERMFUNCTIE[scherm])) && SCHERMEN[scherm].acties?.() || []));
   $('wwmelding').hidden = !gebruiker || !!BEKIJK || heeftWachtwoord() || scherm === 'profiel';
   tekenInhoud();
+  tekenOnderhoud();
+  loopTimer();
 }
+$('timerpil').onclick = () => { scherm = 'focus'; detail = false; teken(); scrollTo(0, 0); };
+$('onderhoudafmelden').onclick = () => db.auth.signOut({ scope: 'local' });
+$('onderhoudopnieuw').onclick = () => ververs();
 $('wwmelding').onclick = naarWachtwoord;
 
 // ---------- extensie ----------
@@ -1122,11 +1142,13 @@ addEventListener('message', e => {
 // Gegevens verschijnen vanzelf: om de paar tellen een kleine vraag of er iets veranderd is.
 let gezienStand = null, tekenNodig = false, kijkt = false;
 async function peil() {
-  const [a, b, c] = await Promise.all([
+  const [a, b, c, d, e] = await Promise.all([
     db.from('items').select('bijgewerkt', { count: 'exact' }).order('bijgewerkt', { ascending: false }).limit(1),
     db.from('instellingen').select('data').maybeSingle(),
-    db.from('koppelingen').select('laatst').maybeSingle()]);
-  return a.error || b.error || c.error ? null : vast([a.count, a.data?.[0]?.bijgewerkt, b.data?.data, !!c.data, c.data?.laatst]);
+    db.from('koppelingen').select('laatst').maybeSingle(),
+    db.from('schakelaars').select('bereik,doel,functie,stand'),
+    db.from('app_info').select('onderhoud,onderhoud_tekst').maybeSingle()]);
+  return a.error || b.error || c.error ? null : vast([a.count, a.data?.[0]?.bijgewerkt, b.data?.data, !!c.data, c.data?.laatst, d.data, e.data]);
 }
 // Niet hertekenen onder je vingers: wacht tot het venster dicht is en je niet typt.
 const magTekenen = () => (!$('venster').open || $('venster').dataset.ophalen) && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName);
@@ -1174,7 +1196,7 @@ $('later').onclick = () => { genegeerd = gevonden; $('update').hidden = true; };
 $('vernieuw').onclick = async () => {
   $('vernieuw').disabled = true; $('vernieuw').textContent = 'Bezig…';
   // Eerst alles vers ophalen, anders geeft de browser nog even de oude bestanden.
-  await Promise.all(['./', 'index.html', 'app.js', 'data.js', 'reken.js', 'config.js', 'stijl.css', 'supabase.js'].map(f => fetch(f, { cache: 'reload' }).catch(() => {})));
+  await Promise.all(['./', 'index.html', 'app.js', 'extra.js', 'data.js', 'reken.js', 'config.js', 'stijl.css', 'supabase.js'].map(f => fetch(f, { cache: 'reload' }).catch(() => {})));
   location.reload();
 };
 setInterval(() => { if (!document.hidden) kijkVersie(); }, 60000);
@@ -1215,7 +1237,7 @@ db.auth.onAuthStateChange((_, sessie) => setTimeout(async () => {
   toonUpdate();
   $('aanmelden').hidden = !!gebruiker;
   $('app').hidden = !gebruiker;
-  if (!gebruiker) { meldingen = []; beheerder = false; scholen = null; geladen = false; $('instel').close(); rijen = []; inst = { methode: 'punten', aandeel: 40, pw: {}, thema: '' }; gekoppeld = null; laatstOpgehaald = null; $('venster').close(); return; }
+  if (!gebruiker) { activiteit = []; notities = []; schakel = []; onderhoud = { aan: false, tekst: '' }; timerGeheugen = undefined; $('timerpil').hidden = $('onderhoud').hidden = true; meldingen = []; beheerder = false; scholen = null; geladen = false; $('instel').close(); rijen = []; inst = { methode: 'punten', aandeel: 40, pw: {}, thema: '' }; gekoppeld = null; laatstOpgehaald = null; $('venster').close(); return; }
   if (gebruiker.id === vorige) { if (hadWachtwoord !== heeftWachtwoord()) { hadWachtwoord = heeftWachtwoord(); teken(); } return; }
   hadWachtwoord = heeftWachtwoord();
   teken(); await ververs();

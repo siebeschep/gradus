@@ -16,3 +16,5 @@ nav button{position:relative}.bolletje{margin-left:auto;min-width:18px;padding:0
 .bekijkkop .knop{flex:none}
 #bekijk iframe{flex:1;width:100%;min-height:0;border:0}
 body.kijkt{overflow:hidden}
+
+.regel select{min-height:40px;max-width:100%}textarea{width:100%}@media (max-width:420px){nav button{font-size:10px;padding-left:0;padding-right:0;min-width:0}}
