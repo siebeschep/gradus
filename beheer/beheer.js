@@ -250,17 +250,37 @@ $('login').onsubmit = async e => {
   const { error } = await db.auth.signInWithPassword({ email: $('email').value.trim(), password: $('wachtwoord').value });
   $('loginstatus').textContent = error ? 'E-mailadres of wachtwoord klopt niet.' : '';
 };
+// ---------- nieuwe versie van de beheerapp (melding enkel voor wie aangemeld is) ----------
+const VERSIE = document.querySelector('meta[name=versie]')?.content;
+let genegeerd = null, gevonden = null;
+function toonUpdate() { $('update').hidden = $('app').hidden || !gevonden || gevonden === VERSIE || gevonden === genegeerd; }
+async function kijkVersie() {
+  try {
+    const r = await fetch('versie.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) return;
+    gevonden = (await r.json()).versie;
+    toonUpdate();
+  } catch (_) {}
+}
+$('later').onclick = () => { genegeerd = gevonden; toonUpdate(); };
+$('vernieuw').onclick = async () => {
+  $('vernieuw').disabled = true; $('vernieuw').textContent = 'Bezig…';
+  await Promise.all(['./', 'index.html', 'beheer.js', 'beheer.css', '../stijl.css', '../config.js', '../supabase.js'].map(f => fetch(f, { cache: 'reload' }).catch(() => {})));
+  location.reload();
+};
+setInterval(() => { if (!document.hidden) kijkVersie(); }, 60000);
 let wie = null;
 db.auth.onAuthStateChange((_, sessie) => setTimeout(async () => {
   const id = sessie?.user?.id || null;
   if (id && id === wie) return;
   wie = id;
   $('app').hidden = true; $('aanmelden').hidden = !!id;
+  toonUpdate();
   if (!id) { gebruikers = []; scholen = []; meldingen = []; items = []; scherm = 'overzicht'; $('venster').close(); return; }
   if ((await db.rpc('is_beheerder')).data !== true) {
     $('aanmelden').hidden = false; $('loginstatus').textContent = 'Dit account heeft geen toegang tot de beheerapp.';
     return db.auth.signOut({ scope: 'local' });
   }
-  $('app').hidden = false; teken(); await ververs();
+  $('app').hidden = false; teken(); kijkVersie(); await ververs();
 }, 0));
 addEventListener('focus', () => { if (!$('app').hidden && !$('venster').open && !['INPUT', 'SELECT'].includes(document.activeElement?.tagName)) ververs(); });

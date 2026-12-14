@@ -14,6 +14,10 @@ nieuw = re.sub(r'(src|href)="([a-z]+\.(?:js|css))"', lambda m: f'{m[1]}="{m[2]}?
 beheer = map_ / 'beheer'
 if beheer.exists():
     bh = re.sub(r'\?v=[0-9a-f]+', '', (beheer / 'index.html').read_text())
-    bv = hashlib.sha256(bh.encode() + b''.join((beheer / f).read_bytes() for f in ('beheer.js', 'beheer.css')) + (map_ / 'stijl.css').read_bytes()).hexdigest()[:12]
+    bh = re.sub(r'(<meta name="versie" content=")[^"]*', r'\1', bh)
+    bron = bh.encode() + b''.join((beheer / f).read_bytes() for f in ('beheer.js', 'beheer.css')) + b''.join((map_ / f).read_bytes() for f in ('stijl.css', 'supabase.js', 'config.js'))
+    bv = hashlib.sha256(bron).hexdigest()[:12]
+    bh = bh.replace('<meta name="versie" content="', '<meta name="versie" content="' + bv)
     (beheer / 'index.html').write_text(re.sub(r'(src|href)="((?:\.\./)?[a-z]+\.(?:js|css))"', lambda m: f'{m[1]}="{m[2]}?v={bv}"', bh))
+    (beheer / 'versie.json').write_text(json.dumps({'versie': bv}) + '\n')
 (map_ / 'versie.json').write_text(json.dumps({'versie': v}) + '\n')
