@@ -116,7 +116,8 @@ dialog ol{padding-left:20px}dialog li{margin:6px 0}
  .pen{min-width:40px;min-height:40px}.les .pen{min-width:36px;min-height:36px}
  .knop,.klein{min-height:42px}
 }
-input[type=date],input[type=datetime-local]{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%}
+input[type=date],input[type=time],input[type=datetime-local]{-webkit-appearance:none;appearance:none;display:block;width:100%;min-width:0;max-width:100%;min-height:44px;box-sizing:border-box}
+input::-webkit-date-and-time-value{text-align:left;min-height:1.4em}
 dialog{max-height:85dvh;overscroll-behavior:contain}
 @media (pointer:coarse){input[type=checkbox]{width:22px;height:22px;flex:none}}
 .wwform label input{display:block;width:100%;max-width:360px;margin-top:4px;min-height:42px}
@@ -371,8 +372,8 @@ dialog.ruim{width:min(680px,calc(100vw - 20px));max-width:none}
 @media (max-width:820px){
  :root.app-modus,:root.app-modus body{height:100%;overflow:hidden}
  :root.app-modus body::before{content:none}
- :root.app-modus main{position:fixed;left:0;right:0;bottom:0;top:var(--veilig-boven,env(safe-area-inset-top));overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-top:16px;
-  -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 18px);mask-image:linear-gradient(to bottom,transparent 0,#000 18px)}
+ :root.app-modus main{position:fixed;left:0;right:0;bottom:0;top:var(--veilig-boven,env(safe-area-inset-top));overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-top:28px;
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 14px);mask-image:linear-gradient(to bottom,transparent 0,#000 14px)}
  :root.app-modus .kolommen>div{scroll-margin-top:12px}
 }
 /* hele dag: een duidelijke schakelaar */
@@ -388,8 +389,10 @@ header{position:relative}#bel{position:relative;order:3;flex:none;display:grid;p
 .notilijst{display:grid;gap:8px;max-height:60vh;overflow:auto;margin:8px 0}
 .noti{display:grid;gap:2px;width:100%;text-align:left;padding:10px 12px;border-radius:12px;background:var(--binnen);border:1px solid var(--lijn);overflow-wrap:anywhere}
 .noti.nieuw{border-color:var(--acc);box-shadow:inset 3px 0 0 var(--acc)}.noti span{font-size:14px}
-.tweevelden{display:flex;flex-wrap:wrap;gap:10px}.tweevelden label{flex:1 1 130px;margin:0 0 4px}.tweevelden input,.tweevelden select{display:block;width:100%;min-height:40px;margin-top:4px}
-#meldinstel h4{margin:14px 0 4px}
+.meldblok{margin:8px 0;padding:0 14px;border:1px solid var(--lijn);border-radius:14px;background:var(--binnen)}
+.meldblok label.keuze.heledag{min-height:52px;margin:0;padding:0;border:0;background:none}
+.meldrij{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:0 0 12px;color:var(--mut);font-size:14px}
+.meldrij[hidden]{display:none}.meldrij select{flex:1 0 auto;min-width:0;max-width:100%;min-height:40px;background:var(--kaart);color:var(--ink)}
 /* examenmodus, volgorde van Vandaag */
 @media (max-width:999px){.vblokken{display:flex;flex-direction:column}.vblokken>div{display:contents}}
 .examenregel{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--lijn)}
@@ -404,3 +407,4 @@ header{position:relative}#bel{position:relative;order:3;flex:none;display:grid;p
 @media (max-width:820px){nav button.enkel-breed{display:none}}
 .examenregel .nietexamen{justify-self:start;margin-top:4px;min-height:34px;padding:4px 12px;font-size:13px}
 @media (max-width:420px){.vblok{gap:6px}.vblok label.heledag{padding-left:10px;padding-right:8px;font-size:14px;gap:6px}.pijlknop{width:38px;height:40px}}
+.merk b{white-space:nowrap}.merk .stappen{flex:0 1 auto;min-width:0}.merk .stappen i{flex:0 1 auto}

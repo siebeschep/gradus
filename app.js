@@ -889,6 +889,8 @@ async function exporteer() {
 // ---------- account instellen (eerste keer) ----------
 // Verander deze datum enkel als de verklaring wezenlijk wijzigt: iedereen geeft dan opnieuw akkoord.
 const PRIVACY = '2026-12-14.4';
+// Wat er bij de laatste wijziging veranderde, in één zin. Samen met PRIVACY aanpassen.
+const PRIVACY_NIEUW = 'Nieuw: pushmeldingen. Zet je ze aan, dan bewaren we een technisch adres van je toestel en je voorkeuren.';
 const privacyLink = () => Object.assign(el('a', '', 'privacyverklaring'), { href: 'privacy.html', target: '_blank' });
 const NIVEAUS = { secundair: ['Secundair', 'Punten uit Smartschool, rooster en taken'], hogeschool: ['Hogeschool', 'Studiepunten, punten op 20, 2e zit'], universiteit: ['Universiteit', 'Studiepunten, punten op 20, 2e zit'] };
 const hogerUitleg = () => [el('p', '', el('b', '', 'Gemiddelde: '), 'op 20, elk vak weegt volgens zijn studiepunten. Een 2e zit vervangt de 1e.'),
@@ -946,14 +948,34 @@ function sluitInstel() { wizard = null; $('instel').close(); }
 function instellen() {
   wizard = { stap: 0, zelf: !!inst.ingesteld, w: { niveau: inst.niveau || '', school: inst.school || '', naam: inst.naam || '', klas: inst.klas || '', jaar: inst.jaar || '', aandeel: inst.aandeel, thema: inst.thema || '', akkoord: inst.akkoord === PRIVACY } };
   if (wizard.zelf && inst.niveau && !inst.school) wizard.stap = 1; // enkel de school ontbreekt nog
-  else if (wizard.zelf && inst.akkoord !== PRIVACY) wizard.stap = 2; // enkel het akkoord ontbreekt nog
-  tekenInstel();
+  else if (wizard.zelf && inst.akkoord !== PRIVACY) wizard.enkelAkkoord = true; // enkel het akkoord ontbreekt nog
+  wizard.enkelAkkoord ? tekenAkkoord() : tekenInstel();
   if (!$('instel').open) $('instel').showModal();
 }
+// Een gewijzigde privacyverklaring: enkel opnieuw aanvaarden, niet alles opnieuw instellen.
+function tekenAkkoord() {
+  const d = $('instel'), i = el('input'); i.type = 'checkbox';
+  const kop = el('h3', '', 'Onze privacyverklaring is aangepast'); kop.id = 'insteltitel'; kop.tabIndex = -1; kop.autofocus = true;
+  const verder = el('button', 'knop', 'Akkoord');
+  const form = el('form', 'instelstap', kop, el('p', '', PRIVACY_NIEUW),
+    el('label', 'keuze akkoord', i, el('span', '', ' Ik heb de ', privacyLink(), ' gelezen en ga akkoord.')),
+    el('div', 'knoppen', knop('knop stil', () => { sluitInstel(); db.auth.signOut({ scope: 'local' }); }, 'Afmelden'), verder));
+  form.noValidate = true;
+  form.onsubmit = async e => {
+    e.preventDefault();
+    form.querySelector('.fout-tekst')?.remove();
+    if (!i.checked) return form.append(el('p', 'fout-tekst rood', 'Vink eerst aan dat je akkoord gaat.'));
+    verder.disabled = true;
+    try { await bewaarInst({ akkoord: PRIVACY }); sluitInstel(); teken(); }
+    catch (err) { verder.disabled = false; form.append(el('p', 'fout-tekst rood', 'Niet gelukt: ' + err.message)); }
+  };
+  d.replaceChildren(el('div', 'merk', Object.assign(el('img'), { src: 'icoon48.png', alt: '', width: 30, height: 30 }), el('b', '', 'Gradus')), form);
+  if (!d.open) d.showModal();
+}
 function tekenInstel(richting = 1) {
-  if (!wizard) return;
+  if (!wizard || wizard.enkelAkkoord) return;
   const d = $('instel'), w = wizard.w, hoger = w.niveau === 'hogeschool' || w.niveau === 'universiteit';
-  const stappen = ['niveau', 'school', 'jij', 'punten', ...(hoger ? [] : ['smartschool']), 'uiterlijk'];
+  const stappen = ['niveau', 'school', 'jij', 'punten', ...(hoger ? [] : ['smartschool']), 'uiterlijk', ...(aan('meldingen') ? ['meldingen'] : [])];
   const stap = stappen[wizard.stap], laatste = wizard.stap === stappen.length - 1;
   const ga = n => { wizard.stap += n; tekenInstel(n); };
   const veld = (sleutel, naam, extra) => { const i = el('input'); Object.assign(i, { value: w[sleutel], maxLength: 60, ...extra }); i.oninput = () => w[sleutel] = i.value; return el('label', '', naam, i); };
@@ -989,6 +1011,7 @@ function tekenInstel(richting = 1) {
     inhoud = [keuzes([['', 'Zoals toestel'], ['licht', 'Licht'], ['donker', 'Donker']], 'thema', zet),
       ...(op ? [el('h4', '', 'Zet Gradus op je beginscherm'), el('ol', '', ...op.map(t => el('li', '', t)))] : [])];
   }
+  if (stap === 'meldingen') { titel = 'Meldingen'; inhoud = meldStap(); }
   const klaar = async knopje => {
     knopje.disabled = true;
     try {
@@ -1017,7 +1040,7 @@ function tekenInstel(richting = 1) {
   d.replaceChildren(el('div', 'merk', Object.assign(el('img'), { src: 'icoon48.png', alt: '', width: 30, height: 30 }), el('b', '', 'Gradus'), bolletjes), form);
   if (d.open && richting) h.focus({ preventScroll: true });
 }
-$('instel').oncancel = e => { if (!wizard?.zelf) e.preventDefault(); else sluitInstel(); };
+$('instel').oncancel = e => { if (!wizard?.zelf || wizard.enkelAkkoord) e.preventDefault(); else sluitInstel(); };
 
 // ---------- uitleg bij het openen ----------
 const WEG = 'gradus-uitleg-weg';
