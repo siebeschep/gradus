@@ -436,4 +436,20 @@ header{position:relative}#bel{position:relative;order:3;flex:none;display:grid;p
 .nieuwhier{display:grid;gap:3px;padding:11px 13px;margin:0 0 12px;border-radius:12px;border:1.5px solid var(--acc);background:color-mix(in srgb,var(--acc) 10%,transparent);font-size:14px}
 .dagrij.lang .pk .pinfo{justify-content:flex-start;padding-top:12px}
 .nieuwhier{margin-top:12px}
-.pk.afspraak .pvak,.pk.afspraak .pwaar{white-space:normal}.ponder{display:block;margin-top:3px;font-size:11px;color:var(--mut)}
+.pk.afspraak .pvak,.pk.afspraak .pwaar{white-space:normal}
+/* Lessen en een activiteit op hetzelfde moment: naast elkaar, de tegel onder de muis wordt breder. */
+.rooster{transition:grid-template-columns .25s ease}
+.rooster .zij{display:grid;grid-template-rows:subgrid;column-gap:4px;min-width:0;padding:0 4px;border-left:1px solid var(--lijn);border-bottom:1px solid var(--lijn);transition:grid-template-columns .25s ease}
+.rooster .zij.vandaag{background:color-mix(in srgb,var(--acc) 6%,transparent)}
+.zcel{display:flex;flex-direction:column;gap:4px;min-width:0;padding:6px 0;overflow:hidden}
+.zij .pk{min-width:0;overflow:hidden;transition:box-shadow .2s,transform .2s}.zij .pinfo{min-width:0;justify-content:flex-start}
+.zcel:not(.groot) .pk :is(.pwaar,.ponderwerp){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.zcel:not(.groot) .pk.afspraak .pvak{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;hyphens:auto;overflow:hidden}
+.zcel.groot .pk{box-shadow:0 8px 22px rgba(0,0,0,.28)}.zcel.groot .pvak{white-space:normal}
+.znu{position:relative;pointer-events:none}
+.dagrij.zij{display:grid;column-gap:6px;transition:grid-template-columns .25s ease}.dagrij.zij .moment{grid-column:1}.dagrij.zij .zcel{padding:0}.dagrij.zij .pinfo{padding:8px}.dagrij.zij .pk{padding-right:0}.dagrij.zij .verder{display:none}
+@media (prefers-reduced-motion:reduce){.rooster,.rooster .zij,.dagrij.zij{transition:none}}
+/* Tussen alle tegels evenveel ruimte: in kolommen niet de marge én de tussenruimte optellen. */
+.kolommen>div>:last-child{margin-bottom:0}
+.vblokken{margin-bottom:12px}.vblokken>div>*{margin-bottom:0}
+@media (min-width:1000px){.vblokken>div{display:flex;flex-direction:column;gap:12px}}

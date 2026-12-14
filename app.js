@@ -408,12 +408,6 @@ function dagBlokken(items) {
   // Eén tegel per examen, ook al is het over meerdere lesuren verdeeld.
   for (const e of items.filter(e => (metDuur(e) && (e.soort !== 'taak' || examen(e))) || isAfspraak(e))) { const k = examen(e) ? `ex|${e.vak || e.id}` : `${minuten(e.van)}|${e.vak || e.id}`; per.set(k, [...(per.get(k) || []), e]); }
   const blokken = [...per.values()].map(g => ({ van: Math.min(...g.map(e => minuten(e.van))), tot: Math.max(...g.map(eindMin)), les: g.find(e => e.naam) || g[0], alle: g, taken: [], examen: examen(g[0]), afspraak: isAfspraak(g[0]) && !examen(g[0]) }));
-  // Lessen waar een afspraak of activiteit over valt, staan in die tegel.
-  for (const a of blokken.filter(b => b.afspraak)) for (const l of [...blokken]) {
-    if (l.afspraak || l.examen || l.les.soort !== 'les' || Math.min(a.tot, l.tot) - Math.max(a.van, l.van) < 20) continue;
-    blokken.splice(blokken.indexOf(l), 1);
-    (a.onder ||= []).push(l.les.vak || l.les.naam || 'Les');
-  }
   for (const t of items.filter(e => e.soort === 'taak' && !e.heleDag && !examen(e))) {
     const m = minuten(t.van), nu = blokken.filter(b => b.les && m >= b.van - 5 && m < b.tot - 5);
     let blok = nu.find(b => b.les.vak === t.vak) || (t.vak ? null : nu[0]);
@@ -559,11 +553,10 @@ function tegel(b, { nr, chevron } = {}) {
     }
     if (pauzes.length) new ResizeObserver(() => plaatsPauzes(k, b)).observe(k);
   } else if (b.afspraak) {
-    k.className = 'pk afspraak';
+    // Dezelfde tegel als een examen.
+    k.className = 'pk examentegel afspraak';
     k.append(knop('pinfo', () => detailItem(e), el('b', 'pvak', e.naam || e.vak || e.type || 'Activiteit'),
-      el('small', 'pwaar', [e.tot ? `${klok(b.van)}–${klok(b.tot)}` : klok(b.van), uniek('lokaal')].filter(Boolean).join(' · ')),
-      uniek('leerkracht') ? el('small', 'pwaar', uniek('leerkracht')) : null,
-      b.onder ? el('small', 'ponder', 'Tijdens: ' + [...new Set(b.onder)].join(', ')) : null));
+      el('small', 'pwaar', [e.tot ? `${klok(b.van)}–${klok(b.tot)}` : klok(b.van), uniek('lokaal')].filter(Boolean).join(' · '))));
   } else k.append(knop('pinfo', () => detailLes(b, nr),
     el('b', 'pvak', e.vak || e.naam || e.type || 'Activiteit'),
     e.vak && e.naam ? el('span', 'ponderwerp', e.naam) : null,
@@ -571,6 +564,63 @@ function tegel(b, { nr, chevron } = {}) {
   if (b.taken.length) k.append(el('div', 'ichips', ...b.taken.map(itemChip)));
   if (chevron) k.append(el('i', 'verder', '›'));
   return k;
+}
+// Vallen er lessen en een activiteit samen, dan staan ze naast elkaar in een eigen baan.
+const uurEind = (uren, b, s) => { if (typeof s !== 'number') return s; let t = s; while (uren[t + 1] && uren[t + 1].van < b.tot - 5) t++; return t; };
+function zijGroepen(blokken, uren) {
+  const alle = blokken.map(b => { const s = uurVan(uren, b.van); return { b, s, t: uurEind(uren, b, s) }; }), klaar = new Set(), uit = [];
+  for (const a of alle.filter(x => x.b.afspraak)) {
+    if (klaar.has(a)) continue;
+    const groep = [a]; let van = a.s, tot = a.t, meer = true;
+    while (meer) {
+      meer = false;
+      for (const x of alle) {
+        if (groep.includes(x) || (typeof van === 'number' ? typeof x.s !== 'number' || x.s > tot || x.t < van : x.s !== van)) continue;
+        groep.push(x); meer = true;
+        if (typeof van === 'number') { van = Math.min(van, x.s); tot = Math.max(tot, x.t); }
+      }
+    }
+    if (groep.length < 2) continue;
+    // Baan 0 voor de lessen; elke activiteit krijgt de eerste vrije baan ernaast.
+    const basis = groep.some(x => !x.b.afspraak) ? 1 : 0, einde = [];
+    for (const x of groep.slice().sort((p, q) => p.b.van - q.b.van)) {
+      klaar.add(x);
+      if (!x.b.afspraak) { x.baan = 0; continue; }
+      let i = basis; while (einde[i] > x.b.van) i++;
+      einde[i] = x.b.tot; x.baan = i;
+    }
+    uit.push({ van, tot, leden: groep, banen: 1 + Math.max(...groep.map(x => x.baan)) });
+  }
+  return uit;
+}
+// Eén cel per baan en beginuur.
+function zijCellen(groep, plaats, nr) {
+  const cellen = new Map();
+  for (const x of groep.leden) {
+    const sleutel = `${x.baan}|${x.s}`;
+    if (!cellen.has(sleutel)) { const c = el('div', 'zcel'); c.dataset.baan = x.baan; plaats(c, x); cellen.set(sleutel, c); }
+    cellen.get(sleutel).append(tegel(x.b, { nr: nr(x.s) }));
+  }
+  return [...cellen.values()];
+}
+// De tegel onder de muis wordt breder (de dag ook). Op een aanraakscherm: eerste tik vergroot, tweede opent.
+function groeit(vak, banen, voor, dagBreed) {
+  let actief = null;
+  const zet = b => {
+    actief = b;
+    vak.style.gridTemplateColumns = voor + Array.from({ length: banen }, (_, i) => `minmax(0, ${b === null ? 1 : i === b ? 3.2 : 1}fr)`).join(' ');
+    vak.querySelectorAll('.zcel').forEach(c => c.classList.toggle('groot', +c.dataset.baan === b));
+    dagBreed?.(b !== null);
+  };
+  zet(null);
+  const cel = e => e.target.closest('.zcel');
+  vak.addEventListener('pointerover', e => { if (e.pointerType === 'mouse' && cel(e) && +cel(e).dataset.baan !== actief) zet(+cel(e).dataset.baan); });
+  vak.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') zet(null); });
+  vak.addEventListener('focusin', e => { if (cel(e) && e.target.matches(':focus-visible')) zet(+cel(e).dataset.baan); });
+  vak.addEventListener('click', e => {
+    if (matchMedia('(hover: hover)').matches || !cel(e) || +cel(e).dataset.baan === actief) return;
+    e.preventDefault(); e.stopPropagation(); zet(+cel(e).dataset.baan);
+  }, true);
 }
 function nuLijn(u) {
   const lijn = el('div', 'nulijn', el('i'), el('span'), el('b', '', klok(nuMin())));
@@ -583,7 +633,7 @@ const tijdvan = (node, van, tot) => { node.dataset.van = van; node.dataset.tot =
 function rooster(start) {
   const dagen = dagenVan(start), uren = lesuren(), m = nuMin(), ditWeek = dagen.some(x => isVandaag(x.d));
   const raster = el('div', 'rooster');
-  raster.style.gridTemplateColumns = `64px repeat(${dagen.length}, minmax(0, 1fr))`;
+  raster.style.gridTemplateColumns = `64px ${dagen.map(() => 'minmax(0, 1fr)').join(' ')}`;
   const zet = (node, kolom, rij) => { node.style.gridColumn = kolom; node.style.gridRow = rij; raster.append(node); };
   zet(el('div', 'hoek'), 1, 1);
   dagen.forEach((x, i) => { const los = losseItems(x);
@@ -607,10 +657,22 @@ function rooster(start) {
         zet(el('div', 'vrijvak', el('b', '', x.vrij.naam), el('small', 'mut', 'geen lessen')), k + 2, `${vanaf + 2} / ${tem + 3}`);
       }
     }
-    const in_ = s => x.blokken.filter(b => uurVan(uren, b.van) === s);
+    const in_ = s => x.blokken.filter(b => uurVan(uren, b.van) === s), groepen = zijGroepen(x.blokken, uren);
     rijen.forEach((r, ri) => {
       if (r.soort === 'pauze') return;
       if (bedekt.has(`${k}|${r.soort}`)) return;
+      const groep = groepen.find(g => g.van === r.soort);
+      if (groep) {
+        const laatste = rijNr(groep.tot), eerste = ri + 2, rij = s => rijNr(s) - eerste + 1;
+        const vak = el('div', 'zij' + (isVandaag(x.d) ? ' vandaag' : ''));
+        if (typeof groep.van === 'number') for (let i = groep.van + 1; i <= groep.tot; i++) bedekt.add(`${k}|${i}`);
+        vak.append(...zijCellen(groep, (c, l) => { c.style.gridColumn = l.baan + 1; c.style.gridRow = `${rij(l.s)} / ${rij(l.t) + 1}`; }, s => uren[s]?.nr));
+        groeit(vak, groep.banen, '', aan_ => { raster.style.gridTemplateColumns = `64px ${dagen.map((_, i) => `minmax(0, ${aan_ && i === k ? 1.9 : 1}fr)`).join(' ')}`; });
+        const nuRij = isVandaag(x.d) && rijen.findIndex((q, i) => i >= ri && i <= laatste - 2 && q.u && m >= q.u.van && m < q.u.tot);
+        if (nuRij !== false && nuRij >= 0) { const l = el('div', 'znu', nuLijn(rijen[nuRij].u)); l.style.gridColumn = '1 / -1'; l.style.gridRow = nuRij - ri + 1; vak.append(l); }
+        zet(vak, k + 2, `${eerste} / ${laatste + 1}`);
+        return;
+      }
       const hier = in_(r.soort);
       // Een blokuur loopt door over de volgende lesuren, als daar niets anders staat.
       let tot = r.soort;
@@ -662,12 +724,36 @@ function dagBeeld() {
   const los = losseItems(x), uren = lesuren(), m = nuMin(), vandaag = isVandaag(x.d);
   const rijen = [];
   let vorige = -1;
+  const groepen = zijGroepen(x.blokken, uren), inGroep = new Set(groepen.flatMap(g => g.leden.map(l => l.b))), gehad = new Set();
   for (const b of x.blokken) {
-    const s = uurVan(uren, b.van), u = typeof s === 'number' ? uren[s] : null;
+    const groep = inGroep.has(b) ? groepen.find(g => g.leden.some(l => l.b === b)) : null;
+    if (groep && gehad.has(groep)) continue;
+    const s = groep ? groep.van : uurVan(uren, b.van), u = typeof s === 'number' ? uren[s] : null;
     if (u && vorige >= 0) for (let i = vorige; i < s; i++) { const p = pauzeNa(uren, i); if (p) {
       const bezig = vandaag && m >= p.van && m < p.tot;
       rijen.push(el('div', 'pauzebalk' + (bezig ? ' nu' : ''), icoon('pauze'), el('b', '', p.naam), el('span', '', `${klok(p.van)}–${klok(p.tot)}`), bezig ? el('span', 'nutekst', 'Nu · ' + klok(m)) : null));
     } }
+    if (groep) {
+      gehad.add(groep);
+      const vak = el('div', 'dagrij zij'), rij = new Map(), hoogtes = [];
+      for (let i = s; u && i <= groep.tot; i++) {
+        const nuUur = vandaag && m >= uren[i].van && m < uren[i].tot;
+        const tijd = tijdvan(uurCel(klok(uren[i].van), nuUur ? 'nu' : `${uren[i].nr}e`, nuUur), uren[i].van, uren[i].tot);
+        hoogtes.push('minmax(70px, auto)'); rij.set(i, hoogtes.length); tijd.style.gridColumn = 1; tijd.style.gridRow = hoogtes.length; vak.append(tijd);
+        const p = i < groep.tot && pauzeNa(uren, i);
+        if (p) { const t = tijdvan(el('div', 'moment tussen', icoon('pauze'), el('span', '', klok(p.van))), p.van, p.tot); hoogtes.push('26px'); t.style.gridColumn = 1; t.style.gridRow = hoogtes.length; vak.append(t); }
+      }
+      if (!u) {
+        const van = Math.min(...groep.leden.map(l => l.b.van)), tijd = uurCel(klok(van), klok(Math.max(...groep.leden.map(l => l.b.tot))));
+        hoogtes.push('auto'); tijd.style.gridColumn = 1; tijd.style.gridRow = 1; vak.append(tijd);
+      }
+      vak.style.gridTemplateRows = hoogtes.join(' ');
+      vak.append(...zijCellen(groep, (c, l) => { c.style.gridColumn = l.baan + 2; c.style.gridRow = u ? `${rij.get(l.s)} / ${rij.get(l.t) + 1}` : 1; }, i => uren[i]?.nr));
+      groeit(vak, groep.banen, '46px ');
+      if (u) vorige = groep.tot;
+      rijen.push(vak);
+      continue;
+    }
     // Een blokuur of examen loopt door over de volgende lesuren, zoals op laptop.
     let tot = s;
     if (u && b.les) while (uren[tot + 1] && uren[tot + 1].van < b.tot - 5 && !x.blokken.some(o => o !== b && uurVan(uren, o.van) === tot + 1)) tot++;
