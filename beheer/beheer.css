@@ -24,3 +24,6 @@ label.keuze.heledag{display:flex;align-items:center;justify-content:space-betwee
 label.heledag input{order:2;-webkit-appearance:none;appearance:none;flex:none;width:51px!important;height:31px!important;min-height:31px;margin:0!important;border:0;border-radius:16px;background:rgba(120,120,140,.45);position:relative;cursor:pointer;transition:background .2s}
 label.heledag input::after{content:'';position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.3);transition:transform .2s}
 label.heledag input:checked{background:var(--acc)}label.heledag input:checked::after{transform:translateX(20px)}
+
+/* bericht sturen */
+.kaart form label input,.kaart form label select,.kaart form label textarea,#venster form label textarea{display:block;width:100%;margin-top:4px}

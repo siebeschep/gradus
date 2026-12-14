@@ -24,12 +24,63 @@ async function laad() {
 }
 const ververs = async () => { try { await laad(); teken(); } catch (e) { toast('Kon niet laden: ' + e.message); } };
 // Voert iets uit, sluit het venster en laadt opnieuw; een fout blijft zichtbaar in het venster.
-async function doe(actie, klaar) {
-  try { await actie(); $('venster').close(); await laad(); teken(); if (klaar) toast(klaar); }
+async function doe(actie, klaar, melding) {
+  try { await actie(); $('venster').close(); await laad(); teken(); if (klaar) toast(klaar); if (melding) vraagMelding(melding); }
   catch (e) {
     const d = $('venster'); if (!d.open) return toast('Niet gelukt: ' + e.message);
     d.querySelector('.fout-tekst')?.remove(); d.append(el('p', 'fout-tekst rood', 'Niet gelukt: ' + e.message));
   }
+}
+
+// ---------- meldingen naar gebruikers ----------
+// Na een aanpassing kies je zelf of de gebruiker het te weten komt. Zulke berichten kan die niet uitzetten.
+async function verstuur(doelen, titel, tekst, scherm_) {
+  let n = 0;
+  for (const [bereik, doel] of doelen) n += ok(await db.rpc('beheer_meld', { p_bereik: bereik, p_doel: doel, p_titel: titel, p_tekst: tekst, p_scherm: scherm_ })) || 0;
+  return n;
+}
+const verstuurd = n => toast(`Melding verstuurd naar ${n} ${n === 1 ? 'gebruiker' : 'gebruikers'}.`);
+function meldVelden(titel = '', tekst = '') {
+  const t = el('input'), x = el('textarea');
+  Object.assign(t, { type: 'text', required: true, maxLength: 120, value: titel });
+  Object.assign(x, { rows: 3, maxLength: 500, value: tekst });
+  return { t, x, velden: [el('label', '', 'Titel', t), el('label', '', 'Bericht (mag leeg)', x)] };
+}
+function vraagMelding({ doelen, titel, tekst = '', scherm: scherm_ = 'vandaag' }) {
+  if (!doelen.length) return;
+  const d = $('venster'), { t, x, velden } = meldVelden(titel, tekst);
+  const kop = el('h3', '', 'Melding sturen?'); kop.id = 'vtitel'; kop.tabIndex = -1; kop.autofocus = true;
+  const wie = doelen.map(([b, id]) => b === 'iedereen' ? 'iedereen' : b === 'niveau' ? NIVEAUS[id] : b === 'school' ? schoolVan(id)?.naam || 'de school' : gebruikers.find(g => g.id === id)?.naam || gebruikers.find(g => g.id === id)?.email || 'de gebruiker').join(', ');
+  const form = el('form', '', kop, el('p', 'mut', 'Aan: ' + wie), ...velden,
+    el('div', 'knoppen', el('button', 'knop', 'Verstuur melding'), knop('knop stil', () => d.close(), 'Niet melden')));
+  let bezig_ = false;
+  form.onsubmit = async e => {
+    e.preventDefault();
+    if (bezig_) return;
+    bezig_ = true;
+    try { const n = await verstuur(doelen, t.value, x.value, scherm_); d.close(); verstuurd(n); }
+    catch (err) { bezig_ = false; toast('Niet gelukt: ' + err.message); }
+  };
+  d.replaceChildren(form);
+  d.showModal();
+}
+function berichtKaart() {
+  const wie = el('select'); wie.ariaLabel = 'Aan wie';
+  const groep = (label, lijst_) => { if (lijst_.length) wie.append(el('optgroup', '', ...lijst_.map(([w, n]) => new Option(n, w)))); if (lijst_.length) wie.lastChild.label = label; };
+  wie.append(new Option('Iedereen', 'iedereen|'));
+  groep('Niveau', Object.entries(NIVEAUS).map(([k, n]) => ['niveau|' + k, n]));
+  groep('School', scholen.map(s => ['school|' + s.id, s.naam]));
+  groep('Gebruiker', gebruikers.map(g => ['gebruiker|' + g.id, g.naam ? `${g.naam} (${g.email})` : g.email]));
+  const open_ = el('select'); for (const [w, n] of [['vandaag', 'Vandaag'], ['punten', 'Punten'], ['agenda', 'Agenda'], ['focus', 'Focus'], ['berichten', 'Berichten'], ['bestanden', 'Vakken'], ['profiel', 'Profiel']]) open_.append(new Option(n, w));
+  const { t, x, velden } = meldVelden();
+  const form = el('form', '', el('label', '', 'Aan', wie), ...velden, el('label', '', 'Opent op het scherm', open_), el('div', 'knoppen', el('button', 'knop', 'Verstuur')));
+  form.onsubmit = async e => {
+    e.preventDefault();
+    if (!confirm(`Deze melding versturen naar: ${wie.selectedOptions[0].textContent}?`)) return;
+    try { const n = await verstuur([wie.value.split('|')], t.value, x.value, open_.value); form.reset(); verstuurd(n); }
+    catch (err) { toast('Niet gelukt: ' + err.message); }
+  };
+  return kaart('Bericht sturen', form);
 }
 
 // ---------- formulieren ----------
@@ -43,7 +94,7 @@ function formulier(titel, velden, opslaan, ...extra) {
     invoer[sleutel] = i;
     return el('label', '', naam, i);
   }), el('div', 'knoppen', el('button', 'knop', 'Opslaan'), knop('knop stil', () => d.close(), 'Annuleer'), ...extra.filter(Boolean)));
-  form.onsubmit = e => { e.preventDefault(); doe(() => opslaan(Object.fromEntries(Object.entries(invoer).map(([k, i]) => [k, i.value.trim()]))), 'Opgeslagen.'); };
+  form.onsubmit = e => { e.preventDefault(); const v = Object.fromEntries(Object.entries(invoer).map(([k, i]) => [k, i.value.trim()])); doe(() => opslaan(v), 'Opgeslagen.', opslaan.melding?.(v)); };
   d.replaceChildren(form);
   d.showModal();
 }
@@ -54,31 +105,32 @@ function bewerkSchool(s) {
   if (samen) {
     samen.ariaLabel = 'Samenvoegen met';
     samen.append(new Option('Samenvoegen met…', ''), ...anderen.map(x => new Option(x.naam, x.id)));
-    samen.onchange = () => { const naar = schoolVan(samen.value); if (naar && confirm(`"${s.naam}" samenvoegen met "${naar.naam}"? Leerlingen gaan mee en "${s.naam}" verdwijnt.`)) doe(async () => ok(await db.rpc('beheer_voeg_samen', { p_van: s.id, p_naar: naar.id })), 'Samengevoegd.'); else samen.value = ''; };
+    samen.onchange = () => { const naar = schoolVan(samen.value); if (naar && confirm(`"${s.naam}" samenvoegen met "${naar.naam}"? Leerlingen gaan mee en "${s.naam}" verdwijnt.`)) doe(async () => ok(await db.rpc('beheer_voeg_samen', { p_van: s.id, p_naar: naar.id })), 'Samengevoegd.', { doelen: [['school', naar.id]], titel: 'Je school is aangepast', tekst: naar.naam, scherm: 'profiel' }); else samen.value = ''; };
   }
   formulier(s ? 'School aanpassen' : 'Nieuwe school', [
     ['naam', 'Naam', s?.naam], ['afkorting', 'Afkorting', s?.afkorting], ['gemeente', 'Gemeente', s?.gemeente],
     ['niveau', 'Niveau', s?.niveau || 'secundair', Object.entries(NIVEAUS)], ['dw', 'Dagelijks werk in % (leeg = onbekend)', s?.dw, 'number'],
     ['status', 'Status', s?.status || 'goed', [['goed', 'Goedgekeurd: iedereen ziet ze'], ['wacht', 'Wacht: enkel de toevoeger ziet ze']]]
-  ], async v => {
+  ], Object.assign(async v => {
     const rij = { ...v, dw: getalOfNiets(v.dw) };
     ok(s ? await db.from('scholen').update(rij).eq('id', s.id) : await db.from('scholen').insert(rij));
-  }, s && knop('knop stil rood', () => wisSchool(s), 'Verwijder'), samen);
+  }, { melding: v => s && opSchool(s.id) ? { doelen: [['school', s.id]], titel: 'Je school is aangepast', tekst: v.naam, scherm: 'profiel' } : null }), s && knop('knop stil rood', () => wisSchool(s), 'Verwijder'), samen);
 }
 function wisSchool(s) {
   const n = opSchool(s.id);
+  const leden = gebruikers.filter(g => g.school === s.id).map(g => ['gebruiker', g.id]);
   if (confirm(`"${s.naam}" verwijderen?` + (n ? ` ${n} gebruiker(s) moeten dan opnieuw een school kiezen.` : ''))) doe(async () => {
     for (const g of gebruikers.filter(g => g.school === s.id)) ok(await db.rpc('beheer_pas_gebruiker', { p_id: g.id, p_velden: { school: '' } }));
     ok(await db.from('scholen').delete().eq('id', s.id));
-  }, 'Verwijderd.');
+  }, 'Verwijderd.', leden.length ? { doelen: leden, titel: 'Kies opnieuw je school', tekst: s.naam + ' staat niet meer in de lijst.', scherm: 'profiel' } : null);
 }
 function bewerkGebruiker(g) {
   formulier(g.naam || g.email, [
     ['naam', 'Voornaam', g.naam], ['niveau', 'Niveau', g.niveau || '', [['', 'Nog niet gekozen'], ...Object.entries(NIVEAUS)]],
     ['school', 'School', g.school || '', [['', 'Geen'], ...scholen.map(s => [s.id, `${s.naam} (${NIVEAUS[s.niveau].toLowerCase()})`])]],
     ['klas', 'Klas of opleiding', g.klas], ['jaar', 'Jaar (hoger onderwijs)', g.jaar], ['aandeel', 'Dagelijks werk in %', g.aandeel ?? 40, 'number']
-  ], async v => ok(await db.rpc('beheer_pas_gebruiker', { p_id: g.id, p_velden: { ...v, aandeel: getalOfNiets(v.aandeel) ?? 40 } })),
-  !g.beheerder && knop('knop stil', () => { if (g.geblokkeerd || confirm(`${g.email} blokkeren? Die kan dan niet meer aanmelden en de extensie wordt ontkoppeld.`)) doe(async () => ok(await db.rpc('beheer_blokkeer', { p_id: g.id, p_aan: !g.geblokkeerd })), g.geblokkeerd ? 'Gedeblokkeerd.' : 'Geblokkeerd.'); }, g.geblokkeerd ? 'Deblokkeer' : 'Blokkeer'),
+  ], Object.assign(async v => ok(await db.rpc('beheer_pas_gebruiker', { p_id: g.id, p_velden: { ...v, aandeel: getalOfNiets(v.aandeel) ?? 40 } })), { melding: () => ({ doelen: [['gebruiker', g.id]], titel: 'Je gegevens zijn aangepast', scherm: 'profiel' }) }),
+  !g.beheerder && knop('knop stil', () => { if (g.geblokkeerd || confirm(`${g.email} blokkeren? Die kan dan niet meer aanmelden en de extensie wordt ontkoppeld.`)) doe(async () => ok(await db.rpc('beheer_blokkeer', { p_id: g.id, p_aan: !g.geblokkeerd })), g.geblokkeerd ? 'Gedeblokkeerd.' : 'Geblokkeerd.', g.geblokkeerd ? { doelen: [['gebruiker', g.id]], titel: 'Je account werkt weer' } : null); }, g.geblokkeerd ? 'Deblokkeer' : 'Blokkeer'),
   !g.beheerder && knop('knop stil rood', () => { if (confirm(`${g.email} en al zijn gegevens definitief verwijderen? Dit kan niet ongedaan gemaakt worden.`)) doe(async () => ok(await db.rpc('beheer_verwijder', { p_id: g.id })), 'Account verwijderd.'); }, 'Verwijder account'));
 }
 
@@ -129,7 +181,7 @@ function itemFormulier(user, s, r) {
     };
     return el('label', k === 'heleDag' ? 'keuze heledag' : type === 'checkbox' ? 'keuze' : '', ...(type === 'checkbox' ? [i, ' ' + naam] : [naam, i]));
   }));
-  const bewaar = (eigen, verwijderd, melding) => doe(async () => ok(await db.rpc('beheer_pas_item', { p_user: user, p_soort: s, p_id: r?.id || 'eigen-' + crypto.randomUUID(), p_eigen: eigen, p_verwijderd: verwijderd })), melding);
+  const bewaar = (eigen, verwijderd, melding) => doe(async () => ok(await db.rpc('beheer_pas_item', { p_user: user, p_soort: s, p_id: r?.id || 'eigen-' + crypto.randomUUID(), p_eigen: eigen, p_verwijderd: verwijderd })), melding, { doelen: [['gebruiker', user]], titel: { punt: 'Je punten zijn aangepast', agenda: 'Je agenda is aangepast', vak: 'Je vakken zijn aangepast', bestand: 'Je bestanden zijn aangepast', bericht: 'Een bericht is aangepast' }[s], scherm: { punt: 'punten', agenda: 'agenda', vak: 'bestanden', bestand: 'bestanden', bericht: 'berichten' }[s] });
   form.append(el('div', 'knoppen', el('button', 'knop', 'Opslaan'), knop('knop stil', () => d.close(), 'Annuleer'),
     r && !r.verwijderd && knop('knop stil rood', () => { if (confirm('Dit item verwijderen bij deze gebruiker?')) bewaar(r.eigen, true, 'Verwijderd.'); }, 'Verwijder'),
     r?.verwijderd && knop('knop stil', () => bewaar(r.eigen, false, 'Teruggezet.'), 'Zet terug'),
@@ -174,7 +226,7 @@ async function openMelding(m) {
 }
 function handelAf(m) {
   formulier('Melding afhandelen', [['antwoord', 'Antwoord aan de leerling (mag leeg)', m.antwoord]],
-    async v => ok(await db.from('meldingen').update({ status: 'klaar', antwoord: v.antwoord }).eq('id', m.id)));
+    Object.assign(async v => ok(await db.from('meldingen').update({ status: 'klaar', antwoord: v.antwoord }).eq('id', m.id)), { melding: v => ({ doelen: [['gebruiker', m.user_id]], titel: 'Je melding is afgehandeld', tekst: v.antwoord, scherm: 'profiel' }) }));
 }
 
 // ---------- schermen ----------
@@ -182,7 +234,7 @@ const balk = (naam, n, totaal) => { const i = el('i'); i.style.width = (totaal ?
 function zoekveld(tekst) { const i = el('input'); Object.assign(i, { type: 'search', placeholder: tekst, value: zoek, ariaLabel: tekst }); i.oninput = () => { zoek = i.value; const plek = $('resultaat'); plek.replaceChildren(...SCHERMEN[scherm].lijst()); }; return i; }
 function keuzeFilter(opties) { const s = el('select'); s.ariaLabel = 'Filter'; for (const [w, t] of opties) s.append(new Option(t, w)); s.value = filter; s.onchange = () => { filter = s.value; teken(); }; return s; }
 // ---------- functies aan/uit en onderhoud ----------
-const FUNCTIES = { punten: 'Punten', agenda: 'Agenda', berichten: 'Berichten', vakken: 'Vakken en bestanden', focus: 'Focustimer', streak: 'Streak', aftellen: 'Aftellers', notities: 'Notities', grafieken: 'Grafieken', doelen: 'Doelen en waarschuwingen', halen: 'Wat moet ik halen', melden: 'Fout melden' };
+const FUNCTIES = { punten: 'Punten', agenda: 'Agenda', berichten: 'Berichten', vakken: 'Vakken en bestanden', focus: 'Focustimer', streak: 'Streak', aftellen: 'Aftellers', notities: 'Notities', grafieken: 'Grafieken', doelen: 'Doelen en waarschuwingen', halen: 'Wat moet ik halen', melden: 'Fout melden', meldingen: 'Meldingen' };
 const STANDEN = { aan: 'Aan', grijs: 'Grijs (binnenkort)', weg: 'Verborgen' };
 let schakel = [], voorWie = 'iedereen'; // 'iedereen', een niveau, of het id van een gebruiker
 const bereikVan = w => w === 'iedereen' ? ['iedereen', ''] : NIVEAUS[w] ? ['niveau', w] : ['gebruiker', w];
@@ -201,12 +253,12 @@ function functieRij(f, naam) {
   }
   for (const [w, t] of Object.entries(STANDEN)) s.append(new Option(t, w));
   s.value = regelVan(voorWie, f) || (voorWie === 'iedereen' ? 'aan' : '');
-  s.onchange = () => doe(() => zetStand(voorWie, f, s.value), 'Opgeslagen.');
+  s.onchange = () => doe(() => zetStand(voorWie, f, s.value), 'Opgeslagen.', { doelen: [bereikVan(voorWie)], titel: 'Er is iets veranderd in Gradus', tekst: `${naam}: ${s.value ? STANDEN[s.value].toLowerCase() : 'volgt weer de algemene instelling'}.` });
   return el('div', 'regel', el('b', 'groei', naam), s);
 }
 function onderhoudKaart() {
   const tekst = el('textarea'); Object.assign(tekst, { rows: 2, maxLength: 500, value: info.onderhoud_tekst || '', placeholder: 'Bericht voor de leerlingen (optioneel)', ariaLabel: 'Onderhoudsbericht' });
-  const zet = aan_ => doe(async () => ok(await db.from('app_info').update({ onderhoud: aan_, onderhoud_tekst: tekst.value.trim() }).eq('id', true)), aan_ ? 'Onderhoud staat aan.' : 'Onderhoud staat uit.');
+  const zet = aan_ => doe(async () => ok(await db.from('app_info').update({ onderhoud: aan_, onderhoud_tekst: tekst.value.trim() }).eq('id', true)), aan_ ? 'Onderhoud staat aan.' : 'Onderhoud staat uit.', { doelen: [['iedereen', '']], titel: aan_ ? 'Gradus is even in onderhoud' : 'Gradus werkt weer', tekst: aan_ ? tekst.value.trim() : '' });
   return kaart('Onderhoudsmodus', el('p', info.onderhoud ? 'rood' : 'mut', info.onderhoud ? 'Aan: niemand behalve jij kan Gradus gebruiken.' : 'Uit: Gradus werkt gewoon.'), tekst,
     el('div', 'knoppen', info.onderhoud ? knop('knop', () => zet(false), 'Onderhoud uitzetten') : knop('knop stil rood', () => { if (confirm('Onderhoud aanzetten? Niemand behalve jij kan Gradus dan gebruiken.')) zet(true); }, 'Onderhoud aanzetten'),
       info.onderhoud ? knop('knop stil', () => zet(true), 'Bericht opslaan') : null));
@@ -236,6 +288,7 @@ const SCHERMEN = {
       kaart('Privacyverklaring', el('p', info.contact && info.ouder ? '' : 'rood', info.contact && info.ouder ? `Verantwoordelijke: Siebe Schepens en ${info.ouder}. Contact: ${info.contact}.` : 'Vul de naam van je ouder en een contactadres in voor je anderen uitnodigt.'),
         el('div', 'knoppen', knop('knop stil', () => formulier('Privacyverklaring', [['ouder', 'Naam van je ouder', info.ouder], ['contact', 'E-mailadres voor vragen (openbaar)', info.contact, 'email']], async v => ok(await db.from('app_info').update(v).eq('id', true))), 'Invullen'),
           Object.assign(el('a', 'knop stil', 'Bekijk'), { href: '../privacy.html', target: '_blank' }))),
+      berichtKaart(),
       el('div', 'kolommen', kaart('Per school', ...perSchool.map(([a, b]) => balk(a, b, n)), zonder ? balk('Nog geen school', zonder, n) : null),
         kaart('Per niveau', ...Object.entries(NIVEAUS).map(([k, t]) => balk(t, gebruikers.filter(g => g.niveau === k).length, n))))];
   } },
@@ -274,7 +327,7 @@ const SCHERMEN = {
       const wacht = s.status === 'wacht', wie = gebruikers.find(g => g.id === s.door);
       return el('div', 'regel', el('div', 'groei', el('b', '', s.naam, wacht ? el('span', 'label wacht', 'Wacht') : null),
         el('small', 'mut', [NIVEAUS[s.niveau], s.gemeente, s.dw !== null && `DW ${s.dw}% · PW ${100 - s.dw}%`, `${opSchool(s.id)} gebruiker(s)`, wacht && wie && 'door ' + wie.email].filter(Boolean).join(' · '))),
-        el('div', 'knoppen', wacht ? knop('knop', () => doe(async () => ok(await db.from('scholen').update({ status: 'goed' }).eq('id', s.id)), 'Goedgekeurd.'), 'Keur goed') : null,
+        el('div', 'knoppen', wacht ? knop('knop', () => doe(async () => ok(await db.from('scholen').update({ status: 'goed' }).eq('id', s.id)), 'Goedgekeurd.', s.door ? { doelen: [['gebruiker', s.door]], titel: 'Je school is goedgekeurd', tekst: s.naam, scherm: 'profiel' } : null), 'Keur goed') : null,
           wacht ? knop('knop stil rood', () => wisSchool(s), 'Weiger') : null, knop('knop stil', () => bewerkSchool(s), 'Aanpassen')));
     }) : [leeg('Geen scholen gevonden.')];
   }, teken() { return [el('div', 'filters', zoekveld('Zoek een school'), keuzeFilter([['', 'Alles'], ['wacht', 'Wacht op goedkeuring'], ...Object.entries(NIVEAUS)])), kaart('', el('div', '', ...this.lijst()))].map((e, i) => { if (i) e.lastChild.id = 'resultaat'; return e; }); } },

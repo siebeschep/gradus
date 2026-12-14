@@ -49,7 +49,7 @@ async function laad() {
   rijen = alles;
   inst = { ...inst, ...data?.data };
   geladen = true;
-  await Promise.all([laadScholen(), laadExtra(), db.rpc('is_beheerder').then(r => { beheerder = r.data === true; })]);
+  await Promise.all([laadScholen(), laadExtra(), laadNotis(), db.rpc('is_beheerder').then(r => { beheerder = r.data === true; })]);
   const m = await db.from('meldingen').select('id,soort,item_id,titel,tekst,status,antwoord,aangemaakt').order('aangemaakt', { ascending: false }).limit(50);
   if (!m.error && Array.isArray(m.data)) meldingen = m.data;
 }

@@ -2,7 +2,7 @@
 // Wordt vóór app.js geladen: hier staan enkel functies, die pas later lopen.
 
 // ---------- schakelaars en onderhoud ----------
-const FUNCTIES = { punten: 'Punten', agenda: 'Agenda', berichten: 'Berichten', vakken: 'Vakken en bestanden', focus: 'Focustimer', streak: 'Streak', aftellen: 'Aftellers', notities: 'Notities', grafieken: 'Grafieken', doelen: 'Doelen en waarschuwingen', halen: 'Wat moet ik halen', melden: 'Fout melden' };
+const FUNCTIES = { punten: 'Punten', agenda: 'Agenda', berichten: 'Berichten', vakken: 'Vakken en bestanden', focus: 'Focustimer', streak: 'Streak', aftellen: 'Aftellers', notities: 'Notities', grafieken: 'Grafieken', doelen: 'Doelen en waarschuwingen', halen: 'Wat moet ik halen', melden: 'Fout melden', meldingen: 'Meldingen' };
 var schakel = [], onderhoud = { aan: false, tekst: '' }, activiteit = [], notities = [];
 
 // Het meest persoonlijke wint: gebruiker, dan niveau, dan iedereen.

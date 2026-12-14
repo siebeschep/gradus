@@ -820,6 +820,7 @@ function profiel() {
           await db.auth.signOut({ scope: 'local' });
         }, 'Verwijder account')), el('p', 'mut', 'Versie ' + VERSIE + ' · ', privacyLink())),
       wachtwoordKaart(),
+      meldInstelKaart(),
       (!hoger || meldingen.length) ? meldKaart() : null,
       kaart('Verwijderde items', ...(weg.length ? weg.slice(0, 50).map(r => { const w = waarde(r); return el('div', 'toets rij', el('span', 'naam', w.titel || w.onderwerp || w.naam || w.vak || 'Item'), knop('knop stil klein', () => doe(() => herstel(r)), 'Zet terug')); }) : [leeg('Niets verwijderd.')]))))];
 }
@@ -873,7 +874,7 @@ async function exporteer() {
 
 // ---------- account instellen (eerste keer) ----------
 // Verander deze datum enkel als de verklaring wezenlijk wijzigt: iedereen geeft dan opnieuw akkoord.
-const PRIVACY = '2026-12-14.3';
+const PRIVACY = '2026-12-14.4';
 const privacyLink = () => Object.assign(el('a', '', 'privacyverklaring'), { href: 'privacy.html', target: '_blank' });
 const NIVEAUS = { secundair: ['Secundair', 'Punten uit Smartschool, rooster en taken'], hogeschool: ['Hogeschool', 'Studiepunten, punten op 20, 2e zit'], universiteit: ['Universiteit', 'Studiepunten, punten op 20, 2e zit'] };
 const hogerUitleg = () => [el('p', '', el('b', '', 'Gemiddelde: '), 'op 20, elk vak weegt volgens zijn studiepunten. Een 2e zit vervangt de 1e.'),
@@ -1109,7 +1110,7 @@ const skelet = () => { const s = el('div', 'skelet', el('div', 'skeletrij', ...[
 function teken() {
   if (!geladen) { // nog niets binnen: geen lege cijfers tonen
     menu(); $('titel').textContent = SCHERMEN[scherm].titel; $('acties').replaceChildren(); $('wwmelding').hidden = true;
-    $('scherm').replaceChildren(skelet()); getekend = null; return;
+    $('scherm').replaceChildren(skelet()); getekend = null; $('bel').hidden = true; return;
   }
   if (!zichtbaar(scherm)) scherm = 'vandaag';
   document.documentElement.dataset.thema = inst.thema || '';
@@ -1120,6 +1121,7 @@ function teken() {
   $('acties').replaceChildren(...((!SCHERMFUNCTIE[scherm] || aan(SCHERMFUNCTIE[scherm])) && SCHERMEN[scherm].acties?.() || []));
   $('wwmelding').hidden = !gebruiker || !!BEKIJK || heeftWachtwoord() || scherm === 'profiel';
   tekenInhoud();
+  tekenBel();
   tekenOnderhoud();
   loopTimer();
 }
@@ -1127,6 +1129,7 @@ $('timerpil').onclick = () => { scherm = 'focus'; detail = false; teken(); naarH
 $('onderhoudafmelden').onclick = () => db.auth.signOut({ scope: 'local' });
 $('onderhoudopnieuw').onclick = () => ververs();
 $('wwmelding').onclick = naarWachtwoord;
+$('bel').onclick = () => doe(async () => { await laadNotis(); notiVenster(); });
 
 // ---------- extensie ----------
 let bezig = false, stilte;
@@ -1161,13 +1164,14 @@ addEventListener('message', e => {
 // Gegevens verschijnen vanzelf: om de paar tellen een kleine vraag of er iets veranderd is.
 let gezienStand = null, tekenNodig = false, kijkt = false;
 async function peil() {
-  const [a, b, c, d, e] = await Promise.all([
+  const [a, b, c, d, e, f] = await Promise.all([
     db.from('items').select('bijgewerkt', { count: 'exact' }).order('bijgewerkt', { ascending: false }).limit(1),
     db.from('instellingen').select('data').maybeSingle(),
     db.from('koppelingen').select('laatst').maybeSingle(),
     db.from('schakelaars').select('bereik,doel,functie,stand'),
-    db.from('app_info').select('onderhoud,onderhoud_tekst').maybeSingle()]);
-  return a.error || b.error || c.error ? null : vast([a.count, a.data?.[0]?.bijgewerkt, b.data?.data, !!c.data, c.data?.laatst, d.data, e.data]);
+    db.from('app_info').select('onderhoud,onderhoud_tekst').maybeSingle(),
+    db.from('notificaties').select('id,gelezen').order('id', { ascending: false }).limit(5)]);
+  return a.error || b.error || c.error ? null : vast([a.count, a.data?.[0]?.bijgewerkt, b.data?.data, !!c.data, c.data?.laatst, d.data, e.data, f.data]);
 }
 // Niet hertekenen onder je vingers: wacht tot het venster dicht is en je niet typt.
 const magTekenen = () => (!$('venster').open || $('venster').dataset.ophalen) && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName);
@@ -1218,7 +1222,7 @@ $('later').onclick = () => { genegeerd = gevonden; $('update').hidden = true; };
 $('vernieuw').onclick = async () => {
   $('vernieuw').disabled = true; $('vernieuw').textContent = 'Bezig…';
   // Eerst alles vers ophalen, anders geeft de browser nog even de oude bestanden.
-  await Promise.all(['./', 'index.html', 'app.js', 'extra.js', 'data.js', 'reken.js', 'config.js', 'stijl.css', 'supabase.js'].map(f => fetch(f, { cache: 'reload' }).catch(() => {})));
+  await Promise.all(['./', 'index.html', 'app.js', 'extra.js', 'meldingen.js', 'sw.js', 'data.js', 'reken.js', 'config.js', 'stijl.css', 'supabase.js'].map(f => fetch(f, { cache: 'reload' }).catch(() => {})));
   location.reload();
 };
 setInterval(() => { if (!document.hidden) kijkVersie(); }, 60000);
@@ -1261,11 +1265,12 @@ db.auth.onAuthStateChange((_, sessie) => setTimeout(async () => {
   toonUpdate();
   $('aanmelden').hidden = !!gebruiker;
   $('app').hidden = !gebruiker;
-  if (!gebruiker) { activiteit = []; notities = []; schakel = []; onderhoud = { aan: false, tekst: '' }; timerGeheugen = undefined; $('timerpil').hidden = $('onderhoud').hidden = true; meldingen = []; beheerder = false; scholen = null; geladen = false; $('instel').close(); rijen = []; inst = { methode: 'punten', aandeel: 40, pw: {}, thema: '' }; gekoppeld = null; laatstOpgehaald = null; $('venster').close(); return; }
+  if (!gebruiker) { notis = []; volgPush(); $('bel').hidden = true; activiteit = []; notities = []; schakel = []; onderhoud = { aan: false, tekst: '' }; timerGeheugen = undefined; $('timerpil').hidden = $('onderhoud').hidden = true; meldingen = []; beheerder = false; scholen = null; geladen = false; $('instel').close(); rijen = []; inst = { methode: 'punten', aandeel: 40, pw: {}, thema: '' }; gekoppeld = null; laatstOpgehaald = null; $('venster').close(); return; }
   if (gebruiker.id === vorige) { if (hadWachtwoord !== heeftWachtwoord()) { hadWachtwoord = heeftWachtwoord(); teken(); } return; }
   hadWachtwoord = heeftWachtwoord();
   teken(); await ververs();
   if (BEKIJK) return;
+  await volgPush(); volgStartMelding();
   window.postMessage({ gradus: 'ping' }, location.origin); await naStart();
   beheerder = (await db.rpc('is_beheerder')).data === true;
   if (beheerder && scherm === 'profiel') teken();
