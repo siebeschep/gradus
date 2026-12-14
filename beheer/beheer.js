@@ -84,7 +84,7 @@ function bewerkGebruiker(g) {
 const SOORTEN = { punt: 'Punten', agenda: 'Agenda', vak: 'Vakken', bestand: 'Bestanden', bericht: 'Berichten' };
 const VELDEN = {
   punt: [['titel', 'Titel'], ['vak', 'Vak'], ['score', 'Punt (bv. 14/20)'], ['datum', 'Datum', 'date'], ['onderdeel', 'Onderdeel (DW of PW)'], ['periode', 'Periode'], ['leerkracht', 'Leerkracht'], ['feedback', 'Feedback', 'area']],
-  agenda: [['soort', 'Soort', [['les', 'Les'], ['taak', 'Taak of toets'], ['andere', 'Andere']]], ['vak', 'Vak'], ['naam', 'Onderwerp of omschrijving'], ['van', 'Begin', 'datetime-local'], ['tot', 'Einde', 'datetime-local'], ['lokaal', 'Lokaal'], ['leerkracht', 'Leerkracht'], ['klaar', 'Afgewerkt', 'checkbox']],
+  agenda: [['soort', 'Soort', [['les', 'Les'], ['taak', 'Taak of toets'], ['andere', 'Andere']]], ['vak', 'Vak'], ['naam', 'Onderwerp of omschrijving'], ['heleDag', 'Hele dag', 'checkbox'], ['van', 'Begin', 'datetime-local'], ['tot', 'Einde', 'datetime-local'], ['lokaal', 'Lokaal'], ['leerkracht', 'Leerkracht'], ['klaar', 'Afgewerkt', 'checkbox']],
   vak: [['naam', 'Naam'], ['leerkracht', 'Leerkracht']],
   hvak: [['naam', 'Naam'], ['sp', 'Studiepunten'], ['semester', 'Semester', [['1', 'Semester 1'], ['2', 'Semester 2'], ['jaar', 'Jaarvak']]], ['zit1', 'Punt 1e zit (op 20)'], ['zit2', 'Punt 2e zit (op 20)'], ['tolereerd', 'Getolereerd', 'checkbox'], ['leerkracht', 'Docent']],
   bestand: [['naam', 'Naam'], ['pad', 'Map (Hoofdstuk 1 / Oefeningen)', 'pad'], ['url', 'Link (https://…)', 'url']],
@@ -115,13 +115,14 @@ function itemFormulier(user, s, r) {
   const form = el('form', '', kop, r?.bron && el('p', 'mut', 'Uit Smartschool. Jouw verbetering blijft staan, ook na het opnieuw ophalen.'), ...velden.map(([k, naam, type = 'text']) => {
     let i;
     if (Array.isArray(type)) { i = el('select'); for (const [v, t] of type) i.append(new Option(t, v)); i.value = w[k] ?? type[0][0]; }
-    else { i = el(type === 'area' ? 'textarea' : 'input'); if (type === 'area') i.rows = 5; else i.type = type === 'pad' ? 'text' : type; if (type === 'checkbox') i.checked = !!w[k]; else i.value = naarInvoer(w[k], type); }
+    else { const dag = type === 'datetime-local' && !!w.heleDag; i = el(type === 'area' ? 'textarea' : 'input'); if (type === 'area') i.rows = 5; else i.type = type === 'pad' ? 'text' : dag ? 'date' : type; if (type === 'checkbox') i.checked = !!w[k]; else i.value = dag ? naarInvoer(w[k], type).slice(0, 10) : naarInvoer(w[k], type); if (type === 'datetime-local') i.dataset.tijd = k;
+      if (k === 'heleDag') i.onchange = () => { for (const t of i.form.querySelectorAll('[data-tijd]')) { const nu = t.value; if (i.checked) { t.dataset.uur = nu.slice(11); t.type = 'date'; t.value = nu.slice(0, 10); } else { t.type = 'datetime-local'; t.value = nu ? `${nu}T${t.dataset.uur || (t.dataset.tijd === 'van' ? '08:25' : '09:15')}` : ''; } } }; }
     const begin = type === 'checkbox' ? i.checked : i.value;
     invoer[k] = () => {
       const nu = type === 'checkbox' ? i.checked : i.value.trim();
       if (r && (type === 'checkbox' ? i.checked : i.value) === begin) return undefined; // niet aangeraakt
       if (type === 'pad') return nu ? nu.split('/').map(x => x.trim()).filter(Boolean) : [];
-      if (type === 'datetime-local') return nu ? new Date(nu).toISOString() : '';
+      if (type === 'datetime-local') return nu ? new Date(i.type === 'date' ? nu + (k === 'van' ? 'T00:00' : 'T23:59') : nu).toISOString() : '';
       return nu;
     };
     return el('label', type === 'checkbox' ? 'keuze' : '', ...(type === 'checkbox' ? [i, ' ' + naam] : [naam, i]));
@@ -150,7 +151,7 @@ function itemFormulier(user, s, r) {
 // Dezelfde app als de leerling ziet, in een venster over de beheerapp heen. Aanpassen gaat via de beheerfuncties.
 function bekijk(user) {
   const g = gebruikers.find(x => x.id === user), o = $('bekijk');
-  const venster = Object.assign(el('iframe'), { title: 'Gradus van ' + (g?.naam || g?.email || ''), src: '../index.html?bekijk=' + encodeURIComponent(user) });
+  const venster = Object.assign(el('iframe'), { ariaLabel: 'Gradus van ' + (g?.naam || g?.email || ''), src: '../index.html?bekijk=' + encodeURIComponent(user) });
   o.replaceChildren(el('div', 'bekijkkop', knop('knop stil', () => history.back(), '‹ Terug'), el('b', 'wiens', g?.naam || g?.email || ''),
     knop('knop stil', () => { sluitKijken(); history.replaceState(null, ''); toonGegevens(user); }, 'Lijst')), venster);
   o.hidden = false;

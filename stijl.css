@@ -303,3 +303,4 @@ dl.gegevens{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;m
 .opgehaald{margin:0 0 10px}
 button:focus:not(:focus-visible){outline:none}
 button:focus-visible{outline:2px solid var(--acct);outline-offset:2px}
+.klik{cursor:pointer}.klik:focus-visible{outline:2px solid var(--acct);outline-offset:2px}

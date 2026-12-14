@@ -43,7 +43,7 @@ const mijnVakken = () => lijst('vak').filter(v => !!v.hoger === isHoger());
 // ---------- formulier voor alles ----------
 const VELDEN = {
   punt: [['titel', 'Titel'], ['vak', 'Vak'], ['score', 'Punt (bv. 14/20)'], ['datum', 'Datum', 'date'], ['onderdeel', 'Onderdeel (bv. DW of PW)'], ['periode', 'Periode'], ['leerkracht', 'Leerkracht'], ['feedback', 'Feedback', 'area']],
-  agenda: [['soort', 'Soort', [['les', 'Les'], ['taak', 'Taak of toets'], ['andere', 'Andere']]], ['vak', 'Vak'], ['naam', 'Onderwerp of omschrijving'], ['van', 'Begin', 'datetime-local'], ['tot', 'Einde', 'datetime-local'], ['lokaal', 'Lokaal'], ['leerkracht', 'Leerkracht'], ['klaar', 'Afgewerkt', 'checkbox']],
+  agenda: [['soort', 'Soort', [['les', 'Les'], ['taak', 'Taak of toets'], ['andere', 'Andere']]], ['vak', 'Vak'], ['naam', 'Onderwerp of omschrijving'], ['heleDag', 'Hele dag', 'checkbox'], ['van', 'Begin', 'datetime-local'], ['tot', 'Einde', 'datetime-local'], ['lokaal', 'Lokaal'], ['leerkracht', 'Leerkracht'], ['klaar', 'Afgewerkt', 'checkbox']],
   bericht: [['onderwerp', 'Onderwerp'], ['van', 'Van'], ['datum', 'Datum', 'date'], ['tekst', 'Tekst', 'area'], ['ongelezen', 'Ongelezen', 'checkbox']],
   vak: [['naam', 'Naam'], ['leerkracht', 'Leerkracht']],
   hvak: [['naam', 'Naam van het vak'], ['sp', 'Studiepunten', 'number'], ['semester', 'Semester', [['1', 'Semester 1'], ['2', 'Semester 2'], ['jaar', 'Jaarvak']]], ['zit1', 'Punt 1e zit (op 20)', 'number'], ['zit2', 'Punt 2e zit (op 20)', 'number'], ['tolereerd', 'Getolereerd', 'checkbox'], ['leerkracht', 'Docent']],
@@ -63,8 +63,10 @@ function bewerk(soort, item, start = {}) {
       i.value = huidig[sleutel] ?? i.options[0]?.value ?? '';
     } else {
       i = el(type === 'area' ? 'textarea' : 'input');
-      if (type === 'area') i.rows = 6; else i.type = type === 'pad' ? 'text' : type;
-      if (type === 'checkbox') i.checked = !!huidig[sleutel]; else i.value = naarInvoer(huidig[sleutel], type);
+      const dag = type === 'datetime-local' && !!huidig.heleDag; // hele dag: enkel een datum
+      if (type === 'area') i.rows = 6; else i.type = type === 'pad' ? 'text' : dag ? 'date' : type;
+      if (type === 'checkbox') i.checked = !!huidig[sleutel]; else i.value = dag ? naarInvoer(huidig[sleutel], type).slice(0, 10) : naarInvoer(huidig[sleutel], type);
+      if (type === 'datetime-local') i.dataset.tijd = sleutel;
       if (type === 'number') Object.assign(i, sleutel === 'sp' ? { min: 1, max: 60, step: 'any', required: true, inputMode: 'numeric' } : { min: 0, max: 20, step: 'any', inputMode: 'decimal' });
       if (soort === 'hvak' && sleutel === 'naam') i.required = true;
       if (soort === 'punt' && sleutel === 'score' && !r) Object.assign(i, { pattern: '\\s*\\d+([.,]\\d+)?\\s*/\\s*\\d+([.,]\\d+)?\\s*', title: 'Schrijf het punt als 14/20' });
@@ -76,11 +78,12 @@ function bewerk(soort, item, start = {}) {
       const v = type === 'checkbox' ? i.checked : i.value.trim();
       if (r && (type === 'checkbox' ? i.checked : i.value) === beginwaarde) return undefined; // niet aangeraakt
       if (type === 'pad') return v ? v.split('/').map(x => x.trim()).filter(Boolean) : [];
-      if (type === 'datetime-local') return v ? new Date(v).toISOString() : '';
+      if (type === 'datetime-local') return v ? new Date(i.type === 'date' ? v + (sleutel === 'van' ? 'T00:00' : 'T23:59') : v).toISOString() : '';
       return v;
     };
     form.append(el('label', type === 'checkbox' ? 'keuze' : '', ...(type === 'checkbox' ? [i, ' ' + naam] : [naam, i])));
   }
+  if (soort === 'agenda') heleDagKeuze(form);
   const sluit = () => d.close();
   form.append(el('div', 'knoppen',
     el('button', 'knop', 'Opslaan'),
@@ -91,7 +94,7 @@ function bewerk(soort, item, start = {}) {
   form.onsubmit = e => {
     e.preventDefault();
     if (opslaan) return; // twee keer klikken maakt geen twee items
-    const van = form.querySelector('input[type=datetime-local]'), tot = form.querySelectorAll('input[type=datetime-local]')[1];
+    const van = form.querySelector('[data-tijd=van]'), tot = form.querySelector('[data-tijd=tot]');
     if (van?.value && tot?.value && tot.value < van.value) return meldFout('Het einde ligt voor het begin.');
     const velden = {};
     for (const [k, lees] of Object.entries(invoer)) { const v = lees(); if (v !== undefined) velden[k] = v; }
@@ -103,13 +106,32 @@ function bewerk(soort, item, start = {}) {
   d.replaceChildren(form);
   toonDialoog(d);
 }
-const pen = (soort, item) => { const vast = !!item?.rij?.bron && !BEKIJK, k = knop('pen', e => { e.stopPropagation(); bewerk(soort, item); }, vast ? '⚑' : '✎'); k.title = vast ? 'Fout melden' : 'Aanpassen'; k.setAttribute('aria-label', k.title); return k; };
+// "Hele dag" aangevinkt: de uren vallen weg. Terug uitgevinkt: de vorige uren komen terug.
+function heleDagKeuze(form) {
+  const vink = [...form.querySelectorAll('label.keuze')].find(l => l.textContent.trim() === 'Hele dag').firstChild;
+  vink.onchange = () => {
+    for (const i of form.querySelectorAll('[data-tijd]')) {
+      const nu = i.value;
+      if (vink.checked) { i.dataset.uur = nu.slice(11); i.type = 'date'; i.value = nu.slice(0, 10); }
+      else { i.type = 'datetime-local'; i.value = nu ? `${nu}T${i.dataset.uur || (i.dataset.tijd === 'van' ? '08:25' : '09:15')}` : ''; }
+    }
+  };
+}
+// Wat uit Smartschool komt, krijgt geen knopje: tik het item aan om er een fout over te melden.
+const ligtVast = item => !!item?.rij?.bron && !BEKIJK;
+function klikbaar(node, actie) {
+  node.classList.add('klik'); node.tabIndex = 0; node.setAttribute('role', 'button');
+  node.onclick = e => { if (!e.target.closest('button,a,input')) actie(); };
+  node.onkeydown = e => { if (e.target === node && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); actie(); } };
+  return node;
+}
+const meldKnop = (soort, item) => knop('knop stil', () => { if ($('venster').open) $('venster').close(); meldVenster(soort, item); }, '⚑ Fout melden');
+const pen = (soort, item) => { if (ligtVast(item)) return null; const k = knop('pen', e => { e.stopPropagation(); bewerk(soort, item); }, '✎'); k.title = 'Aanpassen'; k.setAttribute('aria-label', k.title); return k; };
 
-// Op een gsm geeft een venster dat zelf een veld kiest meteen een keuzelijst of toetsenbord.
-// Een venster zonder velden zou de eerste knop kiezen, met een (in Safari halve) rand errond.
-// In beide gevallen gaat de aandacht eerst naar de titel.
+// Een venster dat zelf een veld of knop kiest, geeft op een gsm meteen een keuzelijst of toetsenbord,
+// en op een Mac een (in Safari halve) blauwe rand. Daarom gaat de aandacht eerst naar de titel.
 function toonDialoog(d) {
-  const titel = (aanraak() || !d.querySelector('input:not([type=checkbox]),textarea,select')) && d.querySelector('h3');
+  const titel = d.querySelector('h3');
   if (titel) { titel.tabIndex = -1; titel.autofocus = true; }
   d.showModal();
   if (titel) titel.focus({ preventScroll: true });
@@ -146,7 +168,7 @@ function meldVenster(soort, item) {
   d.replaceChildren(form);
   toonDialoog(d);
 }
-const meldKaart = () => kaart('Mijn meldingen', el('p', 'mut', 'Klopt er iets niet aan wat uit Smartschool komt? Tik op ⚑ bij het item, of meld het hier.'),
+const meldKaart = () => kaart('Mijn meldingen', el('p', 'mut', 'Klopt er iets niet aan wat uit Smartschool komt? Tik het item aan en kies "Fout melden", of meld het hier.'),
   ...meldingen.slice(0, 10).map(m => el('div', 'toets', el('div', 'rij', el('b', 'naam', m.titel), el('span', 'label' + (m.status === 'klaar' ? ' gedaan' : ''), m.status === 'klaar' ? 'Afgehandeld' : 'Open')),
     el('div', 'mut', m.tekst), m.antwoord ? el('div', '', 'Antwoord: ' + m.antwoord) : null)),
   el('div', 'knoppen', knop('knop stil', () => meldVenster('', null), '⚑ Fout melden')));
@@ -167,8 +189,13 @@ function cijfers() {
   const totaal = met.length ? met.reduce((a, v) => a + v.totaal, 0) / met.length : null;
   return { punten, vakken, totaal, rang: [...met].sort((a, b) => b.totaal - a.totaal) };
 }
-const toetsRegel = (p, metVak) => el('div', 'toets', el('div', 'rij', el('b', 'naam', p.titel || 'Toets'), el('span', 'rechts', el('b', '', p.score || '–'), pen('punt', p))),
+function detailPunt(p) {
+  detailVenster(p.titel || 'Toets', kleurVan(p.vak), [p.vak, kort(p.datum)].filter(Boolean).join(' · '),
+    [['Punt', p.score], ['Onderdeel', p.onderdeel], ['Periode', p.periode], ['Leerkracht', p.leerkracht], ['Feedback', p.feedback]], null, [meldKnop('punt', p)]);
+}
+const toetsRegel = (p, metVak) => { const k = el('div', 'toets', el('div', 'rij', el('b', 'naam', p.titel || 'Toets'), el('span', 'rechts', el('b', '', p.score || '–'), pen('punt', p))),
   el('div', 'mut', [metVak && p.vak, kort(p.datum), p.onderdeel, p.leerkracht, p.klas?.length && 'klas: ' + p.klas.join(', ')].filter(Boolean).join(' · ')), p.feedback && el('div', '', p.feedback));
+  return ligtVast(p) ? klikbaar(k, () => detailPunt(p)) : k; };
 function kpis(c, extra) {
   return el('div', 'kpis', ...[['Totaal', pct(c.totaal), `gemiddelde van ${c.vakken.filter(v => v.totaal !== null).length} vakken`], ['Sterkste vak', pct(c.rang[0]?.totaal), c.rang[0]?.naam || ''], ['Zwakste vak', pct(c.rang.at(-1)?.totaal), c.rang.at(-1)?.naam || ''], extra]
     .map(([a, b, d]) => el('div', 'kaart kpi', el('div', 'mut', a), el('b', '', b), el('div', 'mut', d))));
@@ -208,10 +235,11 @@ function taakKaart(e) {
   const d = new Date(e.van), over = Math.round((dag0(d) - dag0(new Date())) / 864e5);
   const vink = el('input'); Object.assign(vink, { type: 'checkbox', checked: !!e.klaar, ariaLabel: 'Afgewerkt' });
   vink.onchange = () => doe(() => bewaarItem('agenda', e.rij, e.rij.bron ? { klaar: vink.checked } : { ...e.rij.eigen, klaar: vink.checked }));
-  return el('div', 'kaart taak' + (e.klaar ? ' klaar' : ''), vink, el('div', 'groei', el('b', 'naam', [e.vak, e.naam].filter(Boolean).join(' · ') || 'Taak'), el('div', 'mut', lang(d))),
+  const k = el('div', 'kaart taak' + (e.klaar ? ' klaar' : ''), vink, el('div', 'groei', el('b', 'naam', [e.vak, e.naam].filter(Boolean).join(' · ') || 'Taak'), el('div', 'mut', lang(d))),
     el('span', 'label' + (over < 3 && !e.klaar ? ' dringend' : ''), over < 0 ? 'voorbij' : over === 0 ? 'vandaag' : over === 1 ? 'morgen' : `${over} dagen`), pen('agenda', e));
+  return ligtVast(e) ? klikbaar(k, () => detailItem(e)) : k;
 }
-const lesBlok = e => { const b = el('div', 'les', el('div', 'rij', el('small', '', e.heleDag ? 'hele dag' : uur(e.van) + (e.tot ? ' – ' + uur(e.tot) : '')), pen('agenda', e)), el('b', 'naam', e.vak || e.naam || 'Activiteit'), el('small', '', [e.leerkracht, e.lokaal, e.vak && e.naam].filter(Boolean).join(' · '))); b.style.borderLeftColor = kleurVan(e.vak || e.naam); return b; };
+const lesBlok = e => { const b = el('div', 'les', el('div', 'rij', el('small', '', e.heleDag ? 'hele dag' : uur(e.van) + (e.tot ? ' – ' + uur(e.tot) : '')), pen('agenda', e)), el('b', 'naam', e.vak || e.naam || 'Activiteit'), el('small', '', [e.leerkracht, e.lokaal, e.vak && e.naam].filter(Boolean).join(' · '))); b.style.borderLeftColor = kleurVan(e.vak || e.naam); return ligtVast(e) ? klikbaar(b, () => detailItem(e)) : b; };
 
 // ---------- agenda: zelfde indeling als Krijt (weekrooster op laptop, dag per dag op gsm) ----------
 const minuten = s => { const d = new Date(s); return d.getHours() * 60 + d.getMinutes(); };
@@ -540,7 +568,7 @@ const SCHERMEN = {
     const b = l.find(x => x.id === gekozenBericht);
     return [el('div', 'twee' + (detail && b ? ' open' : ''), el('div', 'kaart lijst', ...(l.length ? l.map(x => { const rond = el('span', 'rond', (x.van || '?').trim()[0]?.toUpperCase() || '?'); rond.style.background = kleurVan(x.van);
       return knop('item' + (x.id === gekozenBericht ? ' gekozen' : '') + (x.ongelezen ? ' nieuw' : ''), () => { gekozenBericht = x.id; toonDetail(); }, rond, el('span', 'groei', el(x.ongelezen ? 'b' : 'span', 'knip', x.van || ''), el('span', 'knip mut', x.onderwerp || '(geen onderwerp)')), el('small', 'mut', kort(x.datum))); }) : [leeg('Geen berichten.')])),
-      el('article', 'kaart', terugKnop('Berichten'), ...(b ? [el('div', 'rij', el('h3', 'naam', b.onderwerp || '(geen onderwerp)'), pen('bericht', b)), el('p', 'mut', `${b.van || ''} · ${kort(b.datum)}`), el('div', 'tekst', b.tekst || (b.ongelezen ? 'Nog ongelezen in Smartschool. Gradus opent het niet, zodat het ongelezen blijft.' : 'Geen tekst opgehaald.'))] : [leeg('Kies een bericht.')])))];
+      el('article', 'kaart', terugKnop('Berichten'), ...(b ? [el('div', 'rij', el('h3', 'naam', b.onderwerp || '(geen onderwerp)'), pen('bericht', b)), el('p', 'mut', `${b.van || ''} · ${kort(b.datum)}`), el('div', 'tekst', b.tekst || (b.ongelezen ? 'Nog ongelezen in Smartschool. Gradus opent het niet, zodat het ongelezen blijft.' : 'Geen tekst opgehaald.')), ligtVast(b) ? el('div', 'knoppen', meldKnop('bericht', b)) : null] : [leeg('Kies een bericht.')])))];
   } },
   bestanden: { titel: 'Vakken en bestanden', acties: () => [zoekveld('Zoek een bestand'), knop('knop stil', () => isHoger() ? nieuwVak() : bewerk('vak', null), '+ Vak'), knop('knop', () => mijnVakken().length ? bewerk('bestand', null, { vak: gekozenMap, pad }) : toast('Maak eerst een vak aan.'), '+ Link')], teken() {
     const vakken = mijnVakken().sort((a, b) => a.naam.localeCompare(b.naam, 'nl')), bestanden = lijst('bestand').filter(f => !isHoger() || vakken.some(v => v.id === f.vak)).sort((a, b) => a.naam.localeCompare(b.naam, 'nl'));
@@ -559,7 +587,7 @@ const SCHERMEN = {
         ...sub.map(p => knop('item', () => { pad = p; teken(); }, el('span', 'type t-map', '▸'), el('b', 'groei naam', p.at(-1)))),
         ...eigen.filter(f => gelijk(f.pad || [], pad)).map(f => rij(f))];
       if (inhoud.length === 1) inhoud.push(leeg('Deze map is leeg.'));
-      if (veilig(v.url)) inhoud.push(buiten('Vak openen in Smartschool', v.url, 'knop stil'));
+      if (veilig(v.url) || ligtVast(v)) inhoud.push(el('div', 'knoppen', veilig(v.url) && buiten('Vak openen in Smartschool', v.url, 'knop stil'), ligtVast(v) && meldKnop('vak', v)));
     } else inhoud = [leeg('Nog geen vakken.')];
     return [el('div', 'twee' + (detail || q ? ' open' : ''), el('div', 'kaart lijst', ...vakken.map(x => knop('item' + (x.id === gekozenMap ? ' gekozen' : ''), () => { gekozenMap = x.id; pad = []; zoek = ''; toonDetail(); }, stip(x.naam), el('span', 'groei', el('b', 'naam', x.naam), el('small', 'mut', x.leerkracht || '')), el('small', 'mut', bestanden.filter(f => f.vak === x.id).length)))), el('div', 'kaart', q ? null : terugKnop('Vakken'), ...inhoud))];
   } },
