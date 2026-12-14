@@ -106,9 +106,10 @@ function bewerk(soort, item, start = {}) {
 const pen = (soort, item) => { const vast = !!item?.rij?.bron && !BEKIJK, k = knop('pen', e => { e.stopPropagation(); bewerk(soort, item); }, vast ? '⚑' : '✎'); k.title = vast ? 'Fout melden' : 'Aanpassen'; k.setAttribute('aria-label', k.title); return k; };
 
 // Op een gsm geeft een venster dat zelf een veld kiest meteen een keuzelijst of toetsenbord.
-// Daarom gaat de aandacht daar eerst naar de titel.
+// Een venster zonder velden zou de eerste knop kiezen, met een (in Safari halve) rand errond.
+// In beide gevallen gaat de aandacht eerst naar de titel.
 function toonDialoog(d) {
-  const titel = aanraak() && d.querySelector('h3');
+  const titel = (aanraak() || !d.querySelector('input:not([type=checkbox]),textarea,select')) && d.querySelector('h3');
   if (titel) { titel.tabIndex = -1; titel.autofocus = true; }
   d.showModal();
   if (titel) titel.focus({ preventScroll: true });
@@ -301,7 +302,10 @@ function detailVenster(kopTekst, kleur, onder, gegevens, extra, knoppen) {
 const wijzigKnop = e => knop('knop stil', () => { $('venster').close(); bewerk('agenda', e); }, e.rij?.bron && !BEKIJK ? '⚑ Fout melden' : '✎ Aanpassen');
 function detailItem(e) {
   const taak = e.soort === 'taak', soort = taak ? soortTaak(e) : 'Activiteit';
-  detailVenster(taak ? `${soort}: ${titelTaak(e)}` : e.naam || e.vak || soort, kleurVan(e.vak || e.naam), `${volDatum(e.van)} · ${tijdvak(e)}`,
+  // Loopt het over meerdere dagen (vakantie, proefwerken), toon dan van wanneer tot wanneer.
+  const laatste = e.tot && dag0(new Date(new Date(e.tot) - 1));
+  const wanneerTekst = laatste > dag0(e.van) ? `${volDatum(e.van)} t.e.m. ${volDatum(laatste)}` : `${volDatum(e.van)} · ${tijdvak(e)}`;
+  detailVenster(taak ? `${soort}: ${titelTaak(e)}` : e.naam || e.vak || soort, kleurVan(e.vak || e.naam), wanneerTekst,
     [['Vak', e.vak], ['Leerkracht', e.leerkracht], ['Lokaal', e.lokaal], ['Status', taak && (e.klaar ? 'Afgewerkt' : 'Nog te maken')]], null,
     [taak ? knop('knop', () => { $('venster').close(); zetKlaar(e); }, e.klaar ? 'Toch niet af' : '✓ Afgewerkt') : null, wijzigKnop(e)].filter(Boolean));
 }
