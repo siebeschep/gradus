@@ -579,13 +579,62 @@ addEventListener('message', e => {
   if (e.data?.gradus === 'gekoppeld') { toast('Gekoppeld.'); if ($('venster').dataset.uitleg) $('venster').close(); }
   if (e.data?.gradus === 'voortgang') voortgang(e.data.voortgang);
 });
+// Gegevens verschijnen vanzelf: om de paar tellen een kleine vraag of er iets veranderd is.
+let gezienStand = null, tekenNodig = false, kijkt = false;
+async function peil() {
+  const [a, b, c] = await Promise.all([
+    db.from('items').select('bijgewerkt', { count: 'exact' }).order('bijgewerkt', { ascending: false }).limit(1),
+    db.from('instellingen').select('data').maybeSingle(),
+    db.from('koppelingen').select('laatst').maybeSingle()]);
+  return a.error || b.error || c.error ? null : vast([a.count, a.data?.[0]?.bijgewerkt, b.data?.data, !!c.data]);
+}
+// Niet hertekenen onder je vingers: wacht tot het venster dicht is en je niet typt.
+const magTekenen = () => (!$('venster').open || $('venster').dataset.ophalen) && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName);
 async function ververs() {
   if (!gebruiker) return;
-  try { await laad(); await leesKoppeling(); if ((!$('venster').open || $('venster').dataset.ophalen) && document.activeElement?.tagName !== 'INPUT') teken(); }
-  catch (e) { toast('Kon niet laden: ' + e.message); }
+  try {
+    const stand = await peil().catch(() => null);
+    await laad(); await leesKoppeling();
+    gezienStand = stand;
+    tekenNodig = !magTekenen();
+    if (!tekenNodig) teken();
+  } catch (e) { toast('Kon niet laden: ' + e.message); }
 }
+async function kijk() {
+  if (!gebruiker || document.hidden || kijkt || bezig) return;
+  kijkt = true;
+  try {
+    const stand = await peil();
+    if (stand && stand !== gezienStand) await ververs();
+    else if (tekenNodig && magTekenen()) { tekenNodig = false; teken(); }
+  } catch (_) {} // even geen verbinding: volgende keer beter
+  kijkt = false;
+}
+setInterval(kijk, 15000);
 addEventListener('focus', ververs);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) ververs(); });
+addEventListener('online', ververs);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { ververs(); kijkVersie(); } });
+
+// ---------- nieuwe versie van de app ----------
+const VERSIE = document.querySelector('meta[name=versie]')?.content;
+let genegeerd = null, gevonden = null;
+async function kijkVersie() {
+  try {
+    const r = await fetch('versie.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) return;
+    gevonden = (await r.json()).versie;
+    $('update').hidden = !gevonden || gevonden === VERSIE || gevonden === genegeerd;
+  } catch (_) {}
+}
+$('later').onclick = () => { genegeerd = gevonden; $('update').hidden = true; };
+$('vernieuw').onclick = async () => {
+  $('vernieuw').disabled = true; $('vernieuw').textContent = 'Bezig…';
+  // Eerst alles vers ophalen, anders geeft de browser nog even de oude bestanden.
+  await Promise.all(['./', 'index.html', 'app.js', 'data.js', 'reken.js', 'config.js', 'stijl.css', 'supabase.js'].map(f => fetch(f, { cache: 'reload' }).catch(() => {})));
+  location.reload();
+};
+setInterval(() => { if (!document.hidden) kijkVersie(); }, 60000);
+kijkVersie();
 
 // ---------- aanmelden ----------
 function vertaal(t) {
