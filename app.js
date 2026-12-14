@@ -395,7 +395,14 @@ function menu() {
     return k;
   }));
 }
-function tekenInhoud() { $('scherm').replaceChildren(...SCHERMEN[scherm].teken().filter(Boolean)); }
+// Opnieuw tekenen op hetzelfde scherm mag de lijsten niet terug naar boven laten springen.
+let getekend = '';
+function tekenInhoud() {
+  const stand = getekend === scherm ? [...$('scherm').querySelectorAll('.lijst')].map(l => l.scrollTop) : [];
+  $('scherm').replaceChildren(...SCHERMEN[scherm].teken().filter(Boolean));
+  $('scherm').querySelectorAll('.lijst').forEach((l, i) => { l.scrollTop = stand[i] || 0; });
+  getekend = scherm;
+}
 function teken() {
   document.documentElement.dataset.thema = inst.thema || '';
   menu();
