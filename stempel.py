@@ -10,4 +10,10 @@ v = hashlib.sha256(inhoud).hexdigest()[:12]
 nieuw = kaal.replace('<meta name="versie" content="', '<meta name="versie" content="' + v)
 nieuw = re.sub(r'(src|href)="([a-z]+\.(?:js|css))"', lambda m: f'{m[1]}="{m[2]}?v={v}"', nieuw)
 (map_ / 'index.html').write_text(nieuw)
+# De beheerapp: eigen stempel, zodat ze nooit oude bestanden neemt.
+beheer = map_ / 'beheer'
+if beheer.exists():
+    bh = re.sub(r'\?v=[0-9a-f]+', '', (beheer / 'index.html').read_text())
+    bv = hashlib.sha256(bh.encode() + b''.join((beheer / f).read_bytes() for f in ('beheer.js', 'beheer.css')) + (map_ / 'stijl.css').read_bytes()).hexdigest()[:12]
+    (beheer / 'index.html').write_text(re.sub(r'(src|href)="((?:\.\./)?[a-z]+\.(?:js|css))"', lambda m: f'{m[1]}="{m[2]}?v={bv}"', bh))
 (map_ / 'versie.json').write_text(json.dumps({'versie': v}) + '\n')

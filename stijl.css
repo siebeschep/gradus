@@ -266,3 +266,7 @@ details input[type=range]{display:block;width:100%;margin-top:6px}details>b{disp
 .item.hvak{width:100%;text-align:left}.hpunt{display:flex;align-items:center;gap:8px;flex:none}.hpunt>b{font-size:19px;min-width:2.2em;text-align:right}
 .label.s-geslaagd,.label.s-getolereerd{background:#15803d;color:#fff}.label.s-getolereerd{background:#a16207}.label.s-tweedezit,.label.s-nietgeslaagd{background:#c2410c;color:#fff}
 @media (max-width:520px){.hpunt{flex-direction:column;align-items:flex-end;gap:3px}}
+
+.schoollijst{max-height:38vh;overflow:auto;margin-top:8px;padding:2px}.instelstap input[type=search]{font-size:16px}
+.nietbij{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:12px}
+a.knop{display:inline-block;text-decoration:none}

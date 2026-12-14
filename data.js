@@ -1,6 +1,7 @@
 // Gegevens: bron = wat uit Smartschool komt, eigen = wat jij aanpaste. Jij ziet de combinatie.
 const db = supabase.createClient(GRADUS.url, GRADUS.sleutel);
 let geladen = false; // pas na laden weten we of het account al ingesteld is
+let scholen = null; // null = lijst (nog) niet geladen
 let rijen = [], inst = { methode: 'punten', aandeel: 40, pw: {}, thema: '' };
 const IGNOREER = ['ongelezen'];
 const vast = x => JSON.stringify(x, (_, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v);
@@ -31,7 +32,13 @@ async function laad() {
   rijen = alles;
   inst = { ...inst, ...data?.data };
   geladen = true;
+  await laadScholen();
 }
+async function laadScholen() {
+  const { data, error } = await db.from('scholen').select('id,naam,afkorting,gemeente,niveau,dw,status').order('naam');
+  if (!error && Array.isArray(data)) scholen = data;
+}
+const schoolVan = id => scholen?.find(s => s.id === id);
 async function zetRij(r, w) {
   r = actueel(r);
   const { error } = await db.from('items').update({ ...w, bijgewerkt: new Date().toISOString() }).eq('soort', r.soort).eq('id', r.id);

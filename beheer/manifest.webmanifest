@@ -1,0 +1,3 @@
+{ "name": "Gradus Beheer", "short_name": "Beheer", "start_url": "./", "scope": "./", "display": "standalone",
+  "background_color": "#dde0f0", "theme_color": "#dde0f0",
+  "icons": [{ "src": "icoon180.png", "sizes": "180x180", "type": "image/png" }, { "src": "icoon512.png", "sizes": "512x512", "type": "image/png" }] }
