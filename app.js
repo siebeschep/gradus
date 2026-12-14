@@ -603,23 +603,45 @@ function zijCellen(groep, plaats, nr) {
   }
   return [...cellen.values()];
 }
-// De tegel onder de muis wordt breder (de dag ook). Op een aanraakscherm: eerste tik vergroot, tweede opent.
-function groeit(vak, banen, voor, dagBreed) {
+// Enkel de tegel onder de muis wordt groter en schuift over zijn buur; de rest blijft staan.
+// Op een aanraakscherm: eerste tik vergroot, tweede tik opent.
+function groeit(vak, banen) {
+  vak.style.gridTemplateColumns = (vak.classList.contains('dagrij') ? '46px ' : '') + Array(banen).fill('minmax(0, 1fr)').join(' ');
   let actief = null;
-  const zet = b => {
-    actief = b;
-    vak.style.gridTemplateColumns = voor + Array.from({ length: banen }, (_, i) => `minmax(0, ${b === null ? 1 : i === b ? 3.2 : 1}fr)`).join(' ');
-    vak.querySelectorAll('.zcel').forEach(c => c.classList.toggle('groot', +c.dataset.baan === b));
-    dagBreed?.(b !== null);
+  const rust = () => {
+    if (!actief) return;
+    const c = actief.parentElement;
+    actief.classList.remove('groot'); c.classList.remove('boven'); c.style.height = '';
+    for (const p of ['left', 'top', 'width', 'min-height']) actief.style.removeProperty(p);
+    actief = null;
   };
-  zet(null);
-  const cel = e => e.target.closest('.zcel');
-  vak.addEventListener('pointerover', e => { if (e.pointerType === 'mouse' && cel(e) && +cel(e).dataset.baan !== actief) zet(+cel(e).dataset.baan); });
-  vak.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') zet(null); });
-  vak.addEventListener('focusin', e => { if (cel(e) && e.target.matches(':focus-visible')) zet(+cel(e).dataset.baan); });
+  const groot = k => {
+    if (k === actief) return;
+    rust();
+    if (!k) return;
+    const c = k.parentElement, gat = parseFloat(getComputedStyle(vak).columnGap) || 0, breed = c.offsetWidth, boven = k.offsetTop, hoog = k.offsetHeight;
+    c.style.height = c.offsetHeight + 'px';
+    k.style.setProperty('--w0', breed + 'px');
+    Object.assign(k.style, { left: `${-c.dataset.baan * (breed + gat)}px`, top: `${boven}px`, width: `${banen * breed + (banen - 1) * gat}px`, minHeight: `${hoog}px` });
+    k.classList.add('groot'); c.classList.add('boven'); actief = k;
+  };
+  // De muis kiest op de vaste plaats van elke tegel, ook als die onder een vergrote tegel ligt.
+  const onder = e => {
+    const binnen = (n, x) => { const r = n.getBoundingClientRect(); return e.clientY >= r.top && e.clientY <= r.bottom && (!x || (e.clientX >= r.left && e.clientX <= r.right)); };
+    const c = [...vak.querySelectorAll('.zcel')].find(n => binnen(n, true));
+    if (c) return [...c.children].find(k => k !== actief && binnen(k)) || (actief && actief.parentElement === c ? actief : c.firstElementChild);
+    return e.target.closest('.pk') === actief ? actief : null;
+  };
+  vak.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') groot(onder(e)); });
+  vak.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') rust(); });
+  vak.addEventListener('focusin', e => { if (e.target.matches(':focus-visible')) groot(e.target.closest('.zcel > .pk')); });
+  vak.addEventListener('focusout', e => { if (!vak.contains(e.relatedTarget)) rust(); });
   vak.addEventListener('click', e => {
-    if (matchMedia('(hover: hover)').matches || !cel(e) || +cel(e).dataset.baan === actief) return;
-    e.preventDefault(); e.stopPropagation(); zet(+cel(e).dataset.baan);
+    if (matchMedia('(hover: hover)').matches) return;
+    const k = e.target.closest('.zcel > .pk');
+    if (!k) return rust();
+    if (k === actief) return;
+    e.preventDefault(); e.stopPropagation(); groot(k);
   }, true);
 }
 function nuLijn(u) {
@@ -667,7 +689,7 @@ function rooster(start) {
         const vak = el('div', 'zij' + (isVandaag(x.d) ? ' vandaag' : ''));
         if (typeof groep.van === 'number') for (let i = groep.van + 1; i <= groep.tot; i++) bedekt.add(`${k}|${i}`);
         vak.append(...zijCellen(groep, (c, l) => { c.style.gridColumn = l.baan + 1; c.style.gridRow = `${rij(l.s)} / ${rij(l.t) + 1}`; }, s => uren[s]?.nr));
-        groeit(vak, groep.banen, '', aan_ => { raster.style.gridTemplateColumns = `64px ${dagen.map((_, i) => `minmax(0, ${aan_ && i === k ? 1.9 : 1}fr)`).join(' ')}`; });
+        groeit(vak, groep.banen);
         const nuRij = isVandaag(x.d) && rijen.findIndex((q, i) => i >= ri && i <= laatste - 2 && q.u && m >= q.u.van && m < q.u.tot);
         if (nuRij !== false && nuRij >= 0) { const l = el('div', 'znu', nuLijn(rijen[nuRij].u)); l.style.gridColumn = '1 / -1'; l.style.gridRow = nuRij - ri + 1; vak.append(l); }
         zet(vak, k + 2, `${eerste} / ${laatste + 1}`);
@@ -749,7 +771,7 @@ function dagBeeld() {
       }
       vak.style.gridTemplateRows = hoogtes.join(' ');
       vak.append(...zijCellen(groep, (c, l) => { c.style.gridColumn = l.baan + 2; c.style.gridRow = u ? `${rij.get(l.s)} / ${rij.get(l.t) + 1}` : 1; }, i => uren[i]?.nr));
-      groeit(vak, groep.banen, '46px ');
+      groeit(vak, groep.banen);
       if (u) vorige = groep.tot;
       rijen.push(vak);
       continue;
