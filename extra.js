@@ -145,7 +145,7 @@ function timerKaart() {
   if (!t && modus === 'vrij') {
     const eigen = el('input'); Object.assign(eigen, { type: 'number', min: 1, max: 240, value: k.minuten, inputMode: 'numeric', ariaLabel: 'Aantal minuten' });
     eigen.onchange = () => { zetKeuze({ minuten: Math.min(240, Math.max(1, Math.round(Number(eigen.value) || 25))) }); teken(); };
-    tijden = el('div', 'tijden', ...[15, 25, 50].map(m => { const b = knop('chip', () => { zetKeuze({ minuten: m }); teken(); }, m + ' min'); b.setAttribute('aria-pressed', m === k.minuten); return b; }), el('label', 'eigentijd', eigen, ' min'));
+    tijden = el('div', 'tijden', ...[15, 25, 50].map(m => { const b = knop('minuut', () => { zetKeuze({ minuten: m }); teken(); }, m + ' min'); b.setAttribute('aria-pressed', m === k.minuten); return b; }), el('label', 'eigentijd', eigen, ' min'));
   }
   if (!t) {
     const s = el('select'); s.append(new Option('Niets gekozen', ''));
@@ -342,9 +342,9 @@ function bewerkNotitie(vak, n) {
     for (const b of kies.files) { if (oud.length - weg.length + nieuw.length >= 10) { toast('Hoogstens 10 foto’s per notitie.'); break; } nieuw.push({ data: await kleineFoto(b) }); tekenFotos(); }
     kies.value = '';
   });
-  const balk = el('div', 'opmaak', ...[['• Lijst', '- ▢'], ['☐ Vakje', '[ ] ▢']].map(([t, s]) => knop('chip', () => invoeg(s), t)),
-    ...[['Breuk', '\\frac{▢}{b}'], ['√', '\\sqrt{▢}'], ['xⁿ', '▢^{2}'], ['xₙ', '▢_{1}'], ['×', '\\cdot '], ['Δ', '\\Delta ']].map(([t, s]) => knop('chip', () => invoeg(s, true), t)),
-    knop('chip', () => kies.click(), '📷 Foto'));
+  const balk = el('div', 'opmaak', ...[['• Lijst', '- ▢'], ['☐ Vakje', '[ ] ▢']].map(([t, s]) => knop('opmaakknop', () => invoeg(s), t)),
+    ...[['Breuk', '\\frac{▢}{b}'], ['√', '\\sqrt{▢}'], ['xⁿ', '▢^{2}'], ['xₙ', '▢_{1}'], ['×', '\\cdot '], ['Δ', '\\Delta ']].map(([t, s]) => knop('opmaakknop', () => invoeg(s, true), t)),
+    knop('opmaakknop', () => kies.click(), '📷 Foto'));
   const kop = el('h3', '', n ? 'Notitie aanpassen' : 'Nieuwe notitie'); kop.id = 'vtitel';
   let bezig_ = false;
   const form = el('form', '', kop, el('label', '', `${vak.naam}`, titel), balk, kies, tekst, voorbeeld, plek,

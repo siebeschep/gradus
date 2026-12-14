@@ -1091,7 +1091,13 @@ document.addEventListener('pointerdown', e => {
   k.append(g);
   setTimeout(() => g.remove(), 600);
 });
+const blok = k => el('i', k);
+const skelet = () => { const s = el('div', 'skelet', el('div', 'skeletrij', ...[1, 2, 3, 4].map(() => blok('blok'))), ...[1, 2, 3].map(() => blok('hoog'))); s.setAttribute('role', 'status'); s.setAttribute('aria-label', 'Gegevens laden'); return s; };
 function teken() {
+  if (!geladen) { // nog niets binnen: geen lege cijfers tonen
+    menu(); $('titel').textContent = SCHERMEN[scherm].titel; $('acties').replaceChildren(); $('wwmelding').hidden = true;
+    $('scherm').replaceChildren(skelet()); getekend = null; return;
+  }
   if (!zichtbaar(scherm)) scherm = 'vandaag';
   document.documentElement.dataset.thema = inst.thema || '';
   document.querySelectorAll('meta[name=theme-color]').forEach(m => m.content = inst.thema === 'donker' ? '#0a0b14' : inst.thema === 'licht' ? '#dde0f0' : m.media.includes('dark') ? '#0a0b14' : '#dde0f0');
@@ -1162,7 +1168,10 @@ async function ververs() {
     naStartNodig();
     tekenNodig = !magTekenen();
     if (!tekenNodig) teken();
-  } catch (e) { toast('Kon niet laden: ' + e.message); }
+  } catch (e) {
+    toast('Kon niet laden: ' + e.message);
+    if (!geladen && gebruiker) $('scherm').replaceChildren(el('section', 'kaart', el('p', '', 'Je gegevens konden niet geladen worden. Controleer je internet.'), knop('knop', () => { teken(); ververs(); }, 'Opnieuw proberen')));
+  }
 }
 async function kijk() {
   if (!gebruiker || BEKIJK || document.hidden || kijkt || bezig) return;
@@ -1231,6 +1240,8 @@ $('maillink').onclick = async () => {
 };
 if (new URLSearchParams(location.hash.slice(1)).get('error_description')) $('loginstatus').textContent = 'Deze aanmeldlink werkt niet meer. Vraag een nieuwe aan.';
 let hadWachtwoord = false;
+// Al aangemeld geweest op dit toestel: meteen het skelet tonen in plaats van een leeg scherm.
+if (Object.keys(localStorage).some(k => /^sb-.*-auth-token$/.test(k))) { $('app').hidden = false; menu(); $('scherm').replaceChildren(skelet()); }
 db.auth.onAuthStateChange((_, sessie) => setTimeout(async () => {
   const vorige = gebruiker?.id;
   gebruiker = sessie?.user || null;
