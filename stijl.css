@@ -31,7 +31,7 @@ input[type=range],input[type=checkbox]{accent-color:var(--acc)}
 .tegels{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-bottom:12px}.tegel{display:block;text-align:left;margin:0}.tegel.gekozen{outline:2px solid var(--acc)}.groot2{font-size:28px;font-weight:800}
 .stip{display:inline-block;flex:none;width:10px;height:10px;border-radius:3px;margin-right:8px}
 .spoor{height:8px;border-radius:9px;background:var(--zacht);overflow:hidden;margin:6px 0 8px}.vul{height:100%;border-radius:9px;background:var(--acc);transition:width .4s}
-.op{color:#15803d}.neer{color:#c2410c}@media (prefers-color-scheme:dark){.op{color:#4ade80}.neer{color:#fb923c}}
+.op{color:#15803d}.neer{color:#c2410c}@media (prefers-color-scheme:dark){:root:not([data-thema=licht]) .op{color:#4ade80}:root:not([data-thema=licht]) .neer{color:#fb923c}}:root[data-thema=donker] .op{color:#4ade80}:root[data-thema=donker] .neer{color:#fb923c}
 .toets{padding:8px 0;border-top:1px solid var(--zacht)}.feedback{font-size:13px}
 summary{font-weight:700;cursor:pointer;min-height:28px}label{display:block;font-weight:600;margin:8px 0}.keuze{font-weight:500}label select,label input[type=range]{display:block;width:100%;margin-top:4px;min-height:36px}
 #dagen{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:start}#dagen>.leeg,#dagen>.skelet{grid-column:1/-1}
@@ -68,10 +68,10 @@ dialog{width:min(520px,94vw);max-height:90vh;overflow:auto;border:1px solid var(
 dialog label input:not([type=checkbox]),dialog textarea,dialog select{display:block;width:100%;margin-top:4px}
 dialog[open]{animation:op .25s ease-out}
 .pen{background:none;min-width:32px;min-height:32px;border-radius:9px;color:var(--mut);flex:none}.pen:hover{background:var(--zacht);color:var(--ink)}
-.rechts{display:flex;align-items:center;gap:4px;white-space:nowrap}.rood{color:#dc2626}
+.rechts{display:flex;align-items:center;justify-content:flex-end;gap:4px;min-width:0;max-width:60%;text-align:right}.rood{color:#dc2626}
 .melding{display:block;width:100%;margin-bottom:12px;padding:12px 16px;border-radius:14px;background:#b45309;color:#fff;font-weight:700;text-align:left}
 #toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:9;max-width:90vw}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}.kpi b{display:block;font-size:26px}.groot{font-size:28px;font-weight:800}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}.kpi b{display:block;font-size:26px}.kpis{margin-bottom:12px}.kpis>.kaart{margin:0}.groot{font-size:28px;font-weight:800}
 .week{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:start}.kopje{margin:18px 0 8px}
 .les .pen{min-height:22px;min-width:22px}
 .taken .taak{max-width:760px}.kaart .taak{box-shadow:none;margin-bottom:8px}

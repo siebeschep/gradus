@@ -14,6 +14,8 @@ function verschilt(r) {
   return Object.keys(r.eigen || {}).some(k => !gelijk(r.bron[k], r.gezien[k]) && !gelijk(r.bron[k], r.eigen[k]));
 }
 const fout = e => { if (e) throw new Error(e.message); };
+// Na herladen (bv. bij terugkeren naar het tabblad) zijn de rijen nieuw: altijd de huidige nemen.
+const actueel = r => r && (rijen.find(x => x.soort === r.soort && x.id === r.id) || r);
 
 async function laad() {
   const alles = [];
@@ -29,12 +31,14 @@ async function laad() {
   inst = { ...inst, ...data?.data };
 }
 async function zetRij(r, w) {
+  r = actueel(r);
   const { error } = await db.from('items').update({ ...w, bijgewerkt: new Date().toISOString() }).eq('soort', r.soort).eq('id', r.id);
   fout(error);
   Object.assign(r, w);
 }
 // velden = de volledige inhoud uit het formulier; enkel wat afwijkt van Smartschool wordt bewaard.
 async function bewaarItem(soort, r, velden) {
+  r = actueel(r);
   if (!r) {
     const nieuw = { soort, id: 'eigen-' + crypto.randomUUID(), bron: null, eigen: velden, gezien: null, verwijderd: false };
     const { error } = await db.from('items').insert(nieuw);
@@ -50,16 +54,23 @@ async function bewaarItem(soort, r, velden) {
     else if (!gelijk(v, nu[k])) eigen[k] = v;
   }
   const leeg = !Object.keys(eigen).length;
-  await zetRij(r, { eigen: leeg ? null : eigen, gezien: leeg ? null : r.bron });
+  // Een openstaand verschil op een veld dat je nu niet aanraakte, blijft openstaan.
+  const gezien = { ...r.bron };
+  for (const k of Object.keys(r.eigen || {})) if (!(k in velden) && r.gezien && !gelijk(r.bron[k], r.gezien[k])) gezien[k] = r.gezien[k];
+  await zetRij(r, { eigen: leeg ? null : eigen, gezien: leeg ? null : gezien });
 }
 async function verwijderItem(r) {
+  r = actueel(r);
   if (r.bron) return zetRij(r, { verwijderd: true, gezien: r.bron });
   const { error } = await db.from('items').delete().eq('soort', r.soort).eq('id', r.id);
   fout(error);
-  rijen.splice(rijen.indexOf(r), 1);
+  const i = rijen.indexOf(r);
+  if (i >= 0) rijen.splice(i, 1);
 }
 const neemSmartschool = r => zetRij(r, { eigen: null, gezien: null, verwijderd: false });
-const houdMijn = r => zetRij(r, { gezien: r.bron });
+const houdMijn = r => zetRij(r, { gezien: actueel(r).bron });
+// Terugzetten behoudt wat je zelf had aangepast.
+const herstel = r => zetRij(r, { verwijderd: false, gezien: actueel(r).eigen ? actueel(r).bron : null });
 async function bewaarInst(w) {
   Object.assign(inst, w);
   const { data } = await db.auth.getUser();
