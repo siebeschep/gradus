@@ -211,7 +211,7 @@ function taakKaart(e) {
 }
 const lesBlok = e => { const b = el('div', 'les', el('div', 'rij', el('small', '', e.heleDag ? 'hele dag' : uur(e.van) + (e.tot ? ' – ' + uur(e.tot) : '')), pen('agenda', e)), el('b', 'naam', e.vak || e.naam || 'Activiteit'), el('small', '', [e.leerkracht, e.lokaal, e.vak && e.naam].filter(Boolean).join(' · '))); b.style.borderLeftColor = kleurVan(e.vak || e.naam); return b; };
 
-// ---------- agenda: rustig weekrooster (laptop) en één dag per scherm (gsm) ----------
+// ---------- agenda: zelfde indeling als Krijt (weekrooster op laptop, dag per dag op gsm) ----------
 const minuten = s => { const d = new Date(s); return d.getHours() * 60 + d.getMinutes(); };
 const klok = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 const metDuur = e => !e.heleDag && e.tot && +dag0(e.tot) === +dag0(e.van) && minuten(e.tot) - minuten(e.van) >= 20;
@@ -237,51 +237,155 @@ const dagenVan = start => {
     .filter(x => x.i < 5 || x.items.some(e => +dag0(e.van) === +x.d)).map(x => ({ ...x, blokken: dagBlokken(x.items) }));
 };
 const losseItems = ({ items, blokken }) => { const geplaatst = new Set(blokken.flatMap(b => [...b.alle, ...b.taken])); return items.filter(e => !geplaatst.has(e) && !metDuur(e)); };
-const chip = e => { const c = knop('dagchip' + (e.soort === 'taak' ? ' taakchip' : ''), () => bewerk('agenda', e), [e.vak, e.naam].filter(Boolean).join(' · ') || 'Activiteit'); c.title = c.textContent; return c; };
-function taakRegel(t, metVak) {
-  const zet = () => doe(() => bewaarItem('agenda', t.rij, t.rij.bron ? { klaar: !t.klaar } : { ...t.rij.eigen, klaar: !t.klaar }));
-  const vink = knop('vink' + (t.klaar ? ' aan' : ''), zet, '✓'); vink.title = t.klaar ? 'Toch nog niet af' : 'Afvinken'; vink.setAttribute('aria-label', vink.title);
-  const soort = soortTaak(t);
-  return el('div', 'ptaak ' + soort.toLowerCase() + (t.klaar ? ' af' : ''), vink,
-    knop('ptekst', () => bewerk('agenda', t), el('b', '', soort + (metVak && t.vak ? ' · ' + t.vak : '')), el('span', '', t.naam || t.type || soort)));
-}
-function tegel(b, { tijd, nu }) {
-  const e = b.les;
-  const k = el('div', 'pk' + (nu ? ' nu' : '') + (e ? '' : ' enkeltaak'));
-  k.style.setProperty('--vk', kleurVan(e ? e.vak || e.naam : b.taken[0].vak));
-  if (e) {
-    const uniek = sleutel => [...new Set(b.alle.map(x => x[sleutel]).filter(Boolean))].join(', ');
-    const waar = [uniek('lokaal'), uniek('leerkracht')].filter(Boolean).join(' · ');
-    k.append(knop('pinfo', () => bewerk('agenda', e),
-      tijd ? el('small', 'ptijd', `${uur(e.van)} – ${klok(b.tot)}`) : null,
-      el('b', '', e.vak || e.naam || 'Activiteit'),
-      e.vak && e.naam ? el('span', 'ponderwerp', e.naam) : null,
-      waar ? el('small', '', waar) : null));
-    if (nu) k.append(el('i', 'nupil', 'nu'));
+// De lesuren van de school: de begin- en eindtijden die het vaakst voorkomen.
+function lesuren() {
+  const tel = new Map();
+  for (const e of agenda()) if (e.soort !== 'taak' && metDuur(e)) {
+    const van = minuten(e.van), tot = minuten(e.tot);
+    if (tot - van >= 40 && tot - van <= 65) tel.set(`${van}-${tot}`, (tel.get(`${van}-${tot}`) || 0) + 1);
   }
-  k.append(...b.taken.map(t => taakRegel(t, !e)));
+  const min = Math.max(0, ...tel.values()) >= 10 ? 3 : 1, uit = [];
+  for (const [k, n] of [...tel].sort((a, b) => b[1] - a[1])) {
+    const [van, tot] = k.split('-').map(Number);
+    if (n >= min && !uit.some(u => van < u.tot && tot > u.van)) uit.push({ van, tot });
+  }
+  return uit.sort((a, b) => a.van - b.van).map((u, i) => ({ ...u, nr: i + 1 }));
+}
+// In welke rij hoort een blok: een lesuur, of ervoor of erna.
+function uurVan(uren, m) {
+  if (!uren.length || m < uren[0].van - 10) return 'voor';
+  if (m >= uren.at(-1).tot - 5) return 'na';
+  return uren.findLastIndex(u => u.van <= m + 10);
+}
+const pauzeNa = (uren, i) => { const a = uren[i], b = uren[i + 1]; return b && b.van - a.tot >= 10 ? { van: a.tot, tot: b.van, naam: b.van - a.tot >= 40 ? 'Middagpauze' : 'Speeltijd' } : null; };
+const nuMin = () => minuten(new Date());
+const isVandaag = d => +d === +dag0(new Date());
+const ICOON = {
+  taak: 'M9 4h6v3H9zM8 5H6v16h12V5h-2M9 12h6M9 16h4', toets: 'M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3', meebrengen: 'M6 9a6 6 0 0 1 12 0v12H6zM9 9h6M9 15h6',
+  'to-do': 'M4 12l5 5L20 6', pauze: 'M4 8h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 9h2a2.5 2.5 0 0 1 0 5h-2M8 2v3M12 2v3'
+};
+function icoon(naam) {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); s.classList.add('ic'); p.setAttribute('d', ICOON[naam]); s.append(p);
+  return s;
+}
+const titelTaak = t => t.naam || t.type || soortTaak(t);
+// Taak, toets of meebrengen op een tegel: in een volle kleur, zodat het meteen opvalt.
+function itemChip(t) {
+  const soort = soortTaak(t), k = knop('ichip ' + soort.toLowerCase() + (t.klaar ? ' af' : ''), e => { e.stopPropagation(); detailItem(t); },
+    icoon(soort.toLowerCase()), el('span', '', el('b', '', soort + ': '), titelTaak(t)));
+  k.title = `${soort}: ${titelTaak(t)}`;
   return k;
 }
-const isNu = (d, b) => { const n = new Date(); return b.les && +d === +dag0(n) && minuten(n) >= b.van && minuten(n) < b.tot; };
+const chip = e => {
+  if (e.soort === 'taak') return itemChip(e);
+  const c = knop('dagchip', () => detailItem(e), [e.vak, e.naam].filter(Boolean).join(' · ') || 'Activiteit'); c.title = c.textContent; return c;
+};
+const zetKlaar = t => doe(() => bewaarItem('agenda', t.rij, t.rij.bron ? { klaar: !t.klaar } : { ...t.rij.eigen, klaar: !t.klaar }));
+
+// ---------- meer info over een les of item (zoals in Krijt) ----------
+const volDatum = d => new Date(d).toLocaleDateString('nl-BE', { weekday: 'long', day: 'numeric', month: 'long' });
+const tijdvak = e => e.heleDag ? 'hele dag' : uur(e.van) + (metDuur(e) ? '–' + uur(e.tot) : '');
+function detailVenster(kopTekst, kleur, onder, gegevens, extra, knoppen) {
+  const d = $('venster'), punt = el('i', 'stip'); punt.style.background = kleur;
+  const kop = el('h3', 'detailkop', punt, kopTekst); kop.id = 'vtitel';
+  const rijen = gegevens.filter(([, v]) => v);
+  delete d.dataset.uitleg;
+  delete d.dataset.ophalen;
+  d.replaceChildren(el('div', '', kop, el('p', 'mut', onder),
+    rijen.length ? el('dl', 'gegevens', ...rijen.flatMap(([n, v]) => [el('dt', '', n), el('dd', '', v)])) : null,
+    extra, el('div', 'knoppen', ...knoppen, knop('knop stil', () => d.close(), 'Sluiten'))));
+  toonDialoog(d);
+}
+const wijzigKnop = e => knop('knop stil', () => { $('venster').close(); bewerk('agenda', e); }, e.rij?.bron ? '⚑ Fout melden' : '✎ Aanpassen');
+function detailItem(e) {
+  const taak = e.soort === 'taak', soort = taak ? soortTaak(e) : 'Activiteit';
+  detailVenster(taak ? `${soort}: ${titelTaak(e)}` : e.naam || e.vak || soort, kleurVan(e.vak || e.naam), `${volDatum(e.van)} · ${tijdvak(e)}`,
+    [['Vak', e.vak], ['Leerkracht', e.leerkracht], ['Lokaal', e.lokaal], ['Status', taak && (e.klaar ? 'Afgewerkt' : 'Nog te maken')]], null,
+    [taak ? knop('knop', () => { $('venster').close(); zetKlaar(e); }, e.klaar ? 'Toch niet af' : '✓ Afgewerkt') : null, wijzigKnop(e)].filter(Boolean));
+}
+function detailLes(b, nr) {
+  const e = b.les, uniek = sleutel => [...new Set(b.alle.map(x => x[sleutel]).filter(Boolean))].join(', ');
+  detailVenster(e.vak || e.naam || 'Activiteit', kleurVan(e.vak || e.naam), `${volDatum(e.van)} · ${nr ? nr + 'e uur · ' : ''}${uur(e.van)}–${klok(b.tot)}`,
+    [['Onderwerp', e.vak && uniek('naam')], ['Leerkracht', uniek('leerkracht')], ['Lokaal', uniek('lokaal')]],
+    b.taken.length ? el('div', 'detailtaken', el('h4', '', 'Taken en toetsen'), ...b.taken.map(t => taakRegel(t, false))) : null,
+    [wijzigKnop(e)]);
+}
+
+function taakRegel(t, metVak) {
+  const vink = knop('vink' + (t.klaar ? ' aan' : ''), () => { if ($('venster').open) $('venster').close(); zetKlaar(t); }, '✓'); vink.title = t.klaar ? 'Toch nog niet af' : 'Afvinken'; vink.setAttribute('aria-label', vink.title);
+  const soort = soortTaak(t);
+  return el('div', 'ptaak ' + soort.toLowerCase() + (t.klaar ? ' af' : ''), vink,
+    knop('ptekst', () => detailItem(t), el('b', '', soort + (metVak && t.vak ? ' · ' + t.vak : '')), el('span', '', t.naam || t.type || soort)));
+}
+// Lesblok zoals in Krijt: vak in zijn kleur, onderwerp, leerkracht en lokaal, taken eronder.
+function tegel(b, { nr, chevron } = {}) {
+  const e = b.les;
+  if (!e) return el('div', 'losblok', ...b.taken.map(itemChip));
+  const k = el('div', 'pk');
+  k.style.setProperty('--vk', kleurVan(e.vak || e.naam));
+  const uniek = sleutel => [...new Set(b.alle.map(x => x[sleutel]).filter(Boolean))].join(', ');
+  const waar = [uniek('leerkracht'), uniek('lokaal')].filter(Boolean).join(' · ');
+  k.append(knop('pinfo', () => detailLes(b, nr),
+    el('b', 'pvak', e.vak || e.naam || 'Activiteit'),
+    e.vak && e.naam ? el('span', 'ponderwerp', e.naam) : null,
+    waar ? el('small', 'pwaar', waar) : null));
+  if (b.taken.length) k.append(el('div', 'ichips', ...b.taken.map(itemChip)));
+  if (chevron) k.append(el('i', 'verder', '›'));
+  return k;
+}
+function nuLijn(u) {
+  const lijn = el('div', 'nulijn', el('i'), el('span'), el('b', '', klok(nuMin())));
+  lijn.style.top = `${Math.min(96, Math.max(4, (nuMin() - u.van) / (u.tot - u.van) * 100))}%`;
+  lijn.setAttribute('aria-hidden', 'true');
+  return lijn;
+}
+const uurCel = (boven, onder, rood) => el('div', 'moment' + (rood ? ' nu' : ''), el('b', '', boven), el('span', '', onder));
 function rooster(start) {
-  const dagen = dagenVan(start);
-  // Eén rij per lesmoment: zo blijft er geen lege ruimte voor pauzes of vrije uren.
-  const momenten = [];
-  for (const m of dagen.flatMap(x => x.blokken.map(b => b.van)).sort((a, b) => a - b)) if (!momenten.length || m - momenten.at(-1) >= 20) momenten.push(m);
+  const dagen = dagenVan(start), uren = lesuren(), m = nuMin(), ditWeek = dagen.some(x => isVandaag(x.d));
   const raster = el('div', 'rooster');
-  raster.style.gridTemplateColumns = `46px repeat(${dagen.length}, minmax(128px, 1fr))`;
+  raster.style.gridTemplateColumns = `64px repeat(${dagen.length}, minmax(0, 1fr))`;
   const zet = (node, kolom, rij) => { node.style.gridColumn = kolom; node.style.gridRow = rij; raster.append(node); };
   zet(el('div', 'hoek'), 1, 1);
-  dagen.forEach((x, i) => zet(el('div', 'dagkop' + (+x.d === +dag0(new Date()) ? ' vandaag' : ''),
-    el('div', 'dagnaam', x.d.toLocaleDateString('nl-BE', { weekday: 'long' }) + ' ', el('span', '', x.d.getDate())), ...losseItems(x).map(chip)), i + 2, 1));
-  momenten.forEach((m, r) => {
-    zet(el('div', 'moment', klok(m)), 1, r + 2);
-    dagen.forEach((x, i) => {
-      const hier = x.blokken.filter(b => momenten.findLastIndex(s => s <= b.van) === r);
-      zet(el('div', 'vakje', ...hier.map(b => tegel(b, { tijd: Math.abs(b.van - m) >= 5 || b.tot - b.van > 60, nu: isNu(x.d, b) }))), i + 2, r + 2);
+  dagen.forEach((x, i) => { const los = losseItems(x);
+    zet(el('div', 'dagkop' + (isVandaag(x.d) ? ' vandaag' : ''), el('small', '', x.d.toLocaleDateString('nl-BE', { weekday: 'short' })),
+      el('b', '', x.d.toLocaleDateString('nl-BE', { day: 'numeric', month: 'short' })), ...los.map(chip)), i + 2, 1); });
+  // De rijen: wat voor de lessen valt, de lesuren met hun pauzes, en wat erna komt.
+  const heeft = soort => dagen.some(x => x.blokken.some(b => uurVan(uren, b.van) === soort));
+  const rijen = [];
+  if (heeft('voor')) rijen.push({ soort: 'voor' });
+  uren.forEach((u, i) => { rijen.push({ soort: i, u }); const p = pauzeNa(uren, i); if (p) rijen.push({ soort: 'pauze', p }); });
+  if (heeft('na')) rijen.push({ soort: 'na' });
+  const rijNr = i => rijen.findIndex(r => r.soort === i) + 2;
+  const bedekt = new Set();
+  dagen.forEach((x, k) => {
+    const in_ = s => x.blokken.filter(b => uurVan(uren, b.van) === s);
+    rijen.forEach((r, ri) => {
+      if (r.soort === 'pauze') return;
+      if (bedekt.has(`${k}|${r.soort}`)) return;
+      const hier = in_(r.soort);
+      // Een blokuur loopt door over de volgende lesuren, als daar niets anders staat.
+      let tot = r.soort;
+      if (typeof r.soort === 'number') {
+        const einde = Math.max(0, ...hier.map(b => b.tot));
+        while (uren[tot + 1] && uren[tot + 1].van < einde - 5 && !in_(tot + 1).length) { tot++; bedekt.add(`${k}|${tot}`); }
+      }
+      const nuHier = r.u && isVandaag(x.d) && m >= r.u.van && m < r.u.tot;
+      zet(el('div', 'vakje' + (isVandaag(x.d) ? ' vandaag' : ''), nuHier ? nuLijn(r.u) : null, ...hier.map(b => tegel(b, { nr: r.u?.nr }))), k + 2, tot === r.soort ? ri + 2 : `${ri + 2} / ${rijNr(tot) + 1}`);
     });
   });
-  if (!momenten.length) zet(leeg('Niets in deze week.'), '1 / -1', 2);
+  rijen.forEach((r, ri) => {
+    if (r.soort === 'pauze') {
+      const bezig = ditWeek && m >= r.p.van && m < r.p.tot;
+      const links = el('div', 'pauzetijd' + (bezig ? ' nu' : ''), icoon('pauze'), klok(r.p.van)); links.title = `${r.p.naam} ${klok(r.p.van)}–${klok(r.p.tot)}`;
+      zet(links, 1, ri + 2);
+      dagen.forEach((x, k) => { const vak = el('div', 'pauzevak' + (bezig && isVandaag(x.d) ? ' nu' : '')); vak.title = links.title; if (!bedekt.has(`${k}|${r.p ? uurVan(uren, r.p.tot) : ''}`)) zet(vak, k + 2, ri + 2); });
+    } else if (r.u) {
+      const nu = ditWeek && m >= r.u.van && m < r.u.tot;
+      zet(uurCel(klok(r.u.van), nu ? 'nu' : `${r.u.nr}e`, nu), 1, ri + 2);
+    } else zet(uurCel(r.soort === 'voor' ? 'Voor' : 'Na', 'de les'), 1, ri + 2);
+  });
+  if (!rijen.length) zet(leeg('Niets in deze week.'), '1 / -1', 2);
   const kader = el('div', 'rooster-kader', raster);
   kader.dataset.week = week;
   return el('div', 'agenda-vlak', kader);
@@ -307,11 +411,23 @@ function dagBeeld() {
     k.setAttribute('aria-pressed', d === x); k.setAttribute('aria-label', lang(d.d));
     return k;
   }));
-  const los = losseItems(x);
+  const los = losseItems(x), uren = lesuren(), m = nuMin(), vandaag = isVandaag(x.d);
+  const rijen = [];
+  let vorige = -1;
+  for (const b of x.blokken) {
+    const s = uurVan(uren, b.van), u = typeof s === 'number' ? uren[s] : null;
+    if (u && vorige >= 0) for (let i = vorige; i < s; i++) { const p = pauzeNa(uren, i); if (p) {
+      const bezig = vandaag && m >= p.van && m < p.tot;
+      rijen.push(el('div', 'pauzebalk' + (bezig ? ' nu' : ''), icoon('pauze'), el('b', '', p.naam), el('span', '', `${klok(p.van)}–${klok(p.tot)}`), bezig ? el('span', 'nutekst', 'Nu · ' + klok(m)) : null));
+    } }
+    if (u) vorige = s;
+    const nu = u && vandaag && m >= b.van && m < Math.max(b.tot, u.tot);
+    rijen.push(el('div', 'dagrij' + (nu ? ' nu' : ''), nu && m < u.tot && m >= u.van ? nuLijn(u) : null, uurCel(klok(b.van), nu ? 'nu' : u ? `${u.nr}e` : b.les ? klok(b.tot) : '', nu), tegel(b, { nr: u?.nr, chevron: true })));
+  }
   const lijstje = el('div', 'daglijst' + (schuif ? (schuif > 0 ? ' van-rechts' : ' van-links') : ''),
+    el('h3', 'dagtitel', volDatum(x.d) + (vandaag ? ' · vandaag' : '')),
     los.length ? el('div', 'losse', ...los.map(chip)) : null,
-    ...x.blokken.map(b => el('div', 'dagrij', el('div', 'moment', el('b', '', klok(b.van)), b.les ? el('span', '', klok(b.tot)) : null), tegel(b, { tijd: false, nu: isNu(x.d, b) }))),
-    !x.blokken.length && !los.length ? leeg('Geen lessen op deze dag.') : null);
+    el('div', 'dagkaart', ...rijen, !rijen.length ? leeg('Geen lessen op deze dag.') : null));
   schuif = 0;
   let begin = null;
   const vlak = el('div', 'dagvlak', keuze, lijstje);
@@ -325,6 +441,8 @@ function dagBeeld() {
   return vlak;
 }
 matchMedia('(max-width:820px)').addEventListener('change', () => { if (scherm === 'agenda' && gebruiker) teken(); });
+// De rode nu-lijn schuift mee.
+setInterval(() => { if (scherm === 'agenda' && gebruiker && !document.hidden && !document.querySelector('dialog[open]') && !$('scherm').contains(document.activeElement)) tekenInhoud(); }, 60000);
 // De to-dolijst: vijf weken vanaf de getoonde week. Laptop: naast het rooster. Gsm: achter een knop.
 let toonAf = false, toonTodo = false;
 function takenLijst(start) {
@@ -349,17 +467,17 @@ function gsmAgenda() {
 }
 const maandagVan = d => { const x = dag0(d); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
 const weekStart = () => { const x = maandagVan(new Date()); x.setDate(x.getDate() + week * 7); return x; };
-function plannerKop() {
-  const start = weekStart(), eind = new Date(start); eind.setDate(eind.getDate() + 4);
+// Onder de titel: welke week. Het onzichtbare datumveld ligt erover: een tik opent de kiezer van je toestel.
+function weekKiezer() {
+  const start = weekStart();
   const veld = el('input', 'weekdatum'); veld.type = 'date'; veld.ariaLabel = 'Ga naar datum';
   veld.value = `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, '0')}-${String(start.getDate()).padStart(2, '0')}`;
   veld.onchange = () => { if (!veld.value) return; dagNr = Math.min(4, (new Date(veld.value + 'T12:00').getDay() + 6) % 7); week = Math.round((maandagVan(veld.value + 'T12:00') - maandagVan(new Date())) / 6048e5); teken(); };
-  const periodeTekst = `${start.toLocaleDateString('nl-BE', start.getMonth() === eind.getMonth() ? { day: 'numeric' } : { day: 'numeric', month: 'short' })} – ${eind.toLocaleDateString('nl-BE', { day: 'numeric', month: 'short', year: 'numeric' })}`;
-  // Het onzichtbare datumveld ligt over de titel: een tik opent de kiezer van je toestel.
-  veld.onclick = () => { try { veld.showPicker(); } catch (_) {} };
-  const titel = el('b', 'weektitel', periodeTekst + ' ▾');
+  return el('span', 'kiezer', el('small', 'weektitel', 'Week van ' + start.toLocaleDateString('nl-BE', { day: 'numeric', month: 'long' }) + ' ▾'), veld);
+}
+function plannerKop() {
   const pijl = (t, stap, naam) => { const k = knop('', () => { week += stap; teken(); }, t); k.setAttribute('aria-label', naam); return k; };
-  return [knop('omlijnd', () => { week = 0; dagNr = null; teken(); }, 'Vandaag'), el('div', 'pijlen', pijl('‹', -1, 'Vorige week'), pijl('›', 1, 'Volgende week')), el('span', 'kiezer', titel, veld), knop('knop rechtsuit', () => bewerk('agenda', null, { soort: 'taak' }), '+ Toevoegen')];
+  return [el('div', 'pijlen', pijl('‹', -1, 'Vorige week'), knop('nuknop', () => { week = 0; dagNr = null; teken(); }, 'Vandaag'), pijl('›', 1, 'Volgende week')), knop('knop', () => bewerk('agenda', null, { soort: 'taak' }), '+ Toevoegen')];
 }
 
 const SCHERMEN = {
@@ -792,6 +910,7 @@ function teken() {
   document.querySelectorAll('meta[name=theme-color]').forEach(m => m.content = inst.thema === 'donker' ? '#0a0b14' : inst.thema === 'licht' ? '#dde0f0' : m.media.includes('dark') ? '#0a0b14' : '#dde0f0');
   menu();
   $('titel').textContent = scherm === 'vandaag' && inst.naam ? 'Dag ' + inst.naam.split(' ')[0] : SCHERMEN[scherm].titel;
+  if (scherm === 'agenda') $('titel').append(weekKiezer());
   $('acties').replaceChildren(...(SCHERMEN[scherm].acties?.() || []));
   $('wwmelding').hidden = !gebruiker || heeftWachtwoord() || scherm === 'profiel';
   tekenInhoud();
