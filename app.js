@@ -126,25 +126,25 @@ function toonVerschillen() {
 }
 
 // ---------- punten ----------
-const isPW = o => inst.pw[o] ?? isProefwerk(o || '');
 const opDatum = l => [...l].sort((a, b) => (b.datum || '').localeCompare(a.datum || ''));
 function behaald(l) { let s = 0, m = 0; for (const p of l) { const x = leesScore(p.score); if (x) { s += x.s; m += x.max; } } return m ? `${getal(s)}/${getal(m)}` : '–'; }
 function trend(l) { const r = opDatum(l).map(p => leesScore(p.score)).filter(Boolean).map(x => x.s / x.max * 100); return r.length < 2 ? 0 : Math.round(r[0] - r.slice(1).reduce((a, b) => a + b, 0) / (r.length - 1)); }
 const trendEl = t => el('span', t > 2 ? 'op' : t < -2 ? 'neer' : 'mut', t > 2 ? `▲ ${t}` : t < -2 ? `▼ ${-t}` : '=');
 function cijfers() {
-  const punten = lijst('punt').filter(p => !periode || p.periode === periode);
+  const punten = lijst('punt').filter(p => !periode || semesterVan(p) === Number(periode));
   const vakken = [...new Set(punten.map(p => p.vak || 'Zonder vak'))].sort((a, b) => a.localeCompare(b, 'nl')).map(naam => {
     const eigen = punten.filter(p => (p.vak || 'Zonder vak') === naam);
-    return { naam, eigen, ...berekenVak(eigen.map(p => ({ ...p, onderdeel: p.onderdeel || '' })), inst.aandeel, isPW), punt: behaald(eigen), trend: trend(eigen) };
+    return { naam, eigen, ...vakTotaal(eigen, inst.aandeel), punt: behaald(eigen), trend: trend(eigen) };
   });
   const met = vakken.filter(v => v.totaal !== null);
-  const totaal = inst.methode === 'punten' ? percent(punten) : met.length ? met.reduce((a, v) => a + v.totaal, 0) / met.length : null;
+  // Zoals in Krijt: elk vak telt even zwaar.
+  const totaal = met.length ? met.reduce((a, v) => a + v.totaal, 0) / met.length : null;
   return { punten, vakken, totaal, rang: [...met].sort((a, b) => b.totaal - a.totaal) };
 }
 const toetsRegel = (p, metVak) => el('div', 'toets', el('div', 'rij', el('b', 'naam', p.titel || 'Toets'), el('span', 'rechts', el('b', '', p.score || '–'), pen('punt', p))),
   el('div', 'mut', [metVak && p.vak, kort(p.datum), p.onderdeel, p.leerkracht, p.klas?.length && 'klas: ' + p.klas.join(', ')].filter(Boolean).join(' · ')), p.feedback && el('div', '', p.feedback));
 function kpis(c, extra) {
-  return el('div', 'kpis', ...[['Totaal', pct(c.totaal), behaald(c.punten) + ' punten'], ['Sterkste vak', pct(c.rang[0]?.totaal), c.rang[0]?.naam || ''], ['Zwakste vak', pct(c.rang.at(-1)?.totaal), c.rang.at(-1)?.naam || ''], extra]
+  return el('div', 'kpis', ...[['Totaal', pct(c.totaal), `gemiddelde van ${c.vakken.filter(v => v.totaal !== null).length} vakken`], ['Sterkste vak', pct(c.rang[0]?.totaal), c.rang[0]?.naam || ''], ['Zwakste vak', pct(c.rang.at(-1)?.totaal), c.rang.at(-1)?.naam || ''], extra]
     .map(([a, b, d]) => el('div', 'kaart kpi', el('div', 'mut', a), el('b', '', b), el('div', 'mut', d))));
 }
 
@@ -325,7 +325,7 @@ const SCHERMEN = {
   } },
   punten: { titel: 'Punten', acties() {
     const s = el('select'); s.ariaLabel = 'Periode';
-    s.append(new Option('Heel het jaar', ''), ...[...new Set(lijst('punt').map(p => p.periode).filter(Boolean))].map(p => new Option(p, p)));
+    s.append(new Option('Heel het jaar', ''), ...[...new Set(lijst('punt').map(semesterVan))].sort().map(n => new Option('Semester ' + n, String(n))));
     s.value = periode; s.onchange = () => { periode = s.value; teken(); };
     return [s, el('div', 'seg', ...['tabel', 'tegels'].map(w => { const k = knop('', () => { weergave = w; teken(); }, w[0].toUpperCase() + w.slice(1)); k.setAttribute('aria-pressed', weergave === w); return k; })), knop('knop', () => bewerk('punt', null, { vak: gekozenVak, datum: new Date().toISOString().slice(0, 10) }), '+ Punt')];
   }, teken() {
@@ -426,20 +426,23 @@ async function koppel() {
 }
 function profiel() {
   const keuze = (opties, nu, zet, naam) => { const s = el('select'); for (const [w, t] of opties) s.append(new Option(t, w)); s.value = nu; s.onchange = () => doe(() => zet(s.value)); return el('label', '', naam, s); };
-  const bereik = el('input'); Object.assign(bereik, { type: 'range', min: 0, max: 100, step: 5, value: inst.aandeel });
-  bereik.onchange = () => doe(() => bewaarInst({ aandeel: Number(bereik.value) }));
-  const verdeling = () => `Per vak: dagelijks werk ${bereik.value}% · proefwerken ${100 - bereik.value}%`;
-  const verdelingTekst = el('span', '', verdeling());
+  const bereik = el('input'); Object.assign(bereik, { type: 'range', min: 0, max: 100, step: 5, value: inst.aandeel, ariaLabel: 'Aandeel dagelijks werk' });
+  const verdeling = () => `Dagelijks werk ${bereik.value}% · proefwerken ${100 - bereik.value}%`;
+  const verdelingTekst = el('b', '', verdeling());
   bereik.oninput = () => verdelingTekst.textContent = verdeling();
-  const onderdelen = [...new Set(lijst('punt').map(p => p.onderdeel || ''))].map(o => { const i = el('input'); Object.assign(i, { type: 'checkbox', checked: isPW(o) }); i.onchange = () => doe(() => bewaarInst({ pw: { ...inst.pw, [o]: i.checked } })); return el('label', 'keuze', i, ' ' + (o || 'zonder onderdeel')); });
+  bereik.onchange = () => doe(() => bewaarInst({ aandeel: Number(bereik.value) }));
+  const ander = el('details', '', el('summary', '', 'Andere verdeling op jouw school?'), verdelingTekst, bereik);
   const weg = rijen.filter(r => r.verwijderd);
   return [gekoppeld === false && el('div', 'melding', el('div', '', 'Koppel de extensie om je gegevens uit Smartschool op te halen.'),
       extensie ? knop('knop stil', koppel, 'Koppel extensie') : el('small', '', 'Doe dit op je laptop in Chrome, met de Gradus-extensie aan.')),
     el('div', 'kolommen', el('div', '',
     kaart('Smartschool-extensie', el('p', '', extensie ? 'Extensie gevonden in deze browser.' : aanraak() ? 'De extensie werkt op je laptop in Chrome. Wat ze daar ophaalt, verschijnt hier vanzelf.' : 'Niet gevonden. Installeer of herlaad de extensie in Chrome op je laptop en herlaad deze pagina.'),
       el('div', 'knoppen', extensie && knop('knop', koppel, 'Koppel extensie'), extensie && knop('knop stil', haalNu, 'Nu ophalen'), knop('knop stil', () => toonUitleg(), 'Uitleg'))),
-    kaart('Berekening van het totaal', keuze([['punten', 'Alle punten samengeteld'], ['gelijk', 'Elk vak even zwaar']], inst.methode, v => bewaarInst({ methode: v }), 'Totaal volgens'),
-      el('label', '', verdelingTekst, bereik), onderdelen.length ? el('p', 'mut', 'Wat telt als proefwerk?') : null, ...onderdelen)),
+    kaart('Zo wordt je totaal berekend',
+      el('p', '', el('b', '', 'Per vak: '), `dagelijks werk ${inst.aandeel}% + proefwerken ${100 - inst.aandeel}%.`, ' Nog geen proefwerk, dan telt enkel dagelijks werk.'),
+      el('p', '', el('b', '', 'Totaal: '), 'het gemiddelde van al je vakken. Elk vak telt even zwaar.'),
+      el('p', '', el('b', '', 'Heel het jaar: '), 'het gemiddelde van semester 1 en 2.'),
+      ander)),
     el('div', '',
       kaart('Account', el('p', '', gebruiker?.email || ''), keuze([['', 'Zoals toestel'], ['licht', 'Licht'], ['donker', 'Donker']], inst.thema, v => bewaarInst({ thema: v }), 'Thema'),
         el('div', 'knoppen', knop('knop stil', () => $('vernieuw').onclick(), 'App vernieuwen'), knop('knop stil', exporteer, 'Exporteer gegevens'), knop('knop stil', () => db.auth.signOut(), 'Afmelden'), knop('knop stil rood', async () => {

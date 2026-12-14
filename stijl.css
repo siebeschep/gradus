@@ -247,3 +247,4 @@ dialog h3:focus{outline:none}
 @media (max-width:1099px) and (min-width:821px){.met-todo .takenlijst{border-top:1px solid var(--lijn)}}
 @media (max-width:820px){.takenlijst{background:var(--kaart);border:1px solid var(--lijn);border-radius:18px;box-shadow:var(--schaduw)}.takenlijst .ptaak{padding:10px 8px}.takenlijst .ptekst{font-size:14px}.takenlijst .ptekst b{font-size:12px}.toonaf{min-height:40px}}
 .pinfo b,.ponderwerp{hyphens:auto;-webkit-hyphens:auto;overflow-wrap:break-word;max-width:100%}@media (min-width:1100px) and (max-width:1400px){.met-todo .pinfo{padding:7px}.met-todo .pinfo b{font-size:12.5px}.agenda-vlak.met-todo{grid-template-columns:minmax(0,1fr) 225px}}
+details input[type=range]{display:block;width:100%;margin-top:6px}details>b{display:block;margin-top:8px}
