@@ -1,6 +1,6 @@
 // Meldingen: het belletje, de lijst, pushberichten op dit toestel en de voorkeuren.
 var notis = [];
-const MELD_STANDAARD = { taken: true, nieuw: true, studie: true, week: true, uur: '16:00', dagen: 1, studieUur: '19:00', weekDag: 7, weekUur: '17:00' };
+const MELD_STANDAARD = { examen: true, examenUur: '18:00', taken: true, nieuw: true, studie: true, week: true, uur: '16:00', dagen: 1, studieUur: '19:00', weekDag: 7, weekUur: '17:00' };
 const meldKeuze = () => ({ ...MELD_STANDAARD, ...inst.meld });
 
 async function laadNotis() {
@@ -121,6 +121,8 @@ function meldInstelKaart() {
     el('h4', '', 'Waarvoor'),
     vink('taken', 'Taken en toetsen'),
     el('div', 'tweevelden', lijst_('dagen', 'Hoeveel dagen vooraf', [[0, 'Dezelfde dag'], [1, '1 dag'], [2, '2 dagen'], [3, '3 dagen'], [7, '1 week']]), tijd('uur', 'Om')),
+    vink('examen', 'Examens: de avond ervoor'),
+    el('div', 'tweevelden', tijd('examenUur', 'Om')),
     vink('nieuw', 'Nieuwe punten en berichten'),
     vink('studie', 'Studiemoment en streak'),
     el('div', 'tweevelden', tijd('studieUur', 'Als je nog niets deed, om')),

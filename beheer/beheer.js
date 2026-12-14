@@ -136,9 +136,14 @@ function bewerkGebruiker(g) {
 
 // ---------- gegevens van een gebruiker (berichten enkel na een melding; de database bewaakt dat) ----------
 const SOORTEN = { punt: 'Punten', agenda: 'Agenda', vak: 'Vakken', bestand: 'Bestanden', bericht: 'Berichten' };
+// Wat je kiest als soort, en hoe het bewaard wordt.
+const AGENDASOORT = { les: ['les', ''], taak: ['taak', 'Taak'], toets: ['taak', 'Toets'], meebrengen: ['taak', 'Meebrengen'], afspraak: ['andere', 'Afspraak'], algemeen: ['andere', 'Algemeen'] };
+const keuzeVan = e => e.soort === 'taak' ? (/toets|proef|examen/i.test(e.type || '') || e.afkorting === 'TO' ? 'toets' : /meebreng/i.test(e.type || '') || e.afkorting === 'ME' ? 'meebrengen' : 'taak')
+  : e.soort === 'andere' ? (/algemeen/i.test(e.type || '') || e.pe === 'planned-generics' ? 'algemeen' : 'afspraak') : 'les';
+const naarSoort = v => { if (v.keuze === undefined) return v; const [soort, type] = AGENDASOORT[v.keuze]; const { keuze, ...rest } = v; return { ...rest, soort, type }; };
 const VELDEN = {
   punt: [['titel', 'Titel'], ['vak', 'Vak'], ['score', 'Punt (bv. 14/20)'], ['datum', 'Datum', 'date'], ['onderdeel', 'Onderdeel (DW of PW)'], ['periode', 'Periode'], ['leerkracht', 'Leerkracht'], ['feedback', 'Feedback', 'area'], ['formatief', 'Formatief (telt niet mee)', [['', 'Automatisch herkennen'], ['ja', 'Ja'], ['nee', 'Nee']]]],
-  agenda: [['soort', 'Soort', [['les', 'Les'], ['taak', 'Taak of toets'], ['andere', 'Andere']]], ['vak', 'Vak'], ['naam', 'Onderwerp of omschrijving'], ['heleDag', 'Hele dag', 'checkbox'], ['van', 'Begin', 'datetime-local'], ['tot', 'Einde', 'datetime-local'], ['lokaal', 'Lokaal'], ['leerkracht', 'Leerkracht'], ['klaar', 'Afgewerkt', 'checkbox']],
+  agenda: [['keuze', 'Soort', [['les', 'Les'], ['taak', 'Taak'], ['toets', 'Toets'], ['afspraak', 'Afspraak'], ['algemeen', 'Algemeen (bv. proefwerken)'], ['meebrengen', 'Meebrengen']]], ['vak', 'Vak'], ['naam', 'Onderwerp of omschrijving'], ['heleDag', 'Hele dag', 'checkbox'], ['van', 'Begin', 'datetime-local'], ['tot', 'Einde', 'datetime-local'], ['lokaal', 'Lokaal'], ['leerkracht', 'Leerkracht'], ['klaar', 'Afgewerkt', 'checkbox']],
   vak: [['naam', 'Naam'], ['leerkracht', 'Leerkracht']],
   hvak: [['naam', 'Naam'], ['sp', 'Studiepunten'], ['semester', 'Semester', [['1', 'Semester 1'], ['2', 'Semester 2'], ['jaar', 'Jaarvak']]], ['zit1', 'Punt 1e zit (op 20)'], ['zit2', 'Punt 2e zit (op 20)'], ['tolereerd', 'Getolereerd', 'checkbox'], ['leerkracht', 'Docent']],
   bestand: [['naam', 'Naam'], ['pad', 'Map (Hoofdstuk 1 / Oefeningen)', 'pad'], ['url', 'Link (https://…)', 'url']],
@@ -164,6 +169,7 @@ const gelijk = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null)
 const naarInvoer = (v, t) => t === 'pad' ? (v || []).join(' / ') : t === 'date' ? String(v || '').slice(0, 10) : t === 'datetime-local' ? (v ? new Date(new Date(v) - new Date(v).getTimezoneOffset() * 6e4).toISOString().slice(0, 16) : '') : v ?? '';
 function itemFormulier(user, s, r) {
   const d = $('venster'), w = r ? waarde(r) : {}, invoer = {};
+  if (s === 'agenda' && w.soort) w.keuze = keuzeVan(w);
   const velden = VELDEN[s === 'vak' && (w.hoger || (!r && ['hogeschool', 'universiteit'].includes(gebruikers.find(g => g.id === user)?.niveau))) ? 'hvak' : s];
   const kop = el('h3', '', r ? 'Aanpassen' : 'Nieuw'); kop.id = 'vtitel'; kop.tabIndex = -1; kop.autofocus = true;
   const form = el('form', '', kop, r?.bron && el('p', 'mut', 'Uit Smartschool. Jouw verbetering blijft staan, ook na het opnieuw ophalen.'), ...velden.map(([k, naam, type = 'text']) => {
@@ -192,7 +198,7 @@ function itemFormulier(user, s, r) {
     for (const [k, lees] of Object.entries(invoer)) {
       const v = lees();
       if (v === undefined) continue;
-      if (r?.bron && gelijk(v, r.bron[k])) delete eigen[k]; else eigen[k] = v;
+      for (const [veld, x] of Object.entries(k === 'keuze' ? naarSoort({ keuze: v }) : { [k]: v })) if (r?.bron && gelijk(x, r.bron[veld])) delete eigen[veld]; else eigen[veld] = x;
     }
     if (!r && s === 'vak' && velden === VELDEN.hvak) eigen.hoger = true;
     bewaar(eigen, !!r?.verwijderd, 'Opgeslagen.');
@@ -234,7 +240,7 @@ const balk = (naam, n, totaal) => { const i = el('i'); i.style.width = (totaal ?
 function zoekveld(tekst) { const i = el('input'); Object.assign(i, { type: 'search', placeholder: tekst, value: zoek, ariaLabel: tekst }); i.oninput = () => { zoek = i.value; const plek = $('resultaat'); plek.replaceChildren(...SCHERMEN[scherm].lijst()); }; return i; }
 function keuzeFilter(opties) { const s = el('select'); s.ariaLabel = 'Filter'; for (const [w, t] of opties) s.append(new Option(t, w)); s.value = filter; s.onchange = () => { filter = s.value; teken(); }; return s; }
 // ---------- functies aan/uit en onderhoud ----------
-const FUNCTIES = { punten: 'Punten', agenda: 'Agenda', berichten: 'Berichten', vakken: 'Vakken en bestanden', focus: 'Focustimer', streak: 'Streak', aftellen: 'Aftellers', notities: 'Notities', grafieken: 'Grafieken', doelen: 'Doelen en waarschuwingen', halen: 'Wat moet ik halen', melden: 'Fout melden', meldingen: 'Meldingen' };
+const FUNCTIES = { punten: 'Punten', agenda: 'Agenda', berichten: 'Berichten', vakken: 'Vakken en bestanden', focus: 'Focustimer', streak: 'Streak', aftellen: 'Aftellers', notities: 'Notities', grafieken: 'Grafieken', doelen: 'Doelen en waarschuwingen', halen: 'Wat moet ik halen', melden: 'Fout melden', meldingen: 'Meldingen', examens: 'Examenmodus' };
 const STANDEN = { aan: 'Aan', grijs: 'Grijs (binnenkort)', weg: 'Verborgen' };
 let schakel = [], voorWie = 'iedereen'; // 'iedereen', een niveau, of het id van een gebruiker
 const bereikVan = w => w === 'iedereen' ? ['iedereen', ''] : NIVEAUS[w] ? ['niveau', w] : ['gebruiker', w];

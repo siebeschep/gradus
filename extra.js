@@ -2,7 +2,7 @@
 // Wordt vóór app.js geladen: hier staan enkel functies, die pas later lopen.
 
 // ---------- schakelaars en onderhoud ----------
-const FUNCTIES = { punten: 'Punten', agenda: 'Agenda', berichten: 'Berichten', vakken: 'Vakken en bestanden', focus: 'Focustimer', streak: 'Streak', aftellen: 'Aftellers', notities: 'Notities', grafieken: 'Grafieken', doelen: 'Doelen en waarschuwingen', halen: 'Wat moet ik halen', melden: 'Fout melden', meldingen: 'Meldingen' };
+const FUNCTIES = { punten: 'Punten', agenda: 'Agenda', berichten: 'Berichten', vakken: 'Vakken en bestanden', focus: 'Focustimer', streak: 'Streak', aftellen: 'Aftellers', notities: 'Notities', grafieken: 'Grafieken', doelen: 'Doelen en waarschuwingen', halen: 'Wat moet ik halen', melden: 'Fout melden', meldingen: 'Meldingen', examens: 'Examenmodus' };
 var schakel = [], onderhoud = { aan: false, tekst: '' }, activiteit = [], notities = [];
 
 // Het meest persoonlijke wint: gebruiker, dan niveau, dan iedereen.
@@ -219,7 +219,8 @@ async function noteerTaak(t, klaar) {
 
 // ---------- aftellers ----------
 function aftelLijst() {
-  const vandaag = dag0(new Date()), komend = agenda().filter(e => dag0(e.van) > vandaag);
+  const vandaag = dag0(new Date()), p = examenNu(), bijExamens = new Set(p ? examenLijst(p).flatMap(e => e.leden) : []);
+  const komend = agenda().filter(e => dag0(e.van) > vandaag && !bijExamens.has(e.id)); // examens staan al in hun eigen blok
   const vakantie = [], gezien = new Set();
   for (const e of komend) { const n = (e.naam || e.vak || '').trim(); if (e.soort !== 'les' && /vakantie|verlof|vrijaf/i.test(n) && !gezien.has(n.toLowerCase())) { gezien.add(n.toLowerCase()); vakantie.push({ naam: n, datum: e.van }); } }
   const toetsen = komend.filter(e => e.soort === 'taak' && !e.klaar && (/toets|examen/i.test(e.type || '') || /examen|proefwerk|herhalingstoets|grote toets|\bexam\b/i.test(e.naam || '')))
