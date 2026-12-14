@@ -1,20 +1,16 @@
 // Gegevens: bron = wat uit Smartschool komt, eigen = wat jij aanpaste. Jij ziet de combinatie.
 const db = supabase.createClient(GRADUS.url, GRADUS.sleutel);
 let geladen = false; // pas na laden weten we of het account al ingesteld is
+let meldingen = [];
 let scholen = null; // null = lijst (nog) niet geladen
 let rijen = [], inst = { methode: 'punten', aandeel: 40, pw: {}, thema: '' };
 const IGNOREER = ['ongelezen'];
+// Wat uit Smartschool komt, ligt vast (de database weigert elke wijziging behalve afvinken).
 const vast = x => JSON.stringify(x, (_, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v);
 const gelijk = (a, b) => vast(a ?? null) === vast(b ?? null);
 const zonder = o => o && Object.fromEntries(Object.entries(o).filter(([k]) => !IGNOREER.includes(k)));
 const waarde = r => ({ ...r.bron, ...r.eigen, id: r.id, rij: r });
 const lijst = soort => rijen.filter(r => r.soort === soort && !r.verwijderd).map(waarde);
-// Een verschil: Smartschool heeft iets nieuws op een plek die jij aanpaste (of verwijderde).
-function verschilt(r) {
-  if (!r.bron || !r.gezien) return false;
-  if (r.verwijderd) return !gelijk(zonder(r.bron), zonder(r.gezien));
-  return Object.keys(r.eigen || {}).some(k => !gelijk(r.bron[k], r.gezien[k]) && !gelijk(r.bron[k], r.eigen[k]));
-}
 const fout = e => { if (e) throw new Error(e.message); };
 // Na herladen (bv. bij terugkeren naar het tabblad) zijn de rijen nieuw: altijd de huidige nemen.
 const actueel = r => r && (rijen.find(x => x.soort === r.soort && x.id === r.id) || r);
@@ -33,6 +29,8 @@ async function laad() {
   inst = { ...inst, ...data?.data };
   geladen = true;
   await laadScholen();
+  const m = await db.from('meldingen').select('id,soort,item_id,titel,tekst,status,antwoord,aangemaakt').order('aangemaakt', { ascending: false }).limit(50);
+  if (!m.error && Array.isArray(m.data)) meldingen = m.data;
 }
 async function laadScholen() {
   const { data, error } = await db.from('scholen').select('id,naam,afkorting,gemeente,niveau,dw,status').order('naam');
@@ -76,8 +74,6 @@ async function verwijderItem(r) {
   const i = rijen.indexOf(r);
   if (i >= 0) rijen.splice(i, 1);
 }
-const neemSmartschool = r => zetRij(r, { eigen: null, gezien: null, verwijderd: false });
-const houdMijn = r => zetRij(r, { gezien: actueel(r).bron });
 // Terugzetten behoudt wat je zelf had aangepast.
 const herstel = r => zetRij(r, { verwijderd: false, gezien: actueel(r).eigen ? actueel(r).bron : null });
 async function bewaarInst(w) {

@@ -271,3 +271,4 @@ details input[type=range]{display:block;width:100%;margin-top:6px}details>b{disp
 .nietbij{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:12px}
 a.knop{display:inline-block;text-decoration:none}
 .instelstap label.akkoord{display:flex;gap:8px;align-items:flex-start;margin-top:14px}.akkoord input{flex:none;width:20px;height:20px;margin:0}
+dl.gegevens{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:0 0 12px}dl.gegevens dt{color:var(--mut)}dl.gegevens dd{margin:0;overflow-wrap:anywhere;white-space:pre-wrap}

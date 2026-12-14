@@ -51,6 +51,7 @@ const VELDEN = {
 };
 const naarInvoer = (v, type) => type === 'pad' ? (v || []).join(' / ') : type === 'date' ? (v || '').slice(0, 10) : type === 'datetime-local' ? (v ? new Date(new Date(v) - new Date(v).getTimezoneOffset() * 6e4).toISOString().slice(0, 16) : '') : v ?? '';
 function bewerk(soort, item, start = {}) {
+  if (item?.rij?.bron) return meldVenster(soort === 'hvak' ? 'vak' : soort, item);
   const r = item?.rij, huidig = item || start, d = $('venster'), invoer = {};
   const form = el('form', '', el('h3', 'vtitel', r ? 'Aanpassen' : 'Nieuw'));
   form.firstChild.id = 'vtitel';
@@ -84,8 +85,7 @@ function bewerk(soort, item, start = {}) {
   form.append(el('div', 'knoppen',
     el('button', 'knop', 'Opslaan'),
     knop('knop stil', sluit, 'Annuleer'),
-    r && knop('knop stil rood', () => { if (confirm('Dit item verwijderen?')) doe(async () => { await verwijderItem(r); sluit(); }); }, 'Verwijder'),
-    r?.bron && r.eigen && knop('knop stil', () => doe(async () => { await neemSmartschool(r); sluit(); }), 'Terug naar Smartschool')));
+    r && knop('knop stil rood', () => { if (confirm('Dit item verwijderen?')) doe(async () => { await verwijderItem(r); sluit(); }); }, 'Verwijder')));
   let opslaan = false;
   form.onsubmit = e => {
     e.preventDefault();
@@ -102,7 +102,7 @@ function bewerk(soort, item, start = {}) {
   d.replaceChildren(form);
   toonDialoog(d);
 }
-const pen = (soort, item) => { const k = knop('pen', e => { e.stopPropagation(); bewerk(soort, item); }, '✎'); k.setAttribute('aria-label', 'Aanpassen'); return k; };
+const pen = (soort, item) => { const vast = !!item?.rij?.bron, k = knop('pen', e => { e.stopPropagation(); bewerk(soort, item); }, vast ? '⚑' : '✎'); k.title = vast ? 'Fout melden' : 'Aanpassen'; k.setAttribute('aria-label', k.title); return k; };
 
 // Op een gsm geeft een venster dat zelf een veld kiest meteen een keuzelijst of toetsenbord.
 // Daarom gaat de aandacht daar eerst naar de titel.
@@ -113,24 +113,41 @@ function toonDialoog(d) {
   if (titel) titel.focus({ preventScroll: true });
 }
 
-// ---------- verschillen ----------
+// ---------- fout melden ----------
 const NAMEN = Object.fromEntries(Object.entries(VELDEN).filter(([s]) => s !== 'hvak').flatMap(([, v]) => v).map(([k, n]) => [k, n]));
-function toonVerschillen() {
-  const d = $('venster'), open = rijen.filter(verschilt);
-  if (!open.length) return d.close();
+const toonWaarde = v => /^\d{4}-\d\d-\d\dT/.test(v) ? new Date(v).toLocaleString('nl-BE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : v === true ? 'ja' : v === false ? 'nee' : Array.isArray(v) ? v.join(' / ') : String(v ?? '').slice(0, 300);
+const itemTitel = w => [w.vak, w.titel || w.onderwerp || w.naam].filter(Boolean).join(' · ').slice(0, 200) || 'Item';
+function meldVenster(soort, item) {
+  const d = $('venster'), al = item && meldingen.find(m => m.status === 'open' && m.soort === soort && m.item_id === item.id);
+  const kop = el('h3', '', 'Fout melden'); kop.id = 'vtitel';
+  const tekst = el('textarea'); Object.assign(tekst, { rows: 4, maxLength: 1000, required: true, placeholder: item ? 'Bv. het punt moet 14/20 zijn' : 'Bv. de toets van wiskunde ontbreekt' });
+  const velden = item ? (VELDEN[soort] || []).filter(([k]) => k !== 'klaar' && k !== 'url' && toonWaarde(item[k]) !== '') : [];
+  const form = el('form', '', kop,
+    item && el('p', 'mut', 'Dit komt uit Smartschool en kan je niet zelf aanpassen. Meld wat er fout is, dan past de beheerder het aan.'),
+    item && el('dl', 'gegevens', ...velden.flatMap(([k, n]) => [el('dt', '', n.split(' (')[0]), el('dd', '', toonWaarde(item[k]))])),
+    al ? el('p', 'klaarregel', `Je meldde dit al: "${al.tekst}"`) : el('label', '', 'Wat klopt er niet?', tekst),
+    soort === 'bericht' && !al && el('p', 'mut', 'Meld je dit bericht, dan kan de beheerder het lezen tot de melding afgehandeld is.'),
+    el('div', 'knoppen', !al && el('button', 'knop', 'Verstuur'), knop('knop stil', () => d.close(), al ? 'Sluiten' : 'Annuleer')));
+  let bezig_ = false;
+  form.onsubmit = async e => {
+    e.preventDefault();
+    if (bezig_ || tekst.value.trim().length < 3) return;
+    bezig_ = true;
+    const { error } = await db.from('meldingen').insert({ soort: item ? soort : '', item_id: item?.id || '', titel: item ? itemTitel(item) : 'Iets ontbreekt of klopt niet', tekst: tekst.value.trim() });
+    bezig_ = false;
+    if (error) return meldFout(/row-level security/i.test(error.message) ? 'Je hebt al veel open meldingen. Wacht tot er afgehandeld zijn.' : 'Niet gelukt: ' + error.message);
+    d.close(); toast('Gemeld. De beheerder kijkt ernaar.');
+    await laad(); teken();
+  };
   delete d.dataset.uitleg;
   delete d.dataset.ophalen;
-  const tekst = v => /^\d{4}-\d\d-\d\dT/.test(v) ? new Date(v).toLocaleString('nl-BE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : v === true ? 'ja' : v === false ? 'nee' : Array.isArray(v) ? v.join(' / ') : String(v ?? '–').slice(0, 300) || '–';
-  d.replaceChildren(el('h3', '', `${open.length} verschil${open.length > 1 ? 'len' : ''} met Smartschool`), ...open.slice(0, 30).map(r => {
-    const w = waarde(r);
-    const regels = r.verwijderd ? [el('div', 'mut', 'Jij verwijderde dit, maar in Smartschool is het gewijzigd.')]
-      : Object.keys(r.eigen).filter(k => !gelijk(r.bron[k], r.gezien[k])).map(k => el('div', 'verschil', el('b', '', NAMEN[k] || k), el('span', '', 'Jij: ' + tekst(r.eigen[k])), el('span', '', 'Smartschool: ' + tekst(r.bron[k]))));
-    return el('div', 'toets', el('b', '', w.titel || w.onderwerp || w.naam || w.vak || 'Item'), ...regels, el('div', 'knoppen',
-      knop('knop stil', () => doe(async () => { await houdMijn(r); toonVerschillen(); }), r.verwijderd ? 'Verwijderd laten' : 'Mijn versie houden'),
-      knop('knop', () => doe(async () => { await neemSmartschool(r); toonVerschillen(); }), 'Smartschool nemen')));
-  }), el('div', 'knoppen', knop('knop stil', () => d.close(), 'Later')));
-  if (!d.open) toonDialoog(d);
+  d.replaceChildren(form);
+  toonDialoog(d);
 }
+const meldKaart = () => kaart('Mijn meldingen', el('p', 'mut', 'Klopt er iets niet aan wat uit Smartschool komt? Tik op ⚑ bij het item, of meld het hier.'),
+  ...meldingen.slice(0, 10).map(m => el('div', 'toets', el('div', 'rij', el('b', 'naam', m.titel), el('span', 'label' + (m.status === 'klaar' ? ' gedaan' : ''), m.status === 'klaar' ? 'Afgehandeld' : 'Open')),
+    el('div', 'mut', m.tekst), m.antwoord ? el('div', '', 'Antwoord: ' + m.antwoord) : null)),
+  el('div', 'knoppen', knop('knop stil', () => meldVenster('', null), '⚑ Fout melden')));
 
 // ---------- punten ----------
 const opDatum = l => [...l].sort((a, b) => (b.datum || '').localeCompare(a.datum || ''));
@@ -478,7 +495,7 @@ function profiel() {
   bereik.oninput = () => verdelingTekst.textContent = verdeling();
   bereik.onchange = () => doe(() => bewaarInst({ aandeel: Number(bereik.value) }));
   const ander = el('details', '', el('summary', '', 'Verdeling aanpassen'), verdelingTekst, bereik);
-  const weg = rijen.filter(r => r.verwijderd);
+  const weg = rijen.filter(r => r.verwijderd && !r.bron);
   const hoger = isHoger();
   return [!hoger && gekoppeld === false && el('div', 'melding', el('div', '', 'Koppel de extensie om je gegevens uit Smartschool op te halen.'),
       extensie ? knop('knop stil', koppel, 'Koppel extensie') : el('small', '', 'Doe dit op je laptop in Chrome, met de Gradus-extensie aan.')),
@@ -504,6 +521,7 @@ function profiel() {
           await db.auth.signOut({ scope: 'local' });
         }, 'Verwijder account')), el('p', 'mut', 'Versie ' + VERSIE + ' · ', privacyLink())),
       wachtwoordKaart(),
+      (!hoger || meldingen.length) ? meldKaart() : null,
       kaart('Verwijderde items', ...(weg.length ? weg.slice(0, 50).map(r => { const w = waarde(r); return el('div', 'toets rij', el('span', 'naam', w.titel || w.onderwerp || w.naam || w.vak || 'Item'), knop('knop stil klein', () => doe(() => herstel(r)), 'Zet terug')); }) : [leeg('Niets verwijderd.')]))))];
 }
 // Supabase zegt niet of een account een wachtwoord heeft, dus houden we dat zelf bij.
@@ -553,7 +571,7 @@ async function exporteer() {
 
 // ---------- account instellen (eerste keer) ----------
 // Verander deze datum enkel als de verklaring wezenlijk wijzigt: iedereen geeft dan opnieuw akkoord.
-const PRIVACY = '2026-12-14';
+const PRIVACY = '2026-12-14.2';
 const privacyLink = () => Object.assign(el('a', '', 'privacyverklaring'), { href: 'privacy.html', target: '_blank' });
 const NIVEAUS = { secundair: ['Secundair', 'Punten uit Smartschool, rooster en taken'], hogeschool: ['Hogeschool', 'Studiepunten, punten op 20, 2e zit'], universiteit: ['Universiteit', 'Studiepunten, punten op 20, 2e zit'] };
 const hogerUitleg = () => [el('p', '', el('b', '', 'Gemiddelde: '), 'op 20, elk vak weegt volgens zijn studiepunten. Een 2e zit vervangt de 1e.'),
@@ -776,13 +794,9 @@ function teken() {
   menu();
   $('titel').textContent = scherm === 'vandaag' && inst.naam ? 'Dag ' + inst.naam.split(' ')[0] : SCHERMEN[scherm].titel;
   $('acties').replaceChildren(...(SCHERMEN[scherm].acties?.() || []));
-  const n = rijen.filter(verschilt).length;
   $('wwmelding').hidden = !gebruiker || heeftWachtwoord() || scherm === 'profiel';
-  $('verschillen').hidden = !n;
-  $('verschillen').textContent = `${n} verschil${n > 1 ? 'len' : ''} met Smartschool. Kies wat je wil houden →`;
   tekenInhoud();
 }
-$('verschillen').onclick = toonVerschillen;
 $('wwmelding').onclick = naarWachtwoord;
 
 // ---------- extensie ----------
@@ -907,7 +921,7 @@ db.auth.onAuthStateChange((_, sessie) => setTimeout(async () => {
   gebruiker = sessie?.user || null;
   $('aanmelden').hidden = !!gebruiker;
   $('app').hidden = !gebruiker;
-  if (!gebruiker) { beheerder = false; scholen = null; geladen = false; $('instel').close(); rijen = []; inst = { methode: 'punten', aandeel: 40, pw: {}, thema: '' }; gekoppeld = null; laatstOpgehaald = null; $('venster').close(); return; }
+  if (!gebruiker) { meldingen = []; beheerder = false; scholen = null; geladen = false; $('instel').close(); rijen = []; inst = { methode: 'punten', aandeel: 40, pw: {}, thema: '' }; gekoppeld = null; laatstOpgehaald = null; $('venster').close(); return; }
   if (gebruiker.id === vorige) { if (hadWachtwoord !== heeftWachtwoord()) { hadWachtwoord = heeftWachtwoord(); teken(); } return; }
   hadWachtwoord = heeftWachtwoord();
   teken(); await ververs(); window.postMessage({ gradus: 'ping' }, location.origin); await naStart();
