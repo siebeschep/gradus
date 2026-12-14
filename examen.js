@@ -65,10 +65,12 @@ const nieuwExamen = p => {
   bewerk('agenda', null, { soort: 'andere', type: 'Examen', van: new Date(dag + 'T08:25').toISOString(), tot: new Date(dag + 'T10:05').toISOString() });
 };
 const bewaarExamen = w => bewaarInst({ examen: { ...inst.examen, ...w } });
+// Voorbij zodra het einduur voorbij is, niet pas de dag erna.
+const examenVoorbij = e => (e.heleDag || !e.tot ? laatsteDag(e).getTime() + 864e5 : new Date(e.tot).getTime()) <= Date.now();
 function examenRegel(e) {
   const dagen = Math.round((dag0(e.van) - dag0(new Date())) / 864e5);
-  const rij = el('div', 'examenregel' + (dagen < 0 ? ' af' : ''),
-    el('div', 'examentel', el('b', '', dagen < 0 ? '✓' : dagen === 0 ? '!' : String(dagen)), el('span', '', dagen < 0 ? 'klaar' : dagen === 0 ? 'vandaag' : dagen === 1 ? 'dag' : 'dagen')),
+  const voorbij = examenVoorbij(e), rij = el('div', 'examenregel' + (voorbij ? ' af' : ''),
+    el('div', 'examentel', el('b', '', voorbij ? '✓' : dagen === 0 ? '!' : String(dagen)), el('span', '', voorbij ? 'klaar' : dagen === 0 ? 'vandaag' : dagen === 1 ? 'dag' : 'dagen')),
     el('div', 'groei', el('b', '', e.vak || e.naam || 'Examen'), el('small', 'mut', [volDatum(e.van), tijdvak(e), e.lokaal].filter(Boolean).join(' · ')), e.vak && e.naam ? el('small', '', e.naam) : null));
   if (ligtVast(e)) {
     if (scherm === 'examens') rij.querySelector('.groei').append(knop('knop stil klein nietexamen', ev => { ev.stopPropagation(); doe(() => bewaarExamen({ verberg: [...new Set([...(inst.examen?.verberg || []), ...e.leden])] })); }, 'Niet tonen'));
@@ -81,7 +83,7 @@ const GEEN_EXAMENS = 'Nog geen examens. Smartschool geeft het rooster niet altij
 function examenKaart() {
   const p = examenNu();
   if (!p) return null;
-  const komend = examenLijst(p).filter(e => dag0(e.van) >= dag0(new Date()));
+  const komend = examenLijst(p).filter(e => !examenVoorbij(e));
   return kaart('Examens', ...(komend.length ? komend.slice(0, 4).map(examenRegel) : [leeg(GEEN_EXAMENS)]),
     el('div', 'knoppen', knop('knop stil', () => nieuwExamen(p), '+ Examen'), knop('knop stil', () => { scherm = 'examens'; teken(); naarHoogte(0); }, 'Hele rooster')));
 }

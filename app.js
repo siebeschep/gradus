@@ -637,7 +637,7 @@ function dagBeeld() {
 }
 matchMedia('(max-width:820px)').addEventListener('change', () => { if (scherm === 'agenda' && gebruiker) teken(); });
 // De rode nu-lijn schuift mee.
-setInterval(() => { if (['agenda', 'vandaag'].includes(scherm) && gebruiker && geladen && !document.hidden && !document.querySelector('dialog[open]') && !$('scherm').contains(document.activeElement)) tekenInhoud(); }, 60000);
+setInterval(() => { if (['agenda', 'vandaag', 'examens'].includes(scherm) && gebruiker && geladen && !document.hidden && !document.querySelector('dialog[open]') && !$('scherm').contains(document.activeElement)) tekenInhoud(); }, 60000);
 // De to-dolijst: vijf weken vanaf de getoonde week. Laptop: naast het rooster. Gsm: achter een knop.
 let toonAf = false, toonTodo = false;
 function takenLijst(start) {
