@@ -1,0 +1,24 @@
+<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Gradus</title>
+<link rel="icon" href="icoon48.png"><link rel="apple-touch-icon" href="icoon128.png"><link rel="stylesheet" href="stijl.css"></head>
+<body>
+<section id="aanmelden" class="kaart" hidden>
+<div class="merk"><img src="icoon48.png" alt="" width="34" height="34"><h1>Gradus</h1></div>
+<form id="login"><label>E-mailadres<input id="email" type="email" required autocomplete="email"></label><button class="knop">Stuur aanmeldlink</button></form>
+<p id="loginstatus" class="mut" role="status">Je krijgt een link per e-mail. Open die op dit toestel.</p>
+</section>
+<div class="app" id="app" hidden>
+<aside>
+<div class="merk"><img src="icoon48.png" alt="" width="30" height="30"><h1>Gradus</h1></div>
+<nav aria-label="Hoofdmenu"></nav>
+<div id="sync" class="sync" role="status" hidden><div class="ring"><b></b></div><div><span></span><small></small></div></div>
+</aside>
+<main>
+<header><h2 id="titel"></h2><div id="acties" class="knoppen"></div></header>
+<button id="verschillen" class="melding" hidden></button>
+<div id="scherm"></div>
+</main>
+</div>
+<dialog id="venster" aria-labelledby="vtitel"></dialog>
+<div id="toast" role="status" hidden></div>
+<script src="supabase.js"></script><script src="config.js"></script><script src="reken.js"></script><script src="data.js"></script><script src="app.js"></script>
+</body></html>
