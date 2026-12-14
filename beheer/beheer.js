@@ -127,7 +127,7 @@ function itemFormulier(user, s, r) {
       if (type === 'datetime-local') return nu ? new Date(i.type === 'date' ? nu + (k === 'van' ? 'T00:00' : 'T23:59') : nu).toISOString() : '';
       return nu;
     };
-    return el('label', type === 'checkbox' ? 'keuze' : '', ...(type === 'checkbox' ? [i, ' ' + naam] : [naam, i]));
+    return el('label', k === 'heleDag' ? 'keuze heledag' : type === 'checkbox' ? 'keuze' : '', ...(type === 'checkbox' ? [i, ' ' + naam] : [naam, i]));
   }));
   const bewaar = (eigen, verwijderd, melding) => doe(async () => ok(await db.rpc('beheer_pas_item', { p_user: user, p_soort: s, p_id: r?.id || 'eigen-' + crypto.randomUUID(), p_eigen: eigen, p_verwijderd: verwijderd })), melding);
   form.append(el('div', 'knoppen', el('button', 'knop', 'Opslaan'), knop('knop stil', () => d.close(), 'Annuleer'),

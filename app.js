@@ -81,7 +81,7 @@ function bewerk(soort, item, start = {}) {
       if (type === 'datetime-local') return v ? new Date(i.type === 'date' ? v + (sleutel === 'van' ? 'T00:00' : 'T23:59') : v).toISOString() : '';
       return v;
     };
-    form.append(el('label', type === 'checkbox' ? 'keuze' : '', ...(type === 'checkbox' ? [i, ' ' + naam] : [naam, i])));
+    form.append(el('label', sleutel === 'heleDag' ? 'keuze heledag' : type === 'checkbox' ? 'keuze' : '', ...(type === 'checkbox' ? [i, ' ' + naam] : [naam, i])));
   }
   if (soort === 'agenda') heleDagKeuze(form);
   const sluit = () => d.close();
@@ -272,7 +272,7 @@ function waarschuwing(lijstje) {
     el('div', 'alarmen', ...lijstje.sort((a, b) => (a.alarm === 'tekort' ? 0 : 1) - (b.alarm === 'tekort' ? 0 : 1)).map(x => knop('alarm a-' + x.alarm, x.open, stip(x.naam), el('span', 'naam', x.naam), el('b', '', x.waarde), el('small', '', ALARM[x.alarm].toLowerCase())))));
 }
 const vakAlarmen = c => c.vakken.filter(alarmVak).map(v => ({ naam: v.naam, waarde: pct(v.totaal), alarm: alarmVak(v),
-  open: () => { gekozenVak = v.naam; scherm = 'punten'; teken(); if (smal()) $('scherm').querySelector('.vakpaneel')?.scrollIntoView({ behavior: 'smooth' }); else scrollTo(0, 0); } }));
+  open: () => { gekozenVak = v.naam; scherm = 'punten'; teken(); if (smal()) $('scherm').querySelector('.vakpaneel')?.scrollIntoView({ behavior: 'smooth' }); else naarHoogte(0); } }));
 
 // ---------- grafieken ----------
 const svgEl = (naam, attr) => { const n = document.createElementNS('http://www.w3.org/2000/svg', naam); for (const [k, v] of Object.entries(attr)) n.setAttribute(k, v); return n; };
@@ -477,7 +477,7 @@ function detailItem(e) {
   detailVenster(taak ? `${soort}: ${titelTaak(e)}` : e.naam || e.vak || soort, kleurVan(e.vak || e.naam), wanneerTekst,
     [['Vak', e.vak], ['Leerkracht', e.leerkracht], ['Lokaal', e.lokaal], ['Status', taak && (e.klaar ? 'Afgewerkt' : 'Nog te maken')], ['Geleerd', taak && geleerdVoor(e.id) && duurTekst(geleerdVoor(e.id))]], null,
     [taak ? knop('knop', () => { $('venster').close(); zetKlaar(e); }, e.klaar ? 'Toch niet af' : '✓ Afgewerkt') : null,
-      taak && !e.klaar && !BEKIJK && aan('focus') && !timer() ? knop('knop stil', () => { $('venster').close(); zetKeuze({ voor: 't:' + e.id }); scherm = 'focus'; teken(); scrollTo(0, 0); }, '⏱ Focus hierop') : null, wijzigKnop(e)].filter(Boolean));
+      taak && !e.klaar && !BEKIJK && aan('focus') && !timer() ? knop('knop stil', () => { $('venster').close(); zetKeuze({ voor: 't:' + e.id }); scherm = 'focus'; teken(); naarHoogte(0); }, '⏱ Focus hierop') : null, wijzigKnop(e)].filter(Boolean));
 }
 function detailLes(b, nr) {
   const e = b.les, uniek = sleutel => [...new Set(b.alle.map(x => x[sleutel]).filter(Boolean))].join(', ');
@@ -741,8 +741,8 @@ const SCHERMEN = {
   } },
   profiel: { titel: 'Profiel', teken: () => profiel() }
 };
-function toonDetail() { if (smal()) lijstStand = scrollY; detail = true; teken(); if (smal()) scrollTo(0, 0); }
-const terugKnop = naam => knop('terug', () => { detail = false; teken(); scrollTo(0, lijstStand); }, '‹ ' + naam);
+function toonDetail() { if (smal()) lijstStand = schuiver().scrollTop; detail = true; teken(); if (smal()) naarHoogte(0); }
+const terugKnop = naam => knop('terug', () => { detail = false; teken(); naarHoogte(lijstStand); }, '‹ ' + naam);
 function zoekveld(t) { const i = el('input'); Object.assign(i, { type: 'search', placeholder: t, value: zoek, id: 'zoek', ariaLabel: t }); i.oninput = () => { zoek = i.value; tekenInhoud(); }; return i; }
 
 // ---------- venster met voortgang ----------
@@ -1055,7 +1055,7 @@ function menu() {
   document.querySelector('nav').replaceChildren(...Object.keys(ICONEN).filter(zichtbaar).map(n => {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('viewBox', '0 0 24 24');
     const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', ICONEN[n]); svg.append(p);
-    const k = knop('', () => { scherm = n; zoek = ''; detail = false; teken(); scrollTo(0, 0); const s = $('scherm'); s.classList.remove('in'); void s.offsetWidth; s.classList.add('in'); }, svg, el('span', '', n === 'bestanden' ? 'Vakken' : n[0].toUpperCase() + n.slice(1)));
+    const k = knop('', () => { scherm = n; zoek = ''; detail = false; teken(); naarHoogte(0); const s = $('scherm'); s.classList.remove('in'); void s.offsetWidth; s.classList.add('in'); }, svg, el('span', '', n === 'bestanden' ? 'Vakken' : n[0].toUpperCase() + n.slice(1)));
     if (n === scherm) k.setAttribute('aria-current', 'page');
     if (SCHERMFUNCTIE[n] && !aan(SCHERMFUNCTIE[n])) k.classList.add('grijs');
     const koppelNodig = gekoppeld === false && !isHoger();
@@ -1100,6 +1100,11 @@ document.addEventListener('pointerdown', e => {
   setTimeout(() => g.remove(), 600);
 });
 const blok = k => el('i', k);
+const alsApp = !!navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+document.documentElement.classList.toggle('app-modus', alsApp);
+// Als app op de gsm schuift niet de pagina maar <main>.
+const schuiver = () => getComputedStyle(document.querySelector('main')).position === 'fixed' ? document.querySelector('main') : document.scrollingElement;
+const naarHoogte = y => schuiver().scrollTo(0, y);
 const skelet = () => { const s = el('div', 'skelet', el('div', 'skeletrij', ...[1, 2, 3, 4].map(() => blok('blok'))), ...[1, 2, 3].map(() => blok('hoog'))); s.setAttribute('role', 'status'); s.setAttribute('aria-label', 'Gegevens laden'); return s; };
 function teken() {
   if (!geladen) { // nog niets binnen: geen lege cijfers tonen
@@ -1118,7 +1123,7 @@ function teken() {
   tekenOnderhoud();
   loopTimer();
 }
-$('timerpil').onclick = () => { scherm = 'focus'; detail = false; teken(); scrollTo(0, 0); };
+$('timerpil').onclick = () => { scherm = 'focus'; detail = false; teken(); naarHoogte(0); };
 $('onderhoudafmelden').onclick = () => db.auth.signOut({ scope: 'local' });
 $('onderhoudopnieuw').onclick = () => ververs();
 $('wwmelding').onclick = naarWachtwoord;

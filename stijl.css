@@ -165,7 +165,7 @@ nav button.pop svg{animation:pop .4s ease-out}
  nav{background:var(--kaart)}
  .sfeer i{width:100vmax;height:100vmax}
  /* iOS vervaagt wat vlak onder de statusbalk staat: effen strook erboven en de titel wat lager */
- body::before{content:'';position:fixed;left:0;right:0;top:0;height:calc(env(safe-area-inset-top) + 6px);background:var(--bg);z-index:6;pointer-events:none}
+ body::before{content:'';position:fixed;left:0;right:0;top:0;height:calc(env(safe-area-inset-top) + 16px);background:linear-gradient(to bottom,var(--bg) 0,var(--bg) 35%,transparent);z-index:6;pointer-events:none}
  main{padding-top:calc(30px + env(safe-area-inset-top))}
  #aanmelden{margin-top:calc(48px + env(safe-area-inset-top))}
 }
@@ -366,3 +366,17 @@ dialog.ruim{width:min(680px,calc(100vw - 20px));max-width:none}
 .label.formatief{background:var(--zacht);color:var(--mut)}.toets .rechts{display:inline-flex;align-items:center;gap:8px}
 .tijden .eigentijd input{-moz-appearance:textfield;appearance:textfield}.tijden .eigentijd input::-webkit-inner-spin-button,.tijden .eigentijd input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .stap{flex:none;width:44px;height:44px;border-radius:12px;background:var(--zacht);font-size:22px;font-weight:600;line-height:1;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+
+/* als app op de gsm: niets schuift nog achter de statusbalk, dus ook geen rand of waas bovenaan */
+@media (max-width:820px){
+ :root.app-modus,:root.app-modus body{height:100%;overflow:hidden}
+ :root.app-modus body::before{content:none}
+ :root.app-modus main{position:fixed;left:0;right:0;bottom:0;top:var(--veilig-boven,env(safe-area-inset-top));overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-top:16px;
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 18px);mask-image:linear-gradient(to bottom,transparent 0,#000 18px)}
+ :root.app-modus .kolommen>div{scroll-margin-top:12px}
+}
+/* hele dag: een duidelijke schakelaar */
+label.keuze.heledag{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:40px;padding:0 14px;margin:8px 0;border:1px solid var(--lijn);border-radius:12px;background:var(--binnen);font-weight:600}
+label.heledag input{order:2;-webkit-appearance:none;appearance:none;flex:none;width:51px!important;height:31px!important;min-height:31px;margin:0!important;border:0;border-radius:16px;background:rgba(120,120,140,.45);position:relative;cursor:pointer;transition:background .2s}
+label.heledag input::after{content:'';position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.3);transition:transform .2s}
+label.heledag input:checked{background:var(--acc)}label.heledag input:checked::after{transform:translateX(20px)}
