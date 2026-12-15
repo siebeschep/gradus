@@ -665,7 +665,7 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{border-radius:14px}
 dialog{border-radius:28px;background:color-mix(in srgb,var(--venster,var(--bg)) 94%,transparent);-webkit-backdrop-filter:blur(28px);backdrop-filter:blur(28px)}
 .stat{border:1px solid var(--lijn);background:var(--binnen)}
 /* menu */
-@media (max-width:820px){nav{background:color-mix(in srgb,var(--bg) 66%,transparent);-webkit-backdrop-filter:blur(26px) saturate(150%);backdrop-filter:blur(26px) saturate(150%);border-radius:30px;border-color:var(--lijn)}nav button{border-radius:22px}}
+@media (max-width:820px){nav{background:var(--kaartvast);-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:18px;border-color:var(--lijn)}}
 
 .kpis>.kaart,.tegels>.kaart{padding:14px 16px;border-radius:22px}
 .kpi .mut{font-size:12.5px}
