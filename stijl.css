@@ -764,3 +764,10 @@ main:has(.chatvol){padding-bottom:0}
 /* rasterlijnen als inset-schaduw: geen schuine hoekverbinding, dus geen opening op de kruispunten */
 .vakje,.pauzevak{border-left:0;border-bottom:0;box-shadow:inset 1px 0 0 var(--lijn),inset 0 -1px 0 var(--lijn)}
 .moment,.pauzetijd{border-bottom:0;box-shadow:inset 0 -1px 0 var(--lijn)}
+
+/* lijstkaarten (groepen, vakken, berichten): compacte rijen met afgeronde hover, minder lege ruimte */
+.kaart.lijst{padding:6px}
+.kaart.lijst>:is(.item,.toets,.taak){position:relative;padding:12px 14px;min-height:0;border-top:0;border-radius:18px;transition:background .18s}
+.kaart.lijst>:is(.item,.toets,.taak)+:is(.item,.toets,.taak)::before{content:"";position:absolute;left:14px;right:14px;top:-1px;height:1px;background:var(--lijn);pointer-events:none}
+.kaart.lijst>:is(.item,.toets,.taak):hover::before,.kaart.lijst>:is(.item,.toets,.taak):hover+*::before{opacity:0}
+.kaart.lijst>.item.gekozen{box-shadow:none;background:var(--zacht)}
