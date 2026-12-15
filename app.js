@@ -1562,3 +1562,7 @@ function vraagInstallatie() {
   toonDialoog(d);
 }
 vraagInstallatie();
+
+// Focusrand alleen bij toetsenbordgebruik: na een klik (en het sluiten van een venster) geen kader.
+document.addEventListener('pointerdown', () => document.documentElement.classList.add('muis'), true);
+document.addEventListener('keydown', e => { if (e.key === 'Tab' || e.key.startsWith('Arrow')) document.documentElement.classList.remove('muis'); }, true);
