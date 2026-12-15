@@ -204,11 +204,21 @@ function cijfers() {
 }
 // Recent toegevoegd: punten die na de eerste import binnenkwamen (of die je zelf toevoegde), van de laatste 7 dagen.
 const NIEUW_DAGEN = 7;
+// Een punt dat je hebt opengeklikt telt niet meer als nieuw (onthouden op dit toestel).
+const GEZIEN = 'gradus-punten-gezien';
+const gezienPunten = () => { try { return new Set(JSON.parse(localStorage.getItem(GEZIEN + ':' + (gebruiker?.id || '')) || '[]')); } catch (_) { return new Set(); } };
+function markeerGezien(p) {
+  const z = gezienPunten(); if (z.has(p.id)) return;
+  z.add(p.id);
+  try { localStorage.setItem(GEZIEN + ':' + (gebruiker?.id || ''), JSON.stringify([...z].slice(-300))); } catch (_) {}
+  $('venster').addEventListener('close', () => teken(), { once: true });
+}
 function nieuwePunten() {
+  const gezien = gezienPunten();
   const alle = rijen.filter(r => r.soort === 'punt' && !r.verwijderd && r.bijgewerkt);
   if (alle.length < 2) return [];
   const start = Math.min(...alle.map(r => Date.parse(r.bijgewerkt))), grens = Date.now() - NIEUW_DAGEN * 864e5;
-  return lijst('punt').filter(p => p.toegevoegd && leesScore(p.score) && Date.parse(p.toegevoegd) > start + 6 * 36e5 && Date.parse(p.toegevoegd) > grens)
+  return lijst('punt').filter(p => p.toegevoegd && leesScore(p.score) && Date.parse(p.toegevoegd) > start + 6 * 36e5 && Date.parse(p.toegevoegd) > grens && !gezien.has(p.id))
     .sort((x, y) => Date.parse(y.toegevoegd) - Date.parse(x.toegevoegd));
 }
 const isNieuw = p => nieuwePunten().some(x => x.id === p.id);
@@ -220,6 +230,7 @@ const zetFormatief = p => doe(async () => {
 });
 function detailPunt(p) {
   const f = isFormatief(p);
+  markeerGezien(p);
   detailVenster(p.titel || 'Toets', kleurVan(p.vak), [p.vak, kort(p.datum)].filter(Boolean).join(' · '),
     [['Punt', p.score], ['Telt mee', f ? 'Nee, formatief' : 'Ja'], ['Onderdeel', p.onderdeel], ['Periode', p.periode], ['Leerkracht', p.leerkracht], ['Beschrijving', p.beschrijving], ['Feedback', p.feedback]], null,
     [knop('knop', () => { $('venster').close(); zetFormatief(p); }, f ? 'Toch laten meetellen' : 'Formatief maken'), meldKnop('punt', p)]);
