@@ -721,3 +721,7 @@ body::before{animation-duration:20s}
 body::before{display:none!important}
 .sfeer i{display:none!important}
 .sfeer #sfeerc{position:absolute;inset:0;width:100%;height:100%;display:block}
+
+.sfeer .sfc{position:absolute;inset:0;width:100%;height:100%;display:block}
+#instel>canvas.sfc{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+#instel{background:var(--bg)!important}
