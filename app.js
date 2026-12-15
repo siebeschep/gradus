@@ -1340,18 +1340,18 @@ function tekenInhoud() {
   if (taakStand && $('scherm').querySelector('.takenlijst')) $('scherm').querySelector('.takenlijst').scrollTop = taakStand;
   if (links !== null) requestAnimationFrame(() => { const k = $('scherm').querySelector('.rooster-kader'); if (k) k.scrollLeft = links; });
   const sl = scherm + (scherm === 'groepen' && typeof gr !== 'undefined' ? '|' + (gr.open || '') + '|' + (gr.tab || '') : '');
-  if (getekend !== scherm || getekendSl !== sl) speelBinnen();
+  if (getekend !== scherm || getekendSl !== sl) speelBinnen(getekend !== scherm);
   getekend = scherm; getekendSl = sl;
 }
 let binnenTijd, getekendSl;
-function speelBinnen() {
+function speelBinnen(nieuwScherm = true) {
   const s = $('scherm');
   clearTimeout(binnenTijd);
   s.classList.remove('binnen'); void s.offsetWidth; // opnieuw starten
   s.querySelectorAll('.kaart,.les,.taak,.tegel,.agenda-vlak,.item,.plankop').forEach((e, i) => e.style.setProperty('--i', Math.min(i, 10)));
   s.classList.add('binnen');
   binnenTijd = setTimeout(() => s.classList.remove('binnen'), 1100);
-  [...document.querySelectorAll('nav button[aria-current]')].forEach(k => k.classList.add('pop'));
+  if (nieuwScherm) [...document.querySelectorAll('nav button[aria-current]')].forEach(k => k.classList.add('pop'));
 }
 // golfje vanaf de plek waar je klikt of tikt
 document.addEventListener('pointerdown', e => {
