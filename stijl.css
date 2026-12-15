@@ -511,6 +511,4 @@ dialog .kaart{margin:12px 0}dialog .kaart+.knoppen,dialog .knoppen+.kaart{margin
 .chatvorm .stuur{flex:none;width:40px;height:40px;border-radius:50%;padding:0;background:var(--acc);color:#fff;font-size:20px;font-weight:800;line-height:1}.chatvorm .stuur:disabled{opacity:.5}
 .wachtlijst{margin:0}
 .chattabs{align-self:flex-start;width:min(100%,420px)}.bericht .wie+.tekst{margin-top:0}
-.dagrij .pauzecel{align-self:stretch;margin:0 0 0 0;background:var(--binnen);border-block:1px solid var(--lijn);border-radius:8px}
-.dagrij .pauzecel{display:flex;align-items:center;gap:6px;padding:0 10px;font-size:12px;color:var(--mut);overflow:hidden;white-space:nowrap}.dagrij .pauzecel b{color:var(--ink);overflow:hidden;text-overflow:ellipsis}
-@media (max-width:480px){.dagrij .pauzecel b{display:none}.dagrij .pauzecel{justify-content:center}}
+.dagrij .pauzebalk.pauzecel{align-self:stretch;margin:0 0 0 -16px;padding:7px 16px;border-radius:0;min-width:0;overflow:hidden;white-space:nowrap}.dagrij .pauzebalk.pauzecel b{overflow:hidden;text-overflow:ellipsis;max-width:none}
