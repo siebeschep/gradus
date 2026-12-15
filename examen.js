@@ -149,7 +149,7 @@ function volgendeLesKaart() {
 }
 
 // ---------- volgorde van het Vandaag-scherm ----------
-const blokNamen = () => ({ alarm: 'Let op', kpis: 'Overzichtcijfers', examens: 'Examens', vakantie: 'Vakantie', les: 'Volgende les', binnenkort: isHoger() ? 'Deadlines' : 'Binnenkort', aftellen: 'Aftellers', streak: 'Streak', punten: isHoger() ? '2e zit' : 'Laatste punten' });
+const blokNamen = () => ({ alarm: 'Let op', kpis: 'Overzichtcijfers', nieuwepunten: 'Nieuwe punten', examens: 'Examens', vakantie: 'Vakantie', les: 'Volgende les', binnenkort: isHoger() ? 'Deadlines' : 'Binnenkort', aftellen: 'Aftellers', streak: 'Streak', punten: isHoger() ? '2e zit' : 'Laatste punten' });
 const BREED = ['alarm', 'kpis'];
 function blokVolgorde() {
   const alle = Object.keys(blokNamen()), uit = (inst.vandaag?.volgorde || []).filter(k => alle.includes(k));

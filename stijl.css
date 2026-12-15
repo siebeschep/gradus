@@ -627,3 +627,6 @@ dialog[open]::backdrop{animation:wazig .25s ease-out}
 .toets .rij{align-items:flex-start;gap:10px}
 .toets .rechts{min-width:0;max-width:58%;justify-content:flex-end;flex-wrap:wrap}
 .toets .score{white-space:normal;overflow-wrap:anywhere;text-align:right;line-height:1.25;border-radius:14px;min-width:0}
+.label.nieuwlabel{background:color-mix(in srgb,var(--acc) 16%,transparent);color:var(--acct);font-weight:700;font-size:11px;padding:2px 8px;border-radius:99px;margin-right:6px}
+.vakrij .meta .nieuwlabel{margin-right:8px}
+.recentkaart{margin-bottom:14px}

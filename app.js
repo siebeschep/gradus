@@ -202,6 +202,16 @@ function cijfers() {
   const totaal = met.length ? met.reduce((a, v) => a + v.totaal, 0) / met.length : null;
   return { punten, vakken, totaal, rang: [...met].sort((a, b) => b.totaal - a.totaal) };
 }
+// Recent toegevoegd: punten die na de eerste import binnenkwamen (of die je zelf toevoegde), van de laatste 7 dagen.
+const NIEUW_DAGEN = 7;
+function nieuwePunten() {
+  const alle = rijen.filter(r => r.soort === 'punt' && !r.verwijderd && r.bijgewerkt);
+  if (alle.length < 2) return [];
+  const start = Math.min(...alle.map(r => Date.parse(r.bijgewerkt))), grens = Date.now() - NIEUW_DAGEN * 864e5;
+  return lijst('punt').filter(p => p.toegevoegd && leesScore(p.score) && Date.parse(p.toegevoegd) > start + 6 * 36e5 && Date.parse(p.toegevoegd) > grens)
+    .sort((x, y) => Date.parse(y.toegevoegd) - Date.parse(x.toegevoegd));
+}
+const isNieuw = p => nieuwePunten().some(x => x.id === p.id);
 const formatiefLabel = p => isFormatief(p) ? el('span', 'label formatief', 'Formatief') : null;
 const zetFormatief = p => doe(async () => {
   const wil = !isFormatief(p), waarde_ = wil === herkendFormatief(p) ? '' : wil ? 'ja' : 'nee';
@@ -215,7 +225,7 @@ function detailPunt(p) {
     [knop('knop', () => { $('venster').close(); zetFormatief(p); }, f ? 'Toch laten meetellen' : 'Formatief maken'), meldKnop('punt', p)]);
 }
 const scoreNiveau = p => { const x = leesScore(p.score); if (!x || !x.max) return ''; const r = x.s / x.max; return r < .5 ? 'laag' : r < .7 ? 'mid' : 'hoog'; };
-const toetsRegel = (p, metVak) => { const k = el('div', 'toets', el('div', 'rij', el('b', 'naam', p.titel || 'Toets'), el('span', 'rechts', formatiefLabel(p), el('b', 'score ' + scoreNiveau(p), p.score || '–'), pen('punt', p))),
+const toetsRegel = (p, metVak) => { const k = el('div', 'toets', el('div', 'rij', el('b', 'naam', p.titel || 'Toets'), el('span', 'rechts', isNieuw(p) ? el('span', 'label nieuwlabel', 'Nieuw') : null, formatiefLabel(p), el('b', 'score ' + scoreNiveau(p), p.score || '–'), pen('punt', p))),
   el('div', 'mut', [metVak && p.vak, kort(p.datum), p.onderdeel, p.leerkracht, p.klas?.length && 'klas: ' + p.klas.join(', ')].filter(Boolean).join(' · ')), p.feedback && el('div', '', p.feedback));
   return ligtVast(p) ? klikbaar(k, () => detailPunt(p)) : k; };
 function kpis(c, extra) {
@@ -236,6 +246,12 @@ function puntHero(c, extra) {
   const al = aan('doelen') ? alarm(c.totaal, 50, doelVan('totaal')) : '';
   return heroKaart({ waarde: pct(c.totaal), procent: c.totaal, label: 'totaal', alarm: al, sub: `gemiddelde van ${c.vakken.filter(v => v.totaal !== null).length} vakken`,
     stats: [['Sterkste', pct(c.rang[0]?.totaal), c.rang[0]?.naam || '–'], ['Zwakste', pct(c.rang.at(-1)?.totaal), c.rang.at(-1)?.naam || '–'], extra] });
+}
+
+function recenteKaart(titel = 'Recent toegevoegd') {
+  const n = nieuwePunten().slice(0, 5); if (!n.length) return null;
+  const k = kaart(titel, ...n.map(p => toetsRegel(p, true)));
+  k.classList.add('recentkaart'); return k;
 }
 
 // ---------- doelen, waarschuwingen en grafieken ----------
@@ -911,6 +927,7 @@ const SCHERMEN = {
     const c = cijfers(), laatste = opDatum(c.punten).slice(0, 5);
     return vandaagBlokken({ ...gewoon,
       alarm: () => waarschuwing(aan('punten') ? vakAlarmen(c) : []),
+      nieuwepunten: () => aan('punten') ? recenteKaart('Nieuwe punten') : null,
       kpis: () => aan('punten') ? kpis(c, ['Te doen', String(taken.length), taken.length === 1 ? 'taak of toets' : 'taken en toetsen']) : null,
       binnenkort: () => onderdeel('agenda', () => kaart('Binnenkort', ...(rest.length ? rest.slice(0, 5).map(taakKaart) : [leeg('Niets op de planning.')]))),
       punten: () => onderdeel('punten', () => kaart('Laatste punten', ...(laatste.length ? laatste.map(p => toetsRegel(p, true)) : [leeg('Nog geen punten. Koppel de extensie onder Profiel.')]))) });
@@ -935,7 +952,7 @@ const SCHERMEN = {
     const overzicht = weergave === 'tabel'
       ? el('div', 'kaart lijst vakkenlijst', ...c.vakken.map(v => { const al = alarmVak(v), b = el('span', 'balk', el('i')); b.style.setProperty('--w', Math.max(0, Math.min(100, v.totaal || 0)) + '%'); b.style.setProperty('--vk', kleurVan(v.naam));
           return knop('tr vakrij' + (v.naam === gekozenVak ? ' gekozen' : ''), kies(v), el('b', 'naam', stip(v.naam), v.naam), el('b', 'pct w-' + (al || 'goed'), pct(v.totaal), al ? el('span', 'sr', ' ' + ALARM[al]) : null), b,
-            el('span', 'meta mut', [v.punt !== '–' && v.punt, v.dw !== null && 'DW ' + pct(v.dw), v.pw !== null && 'PW ' + pct(v.pw)].filter(Boolean).join(' · ')), miniLijn(vakVerloop(v), v.naam)); }))
+            el('span', 'meta mut', (n => n ? el('span', 'label nieuwlabel', n + ' nieuw') : null)(v.eigen.filter(isNieuw).length), [v.punt !== '–' && v.punt, v.dw !== null && 'DW ' + pct(v.dw), v.pw !== null && 'PW ' + pct(v.pw)].filter(Boolean).join(' · ')), miniLijn(vakVerloop(v), v.naam)); }))
       : el('div', 'tegels', ...c.vakken.map(v => { const vul = el('div', 'vul'); vul.style.width = (v.totaal || 0) + '%'; vul.style.background = kleurVan(v.naam);
           return knop('kaart tegel' + (v.naam === gekozenVak ? ' gekozen' : ''), kies(v), el('div', 'rij', el('b', 'naam', v.naam), miniLijn(vakVerloop(v), v.naam)), el('div', 'groot w-' + (alarmVak(v) || 'goed'), pct(v.totaal)), el('div', 'spoor', vul), el('div', 'mut', [v.punt, alarmVak(v) && ALARM[alarmVak(v)].toLowerCase()].filter(Boolean).join(' · '))); }));
     const v = c.vakken.find(x => x.naam === gekozenVak);
@@ -944,7 +961,7 @@ const SCHERMEN = {
       el('div', 'vakacties', alarmVak(v) ? el('span', 'label al-' + alarmVak(v), ALARM[alarmVak(v)]) : null, doelKnop(doelVak(v.naam), '%', () => doelVenster('Doel voor ' + v.naam, doelVak(v.naam), 100, zetDoelVak(v.naam))), aan('halen') ? knop('doelknop', () => nodigVenster(v), 'Wat moet ik halen?') : stand('halen') === 'grijs' ? Object.assign(knop('doelknop', null, 'Wat moet ik halen: binnenkort'), { disabled: true }) : null),
       ...opDatum(v.eigen).map(p => toetsRegel(p, false)));
     paneel.classList.add('vakpaneel');
-    return [waarschuwing(vakAlarmen(c)), puntHero(c, ['Toetsen', String(c.punten.length), c.vakken.length === 1 ? '1 vak' : `${c.vakken.length} vakken`]), el('div', 'kolommen', el('div', '', overzicht), el('div', '', paneel)), totaalKaart(c)];
+    return [waarschuwing(vakAlarmen(c)), puntHero(c, ['Toetsen', String(c.punten.length), c.vakken.length === 1 ? '1 vak' : `${c.vakken.length} vakken`]), recenteKaart(), el('div', 'kolommen', el('div', '', overzicht), el('div', '', paneel)), totaalKaart(c)];
   } },
   agenda: { titel: 'Agenda', acties: () => plannerKop(), teken() {
     const start = weekStart();

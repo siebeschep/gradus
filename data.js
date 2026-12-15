@@ -30,7 +30,7 @@ const IGNOREER = ['ongelezen'];
 const vast = x => JSON.stringify(x, (_, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v);
 const gelijk = (a, b) => vast(a ?? null) === vast(b ?? null);
 const zonder = o => o && Object.fromEntries(Object.entries(o).filter(([k]) => !IGNOREER.includes(k)));
-const waarde = r => ({ ...r.bron, ...r.eigen, id: r.id, rij: r });
+const waarde = r => ({ ...r.bron, ...r.eigen, id: r.id, rij: r, toegevoegd: r.bijgewerkt || null });
 const lijst = soort => [...rijen.filter(r => r.soort === soort && !r.verwijderd).map(waarde), ...(soort === 'agenda' ? grAgendaItems : [])];
 const fout = e => { if (e) throw new Error(e.message); };
 // Na herladen (bv. bij terugkeren naar het tabblad) zijn de rijen nieuw: altijd de huidige nemen.
@@ -40,7 +40,7 @@ async function laad() {
   if (BEKIJK) return laadBekijk();
   const alles = [];
   for (let van = 0; ; van += 1000) {
-    const { data, error } = await db.from('items').select('soort,id,bron,eigen,gezien,verwijderd').order('soort').order('id').range(van, van + 999);
+    const { data, error } = await db.from('items').select('soort,id,bron,eigen,gezien,verwijderd,bijgewerkt').order('soort').order('id').range(van, van + 999);
     fout(error);
     alles.push(...data);
     if (data.length < 1000) break;
