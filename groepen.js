@@ -204,7 +204,7 @@ function chatScherm(g) {
   const stuur = el('button', 'stuur', '↑'), wacht = [], wachtLijst = el('div', 'wachtlijst');
   const tekenWacht = () => wachtLijst.replaceChildren(...wacht.map((f, i) => el('span', 'wachtchip', f.name + ' · ' + grGrootte(f.size), knop('wx', () => { wacht.splice(i, 1); tekenWacht(); }, '✕'))));
   const voegWacht = l => { for (const f of l) { const e = grControle(f); if (e) toast(e); else if (wacht.length >= 10) toast('Maximaal 10 bestanden per bericht.'); else wacht.push(f); } tekenWacht(); };
-  const klem = knop('bijlage', () => kiesBestanden(voegWacht), '📎'); klem.type = 'button'; klem.ariaLabel = 'Bestand of foto toevoegen';
+  const klem = knop('bijlage', () => kiesBestanden(voegWacht), ikoon(PAPERCLIP)); klem.type = 'button'; klem.ariaLabel = 'Bestand of foto toevoegen';
   const form = el('form', 'chatvorm', klem, tekst, stuur);
   tekst.onpaste = e => { const f = [...(e.clipboardData?.files || [])]; if (f.length) { e.preventDefault(); voegWacht(f); } };
   lijst.ondragover = e => e.preventDefault(); lijst.ondrop = e => { e.preventDefault(); voegWacht([...e.dataTransfer.files]); };
@@ -307,7 +307,7 @@ function plannerInhoud(g, deel) {
   const taak = t => el('div', 'kaart taak' + (t.klaar ? ' klaar' : ''),
     (() => { const c = el('input'); c.type = 'checkbox'; c.checked = t.klaar; c.ariaLabel = 'Afgewerkt'; if (t.wie && t.wie !== gr.ik) { c.disabled = true; c.title = 'Enkel ' + grWie(t.wie) + ' kan deze taak afvinken'; } c.onchange = () => doe(async () => { const { error } = await db.from('groep_taken').update({ klaar: c.checked }).eq('id', t.id); if (error) throw error; await laadPlan(g.id); await laadGroepAgenda(); }); return c; })(),
     el('div', 'groei', el('b', 'naam', t.titel), el('div', 'mut', [grWie(t.wie), t.deadline && 'tegen ' + grDatum(t.deadline) + (t.uur ? ' om ' + t.uur.slice(0, 5) : '')].filter(Boolean).join(' · '))),
-    (() => { const n = (gr.bst || []).filter(b => b.taak_id === t.id).length; return knop('knop stil klein', () => taakBestanden(g, t), '📎' + (n ? ' ' + n : '')); })(),
+    (() => { const n = (gr.bst || []).filter(b => b.taak_id === t.id).length; return knop('knop stil klein', () => taakBestanden(g, t), ikoon(PAPERCLIP), n ? ' ' + n : ''); })(),
     kanWeg(g, t) && knop('knop stil klein', () => grWeg('groep_taken', t.id), '✕'));
   const voorstel = v => {
     const stemmen = v.stemmen || {}, tel = o => Object.values(stemmen).filter(a => Array.isArray(a) && a.includes(o)).length, mijn = stemmen[gr.ik] || [];

@@ -577,3 +577,6 @@ dialog[open]::backdrop{animation:wazig .25s ease-out}
 .chat .chatlijst{height:clamp(280px,calc(100dvh - 330px),680px)}
 @media (max-width:760px){.chat .chatlijst{height:clamp(260px,calc(100dvh - 330px),640px)}}
 .chat .chattabs{display:flex;width:100%;max-width:none;background:none!important;border-radius:0}
+.ikoon{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+.knop .ikoon{width:16px;height:16px;margin-right:2px}
+.chatvorm .bijlage{display:inline-flex;align-items:center;justify-content:center}
