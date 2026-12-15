@@ -777,3 +777,8 @@ main:has(.chatvol){padding-bottom:0}
 
 /* agenda op een laptop: de pagina scrolt gewoon helemaal mee, geen tweede scrollvlak in het rooster */
 @media (min-width:1100px){.agenda-vlak{overflow:clip}.rooster-kader{max-height:none;overflow:clip}.met-todo .takenlijst{max-height:none;overflow:visible}}
+
+/* agendategels: egaal (niet doorzichtig), zodat overlappende tegels en lijnen er niet doorheen schijnen */
+.pk{background:color-mix(in srgb,var(--vk) 14%,var(--kaartvast))}
+.pk.examentegel{background:color-mix(in srgb,var(--vk) 20%,var(--kaartvast))}
+.dagchip.examenchip{background:color-mix(in srgb,var(--vk) 20%,var(--kaartvast))}
