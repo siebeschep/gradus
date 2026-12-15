@@ -1200,10 +1200,30 @@ function instellen() {
   wizard = { stap: 0, zelf: !!inst.ingesteld, w: { niveau: inst.niveau || '', school: inst.school || '', naam: inst.naam || '', klas: inst.klas || '', jaar: inst.jaar || '', aandeel: inst.aandeel, thema: inst.thema || '', akkoord: inst.akkoord === PRIVACY } };
   if (wizard.zelf && inst.niveau && !inst.school) wizard.stap = 1; // enkel de school ontbreekt nog
   else if (wizard.zelf && inst.akkoord !== PRIVACY) wizard.enkelAkkoord = true; // enkel het akkoord ontbreekt nog
-  wizard.enkelAkkoord ? tekenAkkoord() : tekenInstel();
+  if (!wizard.zelf && !wizard.enkelAkkoord && !wizard.stap) wizard.start = true;
+  wizard.enkelAkkoord ? tekenAkkoord() : wizard.start ? tekenStart() : tekenInstel();
   if (!$('instel').open) $('instel').showModal();
 }
 // Een gewijzigde privacyverklaring: enkel opnieuw aanvaarden, niet alles opnieuw instellen.
+const CHEVRON = 'M15 5l-7 7 7 7';
+function ronderug(actie) { const b = knop('terugrond', actie, ikoon(CHEVRON)); b.setAttribute('aria-label', 'Terug'); return b; }
+function tekenStart() {
+  const d = $('instel');
+  const form = el('form', 'instelstap startscherm van-rechts', el('div', 'startmidden', Object.assign(el('img', 'startlogo'), { src: 'icoon180.png', alt: '', width: 96, height: 96 }), el('h3', '', 'Gradus'), el('p', 'startsub', 'Je punten, rooster en taken op één plek.')),
+    el('div', 'knoppen', el('button', 'knop', 'Begin'), el('p', 'mut kleinnoot', 'Je bent 13 jaar of ouder en gaat akkoord met de ', privacyLink(), '.')));
+  form.onsubmit = e => { e.preventDefault(); wizard.start = false; tekenInstel(1); };
+  d.replaceChildren(form);
+}
+function afsluitScherm(naam, klaarFn) {
+  const d = $('instel');
+  const draai = el('div', 'draaier'); for (let i = 0; i < 8; i++) draai.append(el('i'));
+  d.replaceChildren(el('div', 'instelstap afsluit van-rechts', el('div', 'startmidden', Object.assign(el('img', 'startlogo'), { src: 'icoon180.png', alt: '', width: 80, height: 80 }), el('h3', '', 'Hey ' + (naam || '') + ','), el('p', 'startsub', 'We zetten alles voor je klaar'), draai)));
+  setTimeout(() => {
+    const f = el('form', 'instelstap afsluit van-rechts', el('div', 'startmidden', Object.assign(el('img', 'startlogo klein'), { src: 'icoon180.png', alt: '', width: 64, height: 64 }), el('h3', '', 'Je bent klaar.'), el('p', 'startsub', 'Open Gradus om te beginnen.')), el('div', 'knoppen', el('button', 'knop', 'Naar Gradus →')));
+    f.onsubmit = e => { e.preventDefault(); klaarFn(); };
+    d.replaceChildren(f); f.querySelector('button').focus({ preventScroll: true });
+  }, 2200);
+}
 function tekenAkkoord() {
   const d = $('instel'), i = el('input'); i.type = 'checkbox';
   const kop = el('h3', '', 'Onze privacyverklaring is aangepast'); kop.id = 'insteltitel'; kop.tabIndex = -1; kop.autofocus = true;
@@ -1267,15 +1287,19 @@ function tekenInstel(richting = 1) {
     knopje.disabled = true;
     try {
       await bewaarInst({ niveau: w.niveau, school: w.school, naam: w.naam.trim(), klas: w.klas.trim(), jaar: hoger ? w.jaar.trim() : '', aandeel: w.aandeel, thema: w.thema, ingesteld: true, akkoord: PRIVACY });
-      sluitInstel(); periode = huidigSemester(); scherm = (hoger && !mijnVakken().length ? 'punten' : 'vandaag'); teken();
+      const einde = () => { sluitInstel(); periode = huidigSemester(); scherm = (hoger && !mijnVakken().length ? 'punten' : 'vandaag'); teken(); };
+      wizard.zelf ? einde() : afsluitScherm(w.naam.trim(), einde);
     } catch (e) { knopje.disabled = false; toastIn('Niet gelukt: ' + e.message); }
   };
   const toastIn = t => { d.querySelector('.fout-tekst')?.remove(); d.querySelector('form').append(el('p', 'fout-tekst rood', t)); };
   const verder = el('button', 'knop', wizard.nieuw && stap === 'school' ? 'Toevoegen' : laatste ? 'Klaar' : 'Volgende');
   const form = el('form', 'instelstap' + (richting ? (richting > 0 ? ' van-rechts' : ' van-links') : ''),
     el('h3', '', titel), ...inhoud.filter(Boolean),
-    el('div', 'knoppen', wizard.nieuw ? knop('knop stil', () => { wizard.nieuw = null; tekenInstel(-1); }, 'Terug') : wizard.stap ? knop('knop stil', () => ga(-1), 'Terug') : wizard.zelf ? knop('knop stil', () => { document.documentElement.dataset.thema = inst.thema || ''; sluitInstel(); }, 'Annuleer') : null, verder));
+    el('div', 'knoppen', wizard.zelf && !wizard.nieuw && !wizard.stap ? knop('knop stil', () => { document.documentElement.dataset.thema = inst.thema || ''; sluitInstel(); }, 'Annuleer') : null, verder));
   form.noValidate = true;
+  const geldig = () => wizard.nieuw && stap === 'school' ? true : stap === 'niveau' ? !!w.niveau : stap === 'school' ? !(scholen && !w.school) : stap === 'jij' ? !!(w.naam.trim() && w.akkoord) : true;
+  const bijwerk = () => { if (wizard) verder.disabled = !geldig(); };
+  form.addEventListener('input', bijwerk); form.addEventListener('change', bijwerk); form.addEventListener('click', () => setTimeout(bijwerk, 0)); bijwerk();
   form.onsubmit = e => {
     e.preventDefault();
     if (stap === 'niveau' && !w.niveau) return toastIn('Kies eerst waar je studeert.');
@@ -1288,8 +1312,9 @@ function tekenInstel(richting = 1) {
   const h = form.querySelector('h3'); h.tabIndex = -1; h.id = 'insteltitel';
   const bolletjes = el('div', 'stappen', ...stappen.map((_, i) => el('i', i <= wizard.stap ? 'aan' : '')));
   bolletjes.setAttribute('aria-label', `Stap ${wizard.stap + 1} van ${stappen.length}`);
-  d.replaceChildren(el('div', 'merk', Object.assign(el('img'), { src: 'icoon48.png', alt: '', width: 30, height: 30 }), el('b', '', 'Gradus'), bolletjes), form);
-  if (d.open && richting) h.focus({ preventScroll: true });
+  const terug = (wizard.nieuw || wizard.stap > 0 || !wizard.zelf) ? ronderug(() => { if (wizard.nieuw) { wizard.nieuw = null; tekenInstel(-1); } else if (wizard.stap === 0) { wizard.start = true; tekenStart(); } else ga(-1); }) : el('span', 'terugrond leeg');
+  d.replaceChildren(el('div', 'merk', terug, bolletjes), form);
+  if (d.open && richting) { const inv = form.querySelector('input:not([type=checkbox]):not([type=range])'); (inv && stap !== 'school' ? inv : h).focus({ preventScroll: true }); }
 }
 $('instel').oncancel = e => { if (!wizard?.zelf || wizard.enkelAkkoord) e.preventDefault(); else sluitInstel(); };
 
@@ -1531,17 +1556,21 @@ function vertaal(t) {
   if (/failed to fetch|network|load failed/i.test(t)) return 'Geen verbinding. Controleer je internet.';
   return t;
 }
-let loginStap = 1;
+let loginStap = 0;
+function loginGeldig() { return loginStap === 0 || (loginStap === 1 ? $('email').checkValidity() && !!$('email').value.trim() : !!$('wachtwoord').value); }
 function toonLoginStap(n, focus) {
   loginStap = n;
   document.querySelectorAll('.lstap').forEach(d => { const aan = +d.dataset.s === n; d.hidden = !aan; if (aan) { d.classList.remove('van-rechts'); void d.offsetWidth; d.classList.add('van-rechts'); } });
-  $('lterug').hidden = n === 1; $('nieuwhier').hidden = n !== 1; $('lvolg').textContent = n === 1 ? 'Verder' : 'Meld aan';
-  $('loginstatus').textContent = '';
-  if (focus) setTimeout(() => $(n === 1 ? 'email' : 'wachtwoord').focus(), 60);
+  $('lmerk').hidden = n === 0; $('lvolg').textContent = n === 0 ? 'Aanmelden' : n === 1 ? 'Verder' : 'Meld aan';
+  $('loginstatus').textContent = ''; $('lvolg').disabled = !loginGeldig();
+  if (focus && n) setTimeout(() => $(n === 1 ? 'email' : 'wachtwoord').focus(), 60);
 }
-$('lterug').onclick = () => toonLoginStap(1, true);
+$('lterug').onclick = () => toonLoginStap(loginStap - 1, true);
+$('login').addEventListener('input', () => { $('lvolg').disabled = !loginGeldig(); });
+$('login').noValidate = true;
 $('login').onsubmit = async e => {
   e.preventDefault();
+  if (loginStap === 0) { toonLoginStap(1, true); return; }
   if (loginStap === 1) { if ($('email').reportValidity()) toonLoginStap(2, true); return; }
   if (!$('wachtwoord').value) { $('loginstatus').textContent = 'Vul je wachtwoord in, of vraag een aanmeldlink.'; return; }
   $('loginstatus').textContent = 'Aanmelden…';
@@ -1637,13 +1666,22 @@ document.addEventListener('keydown', e => { if (e.key === 'Tab' || e.key.startsW
     });
   }
   maat(); addEventListener('resize', maat);
-  const t0 = performance.now();
+  const t0 = performance.now(); let laatst = 0;
+  const test = navigator.webdriver && !window.__sfeerLive; // geautomatiseerde tests: één stilstaand beeld, geen lus
   (function lus(nu) {
-    requestAnimationFrame(lus);
-    if (document.hidden) return;
+    if (!test) requestAnimationFrame(lus);
+    if (document.hidden || nu - laatst < 38) return;
+    laatst = nu;
     const d = document.getElementById('instel');
     if (d && d.open && !d.querySelector(':scope>canvas.sfc')) { const c = document.createElement('canvas'); c.className = 'sfc'; d.prepend(c); }
     const l = licht(), t = (nu - t0) / 1000;
     document.querySelectorAll('canvas.sfc').forEach(cv => teken(cv, t, l));
   })(t0);
+})();
+
+// Op een iPhone schuift het toetsenbord over de pagina: houd de vensters met de knop net boven het toetsenbord.
+(function () {
+  const vv = window.visualViewport; if (!vv) return;
+  const zet = () => { const r = document.documentElement.style; r.setProperty('--vvh', Math.round(vv.height) + 'px'); r.setProperty('--vvt', Math.round(vv.offsetTop) + 'px'); };
+  vv.addEventListener('resize', zet); vv.addEventListener('scroll', zet); zet();
 })();

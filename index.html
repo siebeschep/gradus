@@ -1,18 +1,17 @@
-<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Gradus</title><meta name="versie" content="72a9bd78ae26">
+<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Gradus</title><meta name="versie" content="079775a852b5">
 <link rel="icon" href="icoon48.png"><link rel="apple-touch-icon" href="icoon180.png"><link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Gradus">
-<meta name="theme-color" content="#dde0f0" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0a0b14" media="(prefers-color-scheme: dark)"><link rel="stylesheet" href="stijl.css?v=72a9bd78ae26"></head>
+<meta name="theme-color" content="#dde0f0" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0a0b14" media="(prefers-color-scheme: dark)"><link rel="stylesheet" href="stijl.css?v=079775a852b5"></head>
 <body>
 <div class="sfeer" aria-hidden="true"><canvas class="sfc"></canvas></div>
 <section id="aanmelden" class="kaart" hidden>
-<div class="merk"><img src="icoon48.png" alt="" width="34" height="34"><h1>Gradus</h1></div>
-<div id="nieuwhier" class="nieuwhier"></div>
+<div class="merk" id="lmerk" hidden><button type="button" id="lterug" class="terugrond" aria-label="Terug"><svg viewBox="0 0 24 24" class="ikoon" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button></div>
 <form id="login" class="loginstap">
-<div class="lstap" data-s="1"><h2>Wat is je e-mailadres?</h2><input id="email" name="email" type="email" required autocomplete="username" autocapitalize="off" placeholder="naam@voorbeeld.be" aria-label="E-mailadres"></div>
+<div class="lstap startscherm" data-s="0"><div class="startmidden"><img class="startlogo" src="icoon180.png" alt="" width="96" height="96"><h2>Gradus</h2><p class="startsub">Je punten, rooster en taken op één plek.</p><div id="nieuwhier" class="nieuwhier"></div></div></div>
+<div class="lstap" data-s="1" hidden><h2>Wat is je e-mailadres?</h2><input id="email" name="email" type="email" autocomplete="username" autocapitalize="off" placeholder="naam@voorbeeld.be" aria-label="E-mailadres"></div>
 <div class="lstap" data-s="2" hidden><h2>Je wachtwoord</h2><input id="wachtwoord" name="password" type="password" autocomplete="current-password" aria-label="Wachtwoord" placeholder="Wachtwoord"><button type="button" id="maillink" class="stilklein">Liever een aanmeldlink?</button></div>
 <p id="loginstatus" class="mut" role="status"></p>
-<div class="lknoppen"><button class="knop" id="lvolg">Verder</button><button type="button" id="lterug" class="knop stil" hidden>Terug</button></div></form>
-<p class="mut">Vanaf 13 jaar. Lees hoe we met je gegevens omgaan in de <a href="privacy.html">privacyverklaring</a>.</p>
+<div class="lknoppen"><button class="knop" id="lvolg">Aanmelden</button><p class="mut kleinnoot">Vanaf 13 jaar. Lees hoe we met je gegevens omgaan in de <a href="privacy.html">privacyverklaring</a>.</p></div></form>
 </section>
 <div class="app" id="app" hidden>
 <aside>
@@ -34,5 +33,5 @@
 <button id="timerpil" hidden aria-label="Focustimer openen"></button>
 <div id="onderhoud" role="alert" hidden><div class="kaart"><h3>Gradus is even in onderhoud</h3><p id="onderhoudtekst"></p><div class="knoppen midden"><button id="onderhoudopnieuw" class="knop">Opnieuw proberen</button><button id="onderhoudafmelden" class="knop stil">Afmelden</button></div></div></div>
 <div id="toast" role="status" hidden></div>
-<script src="supabase.js?v=72a9bd78ae26"></script><script src="config.js?v=72a9bd78ae26"></script><script src="reken.js?v=72a9bd78ae26"></script><script src="extra.js?v=72a9bd78ae26"></script><script src="meldingen.js?v=72a9bd78ae26"></script><script src="groepen.js?v=72a9bd78ae26"></script><script src="vakantie.js?v=72a9bd78ae26"></script><script src="examen.js?v=72a9bd78ae26"></script><script src="data.js?v=72a9bd78ae26"></script><script src="app.js?v=72a9bd78ae26"></script>
+<script src="supabase.js?v=079775a852b5"></script><script src="config.js?v=079775a852b5"></script><script src="reken.js?v=079775a852b5"></script><script src="extra.js?v=079775a852b5"></script><script src="meldingen.js?v=079775a852b5"></script><script src="groepen.js?v=079775a852b5"></script><script src="vakantie.js?v=079775a852b5"></script><script src="examen.js?v=079775a852b5"></script><script src="data.js?v=079775a852b5"></script><script src="app.js?v=079775a852b5"></script>
 </body></html>
