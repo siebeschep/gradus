@@ -909,6 +909,7 @@ const SCHERMEN = {
     return [examenNotitie(start), vlak];
   } },
   focus: { titel: 'Focus', teken: () => focusScherm() },
+  groepen: { titel: 'Groepen', teken: () => groepenScherm() },
   berichten: { titel: 'Berichten', acties: () => [zoekveld('Zoek in berichten'), ...(BEKIJK ? [] : [knop('knop', () => bewerk('bericht', null, { van: 'Ik', datum: new Date().toISOString() }), '+ Eigen bericht')])], teken() {
     const q = zoek.toLowerCase();
     const l = lijst('bericht').filter(b => !q || `${b.van} ${b.onderwerp} ${b.tekst}`.toLowerCase().includes(q)).sort((a, b) => (b.datum || '').localeCompare(a.datum || ''));
@@ -1273,8 +1274,8 @@ function tekenUitleg() {
 }
 
 // ---------- tekenen ----------
-const ICONEN = { vandaag: 'M12 3v2M12 19v2M3 12h2M19 12h2M12 8a4 4 0 100 8 4 4 0 000-8', punten: 'M4 20V10M10 20V4M16 20v-7M22 20H2', agenda: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', examens: 'M9 4h6v3H9zM8 5H6v16h12V5h-2M9 14l2 2 4-4', focus: 'M12 5a8 8 0 100 16 8 8 0 000-16M12 9v4l3 2M9 2h6', berichten: 'M3 6h18v13H3zM3 7l9 7 9-7', bestanden: 'M3 6h6l2 2h10v11H3z', profiel: 'M12 4a4 4 0 100 8 4 4 0 000-8M4 21c1-5 15-5 16 0' };
-const SCHERMFUNCTIE = { punten: 'punten', agenda: 'agenda', focus: 'focus', berichten: 'berichten', bestanden: 'vakken', examens: 'examens' };
+const ICONEN = { vandaag: 'M12 3v2M12 19v2M3 12h2M19 12h2M12 8a4 4 0 100 8 4 4 0 000-8', punten: 'M4 20V10M10 20V4M16 20v-7M22 20H2', agenda: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', examens: 'M9 4h6v3H9zM8 5H6v16h12V5h-2M9 14l2 2 4-4', focus: 'M12 5a8 8 0 100 16 8 8 0 000-16M12 9v4l3 2M9 2h6', berichten: 'M3 6h18v13H3zM3 7l9 7 9-7', groepen: 'M9 11a3 3 0 100-6 3 3 0 000 6M3 20c0-4 12-4 12 0M16 6a3 3 0 010 5M17 14c3 0 4 2 4 4', bestanden: 'M3 6h6l2 2h10v11H3z', profiel: 'M12 4a4 4 0 100 8 4 4 0 000-8M4 21c1-5 15-5 16 0' };
+const SCHERMFUNCTIE = { punten: 'punten', agenda: 'agenda', focus: 'focus', berichten: 'berichten', groepen: 'groepen', bestanden: 'vakken', examens: 'examens' };
 const zichtbaar = n => (n !== 'examens' || !!examenNu()) && (n !== 'berichten' || !isHoger()) && (!['profiel', 'focus'].includes(n) || !BEKIJK) && !(SCHERMFUNCTIE[n] && stand(SCHERMFUNCTIE[n]) === 'weg');
 function menu() {
   document.querySelector('nav').replaceChildren(...Object.keys(ICONEN).filter(zichtbaar).map(n => {
@@ -1447,7 +1448,7 @@ $('later').onclick = () => { genegeerd = gevonden; $('update').hidden = true; };
 $('vernieuw').onclick = async () => {
   $('vernieuw').disabled = true; $('vernieuw').textContent = 'Bezig…';
   // Eerst alles vers ophalen, anders geeft de browser nog even de oude bestanden.
-  await Promise.all(['./', 'index.html', 'app.js', 'extra.js', 'meldingen.js', 'examen.js', 'vakantie.js', 'sw.js', 'data.js', 'reken.js', 'config.js', 'stijl.css', 'supabase.js'].map(f => fetch(f, { cache: 'reload' }).catch(() => {})));
+  await Promise.all(['./', 'index.html', 'app.js', 'extra.js', 'meldingen.js', 'examen.js', 'vakantie.js', 'groepen.js', 'sw.js', 'data.js', 'reken.js', 'config.js', 'stijl.css', 'supabase.js'].map(f => fetch(f, { cache: 'reload' }).catch(() => {})));
   location.reload();
 };
 setInterval(() => { if (!document.hidden) kijkVersie(); }, 60000);
