@@ -585,3 +585,42 @@ dialog[open]::backdrop{animation:wazig .25s ease-out}
 @media (max-width:820px){.chat .chatlijst{height:var(--chath,260px)}}
 @media (max-width:820px){main:has(.chatvol){padding-bottom:0}}
 #scherm.binnen .chat :is(.kaart,.taak,.item,.plankop,.bbestand){animation:op .35s cubic-bezier(.2,.8,.3,1) both;animation-delay:calc(var(--i,0)*35ms)}
+
+/* ---- Punten v2: rustig en overzichtelijk ---- */
+.punthero{display:flex;align-items:center;gap:22px;padding:22px;margin-bottom:14px}
+.ring{--p:0;position:relative;flex:none;width:132px;height:132px;border-radius:50%;display:grid;place-content:center;text-align:center;
+  background:radial-gradient(closest-side,var(--kaart) 80%,transparent 82%),conic-gradient(var(--acc) calc(var(--p)*1%),var(--zacht) 0)}
+.ring b{font-size:30px;letter-spacing:-.03em;line-height:1}.ring small{font-size:12px;margin-top:3px}
+.punthero.a-tekort .ring{background:radial-gradient(closest-side,var(--kaart) 80%,transparent 82%),conic-gradient(#dc2626 calc(var(--p)*1%),var(--zacht) 0)}
+.punthero.a-onder .ring{background:radial-gradient(closest-side,var(--kaart) 80%,transparent 82%),conic-gradient(#d97706 calc(var(--p)*1%),var(--zacht) 0)}
+.herozij{flex:1;min-width:0;display:flex;flex-direction:column;gap:14px}
+.herotekst b{display:block;font-size:20px;letter-spacing:-.02em}.herotekst .mut{font-size:14px}
+.punthero.a-tekort .herotekst b{color:#c4182b}.punthero.a-onder .herotekst b{color:#a35200}
+.herostats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.stat{padding:10px 12px;border-radius:14px;background:var(--zacht);min-width:0}
+.stat b{display:block;font-size:20px;letter-spacing:-.02em;margin:1px 0}.stat small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:560px){.punthero{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:14px 16px;padding:16px}.herozij{display:contents}.ring{width:104px;height:104px}.ring b{font-size:25px}.herotekst{text-align:left}.herotekst b{font-size:18px}.herostats{grid-column:1/-1}.stat{padding:9px 10px}.stat b{font-size:17px}}
+/* vakken als rijen met voortgangsbalk */
+.vakkenlijst{padding:6px}
+.tr.vakrij{display:grid;grid-template-columns:minmax(0,1fr) auto 56px;grid-template-areas:"naam pct mini" "balk balk mini" "meta meta mini";column-gap:12px;row-gap:6px;align-items:center;padding:12px 12px;border-radius:14px;border-top:0;min-height:0}
+.tr.vakrij+.tr.vakrij{margin-top:2px}
+.vakrij .naam{grid-area:naam;font-size:16px;display:flex;align-items:center;gap:8px;min-width:0}
+.vakrij .pct{grid-area:pct;font-size:18px;letter-spacing:-.02em;text-align:right}
+.vakrij .mini{grid-area:mini;width:56px;align-self:center}
+.vakrij .meta{grid-area:meta;font-size:12.5px}
+.balk{grid-area:balk;display:block;height:7px;border-radius:99px;background:var(--zacht);overflow:hidden}
+.balk i{display:block;height:100%;width:var(--w,0);border-radius:inherit;background:var(--vk,var(--acc));transition:width .6s var(--glad)}
+#scherm.binnen .balk i{animation:vulbalk .7s var(--glad) both}@keyframes vulbalk{from{width:0}}
+.tr.vakrij.gekozen{background:color-mix(in srgb,var(--acc) 12%,transparent);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--acc) 55%,transparent)}
+/* tegels */
+.tegels .tegel{padding:16px;border-radius:20px}.tegel .groot{font-size:30px;letter-spacing:-.03em;margin:6px 0 8px}.tegel .spoor{height:7px;border-radius:99px}
+/* detail van een vak */
+.vakpaneel h3{font-size:20px;letter-spacing:-.02em}
+.vakacties{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
+.toets .score{padding:3px 10px;border-radius:99px;background:var(--zacht);font-size:14px;white-space:nowrap}
+.toets .score.hoog{background:rgba(22,163,74,.16);color:#15803d}.toets .score.mid{background:rgba(217,119,6,.16);color:#a35200}.toets .score.laag{background:rgba(220,38,38,.16);color:#c4182b}
+:root[data-thema=donker] .toets .score.hoog{color:#4ade80}:root[data-thema=donker] .toets .score.mid{color:#fbbf24}:root[data-thema=donker] .toets .score.laag{color:#ff7b88}
+@media (prefers-color-scheme:dark){:root:not([data-thema=licht]) .toets .score.hoog{color:#4ade80}:root:not([data-thema=licht]) .toets .score.mid{color:#fbbf24}:root:not([data-thema=licht]) .toets .score.laag{color:#ff7b88}}
+.evolutie{margin-top:14px}
+.vakrij .mini:not(svg){display:none}
+.tr.vakrij:has(.mini:not(svg)){grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"naam pct" "balk balk" "meta meta"}

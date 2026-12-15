@@ -214,13 +214,28 @@ function detailPunt(p) {
     [['Punt', p.score], ['Telt mee', f ? 'Nee, formatief' : 'Ja'], ['Onderdeel', p.onderdeel], ['Periode', p.periode], ['Leerkracht', p.leerkracht], ['Beschrijving', p.beschrijving], ['Feedback', p.feedback]], null,
     [knop('knop', () => { $('venster').close(); zetFormatief(p); }, f ? 'Toch laten meetellen' : 'Formatief maken'), meldKnop('punt', p)]);
 }
-const toetsRegel = (p, metVak) => { const k = el('div', 'toets', el('div', 'rij', el('b', 'naam', p.titel || 'Toets'), el('span', 'rechts', formatiefLabel(p), el('b', '', p.score || '–'), pen('punt', p))),
+const scoreNiveau = p => { const x = leesScore(p.score); if (!x || !x.max) return ''; const r = x.s / x.max; return r < .5 ? 'laag' : r < .7 ? 'mid' : 'hoog'; };
+const toetsRegel = (p, metVak) => { const k = el('div', 'toets', el('div', 'rij', el('b', 'naam', p.titel || 'Toets'), el('span', 'rechts', formatiefLabel(p), el('b', 'score ' + scoreNiveau(p), p.score || '–'), pen('punt', p))),
   el('div', 'mut', [metVak && p.vak, kort(p.datum), p.onderdeel, p.leerkracht, p.klas?.length && 'klas: ' + p.klas.join(', ')].filter(Boolean).join(' · ')), p.feedback && el('div', '', p.feedback));
   return ligtVast(p) ? klikbaar(k, () => detailPunt(p)) : k; };
 function kpis(c, extra) {
   const a = aan('doelen') ? alarm(c.totaal, 50, doelVan('totaal')) : '';
   return el('div', 'kpis', ...[['Totaal', pct(c.totaal), a ? ALARM[a].toLowerCase() : `gemiddelde van ${c.vakken.filter(v => v.totaal !== null).length} vakken`, a], ['Sterkste vak', pct(c.rang[0]?.totaal), c.rang[0]?.naam || ''], ['Zwakste vak', pct(c.rang.at(-1)?.totaal), c.rang.at(-1)?.naam || ''], extra]
     .map(([a, b, d, al]) => el('div', 'kaart kpi' + (al ? ' a-' + al : ''), el('div', 'mut', a), el('b', '', b), el('div', 'mut', d))));
+}
+
+// Overzichtskaart bovenaan Punten: cirkel met het totaal, eronder of ernaast de belangrijkste cijfers.
+function heroKaart({ waarde, procent, label, sub, alarm: al, stats }) {
+  const ring = el('div', 'ring', el('b', '', waarde), el('small', 'mut', label));
+  ring.style.setProperty('--p', Math.max(0, Math.min(100, procent || 0)));
+  return el('section', 'kaart punthero' + (al ? ' a-' + al : ''), ring,
+    el('div', 'herozij', el('div', 'herotekst', el('b', '', al ? ALARM[al] : label.charAt(0).toUpperCase() + label.slice(1)), el('span', 'mut', sub)),
+      el('div', 'herostats', ...stats.map(([k, w, d]) => el('div', 'stat', el('small', 'mut', k), el('b', '', w), el('small', 'mut', d))))));
+}
+function puntHero(c, extra) {
+  const al = aan('doelen') ? alarm(c.totaal, 50, doelVan('totaal')) : '';
+  return heroKaart({ waarde: pct(c.totaal), procent: c.totaal, label: 'totaal', alarm: al, sub: `gemiddelde van ${c.vakken.filter(v => v.totaal !== null).length} vakken`,
+    stats: [['Sterkste', pct(c.rang[0]?.totaal), c.rang[0]?.naam || '–'], ['Zwakste', pct(c.rang.at(-1)?.totaal), c.rang.at(-1)?.naam || '–'], extra] });
 }
 
 // ---------- doelen, waarschuwingen en grafieken ----------
@@ -334,10 +349,8 @@ const punt20 = x => x === null ? '–' : getal(x);
 function hKpis() {
   const o = hogerOverzicht(hVakken());
   const a = aan('doelen') ? alarm(o.gemiddelde, 10, doelVan('hoger')) : '';
-  return el('div', 'kpis', ...[['Gemiddelde', o.gemiddelde === null ? '–' : getal(o.gemiddelde) + '/20', a ? ALARM[a].toLowerCase() : 'gewogen met studiepunten', a],
-    ['Studiepunten', `${getal(o.spBehaald)}/${getal(o.spTotaal)}`, 'behaald'], ['Studierendement', pct(o.rendement), 'van wat al een punt heeft'],
-    ['2e zit', String(o.tweedeZit), o.tweedeZit === 1 ? 'vak' : 'vakken']]
-    .map(([a, b, d, al]) => el('div', 'kaart kpi' + (al ? ' a-' + al : ''), el('div', 'mut', a), el('b', '', b), el('div', 'mut', d))));
+  return heroKaart({ waarde: o.gemiddelde === null ? '–' : getal(o.gemiddelde), procent: o.gemiddelde === null ? 0 : o.gemiddelde / 20 * 100, label: 'op 20', alarm: a, sub: 'gewogen met studiepunten',
+    stats: [['Studiepunten', `${getal(o.spBehaald)}/${getal(o.spTotaal)}`, 'behaald'], ['Rendement', pct(o.rendement), 'met een punt'], ['2e zit', String(o.tweedeZit), o.tweedeZit === 1 ? 'vak' : 'vakken']] });
 }
 const alarmH = v => { const s = hogerVak(v); return !aan('doelen') || s.status === 'getolereerd' ? '' : alarm(s.punt, 10, Number(v.doel) || null); };
 const hAlarmen = vakken => vakken.filter(alarmH).map(v => ({ naam: v.naam, waarde: punt20(hogerVak(v).punt) + '/20', alarm: alarmH(v), open: () => bewerk('hvak', v) }));
@@ -920,8 +933,9 @@ const SCHERMEN = {
     if (!c.vakken.some(v => v.naam === gekozenVak)) gekozenVak = c.vakken[0]?.naam || '';
     const kies = v => () => { gekozenVak = v.naam; teken(); if (smal()) $('scherm').querySelector('.kolommen > div:last-child')?.scrollIntoView({ behavior: 'smooth' }); };
     const overzicht = weergave === 'tabel'
-      ? el('div', 'kaart lijst', el('div', 'tr kop mut', ...['Vak', 'Punten', 'DW', 'PW', '%', 'Verloop'].map((t, i) => el('span', i === 2 || i === 3 ? 'breed' : '', t))),
-          ...c.vakken.map(v => knop('tr' + (v.naam === gekozenVak ? ' gekozen' : ''), kies(v), el('b', 'naam', stip(v.naam), v.naam), el('span', '', v.punt), el('span', 'breed', pct(v.dw)), el('span', 'breed', pct(v.pw)), el('b', 'w-' + (alarmVak(v) || 'goed'), pct(v.totaal), alarmVak(v) ? el('span', 'sr', ' ' + ALARM[alarmVak(v)]) : null), miniLijn(vakVerloop(v), v.naam))))
+      ? el('div', 'kaart lijst vakkenlijst', ...c.vakken.map(v => { const al = alarmVak(v), b = el('span', 'balk', el('i')); b.style.setProperty('--w', Math.max(0, Math.min(100, v.totaal || 0)) + '%'); b.style.setProperty('--vk', kleurVan(v.naam));
+          return knop('tr vakrij' + (v.naam === gekozenVak ? ' gekozen' : ''), kies(v), el('b', 'naam', stip(v.naam), v.naam), el('b', 'pct w-' + (al || 'goed'), pct(v.totaal), al ? el('span', 'sr', ' ' + ALARM[al]) : null), b,
+            el('span', 'meta mut', [v.punt !== '–' && v.punt, v.dw !== null && 'DW ' + pct(v.dw), v.pw !== null && 'PW ' + pct(v.pw)].filter(Boolean).join(' · ')), miniLijn(vakVerloop(v), v.naam)); }))
       : el('div', 'tegels', ...c.vakken.map(v => { const vul = el('div', 'vul'); vul.style.width = (v.totaal || 0) + '%'; vul.style.background = kleurVan(v.naam);
           return knop('kaart tegel' + (v.naam === gekozenVak ? ' gekozen' : ''), kies(v), el('div', 'rij', el('b', 'naam', v.naam), miniLijn(vakVerloop(v), v.naam)), el('div', 'groot w-' + (alarmVak(v) || 'goed'), pct(v.totaal)), el('div', 'spoor', vul), el('div', 'mut', [v.punt, alarmVak(v) && ALARM[alarmVak(v)].toLowerCase()].filter(Boolean).join(' · '))); }));
     const v = c.vakken.find(x => x.naam === gekozenVak);
@@ -930,7 +944,7 @@ const SCHERMEN = {
       el('div', 'vakacties', alarmVak(v) ? el('span', 'label al-' + alarmVak(v), ALARM[alarmVak(v)]) : null, doelKnop(doelVak(v.naam), '%', () => doelVenster('Doel voor ' + v.naam, doelVak(v.naam), 100, zetDoelVak(v.naam))), aan('halen') ? knop('doelknop', () => nodigVenster(v), 'Wat moet ik halen?') : stand('halen') === 'grijs' ? Object.assign(knop('doelknop', null, 'Wat moet ik halen: binnenkort'), { disabled: true }) : null),
       ...opDatum(v.eigen).map(p => toetsRegel(p, false)));
     paneel.classList.add('vakpaneel');
-    return [waarschuwing(vakAlarmen(c)), kpis(c, ['Toetsen', String(c.punten.length), c.vakken.length === 1 ? '1 vak' : `${c.vakken.length} vakken`]), totaalKaart(c), el('div', 'kolommen', el('div', '', overzicht), el('div', '', paneel))];
+    return [waarschuwing(vakAlarmen(c)), puntHero(c, ['Toetsen', String(c.punten.length), c.vakken.length === 1 ? '1 vak' : `${c.vakken.length} vakken`]), el('div', 'kolommen', el('div', '', overzicht), el('div', '', paneel)), totaalKaart(c)];
   } },
   agenda: { titel: 'Agenda', acties: () => plannerKop(), teken() {
     const start = weekStart();
