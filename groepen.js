@@ -139,7 +139,7 @@ function bestandenLijst(g, l, leeg0) {
 function bestandenTab(g) {
   if (gr.bstG !== g.id) { gr.bstG = g.id; laadBestanden(g.id).then(() => teken(), e => meldFout('Bestanden laden mislukt: ' + e.message)); return [leeg('Laden…')]; }
   const voeg = knop('knop stil klein', () => kiesBestanden(l => grVoegToe(g, l, {})), '+ Bestand');
-  return [el('div', 'rij plankop', el('h4', '', 'Bestanden'), voeg), bestandenLijst(g, gr.bst || [], 'Nog geen bestanden. Foto’s, pdf’s, documenten tot 25 MB.')];
+  return [el('div', 'rij plankop', el('h4', '', 'Bestanden'), voeg), bestandenLijst(g, gr.bst || [], 'Nog geen bestanden. Foto’s, pdf’s, documenten tot 25 MB.'), ...plannerInhoud(g, true)];
 }
 async function grVoegToe(g, l, extra) {
   const fouten = l.map(grControle).filter(Boolean); if (fouten.length) toast(fouten[0]);
@@ -297,7 +297,7 @@ async function laadPlan(id) {
 const grWeg = async (tabel, id) => { if (!await bevestig('Verwijderen?')) return; doe(async () => { const { error } = await db.from(tabel).delete().eq('id', id); if (error) throw error; await laadPlan(gr.open); await laadGroepAgenda(); }); };
 const kanWeg = (g, x) => x.door === gr.ik || g.eigenaar === gr.ik;
 
-function plannerInhoud(g) {
+function plannerInhoud(g, deel) {
   if (grPlan.g !== g.id || !grPlan.klaar) {
     grPlan = { g: g.id, taken: [], voorstellen: [], links: [], notities: [], klaar: false };
     laadPlan(g.id).then(() => teken(), e => { grPlan.klaar = true; meldFout('Planner laden mislukt: ' + e.message); teken(); });
@@ -318,7 +318,7 @@ function plannerInhoud(g) {
       })),
       !v.gekozen && kanWeg(g, v) && el('div', 'knoppen', ...v.opties.map(o => knop('knop stil klein', () => doe(async () => { const { error } = await db.from('groep_voorstellen').update({ gekozen: o }).eq('id', v.id); if (error) throw error; await laadPlan(g.id); await laadGroepAgenda(); }), 'Kies ' + grMoment(o)))));
   };
-  return [
+  const alles = [
     el('div', 'rij plankop', el('h4', '', 'Taken'), knop('knop stil klein', () => nieuweTaak(g), '+ Taak')),
     grPlan.taken.length ? el('div', 'plan', ...grPlan.taken.map(taak)) : leeg('Nog geen taken. Verdeel het werk met naam en deadline.'),
     el('div', 'rij plankop', el('h4', '', 'Afspraken'), knop('knop stil klein', () => nieuwVoorstel(g), '+ Voorstel')),
@@ -326,8 +326,9 @@ function plannerInhoud(g) {
     el('div', 'rij plankop', el('h4', '', 'Samenvattingen'), knop('knop stil klein', () => deelNotitie(g), '+ Delen')),
     (grPlan.notities || []).length ? el('div', 'plan', ...grPlan.notities.map(n => knop('item notitie', () => toonGedeeld(g, n), el('span', 'type t-not', '✎'),
       el('span', 'groei', el('b', 'naam', n.titel || 'Zonder titel'), el('small', 'mut', [n.vak, gr.namen[n.door] || 'Iemand', n.modus === 'bewerken' ? 'samen bewerken' : 'enkel lezen'].filter(Boolean).join(' · ')))))) : leeg('Deel een samenvatting uit je notities met de groep.'),
-    el('div', 'rij plankop', el('h4', '', 'Links en bestanden'), knop('knop stil klein', () => nieuweLink(g), '+ Link')),
+    el('div', 'rij plankop', el('h4', '', 'Links'), knop('knop stil klein', () => nieuweLink(g), '+ Link')),
     grPlan.links.length ? el('div', 'plan', ...grPlan.links.map(l => el('div', 'kaart rij', (() => { const a = el('a', 'naam', l.titel); a.href = l.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; return a; })(), kanWeg(g, l) && knop('knop stil klein', () => grWeg('groep_links', l.id), '✕')))) : leeg('Deel hier een link naar een document of map.')];
+  return deel ? alles.slice(4) : alles.slice(0, 4);
 }
 function planVenster(titel, velden, opslaan) {
   const kop = el('h3', '', titel); kop.id = 'vtitel';
