@@ -20,7 +20,6 @@ async function laadBekijk() {
   geladen = true;
   await Promise.all([laadScholen(), laadExtra()]);
   await laadVakanties();
-  try { await laadGroepAgenda(); } catch { /* groepen zijn extra */ }
 }
 let geladen = false; // pas na laden weten we of het account al ingesteld is
 let meldingen = [];
@@ -52,6 +51,7 @@ async function laad() {
   inst = { ...inst, ...data?.data };
   geladen = true;
   await Promise.all([laadScholen(), laadVakanties(), laadExtra(), laadNotis(), db.rpc('is_beheerder').then(r => { beheerder = r.data === true; })]);
+  try { await laadGroepAgenda(); } catch { /* groepen zijn extra */ }
   const m = await db.from('meldingen').select('id,soort,item_id,titel,tekst,status,antwoord,aangemaakt').order('aangemaakt', { ascending: false }).limit(50);
   if (!m.error && Array.isArray(m.data)) meldingen = m.data;
 }

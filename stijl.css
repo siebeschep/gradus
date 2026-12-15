@@ -463,3 +463,15 @@ header{position:relative}#bel{position:relative;order:3;flex:none;display:grid;p
 @media (min-width:1000px){.vblokken>div{display:flex;flex-direction:column;gap:12px}}
 .chat .terug{display:inline-block;margin:0;padding:8px 12px;border-radius:10px;background:var(--zacht);font-weight:700}
 @media (max-width:820px){nav button{font-size:9.5px!important;letter-spacing:-.02em}nav button svg{width:20px;height:20px}}
+
+dialog.bevestig{max-width:min(420px,calc(100vw - 32px));padding:20px;border-radius:20px}.bevestig .tekst{margin:0 0 14px}
+.plan{display:grid;gap:8px;margin:0}.plan>.kaart,.plan>.taak{margin:0;max-width:none}.plan .kaart>.rij{align-items:flex-start}.plan>.kaart:not(.taak):not(.rij){display:grid;gap:10px}
+.plankop{margin-top:14px}.chat h4{margin:0;font-size:15px}.chat h3.naam{margin:0}.chat>small{margin:-4px 0 0}
+.stemmen{display:grid;gap:8px}.stem{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:44px;padding:8px 14px;border-radius:12px;border:2px solid var(--lijn);background:var(--binnen);text-align:left;font-weight:600}
+.stem[aria-pressed=true]{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 16%,var(--kaart))}
+dialog .kaart{margin:12px 0}dialog .kaart+.knoppen,dialog .knoppen+.kaart{margin-top:12px}
+.bericht .tijd{margin-top:2px;line-height:1}.bericht.eigen{background:color-mix(in srgb,var(--acc) 36%,var(--kaart))}
+@media (max-width:420px){nav button{font-size:9px!important;letter-spacing:-.03em}nav button span{overflow:visible!important;text-overflow:clip!important}nav button svg{width:20px;height:20px}}
+
+.plan>.item{padding:10px 14px;border:1px solid var(--lijn);border-radius:14px;background:var(--binnen)}
+@media (max-width:380px){nav button{font-size:8.5px!important;letter-spacing:-.04em}}

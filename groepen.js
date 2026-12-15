@@ -124,19 +124,19 @@ function melden(soort, doel) {
   form.onsubmit = e => { e.preventDefault(); doe(async () => { const { error } = await db.rpc('rapporteer', { p_soort: soort, p_doel: doel, p_reden: r.value }); if (error) throw error; $('venster').close(); toast('Gemeld. De beheerder bekijkt het.'); }); };
   venster(form);
 }
-function blokkeer(u) {
-  if (!confirm((gr.namen[u] || 'Deze persoon') + ' blokkeren? Jullie zien elkaars berichten niet meer.')) return;
+async function blokkeer(u) {
+  if (!await bevestig((gr.namen[u] || 'Deze persoon') + ' blokkeren? Jullie zien elkaars berichten niet meer.')) return;
   doe(async () => { const { error } = await db.from('blokkades').upsert({ user_id: gr.ik, geblokkeerd: u }); if (error) throw error; toast('Geblokkeerd'); if (gr.open) await laadBerichten(gr.open); });
 }
 function groepMenu(g) {
   const mij = grMij(g), eigenaar = g.eigenaar === gr.ik, kop = el('h3', '', grNaam(g)); kop.id = 'vtitel';
   const sluit = () => $('venster').close(), ledenRij = (gr.leden[g.id] || []).filter(x => x.user_id !== gr.ik).map(x => el('div', 'rij', el('span', 'naam', gr.namen[x.user_id] || 'Onbekend'),
-    el('span', 'knoppen', knop('knop stil', () => { sluit(); blokkeer(x.user_id); }, 'Blokkeer'), eigenaar && knop('knop stil rood', () => { if (confirm('Uit de groep verwijderen?')) doe(async () => { const { error } = await db.from('groep_leden').delete().eq('groep_id', g.id).eq('user_id', x.user_id); if (error) throw error; sluit(); await laadGroepen(); }); }, 'Verwijder'))));
+    el('span', 'knoppen', knop('knop stil', () => { sluit(); blokkeer(x.user_id); }, 'Blokkeer'), eigenaar && knop('knop stil rood', async () => { if (await bevestig('Uit de groep verwijderen?')) doe(async () => { const { error } = await db.from('groep_leden').delete().eq('groep_id', g.id).eq('user_id', x.user_id); if (error) throw error; sluit(); await laadGroepen(); }); }, 'Verwijder'))));
   venster(el('div', '', kop, el('p', 'mut', 'Code: ', el('b', '', g.code)), el('div', 'knoppen', knop('knop', () => kopieer(g.code, 'Code gekopieerd'), 'Kopieer code'),
       knop('knop stil', () => doe(async () => { const { error } = await db.from('groep_leden').update({ stil: !mij.stil }).eq('groep_id', g.id).eq('user_id', gr.ik); if (error) throw error; sluit(); await laadGroepen(); toast(mij.stil ? 'Meldingen weer aan' : 'Meldingen uit voor deze groep'); }), mij?.stil ? 'Meldingen aanzetten' : 'Meldingen uitzetten')),
     ledenRij.length ? el('div', 'kaart', el('h3', '', 'Leden'), ...ledenRij) : null,
     el('div', 'knoppen', knop('knop stil', () => { sluit(); melden('groep', g.id); }, 'Groep melden'),
-      knop('knop stil rood', () => { if (confirm(eigenaar ? 'Deze groep voor iedereen verwijderen?' : 'Deze groep verlaten?')) doe(async () => { const r = eigenaar ? await db.from('groepen').delete().eq('id', g.id) : await db.from('groep_leden').delete().eq('groep_id', g.id).eq('user_id', gr.ik); if (r.error) throw r.error; sluit(); gr.open = null; await laadGroepen(); }); }, eigenaar ? 'Groep verwijderen' : 'Verlaten'),
+      knop('knop stil rood', async () => { if (await bevestig(eigenaar ? 'Deze groep voor iedereen verwijderen?' : 'Deze groep verlaten?')) doe(async () => { const r = eigenaar ? await db.from('groepen').delete().eq('id', g.id) : await db.from('groep_leden').delete().eq('groep_id', g.id).eq('user_id', gr.ik); if (r.error) throw r.error; sluit(); gr.open = null; await laadGroepen(); }); }, eigenaar ? 'Groep verwijderen' : 'Verlaten'),
       knop('knop stil', sluit, 'Sluiten'))));
 }
 
@@ -172,7 +172,7 @@ async function laadPlan(id) {
   if (gr.open !== id) return;
   grPlan = { g: id, taken: t.data, voorstellen: v.data, links: l.data, notities: n.data, klaar: true };
 }
-const grWeg = (tabel, id) => { if (!confirm('Verwijderen?')) return; doe(async () => { const { error } = await db.from(tabel).delete().eq('id', id); if (error) throw error; await laadPlan(gr.open); await laadGroepAgenda(); }); };
+const grWeg = async (tabel, id) => { if (!await bevestig('Verwijderen?')) return; doe(async () => { const { error } = await db.from(tabel).delete().eq('id', id); if (error) throw error; await laadPlan(gr.open); await laadGroepAgenda(); }); };
 const kanWeg = (g, x) => x.door === gr.ik || g.eigenaar === gr.ik;
 
 function plannerInhoud(g) {
@@ -189,22 +189,22 @@ function plannerInhoud(g) {
   const voorstel = v => {
     const stemmen = v.stemmen || {}, tel = o => Object.values(stemmen).filter(a => Array.isArray(a) && a.includes(o)).length, mijn = stemmen[gr.ik] || [];
     return el('div', 'kaart', el('div', 'rij', el('b', 'naam', v.titel), kanWeg(g, v) && knop('knop stil klein', () => grWeg('groep_voorstellen', v.id), '✕')),
-      v.gekozen ? el('p', '', '✓ Gekozen: ', el('b', '', grMoment(v.gekozen))) : el('div', 'keuzes', ...v.opties.map(o => {
-        const b = knop('keuze' + (mijn.includes(o) ? ' aan' : ''), () => doe(async () => { const nieuw = mijn.includes(o) ? mijn.filter(x => x !== o) : [...mijn, o]; const { error } = await db.rpc('groep_stem', { p_id: v.id, p_opties: nieuw }); if (error) throw error; await laadPlan(g.id); }), `${grMoment(o)} · ${tel(o)}`);
+      v.gekozen ? el('p', '', '✓ Gekozen: ', el('b', '', grMoment(v.gekozen))) : el('div', 'stemmen', ...v.opties.map(o => {
+        const b = knop('stem', () => doe(async () => { const nieuw = mijn.includes(o) ? mijn.filter(x => x !== o) : [...mijn, o]; const { error } = await db.rpc('groep_stem', { p_id: v.id, p_opties: nieuw }); if (error) throw error; await laadPlan(g.id); }), el('span', '', grMoment(o)), el('b', '', (mijn.includes(o) ? '✓ ' : '') + tel(o)));
         b.setAttribute('aria-pressed', mijn.includes(o)); return b;
       })),
       !v.gekozen && kanWeg(g, v) && el('div', 'knoppen', ...v.opties.map(o => knop('knop stil klein', () => doe(async () => { const { error } = await db.from('groep_voorstellen').update({ gekozen: o }).eq('id', v.id); if (error) throw error; await laadPlan(g.id); await laadGroepAgenda(); }), 'Kies ' + grMoment(o)))));
   };
   return [
-    el('div', 'rij', el('h4', '', 'Taken'), knop('knop stil klein', () => nieuweTaak(g), '+ Taak')),
-    grPlan.taken.length ? el('div', 'lijst', ...grPlan.taken.map(taak)) : leeg('Nog geen taken. Verdeel het werk met naam en deadline.'),
-    el('div', 'rij', el('h4', '', 'Afspraken'), knop('knop stil klein', () => nieuwVoorstel(g), '+ Voorstel')),
-    grPlan.voorstellen.length ? el('div', 'lijst', ...grPlan.voorstellen.map(voorstel)) : leeg('Stel een moment voor; de groep stemt.'),
-    el('div', 'rij', el('h4', '', 'Samenvattingen'), knop('knop stil klein', () => deelNotitie(g), '+ Delen')),
-    (grPlan.notities || []).length ? el('div', 'kaart lijst', ...grPlan.notities.map(n => knop('item notitie', () => toonGedeeld(g, n), el('span', 'type t-not', '✎'),
+    el('div', 'rij plankop', el('h4', '', 'Taken'), knop('knop stil klein', () => nieuweTaak(g), '+ Taak')),
+    grPlan.taken.length ? el('div', 'plan', ...grPlan.taken.map(taak)) : leeg('Nog geen taken. Verdeel het werk met naam en deadline.'),
+    el('div', 'rij plankop', el('h4', '', 'Afspraken'), knop('knop stil klein', () => nieuwVoorstel(g), '+ Voorstel')),
+    grPlan.voorstellen.length ? el('div', 'plan', ...grPlan.voorstellen.map(voorstel)) : leeg('Stel een moment voor; de groep stemt.'),
+    el('div', 'rij plankop', el('h4', '', 'Samenvattingen'), knop('knop stil klein', () => deelNotitie(g), '+ Delen')),
+    (grPlan.notities || []).length ? el('div', 'plan', ...grPlan.notities.map(n => knop('item notitie', () => toonGedeeld(g, n), el('span', 'type t-not', '✎'),
       el('span', 'groei', el('b', 'naam', n.titel || 'Zonder titel'), el('small', 'mut', [n.vak, gr.namen[n.door] || 'Iemand', n.modus === 'bewerken' ? 'samen bewerken' : 'enkel lezen'].filter(Boolean).join(' · ')))))) : leeg('Deel een samenvatting uit je notities met de groep.'),
-    el('div', 'rij', el('h4', '', 'Links en bestanden'), knop('knop stil klein', () => nieuweLink(g), '+ Link')),
-    grPlan.links.length ? el('div', 'lijst', ...grPlan.links.map(l => el('div', 'kaart rij', (() => { const a = el('a', 'naam', l.titel); a.href = l.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; return a; })(), kanWeg(g, l) && knop('knop stil klein', () => grWeg('groep_links', l.id), '✕')))) : leeg('Deel hier een link naar een document of map.')];
+    el('div', 'rij plankop', el('h4', '', 'Links en bestanden'), knop('knop stil klein', () => nieuweLink(g), '+ Link')),
+    grPlan.links.length ? el('div', 'plan', ...grPlan.links.map(l => el('div', 'kaart rij', (() => { const a = el('a', 'naam', l.titel); a.href = l.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; return a; })(), kanWeg(g, l) && knop('knop stil klein', () => grWeg('groep_links', l.id), '✕')))) : leeg('Deel hier een link naar een document of map.')];
 }
 function planVenster(titel, velden, opslaan) {
   const kop = el('h3', '', titel); kop.id = 'vtitel';

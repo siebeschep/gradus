@@ -3,6 +3,19 @@
 
 // ---------- schakelaars en onderhoud ----------
 const FUNCTIES = { punten: 'Punten', agenda: 'Agenda', berichten: 'Berichten', groepen: 'Groepen en chat', vakken: 'Vakken en bestanden', focus: 'Focustimer', streak: 'Streak', aftellen: 'Aftellers', notities: 'Notities', grafieken: 'Grafieken', doelen: 'Doelen en waarschuwingen', halen: 'Wat moet ik halen', melden: 'Fout melden', meldingen: 'Meldingen', examens: 'Examenmodus' };
+
+// Eigen bevestigingsvenster in plaats van het venster van de browser.
+function bevestig(tekst, label) {
+  return new Promise(klaar => {
+    const slecht = /verwijder|blokkeer|definitief/i.test(tekst), ja = label || (/verlaten/i.test(tekst) ? 'Verlaten' : /blokkeer/i.test(tekst) ? 'Blokkeren' : /verwijder/i.test(tekst) ? 'Verwijderen' : 'Ja');
+    const d = el('dialog', 'bevestig'); d.setAttribute('aria-label', 'Bevestigen');
+    const sluit = r => { d.close(); d.remove(); klaar(r); };
+    const nee = knop('knop stil', () => sluit(false), 'Annuleer'); nee.autofocus = true;
+    d.append(el('p', 'tekst', tekst), el('div', 'knoppen', knop(slecht ? 'knop stil rood' : 'knop', () => sluit(true), ja), nee));
+    d.addEventListener('cancel', e => { e.preventDefault(); sluit(false); });
+    document.body.append(d); d.showModal(); nee.focus();
+  });
+}
 var schakel = [], onderhoud = { aan: false, tekst: '' }, activiteit = [], notities = [];
 
 // Het meest persoonlijke wint: gebruiker, dan niveau, dan iedereen.
@@ -361,7 +374,7 @@ function bewerkNotitie(vak, n) {
   let bezig_ = false;
   const form = el('form', '', kop, el('label', '', `${vak.naam}`, titel), balk, kies, tekst, voorbeeld, plek,
     el('div', 'knoppen', el('button', 'knop', 'Opslaan'), knop('knop stil', () => d.close(), 'Annuleer'),
-      n && knop('knop stil rood', () => { if (confirm('Deze notitie verwijderen?')) doe(async () => { const { error } = await db.from('notities').delete().eq('id', n.id); if (error) throw new Error(error.message); notities = notities.filter(x => x.id !== n.id); d.close(); teken(); }); }, 'Verwijder')));
+      n && knop('knop stil rood', async () => { if (await bevestig('Deze notitie verwijderen?')) doe(async () => { const { error } = await db.from('notities').delete().eq('id', n.id); if (error) throw new Error(error.message); notities = notities.filter(x => x.id !== n.id); d.close(); teken(); }); }, 'Verwijder')));
   form.onsubmit = e => {
     e.preventDefault();
     if (bezig_) return;

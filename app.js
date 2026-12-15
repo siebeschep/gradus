@@ -96,7 +96,7 @@ function bewerk(soort, item, start = {}) {
     el('button', 'knop', 'Opslaan'),
     knop('knop stil', sluit, 'Annuleer'),
     ...(BEKIJK && r?.bron && r.eigen ? [knop('knop stil', () => doe(async () => { await zetRij(r, { eigen: null, verwijderd: false, gezien: null }); sluit(); }), 'Terug naar Smartschool')] : []),
-    r && knop('knop stil rood', () => { if (confirm('Dit item verwijderen?')) doe(async () => { await verwijderItem(r); sluit(); }); }, 'Verwijder')));
+    r && knop('knop stil rood', async () => { if (await bevestig('Dit item verwijderen?')) doe(async () => { await verwijderItem(r); sluit(); }); }, 'Verwijder')));
   let opslaan = false;
   form.onsubmit = e => {
     e.preventDefault();
@@ -1016,7 +1016,7 @@ function profiel() {
     el('div', '',
       kaart('Account', el('p', '', gebruiker?.email || ''), keuze([['', 'Zoals toestel'], ['licht', 'Licht'], ['donker', 'Donker']], inst.thema, v => bewaarInst({ thema: v }), 'Thema'),
         el('div', 'accountknoppen', beheerder ? Object.assign(el('a', 'knop breedknop', 'Open je beheerapp'), { href: 'beheer/' }) : null, knop('knop stil', () => $('vernieuw').onclick(), 'App vernieuwen'), knop('knop stil', exporteer, 'Exporteer gegevens'), knop('knop stil', () => db.auth.signOut({ scope: 'local' }), 'Afmelden'), knop('knop stil rood', async () => {
-          if (!confirm('Je account en alle gegevens in Gradus definitief verwijderen? Dit kan niet ongedaan gemaakt worden.')) return;
+          if (!await bevestig('Je account en alle gegevens in Gradus definitief verwijderen? Dit kan niet ongedaan gemaakt worden.')) return;
           const { error } = await db.rpc('gradus_verwijder_account');
           if (error) return toast(error.message);
           await db.auth.signOut({ scope: 'local' });
