@@ -582,3 +582,4 @@ dialog[open]::backdrop{animation:wazig .25s ease-out}
 .chatvorm .bijlage{display:inline-flex;align-items:center;justify-content:center}
 .muis :focus-visible{outline:none!important}
 .klik:focus-visible{border-radius:inherit}
+@media (max-width:820px){.chat .chatlijst{height:var(--chath,260px)}}

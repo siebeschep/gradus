@@ -220,6 +220,16 @@ function chatScherm(g) {
     if (error) return meldFout(/row-level|policy/i.test(error.message) ? 'Dit bericht kan niet verstuurd worden (geblokkeerd of je zit niet meer in de groep).' : 'Niet gelukt: ' + error.message);
     tekst.value = ''; tekst.oninput(); await laadBerichten(g.id); vul(); lijst.scrollTop = lijst.scrollHeight;
   };
+  // Op een gsm: de chatlijst vult precies de ruimte tussen de tabs en de invoerbalk, net boven het menu.
+  const pasHoogte = () => {
+    if (!lijst.isConnected) return window.removeEventListener('resize', pasHoogte);
+    if (innerWidth > 820) return lijst.style.removeProperty('--chath');
+    const nav = document.querySelector('nav'), onderRand = nav ? nav.getBoundingClientRect().top - 8 : innerHeight - 90;
+    const extra = form.offsetHeight + 8 + (wachtLijst.isConnected ? wachtLijst.offsetHeight : 0);
+    lijst.style.setProperty('--chath', Math.max(160, Math.floor(onderRand - lijst.getBoundingClientRect().top - extra - 8)) + 'px');
+  };
+  if (window.ResizeObserver) { const ro = new ResizeObserver(pasHoogte); ro.observe(form); ro.observe(wachtLijst); ro.observe(document.body); }
+  window.addEventListener('resize', pasHoogte); requestAnimationFrame(() => requestAnimationFrame(pasHoogte)); setTimeout(pasHoogte, 400);
   const naarLijst = () => { gr.open = null; gr.tab = 'chat'; gr.bstG = null; gr.bst = []; if (gr.kanaal) { db.removeChannel(gr.kanaal.c); gr.kanaal = null; } teken(); };
   const terugKnop0 = knop('chatterug', naarLijst, '‹'); terugKnop0.ariaLabel = 'Terug naar groepen';
   const opties = knop('chatopties', () => groepMenu(g), '⋯'); opties.ariaLabel = 'Opties van de groep';
