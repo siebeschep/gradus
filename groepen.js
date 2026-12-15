@@ -172,12 +172,25 @@ function chatScherm(g) {
   const vul = () => {
     if (!lijst.isConnected && lijst.dataset.klaar) return;
     const onder = lijst.scrollHeight - lijst.scrollTop - lijst.clientHeight < 80 || !lijst.dataset.klaar;
-    lijst.replaceChildren(...(gr.berichten.length ? gr.berichten.filter(b => !b.verwijderd).map(b => {
-      const eigen = b.user_id === gr.ik, k = el('div', 'bericht' + (eigen ? ' eigen' : ''),
-        !eigen && el('small', 'wie', gr.namen[b.user_id] || 'Onbekend'), b.tekst === '📎' && gr.bst?.some(x => x.bericht_id === b.id) ? null : el('span', 'tekst', b.tekst), ...(gr.bst || []).filter(x => x.bericht_id === b.id).map(x => grIsFoto(x) ? grFoto(x) : grChip(x)),
+    const dagTxt = d => { const x = new Date(d), nu = new Date(), k = (p, q) => p.toDateString() === q.toDateString(); return k(x, nu) ? 'Vandaag' : k(x, new Date(+nu - 864e5)) ? 'Gisteren' : x.toLocaleDateString('nl-BE', { weekday: 'long', day: 'numeric', month: 'long' }); };
+    const zicht = gr.berichten.filter(b => !b.verwijderd), uit = [];
+    zicht.forEach((b, i) => {
+      const v = zicht[i - 1], n = zicht[i + 1], eigen = b.user_id === gr.ik;
+      const nieuweDag = !v || new Date(v.aangemaakt).toDateString() !== new Date(b.aangemaakt).toDateString();
+      if (nieuweDag) uit.push(el('div', 'chatdag', el('span', '', dagTxt(b.aangemaakt))));
+      const eerst = nieuweDag || v.user_id !== b.user_id, laatst = !n || n.user_id !== b.user_id || new Date(n.aangemaakt).toDateString() !== new Date(b.aangemaakt).toDateString();
+      const bijlagen = (gr.bst || []).filter(x => x.bericht_id === b.id), alleenBijlage = b.tekst === '📎' && bijlagen.length;
+      const k = el('div', 'bericht' + (eigen ? ' eigen' : '') + (eerst ? ' eerst' : '') + (laatst ? ' laatst' : ''),
+        !eigen && eerst && el('small', 'wie', gr.namen[b.user_id] || 'Onbekend'),
+        alleenBijlage ? null : el('span', 'tekst', b.tekst), ...bijlagen.map(x => grIsFoto(x) ? grFoto(x) : grChip(x)),
         el('small', 'tijd mut', new Date(b.aangemaakt).toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' })));
-      k.append(knop('bmeer', () => berichtMenu(b, g), '⋯')); k.lastChild.ariaLabel = 'Meer over dit bericht'; return k;
-    }) : [leeg('Nog geen berichten. Zeg hallo.')]));
+      // Tik op een bericht voor opties; links, foto's en bestanden blijven gewoon werken.
+      k.tabIndex = 0; k.setAttribute('role', 'button'); k.ariaLabel = (eigen ? 'Jouw bericht' : 'Bericht van ' + (gr.namen[b.user_id] || 'iemand')) + ': opties';
+      k.onclick = e => { if (!e.target.closest('a,.bfotoknop,.bchip')) berichtMenu(b, g); };
+      k.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === k) { e.preventDefault(); berichtMenu(b, g); } };
+      uit.push(k);
+    });
+    lijst.replaceChildren(...(uit.length ? uit : [leeg('Nog geen berichten. Zeg hallo.')]));
     lijst.dataset.klaar = '1'; if (onder) lijst.scrollTop = lijst.scrollHeight;
   };
   laadBerichten(g.id).then(vul, e => meldFout('Berichten laden mislukt: ' + e.message));
@@ -187,7 +200,7 @@ function chatScherm(g) {
     gr.kanaal = { g: g.id, c };
   }
   const tekst = el('textarea'); Object.assign(tekst, { rows: 1, maxLength: 2000, placeholder: 'Schrijf een bericht', ariaLabel: 'Bericht' });
-  const stuur = el('button', 'knop', 'Stuur'), wacht = [], wachtLijst = el('div', 'wachtlijst');
+  const stuur = el('button', 'stuur', '↑'), wacht = [], wachtLijst = el('div', 'wachtlijst');
   const tekenWacht = () => wachtLijst.replaceChildren(...wacht.map((f, i) => el('span', 'wachtchip', f.name + ' · ' + grGrootte(f.size), knop('wx', () => { wacht.splice(i, 1); tekenWacht(); }, '✕'))));
   const voegWacht = l => { for (const f of l) { const e = grControle(f); if (e) toast(e); else if (wacht.length >= 10) toast('Maximaal 10 bestanden per bericht.'); else wacht.push(f); } tekenWacht(); };
   const klem = knop('bijlage', () => kiesBestanden(voegWacht), '📎'); klem.type = 'button'; klem.ariaLabel = 'Bestand of foto toevoegen';
@@ -198,7 +211,7 @@ function chatScherm(g) {
   tekst.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && matchMedia('(hover: hover)').matches) { e.preventDefault(); form.requestSubmit(); } };
   form.onsubmit = async e => {
     e.preventDefault(); const t = tekst.value.trim(); if (!t && !wacht.length) return;
-    stuur.disabled = true; let rijen = [];
+    stuur.ariaLabel = 'Stuur'; stuur.type = 'submit'; stuur.disabled = true; let rijen = [];
     if (wacht.length) { try { toast('Uploaden…'); rijen = await grUpload(g, wacht); } catch (x) { stuur.disabled = false; return meldFout(x.message); } }
     const { data: nieuw, error } = await db.from('berichten').insert({ groep_id: g.id, user_id: gr.ik, tekst: t || '📎' }).select('id').single();
     if (!error && rijen.length) { try { await grBewaar(rijen, { bericht_id: nieuw.id }); } catch (x) { meldFout('Bestand toevoegen mislukt: ' + x.message); } }
@@ -206,12 +219,14 @@ function chatScherm(g) {
     if (error) return meldFout(/row-level|policy/i.test(error.message) ? 'Dit bericht kan niet verstuurd worden (geblokkeerd of je zit niet meer in de groep).' : 'Niet gelukt: ' + error.message);
     tekst.value = ''; tekst.oninput(); await laadBerichten(g.id); vul(); lijst.scrollTop = lijst.scrollHeight;
   };
-  const mij = grMij(g), eigenaar = g.eigenaar === gr.ik;
-  return [el('article', 'kaart chat', el('div', 'rij', knop('terug', () => { gr.open = null; gr.tab = 'chat'; gr.bstG = null; gr.bst = []; if (gr.kanaal) { db.removeChannel(gr.kanaal.c); gr.kanaal = null; } teken(); }, '‹ Groepen'),
-      knop('knop stil', () => groepMenu(g), '⋯ Opties')),
-    el('h3', 'naam', grNaam(g)), el('small', 'mut', `${SOORTGR[g.soort]} · ${(gr.leden[g.id] || []).map(x => gr.namen[x.user_id] || '…').join(', ')}`),
-    el('div', 'seg', ...[['chat', 'Chat'], ['plan', 'Planner'], ['bestanden', 'Bestanden']].map(([k, t]) => { const b = knop((gr.tab || 'chat') === k ? 'aan' : '', () => { gr.tab = k; teken(); }, t); b.setAttribute('aria-pressed', (gr.tab || 'chat') === k); return b; })),
-    ...((gr.tab || 'chat') === 'plan' ? plannerInhoud(g) : (gr.tab === 'bestanden' ? bestandenTab(g) : [lijst, wachtLijst, form])))];
+  const naarLijst = () => { gr.open = null; gr.tab = 'chat'; gr.bstG = null; gr.bst = []; if (gr.kanaal) { db.removeChannel(gr.kanaal.c); gr.kanaal = null; } teken(); };
+  const terugKnop0 = knop('chatterug', naarLijst, '‹'); terugKnop0.ariaLabel = 'Terug naar groepen';
+  const opties = knop('chatopties', () => groepMenu(g), '⋯'); opties.ariaLabel = 'Opties van de groep';
+  const tab = gr.tab || 'chat';
+  return [el('article', 'kaart chat' + (tab === 'chat' ? ' chatvol' : ''),
+    el('div', 'chatkop', terugKnop0, el('div', 'groei', el('h3', 'naam', grNaam(g)), el('small', 'mut', `${SOORTGR[g.soort]} · ${(gr.leden[g.id] || []).map(x => gr.namen[x.user_id] || '…').join(', ')}`)), opties),
+    el('div', 'seg chattabs', ...[['chat', 'Chat'], ['plan', 'Organiseren'], ['bestanden', 'Bestanden']].map(([k, t]) => { const b = knop('', () => { gr.tab = k; teken(); }, t); b.setAttribute('aria-pressed', tab === k); return b; })),
+    ...(tab === 'plan' ? plannerInhoud(g) : (tab === 'bestanden' ? bestandenTab(g) : [lijst, wachtLijst, form])))];
 }
 function berichtMenu(b, g) {
   const eigen = b.user_id === gr.ik, kop = el('h3', '', eigen ? 'Jouw bericht' : (gr.namen[b.user_id] || 'Bericht')); kop.id = 'vtitel';

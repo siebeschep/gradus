@@ -461,7 +461,7 @@ header{position:relative}#bel{position:relative;order:3;flex:none;display:grid;p
 .kolommen>div>:last-child{margin-bottom:0}
 .vblokken{margin-bottom:12px}.vblokken>div>*{margin-bottom:0}
 @media (min-width:1000px){.vblokken>div{display:flex;flex-direction:column;gap:12px}}
-.chat .terug{display:inline-block;margin:0;padding:8px 12px;border-radius:10px;background:var(--zacht);font-weight:700}
+.chat .terug,.chat .chatterug{display:inline-block;margin:0;padding:8px 12px;border-radius:10px;background:var(--zacht);font-weight:700}
 @media (max-width:820px){nav button{font-size:9.5px!important;letter-spacing:-.02em}nav button svg{width:20px;height:20px}}
 
 dialog.bevestig{max-width:min(420px,calc(100vw - 32px));padding:20px;border-radius:20px}.bevestig .tekst{margin:0 0 14px}
@@ -491,3 +491,23 @@ dialog .kaart{margin:12px 0}dialog .kaart+.knoppen,dialog .knoppen+.kaart{margin
 .bicoon{font-size:20px}
 .plan>.kaart.bbestand.bbestand.bbestand,.bbestand{display:flex;align-items:center;gap:10px}.bbestand .groei{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;align-items:flex-start}.bbestand .bchip{margin:0;width:100%;max-width:420px}.bbestand .bfotoknop{margin:0}
 .bacties{display:flex;gap:6px;flex:none}.bacties .knop{width:auto;margin:0;flex:none}
+/* ---- chat: compacter, zoals een berichtenapp ---- */
+.chat{gap:10px}.chatkop{display:flex;align-items:center;gap:10px}.chatkop .groei{min-width:0;flex:1}.chatkop h3.naam{font-size:17px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chatkop small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0}
+.chatterug,.chatopties{flex:none;width:40px;height:40px;padding:0;border-radius:50%;background:var(--zacht);font-size:22px;line-height:1;font-weight:700;color:var(--ink)}.chatopties{font-size:20px}
+.chattabs{align-self:stretch}.chattabs button{flex:1;min-height:34px;padding:0 8px;font-size:14px;white-space:nowrap}
+.chatlijst{height:clamp(280px,calc(100dvh - 400px),640px);gap:2px;padding:6px 0}
+@media (max-width:760px){.chatlijst{height:clamp(240px,calc(100dvh - 430px),560px)}}
+.chatdag{align-self:center;margin:10px 0 6px}.chatdag span{display:inline-block;padding:3px 10px;border-radius:999px;background:var(--zacht);font-size:11px;font-weight:700;color:var(--mut);text-transform:capitalize}
+.bericht{display:flex;flex-direction:column;align-items:flex-start;max-width:min(78%,480px);padding:6px 11px 5px;border-radius:18px;border:0;background:var(--binnen);margin-top:2px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.bericht.eerst{margin-top:8px}.bericht.eigen{align-self:flex-end;align-items:flex-end;background:var(--acc);color:#fff}
+.bericht:not(.eigen):not(.laatst){border-bottom-left-radius:6px}.bericht:not(.eigen):not(.eerst){border-top-left-radius:6px}
+.bericht.eigen:not(.laatst){border-bottom-right-radius:6px}.bericht.eigen:not(.eerst){border-top-right-radius:6px}
+.bericht .wie{font-size:12px;margin-bottom:1px}.bericht .tekst{font-size:15px;line-height:1.35;text-align:left}
+.bericht .tijd{margin-top:1px;font-size:10px;line-height:1;opacity:.7;align-self:flex-end}.bericht.eigen .tijd,.bericht.eigen .mut{color:rgba(255,255,255,.8)}
+.bericht:focus-visible{outline:2px solid var(--acc);outline-offset:2px}.bericht.eigen .bchip{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.25);color:#fff}.bericht.eigen .bchip small{color:rgba(255,255,255,.8)}
+.chatvorm{align-items:flex-end;gap:4px;padding:4px 4px 4px 4px;border-radius:26px;background:var(--binnen);border:1px solid var(--lijn)}
+.chatvorm textarea{border:0;background:transparent;box-shadow:none;min-height:40px;padding:9px 6px;font-size:15px;outline:none}
+.chatvorm .bijlage{width:40px;height:40px;border:0;background:transparent;border-radius:50%;font-size:19px}
+.chatvorm .stuur{flex:none;width:40px;height:40px;border-radius:50%;padding:0;background:var(--acc);color:#fff;font-size:20px;font-weight:800;line-height:1}.chatvorm .stuur:disabled{opacity:.5}
+.wachtlijst{margin:0}
+.chattabs{align-self:flex-start;width:min(100%,420px)}.bericht .wie+.tekst{margin-top:0}
