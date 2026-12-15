@@ -9,7 +9,7 @@ h1{margin:0;font-size:22px;letter-spacing:-.03em}h2{margin:0;font-size:24px;lett
 aside{position:sticky;top:0;height:100vh;padding:18px 12px;display:flex;flex-direction:column;gap:12px}
 nav{display:flex;flex-direction:column;gap:4px;margin-top:8px}
 nav button{display:flex;align-items:center;gap:10px;min-height:42px;padding:0 12px;border-radius:12px;background:none;font-weight:600;text-align:left}
-nav button:hover{background:var(--zacht)}nav button[aria-current]{background:var(--acc);color:#fff}
+@media (hover:hover){nav button:hover{background:var(--zacht)}}nav button[aria-current]{background:var(--acc);color:#fff}
 nav svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .teller{margin-left:auto;min-width:20px;padding:0 6px;border-radius:9px;background:var(--zacht);font-size:11px;text-align:center}.teller:empty{display:none}
 main{padding:18px;min-width:0}
@@ -28,7 +28,7 @@ select,input[type=search]{font:inherit;color:inherit;min-height:38px;padding:0 1
 input[type=range],input[type=checkbox]{accent-color:var(--acc)}
 .tr{display:grid;grid-template-columns:minmax(0,1.6fr) 54px 40px 46px;gap:6px;align-items:center;width:100%;min-height:44px;padding:0 8px;background:none;text-align:left;border-top:1px solid var(--zacht)}
 .kop{border:0;min-height:28px}.breed{display:none}@media (min-width:760px){.tr{grid-template-columns:minmax(0,1.6fr) 80px 52px 52px 46px 62px}.breed{display:block}}
-.tr.gekozen,button.tr:not(.kop):hover{background:var(--zacht)}
+.tr.gekozen{background:var(--zacht)}@media (hover:hover){button.tr:not(.kop):hover{background:var(--zacht)}}
 .tegels{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-bottom:12px}.tegel{display:block;text-align:left;margin:0}.tegel.gekozen{outline:2px solid var(--acc)}.groot2{font-size:28px;font-weight:800}
 .stip{display:inline-block;flex:none;width:10px;height:10px;border-radius:3px;margin-right:8px}
 .spoor{height:8px;border-radius:9px;background:var(--zacht);overflow:hidden;margin:6px 0 8px}.vul{height:100%;border-radius:9px;background:var(--acc);transition:width .4s}
@@ -43,7 +43,7 @@ summary{font-weight:700;cursor:pointer;min-height:28px}label{display:block;font-
 .twee{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:12px;align-items:start}
 .lijst{padding:6px}.twee .lijst{max-height:calc(100vh - 100px);overflow:auto}
 .item{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:6px 10px;border-radius:12px;background:none;text-align:left}
-button.item:hover,.item:has(a):hover{background:var(--zacht)}.item.gekozen{background:var(--zacht);box-shadow:inset 3px 0 0 var(--acc)}
+@media (hover:hover){button.item:hover,.item:has(a):hover{background:var(--zacht)}}.item.gekozen{background:var(--zacht);box-shadow:inset 3px 0 0 var(--acc)}
 .item .groei{display:flex;flex-direction:column;color:inherit;text-decoration:none;overflow-wrap:anywhere}
 .knip{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nieuw .mut{color:var(--ink);font-weight:700}
 .rond{display:flex;align-items:center;justify-content:center;flex:none;width:32px;height:32px;border-radius:50%;color:#fff;font-weight:700}
@@ -653,7 +653,7 @@ body::before{content:"";position:fixed;inset:-20%;z-index:-1;pointer-events:none
 /* rijen in één kaart: geneste kaartjes worden vlakke rijen met een dunne lijn */
 .kaart :is(.toets,.taak,.item,.kaart){background:none;border:0;border-top:1px solid var(--lijn);border-radius:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;margin:0;padding:12px 2px}
 .kaart>:is(.toets,.taak,.item,.kaart):first-child,.kaart>.plan>:first-child{border-top:0}
-.kaart :is(.toets,.taak,.item,.kaart):hover{transform:none;box-shadow:none;border-color:var(--lijn);background:var(--zacht)}
+@media (hover:hover){.kaart :is(.toets,.taak,.item,.kaart):hover{transform:none;box-shadow:none;border-color:var(--lijn);background:var(--zacht)}}
 .kaart .toets{margin-bottom:0}
 .tr.vakrij{border-top:0;padding:12px 12px}.kaart .tr.vakrij+.tr.vakrij{margin-top:2px}
 /* titels, knoppen, velden */
@@ -769,7 +769,7 @@ main:has(.chatvol){padding-bottom:0}
 .kaart.lijst{padding:6px}
 .kaart.lijst>:is(.item,.toets,.taak){position:relative;padding:12px 14px;min-height:0;border-top:0;border-radius:18px;transition:background .18s}
 .kaart.lijst>:is(.item,.toets,.taak)+:is(.item,.toets,.taak)::before{content:"";position:absolute;left:14px;right:14px;top:-1px;height:1px;background:var(--lijn);pointer-events:none}
-.kaart.lijst>:is(.item,.toets,.taak):hover::before,.kaart.lijst>:is(.item,.toets,.taak):hover+*::before{opacity:0}
+@media (hover:hover){.kaart.lijst>:is(.item,.toets,.taak):hover::before,.kaart.lijst>:is(.item,.toets,.taak):hover+*::before{opacity:0}}
 .kaart.lijst>.item.gekozen{box-shadow:none;background:var(--zacht)}
 
 /* meldingen: egaal donker, tekst erachter schijnt er niet door */
@@ -787,5 +787,5 @@ main:has(.chatvol){padding-bottom:0}
 .kaart:not(.lijst) :is(.toets,.taak,.item){position:relative;border-top:0;border-radius:14px;margin-left:-10px;margin-right:-10px;padding:12px 12px;transition:background .18s}
 .kaart:not(.lijst) .item{width:calc(100% + 20px)}
 .kaart:not(.lijst) :is(.toets,.taak,.item):not(:first-child)::before{content:"";position:absolute;left:12px;right:12px;top:0;height:1px;background:var(--lijn);pointer-events:none;transition:opacity .18s}
-.kaart:not(.lijst) :is(.toets,.taak,.item):hover::before,.kaart:not(.lijst) :is(.toets,.taak,.item):hover+*::before{opacity:0}
+@media (hover:hover){.kaart:not(.lijst) :is(.toets,.taak,.item):hover::before,.kaart:not(.lijst) :is(.toets,.taak,.item):hover+*::before{opacity:0}}
 .kaart.lijst>:is(.item,.toets,.taak){margin-left:0;margin-right:0}
