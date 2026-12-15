@@ -1348,7 +1348,7 @@ function speelBinnen() {
   const s = $('scherm');
   clearTimeout(binnenTijd);
   s.classList.remove('binnen'); void s.offsetWidth; // opnieuw starten
-  s.querySelectorAll('.kaart,.les,.taak,.tegel,.agenda-vlak,.item,.chatkop,.plankop').forEach((e, i) => e.style.setProperty('--i', Math.min(i, 10)));
+  s.querySelectorAll('.kaart,.les,.taak,.tegel,.agenda-vlak,.item,.plankop').forEach((e, i) => e.style.setProperty('--i', Math.min(i, 10)));
   s.classList.add('binnen');
   binnenTijd = setTimeout(() => s.classList.remove('binnen'), 1100);
   [...document.querySelectorAll('nav button[aria-current]')].forEach(k => k.classList.add('pop'));
