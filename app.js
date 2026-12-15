@@ -541,8 +541,15 @@ function plaatsPauzes(tegelEl, b) {
     let x = v.left; const stukken = [];
     for (const p of gaten) { if (p.left > x + 2) stukken.push([x, p.left]); x = Math.max(x, p.right); }
     if (v.right > x + 2) stukken.push([x, v.right]);
+    // Zelfde opbouw als de andere pauzes: een cel per dag, met streepje ertussen.
+    const kolommen = [...new Set([...vak.querySelectorAll('.pauzevak')].map(c => Math.round(c.getBoundingClientRect().left)))].sort((m, n) => m - n);
+    const cellen2 = [];
     for (const [l, rr] of stukken) {
-      const lijn = el('span', 'pauzelijn'); lijn.dataset.bron = tegelEl.dataset.id;
+      const sn = [l, ...kolommen.filter(k => k > l + 2 && k < rr - 2), rr];
+      for (let i = 0; i < sn.length - 1; i++) cellen2.push([sn[i], sn[i + 1]]);
+    }
+    for (const [l, rr] of cellen2) {
+      const lijn = el('span', 'pauzelijn pauzevak'); lijn.dataset.bron = tegelEl.dataset.id;
       Object.assign(lijn.style, { top: r.top - v.top + vak.scrollTop + 'px', height: r.height + 'px', left: l - v.left + 'px', right: 'auto', width: rr - l + 'px' });
       vak.append(lijn);
     }
