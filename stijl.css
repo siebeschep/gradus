@@ -512,3 +512,29 @@ dialog .kaart{margin:12px 0}dialog .kaart+.knoppen,dialog .knoppen+.kaart{margin
 .wachtlijst{margin:0}
 .chattabs{align-self:flex-start;width:min(100%,420px)}.bericht .wie+.tekst{margin-top:0}
 .dagrij .pauzebalk.pauzecel{align-self:stretch;margin:0 0 0 -16px;padding:7px 16px;border-radius:0;min-width:0;overflow:hidden;white-space:nowrap}.dagrij .pauzebalk.pauzecel b{overflow:hidden;text-overflow:ellipsis;max-width:none}
+
+/* ---- extra beweging: subtiel maar merkbaar ---- */
+:root{--veer:cubic-bezier(.2,.9,.3,1.15);--glad:cubic-bezier(.2,.8,.3,1)}
+.knop,nav button,.seg button,.chatvorm .bijlage,.chatvorm .stuur,.chatterug,.chatopties,.bchip,.bfotoknop,.wx,.dagkeuze button{transition:transform .14s var(--glad),background-color .2s,box-shadow .2s,opacity .2s,color .2s}
+.knop:active,nav button:active,.seg button:active,.chatvorm .bijlage:active,.chatterug:active,.chatopties:active,.bchip:active,.dagkeuze button:active{transform:scale(.95)}
+.chatvorm .stuur:active{transform:scale(.88) rotate(-8deg)}
+@media (hover:hover){.knop:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 6px 16px rgba(80,70,200,.18)}.bchip:hover,.bfotoknop:hover{transform:translateY(-1px)}.item:hover,.les:hover,.taak:hover{transform:translateY(-1px)}}
+.item,.les,.taak{transition:transform .18s var(--glad),box-shadow .2s,background-color .2s}
+input[type=checkbox]:checked{animation:vink .32s var(--veer)}
+@keyframes vink{0%{transform:scale(.7)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
+#toast:not([hidden]){animation:toastin .32s var(--veer)}
+@keyframes toastin{from{opacity:0;transform:translate(-50%,16px) scale(.96)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+dialog[open]{animation:dlg .3s var(--veer)}
+@keyframes dlg{from{opacity:0;transform:translateY(16px) scale(.96)}to{opacity:1;transform:none}}
+dialog[open]::backdrop{animation:wazig .25s ease-out}
+@keyframes wazig{from{opacity:0}}
+.seg button[aria-pressed=true],.seg button.actief{animation:segpop .3s var(--veer)}
+@keyframes segpop{from{transform:scale(.94)}to{transform:none}}
+/* chat: nieuwe berichten poppen op vanaf hun kant */
+.chatlijst{scroll-behavior:smooth}
+.bericht.nieuw{animation:bel .34s var(--veer) both;transform-origin:0 100%}.bericht.eigen.nieuw{transform-origin:100% 100%}
+@keyframes bel{from{opacity:0;transform:translateY(12px) scale(.9)}to{opacity:1;transform:none}}
+.wachtchip{animation:bel .26s var(--veer) both}
+.chatdag{animation:op .4s var(--glad) both}
+#scherm.binnen :is(.item,.chatkop,.plankop,.bbestand){animation:op .42s var(--glad) both;animation-delay:calc(var(--i,0)*45ms)}
+@media (prefers-reduced-motion:reduce){*,::backdrop{animation:none!important;transition:none!important;scroll-behavior:auto!important}}

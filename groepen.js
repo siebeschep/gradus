@@ -173,14 +173,15 @@ function chatScherm(g) {
     if (!lijst.isConnected && lijst.dataset.klaar) return;
     const onder = lijst.scrollHeight - lijst.scrollTop - lijst.clientHeight < 80 || !lijst.dataset.klaar;
     const dagTxt = d => { const x = new Date(d), nu = new Date(), k = (p, q) => p.toDateString() === q.toDateString(); return k(x, nu) ? 'Vandaag' : k(x, new Date(+nu - 864e5)) ? 'Gisteren' : x.toLocaleDateString('nl-BE', { weekday: 'long', day: 'numeric', month: 'long' }); };
-    const zicht = gr.berichten.filter(b => !b.verwijderd), uit = [];
+    const zicht = gr.berichten.filter(b => !b.verwijderd), uit = [], bekend = gr.gezien && gr.gezien.g === g.id ? gr.gezien.s : null, nu = new Set(zicht.map(b => b.id));
+    gr.gezien = { g: g.id, s: nu };
     zicht.forEach((b, i) => {
       const v = zicht[i - 1], n = zicht[i + 1], eigen = b.user_id === gr.ik;
       const nieuweDag = !v || new Date(v.aangemaakt).toDateString() !== new Date(b.aangemaakt).toDateString();
       if (nieuweDag) uit.push(el('div', 'chatdag', el('span', '', dagTxt(b.aangemaakt))));
       const eerst = nieuweDag || v.user_id !== b.user_id, laatst = !n || n.user_id !== b.user_id || new Date(n.aangemaakt).toDateString() !== new Date(b.aangemaakt).toDateString();
       const bijlagen = (gr.bst || []).filter(x => x.bericht_id === b.id), alleenBijlage = b.tekst === '📎' && bijlagen.length;
-      const k = el('div', 'bericht' + (eigen ? ' eigen' : '') + (eerst ? ' eerst' : '') + (laatst ? ' laatst' : ''),
+      const k = el('div', 'bericht' + (bekend && !bekend.has(b.id) ? ' nieuw' : '') + (eigen ? ' eigen' : '') + (eerst ? ' eerst' : '') + (laatst ? ' laatst' : ''),
         !eigen && eerst && el('small', 'wie', gr.namen[b.user_id] || 'Onbekend'),
         alleenBijlage ? null : el('span', 'tekst', b.tekst), ...bijlagen.map(x => grIsFoto(x) ? grFoto(x) : grChip(x)),
         el('small', 'tijd mut', new Date(b.aangemaakt).toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' })));
@@ -191,7 +192,7 @@ function chatScherm(g) {
       uit.push(k);
     });
     lijst.replaceChildren(...(uit.length ? uit : [leeg('Nog geen berichten. Zeg hallo.')]));
-    lijst.dataset.klaar = '1'; if (onder) lijst.scrollTop = lijst.scrollHeight;
+    const eerste = !lijst.dataset.klaar; lijst.dataset.klaar = '1'; if (eerste) lijst.style.scrollBehavior = 'auto'; if (onder) lijst.scrollTop = lijst.scrollHeight; if (eerste) requestAnimationFrame(() => { lijst.style.scrollBehavior = ''; });
   };
   laadBerichten(g.id).then(vul, e => meldFout('Berichten laden mislukt: ' + e.message));
   if (gr.kanaal?.g !== g.id) {
