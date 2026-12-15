@@ -550,7 +550,7 @@ function plaatsPauzes(tegelEl, b) {
     }
     for (const [l, rr] of cellen2) {
       const lijn = el('span', 'pauzelijn pauzevak'); lijn.dataset.bron = tegelEl.dataset.id;
-      Object.assign(lijn.style, { top: r.top - v.top + vak.scrollTop + 'px', height: r.height + 'px', left: l - v.left + 'px', right: 'auto', width: rr - l + 'px' });
+      Object.assign(lijn.style, { top: r.top - v.top + vak.scrollTop - 1 + 'px', height: r.height + 1 + 'px', left: l - v.left + 'px', right: 'auto', width: rr - l + 'px' });
       vak.append(lijn);
     }
   }
