@@ -223,8 +223,7 @@ function chatScherm(g) {
   // Op een gsm: de chatlijst vult precies de ruimte tussen de tabs en de invoerbalk, net boven het menu.
   const pasHoogte = () => {
     if (!lijst.isConnected) return window.removeEventListener('resize', pasHoogte);
-    if (innerWidth > 820) return lijst.style.removeProperty('--chath');
-    const nav = document.querySelector('nav'), onderRand = nav ? nav.getBoundingClientRect().top - 8 : innerHeight - 90;
+    const nav = document.querySelector('nav'), onderRand = innerWidth > 820 ? innerHeight - 22 : nav ? nav.getBoundingClientRect().top - 8 : innerHeight - 90;
     const extra = form.offsetHeight + 8 + (wachtLijst.isConnected ? wachtLijst.offsetHeight : 0);
     lijst.style.setProperty('--chath', Math.max(160, Math.floor(onderRand - lijst.getBoundingClientRect().top - extra - 8)) + 'px');
   };
