@@ -771,3 +771,6 @@ main:has(.chatvol){padding-bottom:0}
 .kaart.lijst>:is(.item,.toets,.taak)+:is(.item,.toets,.taak)::before{content:"";position:absolute;left:14px;right:14px;top:-1px;height:1px;background:var(--lijn);pointer-events:none}
 .kaart.lijst>:is(.item,.toets,.taak):hover::before,.kaart.lijst>:is(.item,.toets,.taak):hover+*::before{opacity:0}
 .kaart.lijst>.item.gekozen{box-shadow:none;background:var(--zacht)}
+
+/* meldingen: egaal donker, tekst erachter schijnt er niet door */
+#update{background:var(--kaartvast)!important;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 14px 40px rgba(0,0,0,.45)}
