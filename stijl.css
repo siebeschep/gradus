@@ -624,3 +624,6 @@ dialog[open]::backdrop{animation:wazig .25s ease-out}
 .evolutie{margin-top:14px}
 .vakrij .mini:not(svg){display:none}
 .tr.vakrij:has(.mini:not(svg)){grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"naam pct" "balk balk" "meta meta"}
+.toets .rij{align-items:flex-start;gap:10px}
+.toets .rechts{min-width:0;max-width:58%;justify-content:flex-end;flex-wrap:wrap}
+.toets .score{white-space:normal;overflow-wrap:anywhere;text-align:right;line-height:1.25;border-radius:14px;min-width:0}
