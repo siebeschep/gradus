@@ -23,7 +23,9 @@ const stip = naam => { const s = el('i', 'stip'); s.style.background = kleurVan(
 const smal = () => matchMedia('(max-width:820px)').matches;
 const aanraak = () => matchMedia('(pointer:coarse)').matches;
 let detail = false, lijstStand = 0; // op gsm: lijst of inhoud
-let scherm = 'vandaag', week = 0, weergave = 'tabel', periode = '', gekozenVak = '', gekozenBericht = '', gekozenMap = '', pad = [], zoek = '';
+// Standaard de periode waarin je nu zit (zoals semesterVan: februari t.e.m. augustus is semester 2).
+const huidigSemester = () => { const m = new Date().getMonth() + 1; return m >= 2 && m <= 8 ? '2' : '1'; };
+let scherm = 'vandaag', week = 0, weergave = 'tabel', periode = huidigSemester(), gekozenVak = '', gekozenBericht = '', gekozenMap = '', pad = [], zoek = '';
 
 // ---------- melding en fouten ----------
 let toastTijd;
@@ -909,7 +911,7 @@ const SCHERMEN = {
       return [h, knop('knop', nieuwVak, '+ Vak')];
     }
     const s = el('select'); s.ariaLabel = 'Periode';
-    s.append(new Option('Heel het jaar', ''), ...[...new Set(lijst('punt').map(semesterVan))].sort().map(n => new Option('Semester ' + n, String(n))));
+    s.append(new Option('Heel het jaar', ''), ...[...new Set([...lijst('punt').map(semesterVan), Number(huidigSemester())])].sort().map(n => new Option('Semester ' + n, String(n))));
     s.value = periode; s.onchange = () => { periode = s.value; teken(); };
     return [s, el('div', 'seg', ...['tabel', 'tegels'].map(w => { const k = knop('', () => { weergave = w; teken(); }, w[0].toUpperCase() + w.slice(1)); k.setAttribute('aria-pressed', weergave === w); return k; })), knop('knop', () => bewerk('punt', null, { vak: gekozenVak, datum: new Date().toISOString().slice(0, 10) }), '+ Punt')];
   }, teken() {
@@ -1234,7 +1236,7 @@ function tekenInstel(richting = 1) {
     knopje.disabled = true;
     try {
       await bewaarInst({ niveau: w.niveau, school: w.school, naam: w.naam.trim(), klas: w.klas.trim(), jaar: hoger ? w.jaar.trim() : '', aandeel: w.aandeel, thema: w.thema, ingesteld: true, akkoord: PRIVACY });
-      sluitInstel(); periode = ''; scherm = (hoger && !mijnVakken().length ? 'punten' : 'vandaag'); teken();
+      sluitInstel(); periode = huidigSemester(); scherm = (hoger && !mijnVakken().length ? 'punten' : 'vandaag'); teken();
     } catch (e) { knopje.disabled = false; toastIn('Niet gelukt: ' + e.message); }
   };
   const toastIn = t => { d.querySelector('.fout-tekst')?.remove(); d.querySelector('form').append(el('p', 'fout-tekst rood', t)); };
