@@ -4,7 +4,7 @@ const MELD_STANDAARD = { examen: true, examenUur: '18:00', taken: true, nieuw: t
 const meldKeuze = () => ({ ...MELD_STANDAARD, ...inst.meld });
 
 async function laadNotis() {
-  const r = await db.from('notificaties').select('id,titel,tekst,scherm,aangemaakt,gelezen').neq('soort', 'admin').order('aangemaakt', { ascending: false }).limit(50);
+  const r = await db.from('notificaties').select('id,titel,tekst,scherm,aangemaakt,gelezen').not('soort', 'in', '(admin,chat)').order('aangemaakt', { ascending: false }).limit(50);
   if (!r.error && Array.isArray(r.data)) notis = r.data;
 }
 const ongelezen = () => notis.filter(n => !n.gelezen).length;

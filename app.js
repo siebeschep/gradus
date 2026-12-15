@@ -472,7 +472,7 @@ const chip = e => {
   if (examen) c.style.setProperty('--vk', kleurVan(e.vak || e.naam));
   return c;
 };
-const zetKlaar = t => doe(async () => { const klaar = !t.klaar; await bewaarItem('agenda', t.rij, t.rij.bron ? { klaar } : { ...t.rij.eigen, klaar }); await noteerTaak(t, klaar); teken(); });
+const zetKlaar = t => t.groepTaak ? grKlaar(t) : doe(async () => { const klaar = !t.klaar; await bewaarItem('agenda', t.rij, t.rij.bron ? { klaar } : { ...t.rij.eigen, klaar }); await noteerTaak(t, klaar); teken(); });
 
 // ---------- meer info over een les of item (zoals in Krijt) ----------
 const volDatum = d => new Date(d).toLocaleDateString('nl-BE', { weekday: 'long', day: 'numeric', month: 'long' });

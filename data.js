@@ -20,6 +20,7 @@ async function laadBekijk() {
   geladen = true;
   await Promise.all([laadScholen(), laadExtra()]);
   await laadVakanties();
+  try { await laadGroepAgenda(); } catch { /* groepen zijn extra */ }
 }
 let geladen = false; // pas na laden weten we of het account al ingesteld is
 let meldingen = [];
@@ -31,7 +32,7 @@ const vast = x => JSON.stringify(x, (_, v) => v && typeof v === 'object' && !Arr
 const gelijk = (a, b) => vast(a ?? null) === vast(b ?? null);
 const zonder = o => o && Object.fromEntries(Object.entries(o).filter(([k]) => !IGNOREER.includes(k)));
 const waarde = r => ({ ...r.bron, ...r.eigen, id: r.id, rij: r });
-const lijst = soort => rijen.filter(r => r.soort === soort && !r.verwijderd).map(waarde);
+const lijst = soort => [...rijen.filter(r => r.soort === soort && !r.verwijderd).map(waarde), ...(soort === 'agenda' ? grAgendaItems : [])];
 const fout = e => { if (e) throw new Error(e.message); };
 // Na herladen (bv. bij terugkeren naar het tabblad) zijn de rijen nieuw: altijd de huidige nemen.
 const actueel = r => r && (rijen.find(x => x.soort === r.soort && x.id === r.id) || r);

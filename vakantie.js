@@ -20,7 +20,7 @@ function vrijPeriodes(alle = agenda()) {
 const vrijOp = (d, periodes = vrijPeriodes()) => { const k = dagSleutel(d); return periodes.find(p => !p.uren && p.van <= k && k <= p.tot) || null; };
 // Lessen, en taken uit Smartschool, vallen weg op een vrije dag. Wat je zelf toevoegde, blijft.
 function valtWeg(e, periodes) {
-  if (e.soort !== 'les' && !(e.soort === 'taak' && e.rij?.bron)) return false;
+  if (e.groepTaak || (e.soort !== 'les' && !(e.soort === 'taak' && e.rij?.bron))) return false;
   const d = dagSleutel(dag0(e.van));
   return periodes.some(p => d >= p.van && d <= p.tot && (!p.uren || (!!e.tot && minuten(e.tot) > p.uren[0] && minuten(e.van) < p.uren[1])));
 }

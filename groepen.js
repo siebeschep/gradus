@@ -102,9 +102,11 @@ function chatScherm(g) {
     tekst.value = ''; tekst.oninput(); await laadBerichten(g.id); vul(); lijst.scrollTop = lijst.scrollHeight;
   };
   const mij = grMij(g), eigenaar = g.eigenaar === gr.ik;
-  return [el('article', 'kaart chat', el('div', 'rij', knop('terug', () => { gr.open = null; if (gr.kanaal) { db.removeChannel(gr.kanaal.c); gr.kanaal = null; } teken(); }, '‹ Groepen'),
+  return [el('article', 'kaart chat', el('div', 'rij', knop('terug', () => { gr.open = null; gr.tab = 'chat'; if (gr.kanaal) { db.removeChannel(gr.kanaal.c); gr.kanaal = null; } teken(); }, '‹ Groepen'),
       knop('knop stil', () => groepMenu(g), '⋯ Opties')),
-    el('h3', 'naam', grNaam(g)), el('small', 'mut', `${SOORTGR[g.soort]} · ${(gr.leden[g.id] || []).map(x => gr.namen[x.user_id] || '…').join(', ')}`), lijst, form)];
+    el('h3', 'naam', grNaam(g)), el('small', 'mut', `${SOORTGR[g.soort]} · ${(gr.leden[g.id] || []).map(x => gr.namen[x.user_id] || '…').join(', ')}`),
+    el('div', 'seg', ...[['chat', 'Chat'], ['plan', 'Planner']].map(([k, t]) => { const b = knop((gr.tab || 'chat') === k ? 'aan' : '', () => { gr.tab = k; teken(); }, t); b.setAttribute('aria-pressed', (gr.tab || 'chat') === k); return b; })),
+    ...((gr.tab || 'chat') === 'plan' ? plannerInhoud(g) : [lijst, form]))];
 }
 function berichtMenu(b, g) {
   const eigen = b.user_id === gr.ik, kop = el('h3', '', eigen ? 'Jouw bericht' : (gr.namen[b.user_id] || 'Bericht')); kop.id = 'vtitel';
@@ -136,4 +138,89 @@ function groepMenu(g) {
     el('div', 'knoppen', knop('knop stil', () => { sluit(); melden('groep', g.id); }, 'Groep melden'),
       knop('knop stil rood', () => { if (confirm(eigenaar ? 'Deze groep voor iedereen verwijderen?' : 'Deze groep verlaten?')) doe(async () => { const r = eigenaar ? await db.from('groepen').delete().eq('id', g.id) : await db.from('groep_leden').delete().eq('groep_id', g.id).eq('user_id', gr.ik); if (r.error) throw r.error; sluit(); gr.open = null; await laadGroepen(); }); }, eigenaar ? 'Groep verwijderen' : 'Verlaten'),
       knop('knop stil', sluit, 'Sluiten'))));
+}
+
+
+// ---------- planner: taken, afspraken (stemmen) en links ----------
+var grPlan = { g: null, taken: [], voorstellen: [], links: [], klaar: false };
+var grAgendaItems = [];
+const grDatum = d => d ? new Date(d.length > 10 ? d : d + 'T12:00').toLocaleDateString('nl-BE', { weekday: 'short', day: 'numeric', month: 'short' }) : '';
+const grMoment = o => new Date(o).toLocaleString('nl-BE', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const grWie = u => u ? (gr.namen[u] || 'Iemand') : 'Iedereen';
+
+// Groepsdeadlines en gekozen afspraken verschijnen in je eigen agenda.
+async function laadGroepAgenda() {
+  grAgendaItems = [];
+  if (BEKIJK) return;
+  const { data: u } = await db.auth.getUser(); const ik = u?.user?.id; if (!ik) return;
+  const [g, t, v] = await Promise.all([db.from('groepen').select('id,naam'), db.from('groep_taken').select('id,groep_id,titel,wie,deadline,klaar'), db.from('groep_voorstellen').select('id,groep_id,titel,gekozen')]);
+  if (g.error || t.error || v.error) return;
+  const naam = Object.fromEntries((g.data || []).map(x => [x.id, x.naam]));
+  const rij = id => ({ soort: 'agenda', id, bron: {}, eigen: null, groep: true });
+  for (const x of t.data || []) if (x.deadline && !x.klaar && (!x.wie || x.wie === ik))
+    grAgendaItems.push({ soort: 'taak', id: 'groep-' + x.id, groepTaak: x.id, vak: naam[x.groep_id] || 'Groep', naam: x.titel, van: x.deadline + 'T12:00:00', type: 'Groepswerk', afkorting: 'GW', klaar: false, rij: rij('groep-' + x.id) });
+  for (const x of v.data || []) if (x.gekozen) { const b = new Date(x.gekozen); if (!isNaN(b)) grAgendaItems.push({ soort: 'andere', id: 'groepafspraak-' + x.id, vak: naam[x.groep_id] || 'Groep', naam: x.titel, van: b.toISOString(), tot: new Date(+b + 3600e3).toISOString(), type: 'Afspraak', rij: rij('groepafspraak-' + x.id) }); }
+}
+const grKlaar = t => doe(async () => { const { error } = await db.from('groep_taken').update({ klaar: true }).eq('id', t.groepTaak); if (error) throw error; await laadGroepAgenda(); if (grPlan.g) grPlan.klaar = false; });
+
+async function laadPlan(id) {
+  const [t, v, l] = await Promise.all([db.from('groep_taken').select('id,titel,wie,deadline,klaar,door').eq('groep_id', id).order('aangemaakt'),
+    db.from('groep_voorstellen').select('id,titel,opties,stemmen,gekozen,door').eq('groep_id', id).order('aangemaakt', { ascending: false }),
+    db.from('groep_links').select('id,titel,url,door').eq('groep_id', id).order('aangemaakt', { ascending: false })]);
+  if (t.error || v.error || l.error) throw new Error((t.error || v.error || l.error).message);
+  if (gr.open !== id) return;
+  grPlan = { g: id, taken: t.data, voorstellen: v.data, links: l.data, klaar: true };
+}
+const grWeg = (tabel, id) => { if (!confirm('Verwijderen?')) return; doe(async () => { const { error } = await db.from(tabel).delete().eq('id', id); if (error) throw error; await laadPlan(gr.open); await laadGroepAgenda(); }); };
+const kanWeg = (g, x) => x.door === gr.ik || g.eigenaar === gr.ik;
+
+function plannerInhoud(g) {
+  if (grPlan.g !== g.id || !grPlan.klaar) {
+    grPlan = { g: g.id, taken: [], voorstellen: [], links: [], klaar: false };
+    laadPlan(g.id).then(() => teken(), e => { grPlan.klaar = true; meldFout('Planner laden mislukt: ' + e.message); teken(); });
+    return [leeg('Laden…')];
+  }
+  const leden = gr.leden[g.id] || [];
+  const taak = t => el('div', 'kaart taak' + (t.klaar ? ' klaar' : ''),
+    (() => { const c = el('input'); c.type = 'checkbox'; c.checked = t.klaar; c.ariaLabel = 'Afgewerkt'; c.onchange = () => doe(async () => { const { error } = await db.from('groep_taken').update({ klaar: c.checked }).eq('id', t.id); if (error) throw error; await laadPlan(g.id); await laadGroepAgenda(); }); return c; })(),
+    el('div', 'groei', el('b', 'naam', t.titel), el('div', 'mut', [grWie(t.wie), t.deadline && 'tegen ' + grDatum(t.deadline)].filter(Boolean).join(' · '))),
+    kanWeg(g, t) && knop('knop stil klein', () => grWeg('groep_taken', t.id), '✕'));
+  const voorstel = v => {
+    const stemmen = v.stemmen || {}, tel = o => Object.values(stemmen).filter(a => Array.isArray(a) && a.includes(o)).length, mijn = stemmen[gr.ik] || [];
+    return el('div', 'kaart', el('div', 'rij', el('b', 'naam', v.titel), kanWeg(g, v) && knop('knop stil klein', () => grWeg('groep_voorstellen', v.id), '✕')),
+      v.gekozen ? el('p', '', '✓ Gekozen: ', el('b', '', grMoment(v.gekozen))) : el('div', 'keuzes', ...v.opties.map(o => {
+        const b = knop('keuze' + (mijn.includes(o) ? ' aan' : ''), () => doe(async () => { const nieuw = mijn.includes(o) ? mijn.filter(x => x !== o) : [...mijn, o]; const { error } = await db.rpc('groep_stem', { p_id: v.id, p_opties: nieuw }); if (error) throw error; await laadPlan(g.id); }), `${grMoment(o)} · ${tel(o)}`);
+        b.setAttribute('aria-pressed', mijn.includes(o)); return b;
+      })),
+      !v.gekozen && kanWeg(g, v) && el('div', 'knoppen', ...v.opties.map(o => knop('knop stil klein', () => doe(async () => { const { error } = await db.from('groep_voorstellen').update({ gekozen: o }).eq('id', v.id); if (error) throw error; await laadPlan(g.id); await laadGroepAgenda(); }), 'Kies ' + grMoment(o)))));
+  };
+  return [
+    el('div', 'rij', el('h4', '', 'Taken'), knop('knop stil klein', () => nieuweTaak(g), '+ Taak')),
+    grPlan.taken.length ? el('div', 'lijst', ...grPlan.taken.map(taak)) : leeg('Nog geen taken. Verdeel het werk met naam en deadline.'),
+    el('div', 'rij', el('h4', '', 'Afspraken'), knop('knop stil klein', () => nieuwVoorstel(g), '+ Voorstel')),
+    grPlan.voorstellen.length ? el('div', 'lijst', ...grPlan.voorstellen.map(voorstel)) : leeg('Stel een moment voor; de groep stemt.'),
+    el('div', 'rij', el('h4', '', 'Links en bestanden'), knop('knop stil klein', () => nieuweLink(g), '+ Link')),
+    grPlan.links.length ? el('div', 'lijst', ...grPlan.links.map(l => el('div', 'kaart rij', (() => { const a = el('a', 'naam', l.titel); a.href = l.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; return a; })(), kanWeg(g, l) && knop('knop stil klein', () => grWeg('groep_links', l.id), '✕')))) : leeg('Deel hier een link naar een document of map.')];
+}
+function planVenster(titel, velden, opslaan) {
+  const kop = el('h3', '', titel); kop.id = 'vtitel';
+  const form = el('form', '', kop, ...velden, el('div', 'knoppen', el('button', 'knop', 'Opslaan'), knop('knop stil', () => $('venster').close(), 'Annuleer')));
+  form.onsubmit = e => { e.preventDefault(); doe(async () => { await opslaan(); $('venster').close(); await laadPlan(gr.open); await laadGroepAgenda(); }); };
+  venster(form);
+}
+const invoer = (type, extra = {}) => Object.assign(el('input'), { type, ...extra });
+function nieuweTaak(g) {
+  const t = invoer('text', { required: true, maxLength: 120, placeholder: 'Wat moet er gebeuren?' }), d = invoer('date'), w = el('select', '', Object.assign(el('option', '', 'Iedereen'), { value: '' }), ...(gr.leden[g.id] || []).map(x => Object.assign(el('option', '', gr.namen[x.user_id] || 'Lid'), { value: x.user_id })));
+  planVenster('Nieuwe taak', [el('label', '', 'Taak', t), el('label', '', 'Voor wie', w), el('label', '', 'Deadline', d)],
+    async () => { const { error } = await db.from('groep_taken').insert({ groep_id: g.id, titel: t.value.trim(), wie: w.value || null, deadline: d.value || null, door: gr.ik }); if (error) throw error; });
+}
+function nieuwVoorstel(g) {
+  const t = invoer('text', { required: true, maxLength: 120, placeholder: 'Bv. Samen werken aan de presentatie' }), o = [0, 1, 2].map(i => invoer('datetime-local', { required: i === 0, ariaLabel: 'Moment ' + (i + 1) }));
+  planVenster('Afspraak voorstellen', [el('label', '', 'Waarvoor', t), el('label', '', 'Mogelijke momenten', ...o)],
+    async () => { const opties = [...new Set(o.map(x => x.value).filter(Boolean))]; const { error } = await db.from('groep_voorstellen').insert({ groep_id: g.id, titel: t.value.trim(), opties, door: gr.ik }); if (error) throw error; });
+}
+function nieuweLink(g) {
+  const t = invoer('text', { required: true, maxLength: 120, placeholder: 'Titel' }), u = invoer('url', { required: true, maxLength: 500, placeholder: 'https://…' });
+  planVenster('Link delen', [el('label', '', 'Titel', t), el('label', '', 'Link', u)],
+    async () => { const { error } = await db.from('groep_links').insert({ groep_id: g.id, titel: t.value.trim(), url: u.value.trim(), door: gr.ik }); if (error) throw error; });
 }
