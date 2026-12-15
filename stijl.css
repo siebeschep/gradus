@@ -538,3 +538,42 @@ dialog[open]::backdrop{animation:wazig .25s ease-out}
 .chatdag{animation:op .4s var(--glad) both}
 #scherm.binnen :is(.item,.chatkop,.plankop,.bbestand){animation:op .42s var(--glad) both;animation-delay:calc(var(--i,0)*45ms)}
 @media (prefers-reduced-motion:reduce){*,::backdrop{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* ---- chat v3: iMessage/WhatsApp-stijl ---- */
+.kaart.chat{background:transparent;border:0;box-shadow:none;padding:0;gap:0;backdrop-filter:none;-webkit-backdrop-filter:none}
+.chat .chatkop{position:relative;gap:6px;padding:6px 4px 10px;border-bottom:1px solid var(--lijn)}
+.chat .chatterug,.chat .chatopties{width:36px;height:36px;background:transparent;color:var(--acc);font-size:30px;font-weight:400;padding:0 0 3px}
+.chat .chatopties{font-size:22px;padding:0 0 6px;letter-spacing:1px}
+@media (hover:hover){.chat .chatterug:hover,.chat .chatopties:hover{background:var(--zacht)}}
+.chat .chatkop .groei{text-align:center}
+.chat .chatkop h3.naam{font-size:16px;font-weight:700}.chat .chatkop small{font-size:12px}
+.chat .chattabs{background:transparent;border:0;box-shadow:none;padding:0;gap:0;border-bottom:1px solid var(--lijn);border-radius:0}
+.chat .chattabs button{background:transparent!important;color:var(--mut);border-radius:0;font-weight:600;font-size:14px;min-height:40px;position:relative;box-shadow:none}
+.chat .chattabs button[aria-pressed=true]{color:var(--acc)}
+.chat .chattabs button::after{content:"";position:absolute;left:18%;right:18%;bottom:-1px;height:3px;border-radius:3px 3px 0 0;background:var(--acc);transform:scaleX(0);transition:transform .25s var(--glad)}
+.chat .chattabs button[aria-pressed=true]::after{transform:scaleX(1)}
+.chat .chatlijst{padding:10px 2px 6px;gap:0}
+.chat .chatdag{margin:14px 0 8px}.chat .chatdag span{background:transparent;color:var(--mut);font-weight:600;padding:0}
+.chat .bericht{max-width:min(80%,520px);padding:8px 13px;border-radius:20px;margin-top:2px;background:var(--zacht);color:var(--ink);box-shadow:none;position:relative}
+.chat .bericht.eerst{margin-top:10px}
+.chat .bericht.eigen{background:var(--acc);color:#fff}
+.chat .bericht .wie{font-size:12px;font-weight:700;margin-bottom:2px}
+.chat .bericht .tekst{font-size:16px;line-height:1.38}
+.chat .bericht:not(.laatst) .tijd{display:none}
+.chat .bericht .tijd{font-size:10px;margin-top:3px;opacity:.65}
+.chat .bericht.laatst:not(.eigen){border-bottom-left-radius:6px}.chat .bericht.laatst.eigen{border-bottom-right-radius:6px}
+.chat .bericht:not(.laatst){border-bottom-left-radius:20px;border-bottom-right-radius:20px}
+.chat .bericht:not(.eerst):not(.eigen){border-top-left-radius:8px}.chat .bericht:not(.eerst).eigen{border-top-right-radius:8px}
+.chat .bericht:not(.laatst):not(.eigen){border-bottom-left-radius:8px}.chat .bericht:not(.laatst).eigen{border-bottom-right-radius:8px}
+.chat .chatvorm{margin-top:8px;padding:4px;border-radius:24px;background:var(--binnen);border:1px solid var(--lijn);box-shadow:0 1px 8px rgba(0,0,0,.05);transition:border-color .2s,box-shadow .2s}
+.chat .chatvorm:focus-within{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 18%,transparent)}
+.chat .chatvorm .bijlage{color:var(--mut);width:38px;height:38px}
+.chat .chatvorm .stuur{width:38px;height:38px;font-size:20px;background:var(--acc);color:#fff;transition:transform .14s var(--glad),opacity .2s,background-color .2s}
+.chat .chatvorm .stuur:disabled{opacity:.35}
+.chat .bericht .tekst{margin:0}
+.chat .bericht,.chat .bericht.eigen{box-shadow:none}
+.chat .bericht:not(.eigen){background:color-mix(in srgb,var(--ink) 8%,var(--kaart))}
+.chat .chattabs{margin-bottom:2px}
+.chat .chatlijst{height:clamp(280px,calc(100dvh - 330px),680px)}
+@media (max-width:760px){.chat .chatlijst{height:clamp(260px,calc(100dvh - 330px),640px)}}
+.chat .chattabs{display:flex;width:100%;max-width:none;background:none!important;border-radius:0}
