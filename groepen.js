@@ -164,19 +164,20 @@ async function laadGroepAgenda() {
 const grKlaar = t => doe(async () => { const { error } = await db.from('groep_taken').update({ klaar: true }).eq('id', t.groepTaak); if (error) throw error; await laadGroepAgenda(); if (grPlan.g) grPlan.klaar = false; });
 
 async function laadPlan(id) {
-  const [t, v, l] = await Promise.all([db.from('groep_taken').select('id,titel,wie,deadline,klaar,door').eq('groep_id', id).order('aangemaakt'),
+  const [t, v, l, n] = await Promise.all([db.from('groep_taken').select('id,titel,wie,deadline,klaar,door').eq('groep_id', id).order('aangemaakt'),
     db.from('groep_voorstellen').select('id,titel,opties,stemmen,gekozen,door').eq('groep_id', id).order('aangemaakt', { ascending: false }),
-    db.from('groep_links').select('id,titel,url,door').eq('groep_id', id).order('aangemaakt', { ascending: false })]);
-  if (t.error || v.error || l.error) throw new Error((t.error || v.error || l.error).message);
+    db.from('groep_links').select('id,titel,url,door').eq('groep_id', id).order('aangemaakt', { ascending: false }),
+    db.from('gedeelde_notities').select('id,door,vak,titel,tekst,modus,bijgewerkt,bijgewerkt_door').eq('groep_id', id).order('bijgewerkt', { ascending: false })]);
+  if (t.error || v.error || l.error || n.error) throw new Error((t.error || v.error || l.error || n.error).message);
   if (gr.open !== id) return;
-  grPlan = { g: id, taken: t.data, voorstellen: v.data, links: l.data, klaar: true };
+  grPlan = { g: id, taken: t.data, voorstellen: v.data, links: l.data, notities: n.data, klaar: true };
 }
 const grWeg = (tabel, id) => { if (!confirm('Verwijderen?')) return; doe(async () => { const { error } = await db.from(tabel).delete().eq('id', id); if (error) throw error; await laadPlan(gr.open); await laadGroepAgenda(); }); };
 const kanWeg = (g, x) => x.door === gr.ik || g.eigenaar === gr.ik;
 
 function plannerInhoud(g) {
   if (grPlan.g !== g.id || !grPlan.klaar) {
-    grPlan = { g: g.id, taken: [], voorstellen: [], links: [], klaar: false };
+    grPlan = { g: g.id, taken: [], voorstellen: [], links: [], notities: [], klaar: false };
     laadPlan(g.id).then(() => teken(), e => { grPlan.klaar = true; meldFout('Planner laden mislukt: ' + e.message); teken(); });
     return [leeg('Laden…')];
   }
@@ -199,6 +200,9 @@ function plannerInhoud(g) {
     grPlan.taken.length ? el('div', 'lijst', ...grPlan.taken.map(taak)) : leeg('Nog geen taken. Verdeel het werk met naam en deadline.'),
     el('div', 'rij', el('h4', '', 'Afspraken'), knop('knop stil klein', () => nieuwVoorstel(g), '+ Voorstel')),
     grPlan.voorstellen.length ? el('div', 'lijst', ...grPlan.voorstellen.map(voorstel)) : leeg('Stel een moment voor; de groep stemt.'),
+    el('div', 'rij', el('h4', '', 'Samenvattingen'), knop('knop stil klein', () => deelNotitie(g), '+ Delen')),
+    (grPlan.notities || []).length ? el('div', 'kaart lijst', ...grPlan.notities.map(n => knop('item notitie', () => toonGedeeld(g, n), el('span', 'type t-not', '✎'),
+      el('span', 'groei', el('b', 'naam', n.titel || 'Zonder titel'), el('small', 'mut', [n.vak, gr.namen[n.door] || 'Iemand', n.modus === 'bewerken' ? 'samen bewerken' : 'enkel lezen'].filter(Boolean).join(' · ')))))) : leeg('Deel een samenvatting uit je notities met de groep.'),
     el('div', 'rij', el('h4', '', 'Links en bestanden'), knop('knop stil klein', () => nieuweLink(g), '+ Link')),
     grPlan.links.length ? el('div', 'lijst', ...grPlan.links.map(l => el('div', 'kaart rij', (() => { const a = el('a', 'naam', l.titel); a.href = l.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; return a; })(), kanWeg(g, l) && knop('knop stil klein', () => grWeg('groep_links', l.id), '✕')))) : leeg('Deel hier een link naar een document of map.')];
 }
@@ -223,4 +227,35 @@ function nieuweLink(g) {
   const t = invoer('text', { required: true, maxLength: 120, placeholder: 'Titel' }), u = invoer('url', { required: true, maxLength: 500, placeholder: 'https://…' });
   planVenster('Link delen', [el('label', '', 'Titel', t), el('label', '', 'Link', u)],
     async () => { const { error } = await db.from('groep_links').insert({ groep_id: g.id, titel: t.value.trim(), url: u.value.trim(), door: gr.ik }); if (error) throw error; });
+}
+
+
+// ---------- samenvattingen delen (een kopie van je notitie, enkel lezen of samen bewerken) ----------
+function deelNotitie(g) {
+  const bron = notities.slice().sort((a, b) => new Date(b.bijgewerkt) - new Date(a.bijgewerkt)), vakNaam = id => (mijnVakken().find(v => v.id === id) || {}).naam || '';
+  if (!bron.length) return venster(el('h3', '', 'Geen notities'), el('p', 'mut', 'Schrijf eerst een notitie bij een vak, dan kun je ze hier delen.'), el('div', 'knoppen', knop('knop stil', () => $('venster').close(), 'Sluiten')));
+  const k = el('select', '', ...bron.map((n, i) => Object.assign(el('option', '', `${vakNaam(n.vak_id) ? vakNaam(n.vak_id) + ' · ' : ''}${n.titel || 'Zonder titel'}`), { value: i })));
+  const m = el('select', '', Object.assign(el('option', '', 'Enkel lezen'), { value: 'lezen' }), Object.assign(el('option', '', 'Samen bewerken'), { value: 'bewerken' }));
+  planVenster('Samenvatting delen', [el('p', 'mut', 'De groep krijgt een kopie. Je eigen notitie blijft privé. Foto’s worden niet gedeeld.'), el('label', '', 'Notitie', k), el('label', '', 'De groep kan', m)],
+    async () => { const n = bron[Number(k.value)]; const { error } = await db.from('gedeelde_notities').insert({ groep_id: g.id, door: gr.ik, vak: vakNaam(n.vak_id), titel: n.titel || 'Zonder titel', tekst: n.tekst, modus: m.value }); if (error) throw error; });
+}
+function toonGedeeld(g, n) {
+  const kop = el('h3', '', n.titel || 'Zonder titel'); kop.id = 'vtitel';
+  const sluit = () => $('venster').close(), mag = n.door === gr.ik || n.modus === 'bewerken';
+  venster(kop, el('p', 'mut', `${[n.vak, gr.namen[n.door] || 'Iemand'].filter(Boolean).join(' · ')} · ${n.modus === 'bewerken' ? 'samen bewerken' : 'enkel lezen'} · ${new Date(n.bijgewerkt).toLocaleString('nl-BE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`), toonTekst(n.tekst),
+    el('div', 'knoppen', mag && knop('knop', () => bewerkGedeeld(g, n), 'Aanpassen'),
+      n.door === gr.ik && knop('knop stil', () => doe(async () => { const { error } = await db.from('gedeelde_notities').update({ modus: n.modus === 'bewerken' ? 'lezen' : 'bewerken' }).eq('id', n.id); if (error) throw error; sluit(); await laadPlan(g.id); }), n.modus === 'bewerken' ? 'Enkel lezen maken' : 'Samen bewerken toestaan'),
+      kanWeg(g, n) && knop('knop stil rood', () => { sluit(); grWeg('gedeelde_notities', n.id); }, 'Verwijderen'),
+      n.door !== gr.ik && knop('knop stil', () => { sluit(); melden('notitie', n.id); }, 'Melden'),
+      knop('knop stil', sluit, 'Sluiten')));
+  $('venster').classList.add('ruim');
+}
+function bewerkGedeeld(g, n) {
+  const t = invoer('text', { value: n.titel, maxLength: 200 }), x = el('textarea'); Object.assign(x, { value: n.tekst, rows: 10, maxLength: 20000 });
+  planVenster('Gedeelde samenvatting aanpassen', [el('label', '', 'Titel', t), el('label', '', 'Tekst', x)], async () => {
+    // Heeft iemand anders ondertussen iets aangepast? Dan niet blindelings overschrijven.
+    const { data, error } = await db.from('gedeelde_notities').update({ titel: t.value.trim() || 'Zonder titel', tekst: x.value }).eq('id', n.id).eq('bijgewerkt', n.bijgewerkt).select('id');
+    if (error) throw error;
+    if (!data?.length) throw new Error('Iemand anders paste deze samenvatting net aan. Open ze opnieuw en kopieer je wijziging.');
+  });
 }

@@ -1078,9 +1078,9 @@ async function exporteer() {
 
 // ---------- account instellen (eerste keer) ----------
 // Verander deze datum enkel als de verklaring wezenlijk wijzigt: iedereen geeft dan opnieuw akkoord.
-const PRIVACY = '2026-12-14.4';
+const PRIVACY = '2026-12-15.1';
 // Wat er bij de laatste wijziging veranderde, in één zin. Samen met PRIVACY aanpassen.
-const PRIVACY_NIEUW = 'Nieuw: pushmeldingen. Zet je ze aan, dan bewaren we een technisch adres van je toestel en je voorkeuren.';
+const PRIVACY_NIEUW = 'Nieuw: groepen en chat. Je kan met klasgenoten chatten en dingen delen via een uitnodigingscode. Wat je daar zet, zien de leden van die groep. Een gemeld bericht kan de beheerder lezen.';
 const privacyLink = () => Object.assign(el('a', '', 'privacyverklaring'), { href: 'privacy.html', target: '_blank' });
 const NIVEAUS = { secundair: ['Secundair', 'Punten uit Smartschool, rooster en taken'], hogeschool: ['Hogeschool', 'Studiepunten, punten op 20, 2e zit'], universiteit: ['Universiteit', 'Studiepunten, punten op 20, 2e zit'] };
 const hogerUitleg = () => [el('p', '', el('b', '', 'Gemiddelde: '), 'op 20, elk vak weegt volgens zijn studiepunten. Een 2e zit vervangt de 1e.'),
