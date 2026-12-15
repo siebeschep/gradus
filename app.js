@@ -535,9 +535,17 @@ function plaatsPauzes(tegelEl, b) {
     // De pauze loopt door over heel de rij, ook langs lege en vrije dagen.
     const v = vak.getBoundingClientRect(), r = band.getBoundingClientRect();
     if (getComputedStyle(vak).position === 'static') vak.style.position = 'relative';
-    const lijn = el('span', 'pauzelijn'); lijn.dataset.bron = tegelEl.dataset.id;
-    Object.assign(lijn.style, { top: r.top - v.top + vak.scrollTop + 'px', height: r.height + 'px' });
-    vak.append(lijn);
+    // Alleen de vrije stukken: de lijn loopt nooit over een tegel.
+    const gaten = [...vak.querySelectorAll('.pk, [data-van]')].map(p => p.getBoundingClientRect())
+      .filter(p => p.bottom > r.top + 1 && p.top < r.bottom - 1).sort((m, n) => m.left - n.left);
+    let x = v.left; const stukken = [];
+    for (const p of gaten) { if (p.left > x + 2) stukken.push([x, p.left]); x = Math.max(x, p.right); }
+    if (v.right > x + 2) stukken.push([x, v.right]);
+    for (const [l, rr] of stukken) {
+      const lijn = el('span', 'pauzelijn'); lijn.dataset.bron = tegelEl.dataset.id;
+      Object.assign(lijn.style, { top: r.top - v.top + vak.scrollTop + 'px', height: r.height + 'px', left: l - v.left + 'px', right: 'auto', width: rr - l + 'px' });
+      vak.append(lijn);
+    }
   }
 }
 // Lesblok zoals in Krijt: vak in zijn kleur, onderwerp, leerkracht en lokaal, taken eronder.
