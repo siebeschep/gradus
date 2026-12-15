@@ -478,3 +478,16 @@ dialog .kaart{margin:12px 0}dialog .kaart+.knoppen,dialog .knoppen+.kaart{margin
 
 .knoppen+.kaart,.knoppen+.leeg{margin-top:12px}
 .pauzelijn{position:absolute;z-index:0;pointer-events:none;border-top:1px solid var(--lijn)}
+.chatvorm .bijlage{flex:none;width:44px;height:44px;padding:0;border-radius:12px;background:var(--binnen);border:1px solid var(--lijn);font-size:18px;line-height:1}
+.chatvorm .stuur,.chatvorm>.knop{flex:none}
+.wachtlijst{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.wachtlijst:empty{display:none}
+.wachtchip{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:4px 4px 4px 10px;border-radius:999px;background:var(--binnen);border:1px solid var(--lijn);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wachtchip .wx{width:22px;height:22px;padding:0;border-radius:50%;background:transparent;font-size:11px}
+.bericht .bfotoknop{display:block;padding:0;margin-top:6px;border:0;background:none;border-radius:10px;overflow:hidden;max-width:100%}
+.bfoto{display:block;max-width:min(260px,100%);max-height:240px;border-radius:10px;object-fit:cover;background:var(--binnen);min-width:80px;min-height:60px}
+.bfoto.klein{width:72px;height:72px;min-width:0;min-height:0;max-width:none;max-height:none}
+.bchip{display:flex;align-items:center;gap:10px;width:100%;margin-top:6px;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--binnen) 80%,transparent);border:1px solid var(--lijn);text-align:left;min-width:0}
+.bchip .groei{min-width:0;display:flex;flex-direction:column}.bchip b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px}
+.bicoon{font-size:20px}
+.plan>.kaart.bbestand.bbestand.bbestand,.bbestand{display:flex;align-items:center;gap:10px}.bbestand .groei{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;align-items:flex-start}.bbestand .bchip{margin:0;width:100%;max-width:420px}.bbestand .bfotoknop{margin:0}
+.bacties{display:flex;gap:6px;flex:none}.bacties .knop{width:auto;margin:0;flex:none}

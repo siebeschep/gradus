@@ -244,12 +244,13 @@ addEventListener('popstate', () => { if (sluitKijken()) ververs(); });
 
 // ---------- meldingen ----------
 const openRapporten = () => rapporten.filter(r => r.status === 'open');
-const RAPSOORT = { bericht: 'Chatbericht', groep: 'Groep', notitie: 'Gedeelde samenvatting', gebruiker: 'Gebruiker' };
+const RAPSOORT = { bericht: 'Chatbericht', groep: 'Groep', notitie: 'Gedeelde samenvatting', bestand: 'Bestand', gebruiker: 'Gebruiker' };
 const naamVan = id => { const g = gebruikers.find(x => x.id === id); return g?.naam || g?.email || 'Onbekend'; };
 // Wat is er gemeld? Haalt de inhoud erbij, zodat je weet waarover het gaat.
 async function rapportInhoud(r) {
   if (r.soort === 'bericht') { const x = (await db.from('berichten').select('tekst,user_id,groep_id,verwijderd').eq('id', r.doel).maybeSingle()).data; return x ? { tekst: x.tekst, van: x.user_id, weg: x.verwijderd } : null; }
   if (r.soort === 'notitie') { const x = (await db.from('gedeelde_notities').select('titel,tekst,door').eq('id', r.doel).maybeSingle()).data; return x ? { tekst: `${x.titel}\n${x.tekst}`.slice(0, 1500), van: x.door } : null; }
+  if (r.soort === 'bestand') { const x = (await db.from('groep_bestanden').select('naam,grootte,mime,pad,door').eq('id', r.doel).maybeSingle()).data; if (!x) return null; let link = null; try { link = (await db.storage.from('groepbestanden').createSignedUrl(x.pad, 600)).data?.signedUrl; } catch { /* geen link */ } return { tekst: `${x.naam} (${Math.round(x.grootte / 1024)} kB)`, van: x.door, link, foto: /^image\//.test(x.mime || '') }; }
   if (r.soort === 'groep') { const x = groepen.find(g => g.id === r.doel); return x ? { tekst: x.naam, van: x.eigenaar } : null; }
   return null;
 }
@@ -262,12 +263,13 @@ async function bekijkRapport(r) {
     await doe(async () => {
       if (r.soort === 'bericht') ok(await db.from('berichten').update({ verwijderd: true }).eq('id', r.doel));
       else if (r.soort === 'notitie') ok(await db.from('gedeelde_notities').delete().eq('id', r.doel));
+      else if (r.soort === 'bestand') ok(await db.from('groep_bestanden').delete().eq('id', r.doel));
       else if (r.soort === 'groep') ok(await db.from('groepen').delete().eq('id', r.doel));
       ok(await db.from('rapporten').update({ status: 'afgehandeld' }).eq('id', r.id));
     }, 'Verwijderd en afgehandeld');
   };
   $('venster').replaceChildren(kop, el('p', 'mut', `Gemeld door ${naamVan(r.melder)} · ${datum(r.aangemaakt)}`), el('p', '', el('b', '', 'Reden: '), r.reden),
-    x ? el('div', 'kaart', el('small', 'mut', `Inhoud${x.van ? ' van ' + naamVan(x.van) : ''}${x.weg ? ' (al verwijderd)' : ''}`), el('p', '', x.tekst)) : el('p', 'mut', 'De inhoud bestaat niet meer.'),
+    x ? el('div', 'kaart', el('small', 'mut', `Inhoud${x.van ? ' van ' + naamVan(x.van) : ''}${x.weg ? ' (al verwijderd)' : ''}`), el('p', '', x.tekst), x.link ? (x.foto ? (() => { const i = el('img', 'bfoto'); i.src = x.link; return i; })() : null) : null, x.link ? Object.assign(el('a', 'knop stil', 'Bestand openen'), { href: x.link, target: '_blank', rel: 'noopener noreferrer' }) : null) : el('p', 'mut', 'De inhoud bestaat niet meer.'),
     el('div', 'knoppen', x && !x.weg && r.soort !== 'gebruiker' && knop('knop stil rood', weg, 'Inhoud verwijderen'),
       r.status === 'open' && knop('knop', () => doe(async () => ok(await db.from('rapporten').update({ status: 'afgehandeld' }).eq('id', r.id)), 'Afgehandeld'), 'Afhandelen zonder verwijderen'),
       knop('knop stil', sluit, 'Sluiten')));

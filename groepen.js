@@ -60,12 +60,110 @@ function toetreden() {
   venster(form);
 }
 
+// ---------- bestanden (chat, map van de groep en taken) ----------
+const GR_MAX = 25 * 1024 * 1024, GR_VERBODEN = /\.(exe|bat|cmd|com|msi|scr|pif|apk|ipa|app|dmg|jar|js|jse|vbs|vbe|wsf|ps1|sh|bin|dll|lnk|reg|hta|cpl|msc|gadget|deb|rpm|appimage|command)$/i;
+const grGrootte = b => b < 1024 * 1024 ? Math.max(1, Math.round(b / 1024)) + ' kB' : (b / 1048576).toFixed(1).replace('.', ',') + ' MB';
+const grIsFoto = f => /^image\/(jpeg|png|webp|gif|avif)$/.test(f.mime || f.type || '');
+var grUrls = {};
+// Grote foto's worden verkleind, zodat ze snel laden en weinig plaats innemen.
+async function grVerklein(f) {
+  if (!/^image\/(jpeg|png|webp)$/.test(f.type) || f.size < 1.5 * 1048576) return f;
+  try {
+    const bm = await createImageBitmap(f), s = Math.min(1, 2400 / Math.max(bm.width, bm.height)), c = document.createElement('canvas');
+    c.width = Math.round(bm.width * s); c.height = Math.round(bm.height * s); c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height);
+    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.85));
+    return blob && blob.size < f.size ? new File([blob], f.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' }) : f;
+  } catch { return f; }
+}
+function grControle(f) {
+  if (GR_VERBODEN.test(f.name)) return `“${f.name}” kan niet: programma’s zijn niet toegestaan.`;
+  if (f.size > GR_MAX) return `“${f.name}” is te groot (max. 25 MB).`;
+  if (!f.size) return `“${f.name}” is leeg.`;
+  return null;
+}
+// Uploadt de bestanden naar de opslag. De rijen komen pas erna, zodat een mislukte upload nooit een leeg bestand toont.
+async function grUpload(g, bestanden) {
+  const klaar = [];
+  for (const orig of bestanden) {
+    const f = await grVerklein(orig), pad = `${g.id}/${crypto.randomUUID()}`;
+    const { error } = await db.storage.from('groepbestanden').upload(pad, f, { contentType: f.type || 'application/octet-stream', upsert: false });
+    if (error) throw new Error(`“${orig.name}” uploaden mislukt: ${error.message}`);
+    klaar.push({ groep_id: g.id, door: gr.ik, naam: f.name.slice(0, 200), pad, grootte: f.size, mime: (f.type || '').slice(0, 150) || null });
+  }
+  return klaar;
+}
+async function grBewaar(rijen, extra = {}) {
+  if (!rijen.length) return;
+  const { error } = await db.from('groep_bestanden').insert(rijen.map(r => ({ ...r, ...extra })));
+  if (error) throw new Error(error.message);
+}
+async function laadBestanden(id) {
+  const { data, error } = await db.from('groep_bestanden').select('id,groep_id,door,naam,pad,grootte,mime,bericht_id,taak_id,aangemaakt').eq('groep_id', id).order('aangemaakt', { ascending: false }).limit(500);
+  if (error) throw new Error(error.message);
+  if (gr.open === id) gr.bst = data;
+}
+async function grUrl(b, download) {
+  const k = b.pad + (download ? '#d' : ''), nu = Date.now();
+  if (grUrls[k] && grUrls[k].tot > nu) return grUrls[k].url;
+  const { data, error } = await db.storage.from('groepbestanden').createSignedUrl(b.pad, 3600, download ? { download: b.naam } : undefined);
+  if (error) throw new Error(error.message);
+  grUrls[k] = { url: data.signedUrl, tot: nu + 3000e3 }; return data.signedUrl;
+}
+function grOpen(b) {
+  doe(async () => { const a = Object.assign(document.createElement('a'), { href: await grUrl(b, !grIsFoto(b)), target: '_blank', rel: 'noopener noreferrer' }); document.body.append(a); a.click(); a.remove(); });
+}
+function grFoto(b, klein) {
+  const i = el('img', 'bfoto' + (klein ? ' klein' : '')); i.alt = b.naam; i.loading = 'lazy';
+  grUrl(b).then(u => { i.src = u; }, () => { i.replaceWith(el('span', 'mut', '⚠ ' + b.naam)); });
+  const k = knop('bfotoknop', () => grOpen(b), i); k.ariaLabel = 'Open ' + b.naam; return k;
+}
+function grChip(b) {
+  const k = knop('bchip', () => grOpen(b), el('span', 'bicoon', '📄'), el('span', 'groei', el('b', '', b.naam), el('small', 'mut', grGrootte(b.grootte)))); k.title = b.naam; return k;
+}
+const grBestandWeg = async (g, b, na) => {
+  if (!await bevestig(`“${b.naam}” verwijderen?`)) return;
+  doe(async () => { const { error } = await db.from('groep_bestanden').delete().eq('id', b.id); if (error) throw error; await laadBestanden(g.id); na?.(); teken(); });
+};
+function kiesBestanden(klaar) {
+  const i = Object.assign(document.createElement('input'), { type: 'file', multiple: true });
+  i.style.display = 'none'; i.onchange = () => { const l = [...i.files]; i.remove(); klaar(l); }; document.body.append(i); i.click();
+}
+// Een lijst bestanden met knoppen om te openen, te verwijderen of te melden.
+function bestandenLijst(g, l, leeg0) {
+  if (!l.length) return leeg(leeg0);
+  return el('div', 'plan', ...l.map(b => el('div', 'kaart bbestand', el('div', 'groei', grIsFoto(b) ? grFoto(b, true) : grChip(b),
+    el('small', 'mut', [gr.namen[b.door] || 'Iemand', new Date(b.aangemaakt).toLocaleDateString('nl-BE', { day: 'numeric', month: 'short' }), b.bericht_id ? 'in de chat' : b.taak_id ? 'bij een taak' : ''].filter(Boolean).join(' · '))),
+    el('div', 'bacties', b.door !== gr.ik && knop('knop stil klein', () => melden('bestand', b.id), 'Melden'),
+      kanWeg(g, b) && knop('knop stil klein', () => grBestandWeg(g, b), '✕')))));
+}
+function bestandenTab(g) {
+  if (gr.bstG !== g.id) { gr.bstG = g.id; laadBestanden(g.id).then(() => teken(), e => meldFout('Bestanden laden mislukt: ' + e.message)); return [leeg('Laden…')]; }
+  const voeg = knop('knop stil klein', () => kiesBestanden(l => grVoegToe(g, l, {})), '+ Bestand');
+  return [el('div', 'rij plankop', el('h4', '', 'Bestanden'), voeg), bestandenLijst(g, gr.bst || [], 'Nog geen bestanden. Foto’s, pdf’s, documenten tot 25 MB.')];
+}
+async function grVoegToe(g, l, extra) {
+  const fouten = l.map(grControle).filter(Boolean); if (fouten.length) toast(fouten[0]);
+  const goed = l.filter(f => !grControle(f)); if (!goed.length) return;
+  doe(async () => { toast('Uploaden…'); await grBewaar(await grUpload(g, goed), extra); await laadBestanden(g.id); toast(goed.length > 1 ? 'Bestanden toegevoegd' : 'Bestand toegevoegd'); teken(); });
+}
+function taakBestanden(g, t) {
+  const kop = el('h3', '', t.titel); kop.id = 'vtitel';
+  const toon = () => { const l = (gr.bst || []).filter(b => b.taak_id === t.id); v.replaceChildren(kop, bestandenLijst(g, l, 'Nog geen bestanden bij deze taak.'),
+    el('div', 'knoppen', knop('knop', () => kiesBestanden(async f => { await grVoegToe2(g, f, { taak_id: t.id }); toon(); }), '+ Bestand'), knop('knop stil', () => $('venster').close(), 'Sluiten'))); };
+  const v = el('div', ''); toon(); venster(v);
+}
+async function grVoegToe2(g, l, extra) {
+  const goed = l.filter(f => { const e = grControle(f); if (e) toast(e); return !e; }); if (!goed.length) return;
+  try { toast('Uploaden…'); await grBewaar(await grUpload(g, goed), extra); await laadBestanden(g.id); } catch (e) { meldFout(e.message); }
+}
+
 // ---------- chat ----------
 async function laadBerichten(id) {
   const { data, error } = await db.from('berichten').select('id,user_id,tekst,aangemaakt,verwijderd').eq('groep_id', id).order('id', { ascending: false }).limit(200);
   if (error) throw new Error(error.message);
   if (gr.open !== id) return;
   gr.berichten = data.reverse();
+  await laadBestanden(id).catch(() => {});
   const onbekend = [...new Set(gr.berichten.map(b => b.user_id))].filter(u => !gr.namen[u]);
   if (onbekend.length) { const { data: p } = await db.from('profielen').select('user_id,naam').in('user_id', onbekend); for (const x of p || []) gr.namen[x.user_id] = x.naam; }
 }
@@ -76,7 +174,7 @@ function chatScherm(g) {
     const onder = lijst.scrollHeight - lijst.scrollTop - lijst.clientHeight < 80 || !lijst.dataset.klaar;
     lijst.replaceChildren(...(gr.berichten.length ? gr.berichten.filter(b => !b.verwijderd).map(b => {
       const eigen = b.user_id === gr.ik, k = el('div', 'bericht' + (eigen ? ' eigen' : ''),
-        !eigen && el('small', 'wie', gr.namen[b.user_id] || 'Onbekend'), el('span', 'tekst', b.tekst),
+        !eigen && el('small', 'wie', gr.namen[b.user_id] || 'Onbekend'), b.tekst === '📎' && gr.bst?.some(x => x.bericht_id === b.id) ? null : el('span', 'tekst', b.tekst), ...(gr.bst || []).filter(x => x.bericht_id === b.id).map(x => grIsFoto(x) ? grFoto(x) : grChip(x)),
         el('small', 'tijd mut', new Date(b.aangemaakt).toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' })));
       k.append(knop('bmeer', () => berichtMenu(b, g), '⋯')); k.lastChild.ariaLabel = 'Meer over dit bericht'; return k;
     }) : [leeg('Nog geen berichten. Zeg hallo.')]));
@@ -85,34 +183,41 @@ function chatScherm(g) {
   laadBerichten(g.id).then(vul, e => meldFout('Berichten laden mislukt: ' + e.message));
   if (gr.kanaal?.g !== g.id) {
     if (gr.kanaal) db.removeChannel(gr.kanaal.c);
-    const c = db.channel('chat-' + g.id).on('postgres_changes', { event: '*', schema: 'public', table: 'berichten', filter: `groep_id=eq.${g.id}` }, () => laadBerichten(g.id).then(vul, () => {})).subscribe();
+    const c = db.channel('chat-' + g.id).on('postgres_changes', { event: '*', schema: 'public', table: 'berichten', filter: `groep_id=eq.${g.id}` }, () => laadBerichten(g.id).then(vul, () => {})).on('postgres_changes', { event: '*', schema: 'public', table: 'groep_bestanden', filter: `groep_id=eq.${g.id}` }, () => laadBestanden(g.id).then(() => { if ((gr.tab || 'chat') === 'chat') vul(); else teken(); }, () => {})).subscribe();
     gr.kanaal = { g: g.id, c };
   }
   const tekst = el('textarea'); Object.assign(tekst, { rows: 1, maxLength: 2000, placeholder: 'Schrijf een bericht', ariaLabel: 'Bericht' });
-  const stuur = el('button', 'knop', 'Stuur');
-  const form = el('form', 'chatvorm', tekst, stuur);
+  const stuur = el('button', 'knop', 'Stuur'), wacht = [], wachtLijst = el('div', 'wachtlijst');
+  const tekenWacht = () => wachtLijst.replaceChildren(...wacht.map((f, i) => el('span', 'wachtchip', f.name + ' · ' + grGrootte(f.size), knop('wx', () => { wacht.splice(i, 1); tekenWacht(); }, '✕'))));
+  const voegWacht = l => { for (const f of l) { const e = grControle(f); if (e) toast(e); else if (wacht.length >= 10) toast('Maximaal 10 bestanden per bericht.'); else wacht.push(f); } tekenWacht(); };
+  const klem = knop('bijlage', () => kiesBestanden(voegWacht), '📎'); klem.type = 'button'; klem.ariaLabel = 'Bestand of foto toevoegen';
+  const form = el('form', 'chatvorm', klem, tekst, stuur);
+  tekst.onpaste = e => { const f = [...(e.clipboardData?.files || [])]; if (f.length) { e.preventDefault(); voegWacht(f); } };
+  lijst.ondragover = e => e.preventDefault(); lijst.ondrop = e => { e.preventDefault(); voegWacht([...e.dataTransfer.files]); };
   tekst.oninput = () => { tekst.style.height = 'auto'; tekst.style.height = Math.min(tekst.scrollHeight, 120) + 'px'; };
   tekst.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && matchMedia('(hover: hover)').matches) { e.preventDefault(); form.requestSubmit(); } };
   form.onsubmit = async e => {
-    e.preventDefault(); const t = tekst.value.trim(); if (!t) return;
-    stuur.disabled = true;
-    const { error } = await db.from('berichten').insert({ groep_id: g.id, user_id: gr.ik, tekst: t });
-    stuur.disabled = false;
+    e.preventDefault(); const t = tekst.value.trim(); if (!t && !wacht.length) return;
+    stuur.disabled = true; let rijen = [];
+    if (wacht.length) { try { toast('Uploaden…'); rijen = await grUpload(g, wacht); } catch (x) { stuur.disabled = false; return meldFout(x.message); } }
+    const { data: nieuw, error } = await db.from('berichten').insert({ groep_id: g.id, user_id: gr.ik, tekst: t || '📎' }).select('id').single();
+    if (!error && rijen.length) { try { await grBewaar(rijen, { bericht_id: nieuw.id }); } catch (x) { meldFout('Bestand toevoegen mislukt: ' + x.message); } }
+    stuur.disabled = false; wacht.length = 0; tekenWacht();
     if (error) return meldFout(/row-level|policy/i.test(error.message) ? 'Dit bericht kan niet verstuurd worden (geblokkeerd of je zit niet meer in de groep).' : 'Niet gelukt: ' + error.message);
     tekst.value = ''; tekst.oninput(); await laadBerichten(g.id); vul(); lijst.scrollTop = lijst.scrollHeight;
   };
   const mij = grMij(g), eigenaar = g.eigenaar === gr.ik;
-  return [el('article', 'kaart chat', el('div', 'rij', knop('terug', () => { gr.open = null; gr.tab = 'chat'; if (gr.kanaal) { db.removeChannel(gr.kanaal.c); gr.kanaal = null; } teken(); }, '‹ Groepen'),
+  return [el('article', 'kaart chat', el('div', 'rij', knop('terug', () => { gr.open = null; gr.tab = 'chat'; gr.bstG = null; gr.bst = []; if (gr.kanaal) { db.removeChannel(gr.kanaal.c); gr.kanaal = null; } teken(); }, '‹ Groepen'),
       knop('knop stil', () => groepMenu(g), '⋯ Opties')),
     el('h3', 'naam', grNaam(g)), el('small', 'mut', `${SOORTGR[g.soort]} · ${(gr.leden[g.id] || []).map(x => gr.namen[x.user_id] || '…').join(', ')}`),
-    el('div', 'seg', ...[['chat', 'Chat'], ['plan', 'Planner']].map(([k, t]) => { const b = knop((gr.tab || 'chat') === k ? 'aan' : '', () => { gr.tab = k; teken(); }, t); b.setAttribute('aria-pressed', (gr.tab || 'chat') === k); return b; })),
-    ...((gr.tab || 'chat') === 'plan' ? plannerInhoud(g) : [lijst, form]))];
+    el('div', 'seg', ...[['chat', 'Chat'], ['plan', 'Planner'], ['bestanden', 'Bestanden']].map(([k, t]) => { const b = knop((gr.tab || 'chat') === k ? 'aan' : '', () => { gr.tab = k; teken(); }, t); b.setAttribute('aria-pressed', (gr.tab || 'chat') === k); return b; })),
+    ...((gr.tab || 'chat') === 'plan' ? plannerInhoud(g) : (gr.tab === 'bestanden' ? bestandenTab(g) : [lijst, wachtLijst, form])))];
 }
 function berichtMenu(b, g) {
   const eigen = b.user_id === gr.ik, kop = el('h3', '', eigen ? 'Jouw bericht' : (gr.namen[b.user_id] || 'Bericht')); kop.id = 'vtitel';
   const sluit = () => $('venster').close();
   venster(el('div', '', kop, el('p', 'tekst', b.tekst), el('div', 'knoppen',
-    eigen && knop('knop stil rood', () => doe(async () => { const { error } = await db.from('berichten').update({ verwijderd: true }).eq('id', b.id); if (error) throw error; sluit(); await laadBerichten(g.id); }), 'Verwijderen'),
+    eigen && knop('knop stil rood', () => doe(async () => { const { error } = await db.from('berichten').update({ verwijderd: true }).eq('id', b.id); if (error) throw error; await db.from('groep_bestanden').delete().eq('bericht_id', b.id); sluit(); await laadBerichten(g.id); }), 'Verwijderen'),
     !eigen && knop('knop stil', () => { sluit(); melden('bericht', String(b.id)); }, 'Melden'),
     !eigen && knop('knop stil rood', () => { sluit(); blokkeer(b.user_id); }, 'Blokkeer ' + (gr.namen[b.user_id] || 'deze persoon')),
     knop('knop stil', sluit, 'Sluiten'))));
@@ -153,18 +258,19 @@ async function laadGroepAgenda() {
   grAgendaItems = [];
   if (BEKIJK) return;
   const { data: u } = await db.auth.getUser(); const ik = u?.user?.id; if (!ik) return;
-  const [g, t, v] = await Promise.all([db.from('groepen').select('id,naam'), db.from('groep_taken').select('id,groep_id,titel,wie,deadline,klaar'), db.from('groep_voorstellen').select('id,groep_id,titel,gekozen')]);
+  const [g, t, v] = await Promise.all([db.from('groepen').select('id,naam'), db.from('groep_taken').select('id,groep_id,titel,wie,deadline,uur,klaar'), db.from('groep_voorstellen').select('id,groep_id,titel,gekozen')]);
   if (g.error || t.error || v.error) return;
   const naam = Object.fromEntries((g.data || []).map(x => [x.id, x.naam]));
   const rij = id => ({ soort: 'agenda', id, bron: {}, eigen: null, groep: true });
   for (const x of t.data || []) if (x.deadline && !x.klaar && (!x.wie || x.wie === ik))
-    grAgendaItems.push({ soort: 'taak', id: 'groep-' + x.id, groepTaak: x.id, vak: naam[x.groep_id] || 'Groep', naam: x.titel, van: x.deadline + 'T12:00:00', type: 'Groepswerk', afkorting: 'GW', klaar: false, rij: rij('groep-' + x.id) });
+    grAgendaItems.push({ soort: 'taak', id: 'groep-' + x.id, groepTaak: x.id, vak: naam[x.groep_id] || 'Groep', naam: x.titel, van: x.deadline + 'T' + (x.uur ? x.uur.slice(0, 5) : '12:00') + ':00', type: 'Groepswerk', afkorting: 'GW', klaar: false, rij: rij('groep-' + x.id) });
   for (const x of v.data || []) if (x.gekozen) { const b = new Date(x.gekozen); if (!isNaN(b)) grAgendaItems.push({ soort: 'andere', id: 'groepafspraak-' + x.id, vak: naam[x.groep_id] || 'Groep', naam: x.titel, van: b.toISOString(), tot: new Date(+b + 3600e3).toISOString(), type: 'Afspraak', rij: rij('groepafspraak-' + x.id) }); }
 }
 const grKlaar = t => doe(async () => { const { error } = await db.from('groep_taken').update({ klaar: true }).eq('id', t.groepTaak); if (error) throw error; await laadGroepAgenda(); if (grPlan.g) grPlan.klaar = false; });
 
 async function laadPlan(id) {
-  const [t, v, l, n] = await Promise.all([db.from('groep_taken').select('id,titel,wie,deadline,klaar,door').eq('groep_id', id).order('aangemaakt'),
+  await laadBestanden(id).catch(() => {});
+  const [t, v, l, n] = await Promise.all([db.from('groep_taken').select('id,titel,wie,deadline,uur,klaar,door').eq('groep_id', id).order('aangemaakt'),
     db.from('groep_voorstellen').select('id,titel,opties,stemmen,gekozen,door').eq('groep_id', id).order('aangemaakt', { ascending: false }),
     db.from('groep_links').select('id,titel,url,door').eq('groep_id', id).order('aangemaakt', { ascending: false }),
     db.from('gedeelde_notities').select('id,door,vak,titel,tekst,modus,bijgewerkt,bijgewerkt_door').eq('groep_id', id).order('bijgewerkt', { ascending: false })]);
@@ -183,8 +289,9 @@ function plannerInhoud(g) {
   }
   const leden = gr.leden[g.id] || [];
   const taak = t => el('div', 'kaart taak' + (t.klaar ? ' klaar' : ''),
-    (() => { const c = el('input'); c.type = 'checkbox'; c.checked = t.klaar; c.ariaLabel = 'Afgewerkt'; c.onchange = () => doe(async () => { const { error } = await db.from('groep_taken').update({ klaar: c.checked }).eq('id', t.id); if (error) throw error; await laadPlan(g.id); await laadGroepAgenda(); }); return c; })(),
-    el('div', 'groei', el('b', 'naam', t.titel), el('div', 'mut', [grWie(t.wie), t.deadline && 'tegen ' + grDatum(t.deadline)].filter(Boolean).join(' · '))),
+    (() => { const c = el('input'); c.type = 'checkbox'; c.checked = t.klaar; c.ariaLabel = 'Afgewerkt'; if (t.wie && t.wie !== gr.ik) { c.disabled = true; c.title = 'Enkel ' + grWie(t.wie) + ' kan deze taak afvinken'; } c.onchange = () => doe(async () => { const { error } = await db.from('groep_taken').update({ klaar: c.checked }).eq('id', t.id); if (error) throw error; await laadPlan(g.id); await laadGroepAgenda(); }); return c; })(),
+    el('div', 'groei', el('b', 'naam', t.titel), el('div', 'mut', [grWie(t.wie), t.deadline && 'tegen ' + grDatum(t.deadline) + (t.uur ? ' om ' + t.uur.slice(0, 5) : '')].filter(Boolean).join(' · '))),
+    (() => { const n = (gr.bst || []).filter(b => b.taak_id === t.id).length; return knop('knop stil klein', () => taakBestanden(g, t), '📎' + (n ? ' ' + n : '')); })(),
     kanWeg(g, t) && knop('knop stil klein', () => grWeg('groep_taken', t.id), '✕'));
   const voorstel = v => {
     const stemmen = v.stemmen || {}, tel = o => Object.values(stemmen).filter(a => Array.isArray(a) && a.includes(o)).length, mijn = stemmen[gr.ik] || [];
@@ -214,13 +321,16 @@ function planVenster(titel, velden, opslaan) {
 }
 const invoer = (type, extra = {}) => Object.assign(el('input'), { type, ...extra });
 function nieuweTaak(g) {
-  const t = invoer('text', { required: true, maxLength: 120, placeholder: 'Wat moet er gebeuren?' }), d = invoer('date'), w = el('select', '', Object.assign(el('option', '', 'Iedereen'), { value: '' }), ...(gr.leden[g.id] || []).map(x => Object.assign(el('option', '', gr.namen[x.user_id] || 'Lid'), { value: x.user_id })));
-  planVenster('Nieuwe taak', [el('label', '', 'Taak', t), el('label', '', 'Voor wie', w), el('label', '', 'Deadline', d)],
-    async () => { const { error } = await db.from('groep_taken').insert({ groep_id: g.id, titel: t.value.trim(), wie: w.value || null, deadline: d.value || null, door: gr.ik }); if (error) throw error; });
+  const t = invoer('text', { required: true, maxLength: 120, placeholder: 'Wat moet er gebeuren?' }), d = invoer('date'), u = invoer('time'), w = el('select', '', Object.assign(el('option', '', 'Iedereen'), { value: '' }), ...(gr.leden[g.id] || []).map(x => Object.assign(el('option', '', gr.namen[x.user_id] || 'Lid'), { value: x.user_id })));
+  planVenster('Nieuwe taak', [el('label', '', 'Taak', t), el('label', '', 'Voor wie', w), el('label', '', 'Deadline', d), el('label', '', 'Uur (niet verplicht)', u)],
+    async () => { const { error } = await db.from('groep_taken').insert({ groep_id: g.id, titel: t.value.trim(), wie: w.value || null, deadline: d.value || null, uur: d.value && u.value ? u.value : null, door: gr.ik }); if (error) throw error; });
 }
 function nieuwVoorstel(g) {
-  const t = invoer('text', { required: true, maxLength: 120, placeholder: 'Bv. Samen werken aan de presentatie' }), o = [0, 1, 2].map(i => invoer('datetime-local', { required: i === 0, ariaLabel: 'Moment ' + (i + 1) }));
-  planVenster('Afspraak voorstellen', [el('label', '', 'Waarvoor', t), el('label', '', 'Mogelijke momenten', ...o)],
+  const t = invoer('text', { required: true, maxLength: 120, placeholder: 'Bv. Samen werken aan de presentatie' }), o = [], lijst = el('div', 'momenten');
+  const meer = knop('knop stil klein', () => { voeg()?.focus(); }, '+ Moment'); meer.type = 'button';
+  const voeg = () => { if (o.length >= 8) return; const i = invoer('datetime-local', { required: o.length === 0, ariaLabel: 'Moment ' + (o.length + 1) }); o.push(i); lijst.append(i); if (o.length >= 8) meer.hidden = true; return i; };
+  voeg(); voeg(); voeg();
+  planVenster('Afspraak voorstellen', [el('label', '', 'Waarvoor', t), el('label', '', 'Mogelijke momenten', lijst), meer],
     async () => { const opties = [...new Set(o.map(x => x.value).filter(Boolean))]; const { error } = await db.from('groep_voorstellen').insert({ groep_id: g.id, titel: t.value.trim(), opties, door: gr.ik }); if (error) throw error; });
 }
 function nieuweLink(g) {
