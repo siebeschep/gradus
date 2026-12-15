@@ -774,3 +774,6 @@ main:has(.chatvol){padding-bottom:0}
 
 /* meldingen: egaal donker, tekst erachter schijnt er niet door */
 #update{background:var(--kaartvast)!important;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 14px 40px rgba(0,0,0,.45)}
+
+/* agenda op een laptop: de pagina scrolt gewoon helemaal mee, geen tweede scrollvlak in het rooster */
+@media (min-width:1100px){.agenda-vlak{overflow:clip}.rooster-kader{max-height:none;overflow:clip}.met-todo .takenlijst{max-height:none;overflow:visible}}
