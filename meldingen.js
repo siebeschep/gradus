@@ -91,6 +91,11 @@ async function volgPush() {
     const reg = await navigator.serviceWorker.getRegistration(), sub = await reg?.pushManager.getSubscription();
     // Enkel voor de beheerapp aangemeld: zo laten.
     if (sub && beheerPush() && localStorage.getItem(PUSH) !== gebruiker.id) { pushAan = false; return; }
+    // iOS wist soms de opslag van de app: dan hoort dit toestel nog steeds bij mij als de server het van mij kent.
+    if (sub && gebruiker && localStorage.getItem(PUSH) !== gebruiker.id) {
+      const { data: mijn } = await db.from('push_abonnementen').select('endpoint').eq('endpoint', sub.endpoint).limit(1);
+      if (mijn?.length) localStorage.setItem(PUSH, gebruiker.id);
+    }
     if (sub && (!gebruiker || localStorage.getItem(PUSH) !== gebruiker.id)) { await sub.unsubscribe(); localStorage.removeItem(PUSH); pushAan = false; return; }
     pushAan = !!sub && Notification.permission === 'granted';
     if (pushAan) await meldAanServer(sub);
