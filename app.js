@@ -536,7 +536,7 @@ function plaatsPauzes(tegelEl, b) {
     const v = vak.getBoundingClientRect(), r = band.getBoundingClientRect();
     if (getComputedStyle(vak).position === 'static') vak.style.position = 'relative';
     // Alleen de vrije stukken: de lijn loopt nooit over een tegel.
-    const gaten = [...vak.querySelectorAll('.pk, [data-van]')].map(p => p.getBoundingClientRect())
+    const gaten = [...vak.querySelectorAll('.pk, .vrijvak, [data-van]')].map(p => p.getBoundingClientRect())
       .filter(p => p.bottom > r.top + 1 && p.top < r.bottom - 1).sort((m, n) => m.left - n.left);
     let x = v.left; const stukken = [];
     for (const p of gaten) { if (p.left > x + 2) stukken.push([x, p.left]); x = Math.max(x, p.right); }
