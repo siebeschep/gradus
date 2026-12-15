@@ -924,7 +924,7 @@ const SCHERMEN = {
         binnenkort: () => aan('agenda') && kaart('Deadlines en examens', ...(rest.length ? rest.slice(0, 6).map(taakKaart) : [leeg('Niets op de planning.')]), knop('knop stil', () => bewerk('agenda', null, { soort: 'taak' }), '+ Deadline')),
         punten: () => aan('punten') && kaart('2e zit', hLijst(herkansen, 'Geen vakken in 2e zit.'), mijnVakken().length ? null : knop('knop', nieuwVak, '+ Voeg je eerste vak toe')) });
     }
-    const c = cijfers(), laatste = opDatum(c.punten).slice(0, 5);
+    const c = cijfers(), nieuwZichtbaar = aan('punten') && nieuwePunten().length && !(inst.vandaag?.uit || []).includes('nieuwepunten'), laatste = opDatum(c.punten).filter(p => !nieuwZichtbaar || !isNieuw(p)).slice(0, 5);
     return vandaagBlokken({ ...gewoon,
       alarm: () => waarschuwing(aan('punten') ? vakAlarmen(c) : []),
       nieuwepunten: () => aan('punten') ? recenteKaart('Nieuwe punten') : null,
