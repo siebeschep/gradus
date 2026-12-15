@@ -786,7 +786,9 @@ function dagBeeld() {
         const tijd = tijdvan(uurCel(klok(uren[i].van), nuUur ? 'nu' : `${uren[i].nr}e`, nuUur), uren[i].van, uren[i].tot);
         hoogtes.push('minmax(70px, auto)'); rij.set(i, hoogtes.length); tijd.style.gridColumn = 1; tijd.style.gridRow = hoogtes.length; vak.append(tijd);
         const p = i < groep.tot && pauzeNa(uren, i);
-        if (p) { const t = tijdvan(el('div', 'moment tussen', icoon('pauze'), el('span', '', klok(p.van))), p.van, p.tot); hoogtes.push('26px'); t.style.gridColumn = 1; t.style.gridRow = hoogtes.length; vak.append(t); }
+        if (p) { const t = tijdvan(el('div', 'moment tussen', icoon('pauze'), el('span', '', klok(p.van))), p.van, p.tot); hoogtes.push('26px'); t.style.gridColumn = 1; t.style.gridRow = hoogtes.length; vak.append(t);
+          // De pauze loopt door in elke baan waar geen tegel overheen loopt, zoals de pauzebalken eronder en erboven.
+          for (let bn = 0; bn < groep.banen; bn++) if (!groep.leden.some(l => l.baan === bn && l.s <= i && l.t > i)) { const c = el('div', 'pauzecel', el('b', '', p.naam), el('span', '', `${klok(p.van)}–${klok(p.tot)}`)); c.title = `${p.naam} ${klok(p.van)}–${klok(p.tot)}`; c.style.gridColumn = bn + 2; c.style.gridRow = hoogtes.length; vak.append(c); } }
       }
       if (!u) {
         const van = Math.min(...groep.leden.map(l => l.b.van)), tijd = uurCel(klok(van), klok(Math.max(...groep.leden.map(l => l.b.tot))));
