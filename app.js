@@ -1663,21 +1663,21 @@ document.addEventListener('keydown', e => { if (e.key === 'Tab' || e.key.startsW
   let w = 0, h = 0;
   function maat() { w = Math.max(120, Math.round(innerWidth / 4)); h = Math.max(200, Math.round(innerHeight / 4)); }
   function licht() { const d = document.documentElement.dataset.thema; return d === 'licht' || (d !== 'donker' && matchMedia('(prefers-color-scheme:light)').matches); }
-  function teken(cv, t, l) {
+  function teken(cv, t, l, mult = 1) {
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     const cx = cv.getContext('2d'), m = Math.max(w, h);
     cx.globalCompositeOperation = 'source-over'; cx.clearRect(0, 0, w, h);
     cx.globalCompositeOperation = l ? 'source-over' : 'lighter';
     B.forEach((b, i) => {
       const x = w * (.5 + b.ax * Math.sin(t * b.v + b.p) + .14 * Math.sin(t * b.v * 2.3 + i)), y = h * (.5 + b.ay * Math.cos(t * b.v * .83 + b.p * 1.3) + .12 * Math.cos(t * b.v * 1.9 + i));
-      const r = m * b.r * (1 + .25 * Math.sin(t * b.v * 1.4 + b.p)), a = b.a * (l ? .28 : .4) * (.75 + .25 * Math.sin(t * b.v * 1.1 + i));
+      const r = m * b.r * (1 + .25 * Math.sin(t * b.v * 1.4 + b.p)), a = mult * b.a * (l ? .28 : .4) * (.75 + .25 * Math.sin(t * b.v * 1.1 + i));
       const g = cx.createRadialGradient(x, y, 0, x, y, r);
       g.addColorStop(0, `rgba(${b.c},${a})`); g.addColorStop(1, `rgba(${b.c},0)`);
       cx.fillStyle = g; cx.fillRect(0, 0, w, h);
     });
   }
   maat(); addEventListener('resize', maat);
-  const t0 = performance.now(); let laatst = 0;
+  const t0 = performance.now(); let laatst = 0, vorige = 0, rust = 0, tijd = 0;
   const test = navigator.webdriver && !window.__sfeerLive; // geautomatiseerde tests: één stilstaand beeld, geen lus
   (function lus(nu) {
     if (!test) requestAnimationFrame(lus);
@@ -1685,8 +1685,12 @@ document.addEventListener('keydown', e => { if (e.key === 'Tab' || e.key.startsW
     laatst = nu;
     const d = document.getElementById('instel');
     if (d && d.open && !d.querySelector(':scope>canvas.sfc')) { const c = document.createElement('canvas'); c.className = 'sfc'; d.prepend(c); }
-    const l = licht(), t = (nu - t0) / 1000;
-    document.querySelectorAll('canvas.sfc').forEach(cv => teken(cv, t, l));
+    // In de echte app rustiger en zachter (minder afleiding); bij aanmelden en instellen levendig.
+    const inApp = !$('app').hidden && !($('instel')?.open), doel = inApp ? 1 : 0;
+    const dt = Math.min(.1, (nu - (vorige || nu)) / 1000); vorige = nu;
+    rust += (doel - rust) * Math.min(1, dt * 2);
+    tijd += dt * (1 - .72 * rust);
+    document.querySelectorAll('canvas.sfc').forEach(cv => teken(cv, tijd, licht(), 1 - .45 * rust));
   })(t0);
 })();
 
