@@ -587,7 +587,9 @@ function plaatsPauzes(tegelEl, b) {
     const kolommen = [...new Set([...vak.querySelectorAll('.pauzevak')].map(c => Math.round(c.getBoundingClientRect().left)))].sort((m, n) => m - n);
     const cellen2 = [];
     for (const [l, rr] of stukken) {
-      const sn = [l, ...kolommen.filter(k => k > l + 2 && k < rr - 2), rr];
+      // Randen die vlak bij een kolomlijn liggen sluiten er netjes op aan.
+      const klik = b => { const k = kolommen.find(k => Math.abs(k - b) <= 14); return k === undefined ? b : k; };
+      const sn = [klik(l), ...kolommen.filter(k => k > l + 2 && k < rr - 2), klik(rr)];
       for (let i = 0; i < sn.length - 1; i++) cellen2.push([sn[i], sn[i + 1]]);
     }
     for (const [l, rr] of cellen2) {

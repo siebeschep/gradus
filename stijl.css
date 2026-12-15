@@ -760,3 +760,7 @@ body::before{display:none!important}
 /* chat: ook op een laptop vult de lijst de ruimte tot vlak boven de onderkant */
 .chat .chatlijst{height:var(--chath,clamp(280px,calc(100dvh - 330px),680px))}
 main:has(.chatvol){padding-bottom:0}
+
+/* rasterlijnen als inset-schaduw: geen schuine hoekverbinding, dus geen opening op de kruispunten */
+.vakje,.pauzevak{border-left:0;border-bottom:0;box-shadow:inset 1px 0 0 var(--lijn),inset 0 -1px 0 var(--lijn)}
+.moment,.pauzetijd{border-bottom:0;box-shadow:inset 0 -1px 0 var(--lijn)}
