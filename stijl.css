@@ -782,3 +782,10 @@ main:has(.chatvol){padding-bottom:0}
 .pk{background:color-mix(in srgb,var(--vk) 14%,var(--kaartvast))}
 .pk.examentegel{background:color-mix(in srgb,var(--vk) 20%,var(--kaartvast))}
 .dagchip.examenchip{background:color-mix(in srgb,var(--vk) 20%,var(--kaartvast))}
+
+/* alle rijen in kaarten (taken, toetsen, items): afgeronde hover die iets buiten de tekst valt, scheidingslijn als pseudo-element */
+.kaart:not(.lijst) :is(.toets,.taak,.item){position:relative;border-top:0;border-radius:14px;margin-left:-10px;margin-right:-10px;padding:12px 12px;transition:background .18s}
+.kaart:not(.lijst) .item{width:calc(100% + 20px)}
+.kaart:not(.lijst) :is(.toets,.taak,.item):not(:first-child)::before{content:"";position:absolute;left:12px;right:12px;top:0;height:1px;background:var(--lijn);pointer-events:none;transition:opacity .18s}
+.kaart:not(.lijst) :is(.toets,.taak,.item):hover::before,.kaart:not(.lijst) :is(.toets,.taak,.item):hover+*::before{opacity:0}
+.kaart.lijst>:is(.item,.toets,.taak){margin-left:0;margin-right:0}
