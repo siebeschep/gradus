@@ -475,3 +475,6 @@ dialog .kaart{margin:12px 0}dialog .kaart+.knoppen,dialog .knoppen+.kaart{margin
 
 .plan>.item{padding:10px 14px;border:1px solid var(--lijn);border-radius:14px;background:var(--binnen)}
 @media (max-width:380px){nav button{font-size:8.5px!important;letter-spacing:-.04em}}
+
+.knoppen+.kaart,.knoppen+.leeg{margin-top:12px}
+.pauzelijn{position:absolute;left:0;right:0;z-index:0;pointer-events:none;border-block:1px dashed color-mix(in srgb,var(--mut) 55%,transparent);background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--mut) 14%,transparent) 0 6px,transparent 6px 12px)}

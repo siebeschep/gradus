@@ -517,6 +517,7 @@ function taakRegel(t, metVak) {
 // Pauze binnen een examen ('Pauze 10:05–10:20' in de naam of beschrijving), getekend zoals in Krijt.
 const examenPauzes = e => [...`${e.naam || ''}\n${e.beschrijving || ''}`.matchAll(/pauze\D{0,8}?(\d{1,2})[:u.](\d\d)\s*(?:[-–]|tot)\s*(\d{1,2})[:u.](\d\d)/gi)]
   .map(m => ({ van: m[1] * 60 + +m[2], tot: m[3] * 60 + +m[4] })).filter((p, i, l) => p.tot > p.van && l.findIndex(q => q.van === p.van) === i);
+const zonderPauze = t => String(t || '').replace(/[,;·-]?\s*pauze\D{0,8}?\d{1,2}[:u.]\d\d\s*(?:[-–]|tot)\s*\d{1,2}[:u.]\d\d/gi, '').trim();
 // De band komt op de hoogte van dat uur: gemeten aan de urenkolom ernaast.
 function plaatsPauzes(tegelEl, b) {
   const banden = tegelEl.querySelectorAll('.xpauze'), vak = tegelEl.closest('.rooster, .dagrij');
@@ -527,16 +528,23 @@ function plaatsPauzes(tegelEl, b) {
     const c = cellen.find(c => eind ? min > c.van && min <= c.tot : min >= c.van && min < c.tot);
     return c ? c.r.top + (min - c.van) / (c.tot - c.van) * c.r.height - t.top : (min - b.van) / (b.tot - b.van) * t.height;
   };
+  vak.querySelectorAll(`.pauzelijn[data-bron="${tegelEl.dataset.id}"]`).forEach(x => x.remove());
   for (const band of banden) {
     const boven = y(+band.dataset.p), hoog = Math.max(18, y(+band.dataset.q, true) - boven);
     band.style.top = boven - 2 + 'px'; band.style.height = hoog + 'px'; band.hidden = false;
+    // De pauze loopt door over heel de rij, ook langs lege en vrije dagen.
+    const v = vak.getBoundingClientRect(), r = band.getBoundingClientRect();
+    if (getComputedStyle(vak).position === 'static') vak.style.position = 'relative';
+    const lijn = el('span', 'pauzelijn'); lijn.dataset.bron = tegelEl.dataset.id;
+    Object.assign(lijn.style, { top: r.top - v.top + vak.scrollTop + 'px', height: r.height + 'px' });
+    vak.append(lijn);
   }
 }
 // Lesblok zoals in Krijt: vak in zijn kleur, onderwerp, leerkracht en lokaal, taken eronder.
 function tegel(b, { nr, chevron } = {}) {
   const e = b.les;
   if (!e) return el('div', 'losblok', ...b.taken.map(itemChip));
-  const k = el('div', 'pk');
+  const k = el('div', 'pk'); k.dataset.id = 'p' + Math.random().toString(36).slice(2, 8);
   k.style.setProperty('--vk', kleurVan(e.vak || e.naam));
   const uniek = sleutel => [...new Set(b.alle.map(x => x[sleutel]).filter(Boolean))].join(', ');
   const waar = [uniek('leerkracht'), uniek('lokaal')].filter(Boolean).join(' · ');
@@ -545,7 +553,7 @@ function tegel(b, { nr, chevron } = {}) {
     k.className = 'pk examentegel';
     k.append(knop('pinfo', () => detailItem(e), el('b', 'pvak', examenTitel(e)),
       el('small', 'pwaar', [`${klok(b.van)}–${klok(b.tot)}`, uniek('lokaal')].filter(Boolean).join(' · ')),
-      e.vak && e.naam && !EXAMENLES.test(e.naam) ? el('span', 'ponderwerp', e.naam) : null));
+      e.vak && zonderPauze(e.naam) && !EXAMENLES.test(e.naam) ? el('span', 'ponderwerp', zonderPauze(e.naam)) : null));
     const pauzes = examenPauzes(e).filter(p => p.van > b.van && p.tot < b.tot);
     for (const p of pauzes) {
       const band = el('span', 'xpauze', el('b', '', `Pauze ${klok(p.van)}–${klok(p.tot)}`));

@@ -47,7 +47,9 @@ function examenNu() {
 // Vanaf het eerste examen tot het einde: gewone lessen en taken verbergen. Wat ervoor valt, blijft staan.
 function verborgenBereiken(alle = agenda()) {
   if (!aan('examens')) return [];
-  return examenPeriodes(alle).map(p => { const eerste = examenLijst(p, alle)[0]; return { van: eerste ? dagSleutel(dag0(eerste.van)) : p.van, tot: p.tot }; });
+  // Tot het laatste examen: zijn alle examens voorbij, dan komen de gewone lessen en taken terug.
+  return examenPeriodes(alle).map(p => { const l = examenLijst(p, alle).sort((a, b) => new Date(a.van) - new Date(b.van)), eerste = l[0], laatste = l.at(-1);
+    return { van: eerste ? dagSleutel(dag0(eerste.van)) : p.van, tot: laatste ? dagSleutel(laatsteDag(laatste)) : p.tot }; });
 }
 function zichtbareAgenda() {
   const vrij = vrijPeriodes(), alle = agenda().filter(e => !valtWeg(e, vrij)), weg = verborgenBereiken();
@@ -83,7 +85,8 @@ const GEEN_EXAMENS = 'Nog geen examens. Smartschool geeft het rooster niet altij
 function examenKaart() {
   const p = examenNu();
   if (!p) return null;
-  const komend = examenLijst(p).filter(e => !examenVoorbij(e));
+  const alles = examenLijst(p), komend = alles.filter(e => !examenVoorbij(e));
+  if (alles.length && !komend.length) return null; // alles voorbij: niets meer te tonen
   return kaart('Examens', ...(komend.length ? komend.slice(0, 4).map(examenRegel) : [leeg(GEEN_EXAMENS)]),
     el('div', 'knoppen', knop('knop stil', () => nieuwExamen(p), '+ Examen'), knop('knop stil', () => { scherm = 'examens'; teken(); naarHoogte(0); }, 'Hele rooster')));
 }
@@ -92,6 +95,7 @@ function examenScherm() {
   if (!p) return [kaart('', leeg('Er is nu geen examenperiode.'))];
   const l = examenLijst(p), verborgen = (inst.examen?.verberg || []).length;
   return [kaart(p.naam || 'Examens', el('p', 'mut', `${volDatum(p.van + 'T00:00')} t.e.m. ${volDatum(p.tot + 'T00:00')}`),
+    l.length && l.every(examenVoorbij) ? el('p', 'mut', 'Alle examens zijn voorbij.') : null,
     ...(l.length ? l.map(examenRegel) : [leeg(GEEN_EXAMENS)]),
     el('div', 'knoppen', knop('knop', () => nieuwExamen(p), '+ Examen'),
       verborgen ? knop('knop stil', () => doe(() => bewaarExamen({ verberg: [] })), `Toon verborgen (${verborgen})`) : null))];
