@@ -1531,8 +1531,18 @@ function vertaal(t) {
   if (/failed to fetch|network|load failed/i.test(t)) return 'Geen verbinding. Controleer je internet.';
   return t;
 }
+let loginStap = 1;
+function toonLoginStap(n, focus) {
+  loginStap = n;
+  document.querySelectorAll('.lstap').forEach(d => { const aan = +d.dataset.s === n; d.hidden = !aan; if (aan) { d.classList.remove('van-rechts'); void d.offsetWidth; d.classList.add('van-rechts'); } });
+  $('lterug').hidden = n === 1; $('nieuwhier').hidden = n !== 1; $('lvolg').textContent = n === 1 ? 'Verder' : 'Meld aan';
+  $('loginstatus').textContent = '';
+  if (focus) setTimeout(() => $(n === 1 ? 'email' : 'wachtwoord').focus(), 60);
+}
+$('lterug').onclick = () => toonLoginStap(1, true);
 $('login').onsubmit = async e => {
   e.preventDefault();
+  if (loginStap === 1) { if ($('email').reportValidity()) toonLoginStap(2, true); return; }
   if (!$('wachtwoord').value) { $('loginstatus').textContent = 'Vul je wachtwoord in, of vraag een aanmeldlink.'; return; }
   $('loginstatus').textContent = 'Aanmelden…';
   const { error } = await db.auth.signInWithPassword({ email: $('email').value.trim(), password: $('wachtwoord').value });
