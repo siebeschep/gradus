@@ -1609,3 +1609,32 @@ vraagInstallatie();
 // Focusrand alleen bij toetsenbordgebruik: na een klik (en het sluiten van een venster) geen kader.
 document.addEventListener('pointerdown', () => document.documentElement.classList.add('muis'), true);
 document.addEventListener('keydown', e => { if (e.key === 'Tab' || e.key.startsWith('Arrow')) document.documentElement.classList.remove('muis'); }, true);
+
+// ---------- bewegende achtergrond (canvas; los van CSS-animaties zodat 'minder beweging' hem niet stilzet) ----------
+(function () {
+  const cv = document.getElementById('sfeerc'); if (!cv) return;
+  const cx = cv.getContext('2d'); if (!cx) return;
+  const B = [ // kleur, grootte, snelheid (rad/s), fase, baanbreedte
+    { c: [110, 92, 255], r: .62, v: .21, p: 0, ax: .42, ay: .34, a: .75 },
+    { c: [40, 170, 255], r: .55, v: .27, p: 2, ax: .45, ay: .40, a: .6 },
+    { c: [255, 90, 190], r: .5, v: .33, p: 4, ax: .40, ay: .42, a: .5 },
+    { c: [90, 240, 200], r: .42, v: .24, p: 1, ax: .45, ay: .36, a: .32 }
+  ];
+  let w = 0, h = 0, t0 = performance.now();
+  function maat() { w = cv.width = Math.max(120, Math.round(innerWidth / 4)); h = cv.height = Math.max(200, Math.round(innerHeight / 4)); }
+  function licht() { const d = document.documentElement.dataset.thema; return d === 'licht' || (d !== 'donker' && matchMedia('(prefers-color-scheme:light)').matches); }
+  function teken(nu) {
+    const t = (nu - t0) / 1000, l = licht(), m = Math.max(w, h);
+    cx.globalCompositeOperation = 'source-over'; cx.clearRect(0, 0, w, h);
+    cx.globalCompositeOperation = l ? 'source-over' : 'lighter';
+    B.forEach((b, i) => {
+      const x = w * (.5 + b.ax * Math.sin(t * b.v + b.p) + .12 * Math.sin(t * b.v * 2.3 + i)), y = h * (.5 + b.ay * Math.cos(t * b.v * .83 + b.p * 1.3) + .1 * Math.cos(t * b.v * 1.9 + i));
+      const r = m * b.r * (1 + .22 * Math.sin(t * b.v * 1.4 + b.p)), a = b.a * (l ? .35 : 1) * (.8 + .2 * Math.sin(t * b.v * 1.1 + i));
+      const g = cx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, `rgba(${b.c},${a})`); g.addColorStop(1, `rgba(${b.c},0)`);
+      cx.fillStyle = g; cx.fillRect(0, 0, w, h);
+    });
+  }
+  maat(); addEventListener('resize', maat);
+  (function lus(nu) { if (!document.hidden) teken(nu); requestAnimationFrame(lus); })(performance.now());
+})();
