@@ -60,7 +60,7 @@ function zichtbareAgenda() {
 const dagKort = s => new Date(s + 'T00:00').toLocaleDateString('nl-BE', { day: 'numeric', month: 'short' });
 function examenNotitie(start) {
   const van = dagSleutel(start), eind = new Date(start); eind.setDate(eind.getDate() + 6);
-  const w = verborgenBereiken().find(w => w.van <= dagSleutel(eind) && w.tot >= van);
+  const w = verborgenBereiken().find(w => w.van <= dagSleutel(eind) && w.tot >= van && w.tot >= dagNa(0));
   return w ? el('p', 'examennota', `Examenperiode (${dagKort(w.van)} – ${dagKort(w.tot)}): lessen en taken uit Smartschool zijn verborgen.`) : null;
 }
 
