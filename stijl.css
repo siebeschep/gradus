@@ -789,3 +789,11 @@ main:has(.chatvol){padding-bottom:0}
 .kaart:not(.lijst) :is(.toets,.taak,.item):not(:first-child)::before{content:"";position:absolute;left:12px;right:12px;top:0;height:1px;background:var(--lijn);pointer-events:none;transition:opacity .18s}
 @media (hover:hover){.kaart:not(.lijst) :is(.toets,.taak,.item):hover::before,.kaart:not(.lijst) :is(.toets,.taak,.item):hover+*::before{opacity:0}}
 .kaart.lijst>:is(.item,.toets,.taak){margin-left:0;margin-right:0}
+
+/* Pen naast de les i.p.v. in een hogere rij; kaart even hoog als een gewone les. */
+.les{position:relative}
+.les:has(.pen){padding-right:56px}
+.les .pen,.les .rij .pen{position:absolute;top:50%;right:8px;transform:translateY(-50%);min-width:36px;min-height:36px;border-radius:12px}
+@media (pointer:coarse){.les .pen,.les .rij .pen{min-width:40px;min-height:40px;border-radius:13px}}
+/* Eerste pauzebalk naast een zijtegel: ook een bovenlijn. */
+.dagrij .pauzebalk.pauzecel{border-bottom:0;box-shadow:inset 0 1px 0 var(--lijn),inset 0 -1px 0 var(--lijn)}
