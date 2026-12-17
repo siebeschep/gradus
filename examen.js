@@ -57,9 +57,11 @@ function zichtbareAgenda() {
   // Wat je zelf toevoegde, blijft altijd staan.
   return alle.filter(e => { if ((e.soort !== 'les' && e.soort !== 'taak') || !e.rij?.bron) return true; const d = dagSleutel(dag0(e.van)); return !weg.some(w => d >= w.van && d <= w.tot) || isExamenItem(e); });
 }
+const dagKort = s => new Date(s + 'T00:00').toLocaleDateString('nl-BE', { day: 'numeric', month: 'short' });
 function examenNotitie(start) {
   const van = dagSleutel(start), eind = new Date(start); eind.setDate(eind.getDate() + 6);
-  return verborgenBereiken().some(w => w.van <= dagSleutel(eind) && w.tot >= van) ? el('p', 'examennota', 'Examenperiode: lessen en taken uit Smartschool zijn verborgen.') : null;
+  const w = verborgenBereiken().find(w => w.van <= dagSleutel(eind) && w.tot >= van);
+  return w ? el('p', 'examennota', `Examenperiode (${dagKort(w.van)} – ${dagKort(w.tot)}): lessen en taken uit Smartschool zijn verborgen.`) : null;
 }
 
 const nieuwExamen = p => {
