@@ -1584,7 +1584,15 @@ $('login').noValidate = true;
 $('login').onsubmit = async e => {
   e.preventDefault();
   if (loginStap === 0) { toonLoginStap(1, true); return; }
-  if (loginStap === 1) { if ($('email').reportValidity()) toonLoginStap(2, true); return; }
+  if (loginStap === 1) {
+    if (!$('email').reportValidity()) return;
+    // Nieuw e-mailadres: meteen een code sturen. Bestaand (of onzeker): wachtwoord vragen.
+    $('lvolg').disabled = true; $('loginstatus').textContent = 'Even kijken…';
+    const { data, error } = await db.rpc('email_bestaat', { p_email: $('email').value.trim() });
+    if (!error && data === false) await stuurCode(); else toonLoginStap(2, true);
+    $('lvolg').disabled = !loginGeldig();
+    return;
+  }
   if (loginStap === 4) {
     if ($('nieuwww').value.length < 8) { $('loginstatus').textContent = 'Kies minstens 8 tekens.'; return; }
     if ($('nieuwww').value !== $('herhaalww').value) { $('loginstatus').textContent = 'De twee wachtwoorden zijn niet gelijk.'; return; }
@@ -1614,7 +1622,7 @@ $('login').onsubmit = async e => {
   }
 };
 // Een account maak je overal aan met een code uit je e-mail; een wachtwoord is niet nodig.
-$('nieuwhier').replaceChildren(el('b', '', 'Nieuw hier?'), el('span', '', 'Vul je e-mailadres in. We sturen je een code en daarna kies je een wachtwoord.'));
+$('nieuwhier').replaceChildren(el('b', '', 'Nieuw hier?'), el('span', '', 'Vul je e-mailadres in. Ben je nieuw, dan sturen we je een code en kies je daarna een wachtwoord.'));
 async function stuurCode() {
   if (!$('email').reportValidity()) return;
   $('loginstatus').textContent = 'Versturen…';
@@ -1624,7 +1632,7 @@ async function stuurCode() {
   $('codeinfo').textContent = `We stuurden een code naar ${$('email').value.trim()}. Vul die hier in.`;
 }
 $('wwaf').onclick = () => db.auth.signOut();
-$('codevraag').onclick = stuurCode; $('maillink').onclick = stuurCode; $('codeopnieuw').onclick = stuurCode;
+$('maillink').onclick = stuurCode; $('codeopnieuw').onclick = stuurCode;
 if (new URLSearchParams(location.hash.slice(1)).get('error_description')) $('loginstatus').textContent = 'Deze aanmeldlink werkt niet meer. Vraag een nieuwe aan.';
 let hadWachtwoord = false;
 // Al aangemeld geweest op dit toestel: meteen het skelet tonen in plaats van een leeg scherm.
