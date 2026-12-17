@@ -797,3 +797,13 @@ main:has(.chatvol){padding-bottom:0}
 @media (pointer:coarse){.les .pen,.les .rij .pen{min-width:40px;min-height:40px;border-radius:13px}}
 /* Eerste pauzebalk naast een zijtegel: ook een bovenlijn. */
 .dagrij .pauzebalk.pauzecel{border-bottom:0;box-shadow:inset 0 1px 0 var(--lijn),inset 0 -1px 0 var(--lijn)}
+
+/* Gsm in landscape: niet bruikbaar, vraag om rechtop te draaien. */
+#draai{display:none}
+@media (orientation:landscape) and (pointer:coarse) and (max-height:520px){
+  #draai{position:fixed;inset:0;z-index:100000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:24px;background:var(--bg);color:var(--ink)}
+  #draai svg{width:56px;height:56px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;margin-bottom:6px;animation:draaiw 2.2s ease-in-out infinite}
+  #draai b{font-size:20px}#draai span{color:var(--mut);font-size:14px}
+  body>:not(#draai){visibility:hidden}
+}
+@keyframes draaiw{0%,25%{transform:rotate(90deg)}60%,100%{transform:rotate(0)}}
