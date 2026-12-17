@@ -1111,8 +1111,8 @@ function wachtwoordKaart() {
   k.querySelector('h2, h3')?.append(' ', el('span', 'label ' + (klaar ? 'gedaan' : 'dringend'), klaar ? '✓ Ingesteld' : 'Niet ingesteld'));
   if (klaar) {
     form.hidden = true;
-    k.append(el('p', '', 'Meld je op je gsm aan met je e-mailadres en wachtwoord.'), knop('knop stil', e => { form.hidden = false; e.currentTarget.remove(); }, 'Wijzig wachtwoord'), form);
-  } else k.append(el('p', '', 'Zonder wachtwoord kan je niet aanmelden in de app op je gsm. Stel het nu in, dat duurt een halve minuut.'), form);
+    k.append(el('p', '', 'Je kan aanmelden met je wachtwoord of met een code per e-mail.'), knop('knop stil', e => { form.hidden = false; e.currentTarget.remove(); }, 'Wijzig wachtwoord'), form);
+  } else k.append(el('p', '', 'Optioneel: met een wachtwoord meld je sneller aan. Zonder wachtwoord vraag je bij het aanmelden een code per e-mail.'), form);
   return k;
 }
 function naarWachtwoord() {
@@ -1390,7 +1390,7 @@ function menu() {
     if (n === 'examens') k.classList.add('enkel-breed'); // op de gsm open je ze via Vandaag
     if (SCHERMFUNCTIE[n] && !aan(SCHERMFUNCTIE[n])) k.classList.add('grijs');
     const koppelNodig = gekoppeld === false && !isHoger();
-    if (n === 'profiel' && (koppelNodig || !heeftWachtwoord())) { k.append(el('i', 'bolletje', '!')); k.setAttribute('aria-label', heeftWachtwoord() ? 'Profiel: koppel de extensie' : 'Profiel: stel een wachtwoord in'); }
+    if (n === 'profiel' && koppelNodig) { k.append(el('i', 'bolletje', '!')); k.setAttribute('aria-label', 'Profiel: koppel de extensie'); }
     return k;
   }));
 }
@@ -1450,7 +1450,7 @@ function teken() {
   $('titel').textContent = scherm === 'vandaag' && inst.naam ? 'Dag ' + inst.naam.split(' ')[0] : SCHERMEN[scherm].titel;
   if (scherm === 'agenda') $('titel').append(weekKiezer());
   $('acties').replaceChildren(...((!SCHERMFUNCTIE[scherm] || aan(SCHERMFUNCTIE[scherm])) && SCHERMEN[scherm].acties?.() || []));
-  $('wwmelding').hidden = !gebruiker || !!BEKIJK || heeftWachtwoord() || scherm === 'profiel';
+  $('wwmelding').hidden = true;
   tekenInhoud();
   tekenBel();
   tekenOnderhoud();
@@ -1570,22 +1570,29 @@ function vertaal(t) {
   return t;
 }
 let loginStap = 0;
-function loginGeldig() { return loginStap === 0 || (loginStap === 1 ? $('email').checkValidity() && !!$('email').value.trim() : !!$('wachtwoord').value); }
+function loginGeldig() { return loginStap === 0 || (loginStap === 1 ? $('email').checkValidity() && !!$('email').value.trim() : loginStap === 3 ? /^\d{6,10}$/.test($('code').value.trim()) : !!$('wachtwoord').value); }
 function toonLoginStap(n, focus) {
   loginStap = n;
   document.querySelectorAll('.lstap').forEach(d => { const aan = +d.dataset.s === n; d.hidden = !aan; if (aan) { d.classList.remove('van-rechts'); void d.offsetWidth; d.classList.add('van-rechts'); } });
   $('lmerk').hidden = n === 0; $('lvolg').textContent = n === 0 ? 'Aanmelden' : n === 1 ? 'Verder' : 'Meld aan';
   $('loginstatus').textContent = ''; $('lvolg').disabled = !loginGeldig();
-  if (focus && n) setTimeout(() => $(n === 1 ? 'email' : 'wachtwoord').focus(), 60);
+  if (focus && n) setTimeout(() => $(n === 1 ? 'email' : n === 3 ? 'code' : 'wachtwoord').focus(), 60);
 }
-$('lterug').onclick = () => toonLoginStap(loginStap - 1, true);
+$('lterug').onclick = () => toonLoginStap(loginStap === 3 ? 1 : loginStap - 1, true);
 $('login').addEventListener('input', () => { $('lvolg').disabled = !loginGeldig(); });
 $('login').noValidate = true;
 $('login').onsubmit = async e => {
   e.preventDefault();
   if (loginStap === 0) { toonLoginStap(1, true); return; }
   if (loginStap === 1) { if ($('email').reportValidity()) toonLoginStap(2, true); return; }
-  if (!$('wachtwoord').value) { $('loginstatus').textContent = 'Vul je wachtwoord in, of vraag een aanmeldlink.'; return; }
+  if (loginStap === 3) {
+    $('loginstatus').textContent = 'Controleren…';
+    const { error } = await db.auth.verifyOtp({ email: $('email').value.trim(), token: $('code').value.trim(), type: 'email' });
+    $('loginstatus').textContent = error ? (/expired|invalid/i.test(error.message) ? 'Die code klopt niet of is verlopen. Vraag een nieuwe aan.' : vertaal(error.message)) : '';
+    if (!error) $('code').value = '';
+    return;
+  }
+  if (!$('wachtwoord').value) { $('loginstatus').textContent = 'Vul je wachtwoord in, of vraag een code per e-mail.'; return; }
   $('loginstatus').textContent = 'Aanmelden…';
   const { error } = await db.auth.signInWithPassword({ email: $('email').value.trim(), password: $('wachtwoord').value });
   $('loginstatus').textContent = error ? vertaal(error.message) : '';
@@ -1594,17 +1601,17 @@ $('login').onsubmit = async e => {
     if (!heeftWachtwoord()) db.auth.updateUser({ data: { wachtwoord: true } });
   }
 };
-// Een nieuw account maak je de eerste keer op een laptop; op een telefoon kan je alleen aanmelden.
-const isTelefoon = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600;
-$('nieuwhier').replaceChildren(...(isTelefoon
-  ? [el('b', '', 'Nog geen account? Start op een laptop'), el('span', '', `Een account maak je de eerste keer op een laptop, niet op je telefoon. Ga daar naar ${location.host}${location.pathname.replace(/\/(index\.html)?$/, '')}. Daarna meld je hier aan.`)]
-  : [el('b', '', 'Nog geen account?'), el('span', '', 'Maak het hier op je laptop: vul je e-mailadres in en kies "Stuur een aanmeldlink". De eerste keer kan dit niet op een telefoon.')]));
-$('maillink').onclick = async () => {
+// Een account maak je overal aan met een code uit je e-mail; een wachtwoord is niet nodig.
+$('nieuwhier').replaceChildren(el('b', '', 'Nieuw hier?'), el('span', '', 'Vul je e-mailadres in en we sturen je een code. Een wachtwoord is niet nodig.'));
+async function stuurCode() {
   if (!$('email').reportValidity()) return;
   $('loginstatus').textContent = 'Versturen…';
-  const { error } = await db.auth.signInWithOtp({ email: $('email').value.trim(), options: { emailRedirectTo: location.origin + location.pathname, shouldCreateUser: !isTelefoon } });
-  $('loginstatus').textContent = error ? (isTelefoon && /signups? not allowed/i.test(error.message) ? 'Voor dit e-mailadres bestaat nog geen account. Maak het eerst aan op een laptop.' : vertaal(error.message)) : 'Verstuurd. Open de link in je e-mail op dit toestel.';
-};
+  const { error } = await db.auth.signInWithOtp({ email: $('email').value.trim(), options: { emailRedirectTo: location.origin + location.pathname, shouldCreateUser: true } });
+  if (error) { $('loginstatus').textContent = vertaal(error.message); return; }
+  toonLoginStap(3, true);
+  $('codeinfo').textContent = `We stuurden een code naar ${$('email').value.trim()}. Vul die hier in.`;
+}
+$('codevraag').onclick = stuurCode; $('maillink').onclick = stuurCode; $('codeopnieuw').onclick = stuurCode;
 if (new URLSearchParams(location.hash.slice(1)).get('error_description')) $('loginstatus').textContent = 'Deze aanmeldlink werkt niet meer. Vraag een nieuwe aan.';
 let hadWachtwoord = false;
 // Al aangemeld geweest op dit toestel: meteen het skelet tonen in plaats van een leeg scherm.
@@ -1641,7 +1648,7 @@ function vraagInstallatie() {
   const d = $('installeer');
   d.replaceChildren(el('div', 'merk', Object.assign(el('img'), { src: 'icoon180.png', alt: '', width: 48, height: 48 }), el('h3', '', 'Zet Gradus op je beginscherm')),
     el('p', '', 'Dan opent het als een echte app, op volledig scherm.'), el('ol', '', ...stappen.map(t => el('li', '', t))),
-    el('p', 'mut', 'Meld je in de app aan met je e-mailadres en wachtwoord. Een aanmeldlink uit je mail opent in de browser, niet in de app.'),
+    el('p', 'mut', 'Meld je in de app aan met je e-mailadres en een code die we mailen, of met je wachtwoord.'),
     knop('knop stil', () => d.close(), 'Toch verder in de browser'));
   d.onclose = () => { if (gebruiker) naStart(); };
   toonDialoog(d);
