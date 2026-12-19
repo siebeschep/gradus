@@ -807,3 +807,7 @@ main:has(.chatvol){padding-bottom:0}
   body>:not(#draai){visibility:hidden}
 }
 @keyframes draaiw{0%,25%{transform:rotate(90deg)}60%,100%{transform:rotate(0)}}
+
+/* Datumrij van de agenda: effen, zodat de tegels er niet doorheen schemeren bij het scrollen. */
+.hoek,.dagkop{background:var(--kaartvast);-webkit-backdrop-filter:none;backdrop-filter:none}
+.dagkop.vandaag{background:color-mix(in srgb,var(--acc) 14%,var(--kaartvast))}
