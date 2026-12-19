@@ -633,9 +633,17 @@ function tegel(b, { nr, chevron } = {}) {
   return k;
 }
 // Vallen er lessen en een activiteit samen, dan staan ze naast elkaar in een eigen baan.
-const uurEind = (uren, b, s) => { if (typeof s !== 'number') return s; let t = s; while (uren[t + 1] && uren[t + 1].van < b.tot - 5) t++; return t; };
-function zijGroepen(blokken, uren) {
-  const alle = blokken.map(b => { const s = uurVan(uren, b.van); return { b, s, t: uurEind(uren, b, s) }; }), klaar = new Set(), uit = [];
+const uurEind = (uren, b, s, fijn) => {
+  if (typeof s !== 'number') return s;
+  let t = Math.floor(s); while (uren[t + 1] && uren[t + 1].van < b.tot - 5) t++;
+  // Eindigt het midden in een pauze, dan eindigt de tegel in de pauzerij (t + .5).
+  const p = fijn && pauzeNa(uren, t);
+  return p && b.tot > p.van + 5 && b.tot <= p.tot - 5 ? t + .5 : t;
+};
+// Een activiteit die in een pauze begint, begint in de pauzerij (i + .5) en niet bij het lesuur ervoor.
+const zijStart = (uren, m) => { const s = uurVan(uren, m); if (typeof s !== 'number') return s; const p = pauzeNa(uren, s); return p && m >= p.van && m < p.tot - 10 ? s + .5 : s; };
+function zijGroepen(blokken, uren, fijn = false) {
+  const alle = blokken.map(b => { const s = fijn && b.afspraak ? zijStart(uren, b.van) : uurVan(uren, b.van); return { b, s, t: uurEind(uren, b, s, fijn) }; }), klaar = new Set(), uit = [];
   for (const a of alle.filter(x => x.b.afspraak)) {
     if (klaar.has(a)) continue;
     const groep = [a]; let van = a.s, tot = a.t, meer = true;
@@ -729,12 +737,13 @@ function rooster(start) {
     zet(el('div', 'dagkop' + (isVandaag(x.d) ? ' vandaag' : ''), el('small', '', x.d.toLocaleDateString('nl-BE', { weekday: 'short' })),
       el('b', '', x.d.toLocaleDateString('nl-BE', { day: 'numeric', month: 'short' })), x.vrij ? vrijePil(x.vrij) : null, ...los.map(chip)), i + 2, 1); });
   // De rijen: wat voor de lessen valt, de lesuren met hun pauzes, en wat erna komt.
+  const startVan = b => b.afspraak ? zijStart(uren, b.van) : uurVan(uren, b.van);
   const heeft = soort => dagen.some(x => x.blokken.some(b => uurVan(uren, b.van) === soort));
   const rijen = [];
   if (heeft('voor')) rijen.push({ soort: 'voor' });
   uren.forEach((u, i) => { rijen.push({ soort: i, u }); const p = pauzeNa(uren, i); if (p) rijen.push({ soort: 'pauze', p }); });
   if (heeft('na')) rijen.push({ soort: 'na' });
-  const rijNr = i => rijen.findIndex(r => r.soort === i) + 2;
+  const rijNr = i => typeof i === 'number' && !Number.isInteger(i) ? rijen.findIndex(r => r.soort === Math.floor(i)) + 3 : rijen.findIndex(r => r.soort === i) + 2;
   const bedekt = new Set();
   dagen.forEach((x, k) => {
     // Vakantie zonder iets in het rooster: één vlak over de hele dag.
@@ -746,15 +755,17 @@ function rooster(start) {
         zet(el('div', 'vrijvak', el('b', '', x.vrij.naam), el('small', 'mut', 'geen lessen')), k + 2, `${vanaf + 2} / ${tem + 3}`);
       }
     }
-    const in_ = s => x.blokken.filter(b => uurVan(uren, b.van) === s), groepen = zijGroepen(x.blokken, uren);
+    const in_ = s => x.blokken.filter(b => startVan(b) === s), groepen = zijGroepen(x.blokken, uren, true);
     rijen.forEach((r, ri) => {
-      if (r.soort === 'pauze') return;
-      if (bedekt.has(`${k}|${r.soort}`)) return;
-      const groep = groepen.find(g => g.van === r.soort);
+      const pr = r.soort === 'pauze', sleutel = pr ? rijen[ri - 1].soort + .5 : r.soort;
+      // Een pauzerij telt enkel mee als er iets in de pauze begint.
+      if (pr && (bedekt.has(`${k}|p${ri}`) || !x.blokken.some(b => startVan(b) === sleutel))) return;
+      if (!pr && bedekt.has(`${k}|${r.soort}`)) return;
+      const groep = groepen.find(g => g.van === sleutel);
       if (groep) {
         const laatste = rijNr(groep.tot), eerste = ri + 2, rij = s => rijNr(s) - eerste + 1;
         const vak = el('div', 'zij' + (isVandaag(x.d) ? ' vandaag' : ''));
-        if (typeof groep.van === 'number') for (let i = groep.van + 1; i <= groep.tot; i++) bedekt.add(`${k}|${i}`);
+        if (typeof groep.van === 'number') { for (let i = Math.floor(groep.van) + 1; i <= groep.tot; i++) bedekt.add(`${k}|${i}`); for (let q = ri; q <= laatste - 2; q++) if (rijen[q].soort === 'pauze') bedekt.add(`${k}|p${q}`); }
         vak.append(...zijCellen(groep, (c, l) => { c.style.gridColumn = l.baan + 1; c.style.gridRow = `${rij(l.s)} / ${rij(l.t) + 1}`; }, s => uren[s]?.nr));
         groeit(vak, groep.banen);
         const nuRij = isVandaag(x.d) && rijen.findIndex((q, i) => i >= ri && i <= laatste - 2 && q.u && m >= q.u.van && m < q.u.tot);
@@ -762,15 +773,16 @@ function rooster(start) {
         zet(vak, k + 2, `${eerste} / ${laatste + 1}`);
         return;
       }
-      const hier = in_(r.soort);
+      const hier = in_(sleutel);
       // Een blokuur loopt door over de volgende lesuren, als daar niets anders staat.
-      let tot = r.soort;
-      if (typeof r.soort === 'number') {
+      let tot = pr ? Math.floor(sleutel) : r.soort;
+      if (typeof tot === 'number') {
         const einde = Math.max(0, ...hier.map(b => b.tot));
         while (uren[tot + 1] && uren[tot + 1].van < einde - 5 && !in_(tot + 1).length) { tot++; bedekt.add(`${k}|${tot}`); }
       }
-      const nuHier = r.u && isVandaag(x.d) && m >= r.u.van && m < r.u.tot;
-      zet(el('div', 'vakje' + (isVandaag(x.d) ? ' vandaag' : ''), nuHier ? nuLijn(r.u) : null, ...hier.map(b => tegel(b, { nr: r.u?.nr }))), k + 2, tot === r.soort ? ri + 2 : `${ri + 2} / ${rijNr(tot) + 1}`);
+      const nuHier = r.u && isVandaag(x.d) && m >= r.u.van && m < r.u.tot, verder = pr ? tot > Math.floor(sleutel) : tot !== r.soort;
+      if (pr) bedekt.add(`${k}|p${ri}`);
+      zet(el('div', 'vakje' + (isVandaag(x.d) ? ' vandaag' : ''), nuHier ? nuLijn({ van: r.u.van, tot: uren[tot]?.tot ?? r.u.tot }) : null, ...hier.map(b => tegel(b, { nr: r.u?.nr }))), k + 2, verder ? `${ri + 2} / ${rijNr(tot) + 1}` : ri + 2);
     });
   });
   rijen.forEach((r, ri) => {
