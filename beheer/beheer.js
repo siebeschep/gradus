@@ -289,7 +289,7 @@ function handelAf(m) {
 }
 
 // ---------- schermen ----------
-const balk = (naam, n, totaal) => { const i = el('i'); i.style.width = (totaal ? n / totaal * 100 : 0) + '%'; return el('div', 'balk', el('div', 'rij', el('span', '', naam), el('b', '', n)), el('div', 'spoor', i)); };
+const balk = (naam, n, totaal) => { const i = el('i'); i.style.width = (totaal ? n / totaal * 100 : 0) + '%'; return el('div', 'telbalk', el('div', 'rij', el('span', '', naam), el('b', '', n)), el('div', 'spoor', i)); };
 function zoekveld(tekst) { const i = el('input'); Object.assign(i, { type: 'search', placeholder: tekst, value: zoek, ariaLabel: tekst }); i.oninput = () => { zoek = i.value; const plek = $('resultaat'); plek.replaceChildren(...SCHERMEN[scherm].lijst()); }; return i; }
 function keuzeFilter(opties) { const s = el('select'); s.ariaLabel = 'Filter'; for (const [w, t] of opties) s.append(new Option(t, w)); s.value = filter; s.onchange = () => { filter = s.value; teken(); }; return s; }
 // ---------- functies aan/uit en onderhoud ----------
