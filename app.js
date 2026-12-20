@@ -16,7 +16,7 @@ const kort = d => d ? new Date(d).toLocaleDateString('nl-BE', { day: 'numeric', 
 const lang = d => new Date(d).toLocaleDateString('nl-BE', { weekday: 'long', day: 'numeric', month: 'short' });
 const uur = s => new Date(s).toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' });
 const dag0 = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
-const leeg = t => el('div', 'leeg mut', el('span', 'leegtekst', t));
+const leeg = (t, ...acties) => el('div', 'leeg mut', el('span', 'leegtekst', t), acties.length ? el('div', 'knoppen', ...acties) : null);
 const kaart = (titel, ...inhoud) => el('section', 'kaart', titel && el('h3', '', titel), ...inhoud);
 const stip = naam => { const s = el('i', 'stip'); s.style.background = kleurVan(naam); return s; };
 
@@ -60,7 +60,7 @@ function meldFout(t) {
   d.querySelector('.fout-tekst')?.remove();
   d.append(el('p', 'fout-tekst rood', t));
 }
-const doe = async actie => { try { await actie(); teken(); } catch (e) { meldFout('Niet gelukt: ' + e.message); } };
+const doe = async actie => { try { await actie(); teken(); } catch (e) { meldFout('Niet gelukt: ' + e.message); teken(); } };
 
 // ---------- soort onderwijs ----------
 const isHoger = () => inst.niveau === 'hogeschool' || inst.niveau === 'universiteit';
@@ -1002,7 +1002,7 @@ const SCHERMEN = {
       const herkansen = hVakken().filter(v => hogerVak(v).status === 'tweedezit');
       return vandaagBlokken({ ...gewoon,
         alarm: () => waarschuwing(aan('punten') ? hAlarmen(hVakken()) : []), kpis: () => aan('punten') ? hKpis() : null,
-        binnenkort: () => aan('agenda') && kaart('Deadlines en examens', ...(rest.length ? rest.slice(0, 6).map(taakKaart) : [leeg('Niets op de planning.')]), knop('knop stil', () => bewerk('agenda', null, { soort: 'taak' }), '+ Deadline')),
+        binnenkort: () => aan('agenda') && kaart('Deadlines en examens', ...(rest.length ? rest.slice(0, 6).map(taakKaart) : [leeg('Niets op de planning.', knop('knop stil', () => bewerk('agenda', null, { soort: 'taak' }), '+ Taak'))]), knop('knop stil', () => bewerk('agenda', null, { soort: 'taak' }), '+ Deadline')),
         punten: () => aan('punten') && kaart('2e zit', hLijst(herkansen, 'Geen vakken in 2e zit.'), mijnVakken().length ? null : knop('knop', nieuwVak, '+ Voeg je eerste vak toe')) });
     }
     const c = cijfers(), nieuwZichtbaar = aan('punten') && nieuwePunten().length && !(inst.vandaag?.uit || []).includes('nieuwepunten'), laatste = opDatum(c.punten).filter(p => !nieuwZichtbaar || !isNieuw(p)).slice(0, 5);
@@ -1010,7 +1010,7 @@ const SCHERMEN = {
       alarm: () => waarschuwing(aan('punten') ? vakAlarmen(c) : []),
       nieuwepunten: () => aan('punten') ? recenteKaart('Nieuwe punten') : null,
       kpis: () => aan('punten') ? kpis(c, ['Te doen', String(taken.length), taken.length === 1 ? 'taak of toets' : 'taken en toetsen']) : null,
-      binnenkort: () => onderdeel('agenda', () => kaart('Binnenkort', ...(rest.length ? rest.slice(0, 5).map(taakKaart) : [leeg('Niets op de planning.')]))),
+      binnenkort: () => onderdeel('agenda', () => kaart('Binnenkort', ...(rest.length ? rest.slice(0, 5).map(taakKaart) : [leeg('Niets op de planning.', knop('knop stil', () => bewerk('agenda', null, { soort: 'taak' }), '+ Taak'))]))),
       punten: () => onderdeel('punten', () => kaart('Laatste punten', ...(laatste.length ? laatste.map(p => toetsRegel(p, true)) : [leeg('Nog geen punten. Koppel de extensie onder Profiel.')]))) });
   } },
   examens: { titel: 'Examens', teken: () => examenScherm() },
@@ -1038,7 +1038,7 @@ const SCHERMEN = {
       : el('div', 'tegels', ...c.vakken.map(v => { const vul = el('div', 'vul'); vul.style.width = (v.totaal || 0) + '%'; vul.style.background = kleurVan(v.naam);
           return knop('kaart tegel' + (v.naam === gekozenVak ? ' gekozen' : ''), kies(v), el('div', 'rij', el('b', 'naam', v.naam), miniLijn(vakVerloop(v), v.naam)), el('div', 'groot w-' + (alarmVak(v) || 'goed'), pct(v.totaal)), el('div', 'spoor', vul), el('div', 'mut', [v.punt, alarmVak(v) && ALARM[alarmVak(v)].toLowerCase()].filter(Boolean).join(' · '))); }));
     const v = c.vakken.find(x => x.naam === gekozenVak);
-    if (!v) return [leeg('Nog geen punten.')];
+    if (!v) return [leeg('Nog geen punten.', knop('knop', () => bewerk('punt'), '+ Punt'))];
     const paneel = kaart(`${v.naam} · ${pct(v.totaal)}`,
       el('div', 'vakacties', alarmVak(v) ? el('span', 'label al-' + alarmVak(v), ALARM[alarmVak(v)]) : null, doelKnop(doelVak(v.naam), '%', () => doelVenster('Doel voor ' + v.naam, doelVak(v.naam), 100, zetDoelVak(v.naam))), aan('halen') ? knop('doelknop', () => nodigVenster(v), 'Wat moet ik halen?') : stand('halen') === 'grijs' ? Object.assign(knop('doelknop', null, 'Wat moet ik halen: binnenkort'), { disabled: true }) : null),
       ...opDatum(v.eigen).map(p => toetsRegel(p, false)));

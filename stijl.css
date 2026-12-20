@@ -977,3 +977,6 @@ body:has(#venster[open][data-ophalen]) .profavatar{visibility:hidden}
 
 @media (min-width:821px){header:has(.seg.rechts) #acties{margin-left:auto}}
 .tweekol{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tweekol label{min-width:0}@media (max-width:420px){.tweekol{grid-template-columns:1fr}}
+
+body{font-variant-numeric:tabular-nums}
+.leeg .knoppen{margin-top:10px;justify-content:center}

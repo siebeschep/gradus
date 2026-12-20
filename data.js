@@ -83,12 +83,14 @@ async function laadScholen() {
 const schoolVan = id => scholen?.find(s => s.id === id);
 async function zetRij(r, w) {
   r = actueel(r);
-  if (BEKIJK) { const nieuw = { ...r, ...w }; await beheerItem(r, nieuw.eigen, nieuw.verwijderd); }
-  else {
+  if (BEKIJK) { const nieuw = { ...r, ...w }; await beheerItem(r, nieuw.eigen, nieuw.verwijderd); Object.assign(r, w); return; }
+  // Meteen in de app tonen, en terugdraaien als het opslaan mislukt.
+  const oud = Object.fromEntries(Object.keys(w).map(k => [k, r[k]]));
+  Object.assign(r, w);
+  try {
     const { error } = await db.from('items').update({ ...w, bijgewerkt: new Date().toISOString() }).eq('soort', r.soort).eq('id', r.id);
     fout(error);
-  }
-  Object.assign(r, w);
+  } catch (e) { Object.assign(r, oud); throw e; }
 }
 // velden = de volledige inhoud uit het formulier; enkel wat afwijkt van Smartschool wordt bewaard.
 async function bewaarItem(soort, r, velden) {
