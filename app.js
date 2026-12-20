@@ -1024,9 +1024,10 @@ const SCHERMEN = {
     const s = el('select'); s.ariaLabel = 'Periode';
     s.append(new Option('Heel het jaar', ''), ...[...new Set([...lijst('punt').map(semesterVan), Number(huidigSemester())])].sort().map(n => new Option('Semester ' + n, String(n))));
     s.value = periode; s.onchange = () => { periode = s.value; teken(); };
-    return [s, el('div', 'seg', ...['tabel', 'tegels'].map(w => { const k = knop('', () => { weergave = w; teken(); }, w[0].toUpperCase() + w.slice(1)); k.setAttribute('aria-pressed', weergave === w); return k; })), knop('knop', () => bewerk('punt', null, { vak: gekozenVak, datum: new Date().toISOString().slice(0, 10) }), '+ Punt')];
+    return [s, el('div', 'seg', ...['tabel', 'tegels', ...(lijst('rapport').length ? ['rapport'] : [])].map(w => { const k = knop('', () => { weergave = w; teken(); }, w[0].toUpperCase() + w.slice(1)); k.setAttribute('aria-pressed', weergave === w); return k; })), knop('knop', () => bewerk('punt', null, { vak: gekozenVak, datum: new Date().toISOString().slice(0, 10) }), '+ Punt')];
   }, teken() {
     if (isHoger()) return hogerPunten();
+    if (weergave === 'rapport' && lijst('rapport').length) return rapportScherm();
     const c = cijfers();
     if (!c.vakken.some(v => v.naam === gekozenVak)) gekozenVak = c.vakken[0]?.naam || '';
     const kies = v => () => { gekozenVak = v.naam; teken(); if (smal()) $('scherm').querySelector('.kolommen > div:last-child')?.scrollIntoView({ behavior: 'smooth' }); };
@@ -1635,6 +1636,35 @@ $('onderhoudafmelden').onclick = () => db.auth.signOut({ scope: 'local' });
 $('onderhoudopnieuw').onclick = () => ververs();
 $('wwmelding').onclick = naarWachtwoord;
 $('bel').onclick = () => doe(async () => { await laadNotis(); notiVenster(); });
+
+// ---------- rapporten (uit Skore, via de extensie) ----------
+let gekozenRapport = '';
+function rapportScherm() {
+  const alle = lijst('rapport').sort((x, y) => (y.datum || '').localeCompare(x.datum || ''));
+  // Standaard het laatste rapport dat al uit is; anders het eerste.
+  if (!alle.some(r => r.id === gekozenRapport)) gekozenRapport = (alle.find(r => !r.datum || Date.parse(r.datum) <= Date.now()) || alle[0]).id;
+  const r = alle.find(x => x.id === gekozenRapport);
+  const totaal = v => v.pct ?? v.dw;
+  const kiezer = alle.length > 1 && el('div', 'seg rapportkies', ...alle.map(x => { const k = knop('', () => { gekozenRapport = x.id; teken(); }, x.naam || x.titel); k.setAttribute('aria-pressed', x.id === r.id); return k; }));
+  const kop = el('section', 'kaart rapportkop', el('div', 'rij', el('div', '', el('h3', '', r.naam || r.titel), el('p', 'mut', [r.klas, r.schooljaar, r.datum && new Date(r.datum).toLocaleDateString('nl-BE', { day: 'numeric', month: 'long', year: 'numeric' })].filter(Boolean).join(' · '))),
+    r.link && Object.assign(el('a', 'knop stil', 'Origineel rapport'), { href: r.link, target: '_blank', rel: 'noopener' })));
+  const kolom = (naam, w) => el('span', 'rapkol', w === null || w === undefined ? '–' : pct(w));
+  const rijen = r.vakken.filter(v => v.dw !== null || v.pw !== null || v.pct !== null);
+  const tabel = kaart('Cijfers per vak',
+    el('div', 'raprij raphoofd mut', el('span', '', 'Vak'), el('span', 'rapkol', 'DW'), el('span', 'rapkol', 'PW'), el('span', 'rapkol', 'Tot.'), el('span', 'rapkol', 'Doel')),
+    ...(rijen.length ? rijen.map(v => {
+      const t = totaal(v), d = doelVak(v.naam), a = alarm(t, 50, d);
+      const verschil = d && t !== null && t !== undefined ? el('small', 'rapverschil ' + (t >= d ? 'boven' : 'onder'), (t >= d ? '+' : '−') + Math.abs(Math.round(t - d))) : null;
+      return el('div', 'raprij', el('b', 'naam', stip(v.naam), v.naam), kolom('DW', v.dw), kolom('PW', v.pw),
+        el('b', 'rapkol w-' + (a || 'goed'), pct(t)), el('span', 'rapkol', d ? el('span', '', pct(d), verschil) : '–'));
+    }) : [leeg('Nog geen cijfers op dit rapport.')]));
+  const commentaar = r.vakken.filter(v => v.opmerking);
+  const tekst = (titel, t) => t ? kaart(titel, el('p', 'rapporttekst', t)) : null;
+  return [kiezer, kop, tabel,
+    commentaar.length ? kaart('Opmerkingen per vak', ...commentaar.map(v => el('div', 'rapopm', el('b', '', stip(v.naam), v.naam), el('p', 'rapporttekst', v.opmerking)))) : null,
+    tekst('Titulariscommentaar', r.titularis), tekst('Klassenraad', r.klassenraad),
+    r.afwezig?.length ? kaart('Afwezigheden', el('div', 'rapafw', ...r.afwezig.map(x => el('span', 'label', x.naam + ': ' + x.aantal)))) : null].filter(Boolean);
+}
 
 // ---------- extensie ----------
 let bezig = false, stilte;
