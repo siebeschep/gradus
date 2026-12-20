@@ -951,3 +951,10 @@ nav.met-balk button,.seg.met-balk button{z-index:1}
 
 /* zwevende avatar nooit boven het wachtscherm */
 body:has(#venster[open][data-ophalen]) .profavatar{visibility:hidden}
+
+/* iOS-app: de pagina eindigt boven de thuisbalk; schilder eronder door en schuif vaste elementen op */
+:root.app-modus main{bottom:calc(-1 * var(--gat,0px));padding-bottom:calc(96px + var(--gat,0px))}
+:root.app-modus nav{bottom:calc(8px + var(--gat,0px))}
+:root.app-modus .sync{bottom:calc(76px + var(--gat,0px))}
+:root.app-modus #toast{bottom:calc(86px + var(--gat,0px))}
+@media (max-width:820px){:root.app-modus #update{bottom:calc(78px + var(--gat,0px))}:root.app-modus #timerpil{bottom:calc(86px + var(--gat,0px))}}

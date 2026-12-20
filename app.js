@@ -1587,6 +1587,13 @@ document.addEventListener('pointerdown', e => {
 const blok = k => el('i', k);
 const alsApp = !!navigator.standalone || matchMedia('(display-mode: standalone)').matches;
 document.documentElement.classList.toggle('app-modus', alsApp);
+// iOS-app: ligt de pagina korter dan het scherm (thuisbalk), dan meten we dat stuk en vullen het op.
+const meetGat = () => {
+  if (!alsApp) return;
+  const g = screen.height - innerHeight;
+  document.documentElement.style.setProperty('--gat', (matchMedia('(orientation:portrait)').matches && g > 0 && g < 60 ? Math.round(g) : 0) + 'px');
+};
+meetGat(); addEventListener('resize', meetGat); addEventListener('orientationchange', () => setTimeout(meetGat, 300));
 // Als app op de gsm schuift niet de pagina maar <main>.
 const schuiver = () => getComputedStyle(document.querySelector('main')).position === 'fixed' ? document.querySelector('main') : document.scrollingElement;
 const naarHoogte = y => schuiver().scrollTo(0, y);
