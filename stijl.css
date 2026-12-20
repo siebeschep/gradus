@@ -881,3 +881,26 @@ nav.met-balk button,.seg.met-balk button{z-index:1}
 @keyframes vlekdrijf{0%{transform:translate(-4%,-3%) rotate(0) scale(1)}50%{transform:translate(5%,4%) rotate(25deg) scale(1.15)}100%{transform:translate(-2%,6%) rotate(-15deg) scale(1.05)}}
 @keyframes vlekdrijf2{0%{transform:translate(4%,5%) rotate(0) scale(1.1)}100%{transform:translate(-6%,-4%) rotate(-30deg) scale(.95)}}
 #venster[data-ophalen]::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 70px rgba(200,190,220,.16)}
+
+/* Reveal: verticale, schermvullende slides met kleurverloop. */
+.reveal{position:fixed;inset:0;z-index:9000;background:#141211;animation:wachtin .45s var(--glad) both;transition:opacity .35s}
+.reveal.weg{opacity:0}
+.revpager{position:absolute;inset:0;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none}
+.revpager::-webkit-scrollbar{display:none}
+.revslide{position:relative;height:100%;min-height:100dvh;scroll-snap-align:start;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;overflow:hidden;color:#fff}
+.revslide.oranje{background:linear-gradient(180deg,#4a2a52 0%,#a24a1c 45%,#2c3f78 100%)}
+.revslide.groen{background:linear-gradient(180deg,#27365f 0%,#2f6a3a 50%,#5a3a78 100%)}
+.revslide.paars{background:linear-gradient(180deg,#3b2a6e 0%,#7a3fa8 50%,#c0612b 100%)}
+.revslide.blauw{background:linear-gradient(180deg,#a24a1c 0%,#34508f 50%,#1d2550 100%)}
+.revslide .wachtvlek{opacity:.7;filter:blur(50px)}
+.revtekst{position:relative;z-index:1;max-width:420px;opacity:0;transform:translateY(24px);transition:opacity .7s var(--glad),transform .7s var(--glad)}
+.revslide.actief .revtekst{opacity:1;transform:none}
+.revtekst h2{font-family:ui-serif,"New York",Georgia,serif;font-weight:700;font-size:clamp(30px,8vw,46px);line-height:1.1;letter-spacing:-.015em;margin:0 0 18px;text-shadow:0 2px 24px rgba(0,0,0,.25)}
+.revlabel{display:inline-block;padding:8px 16px;border-radius:99px;background:rgba(255,255,255,.88);color:#1d1b25;font-family:ui-serif,"New York",Georgia,serif;font-weight:600;font-size:15px;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+.revtekst p{margin:18px 0 0;font-size:15px;opacity:.8}
+.revsluit{position:absolute;top:calc(14px + env(safe-area-inset-top));left:14px;z-index:2;width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;font-size:16px;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.revdots{position:absolute;right:14px;top:50%;transform:translateY(-50%);z-index:2;display:flex;flex-direction:column;gap:9px}
+.revdots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.4);transition:transform .3s var(--veer),background .3s}
+.revdots i.aan{background:#fff;transform:scale(1.5)}
+.revhint{position:absolute;bottom:calc(26px + env(safe-area-inset-bottom));left:0;right:0;text-align:center;color:rgba(255,255,255,.7);font-size:13px;z-index:2;animation:revhint 1.6s ease-in-out infinite}
+@keyframes revhint{50%{transform:translateY(-6px);opacity:.4}}

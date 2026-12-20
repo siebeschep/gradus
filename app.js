@@ -1110,7 +1110,7 @@ function volgOphalen(v) {
   clearTimeout(ophaalWacht);
   if (v.bezig) vensterOphalen(v.pct || 1, v.stap || 'Ophalen…', 'Laat Chrome open. Je mag dit venster sluiten.');
   else if (v.fouten?.length) vensterOphalen(v.pct === 100 ? 100 : 0, 'Niet alles gelukt', v.fouten.join(' · '), knop('knop', haalNu, 'Opnieuw proberen'));
-  else vensterOphalen(100, 'Alles opgehaald', 'Je gegevens staan in Gradus.');
+  else vensterOphalen(100, 'Alles opgehaald', 'Je gegevens staan in Gradus.', knop('knop', () => { $('venster').close(); reveal(); }, 'Bekijk je overzicht'));
 }
 
 // ---------- profiel en koppelen ----------
@@ -1141,7 +1141,7 @@ function profiel() {
       el('div', 'knoppen', knop('knop stil', () => instellen(), 'Aanpassen'))),
     !hoger && kaart('Smartschool-extensie', el('p', '', extensie ? 'Extensie gevonden in deze browser.' : aanraak() ? 'De extensie werkt op je laptop in Chrome. Wat ze daar ophaalt, verschijnt hier vanzelf.' : 'Niet gevonden. Installeer of herlaad de extensie in Chrome op je laptop en herlaad deze pagina.'),
       gekoppeld && el('p', 'opgehaald', el('b', '', 'Laatst opgehaald: '), laatstOpgehaald ? wanneer(laatstOpgehaald) : 'nog niet'),
-      el('div', 'knoppen', extensie && knop('knop', koppel, 'Koppel extensie'), extensie && knop('knop stil', haalNu, 'Nu ophalen'), knop('knop stil', () => toonUitleg(), 'Uitleg'))),
+      el('div', 'knoppen', knop('knop stil', reveal, 'Je overzicht'), extensie && knop('knop', koppel, 'Koppel extensie'), extensie && knop('knop stil', haalNu, 'Nu ophalen'), knop('knop stil', () => toonUitleg(), 'Uitleg'))),
     hoger ? kaart('Zo wordt je gemiddelde berekend', ...hogerUitleg()) : kaart('Zo wordt je totaal berekend',
       el('p', '', el('b', '', 'Per vak: '), `dagelijks werk ${inst.aandeel}% + proefwerken ${100 - inst.aandeel}%.`, ' Nog geen proefwerk, dan telt enkel dagelijks werk.'),
       schoolVan(inst.school)?.dw >= 0 && schoolVan(inst.school)?.dw !== null ? el('p', 'mut', normaal(schoolVan(inst.school))) : null,
@@ -1908,4 +1908,29 @@ if (matchMedia('(hover:hover) and (pointer:fine)').matches) {
     }
   }, { passive: true });
   document.addEventListener('pointerout', e => { const k = e.target.closest?.('.magneet'); if (k && !k.contains(e.relatedTarget)) { k.style.transform = ''; k.classList.remove('magneet'); } });
+}
+
+// ---------- reveal: schermvullende slides met kleurverloop (naar de reveal van Quest) ----------
+function reveal() {
+  const c = cijfers(), open = takenOpen().filter(t => !t.klaar).length, naam = (gebruiker?.user_metadata?.naam || '').split(' ')[0];
+  const sterk = c.rang[0], zwak = c.rang.length > 1 ? c.rang.at(-1) : null, n = c.punten.length;
+  const slides = [
+    ['Dit is je schooljaar tot nu toe.', 'Je overzicht', 'oranje', n ? `${n} punten in ${c.vakken.length} vakken` : 'Nog geen punten binnen'],
+    sterk && [`${sterk.naam} is je sterkste vak.`, 'Sterkste vak', 'groen', pct(sterk.totaal)],
+    zwak && [`Bij ${zwak.naam} valt de meeste winst te halen.`, 'Meeste winst', 'paars', pct(zwak.totaal)],
+    c.totaal !== null && [`Samen sta je op ${pct(c.totaal)}.`, 'Totaal', 'blauw', 'gemiddelde van al je vakken'],
+    [open ? `Nog ${open} ${open === 1 ? 'taak' : 'taken'} te doen.` : 'Je hebt niets meer open staan.', 'Taken', 'oranje', open ? 'Vink ze af in je agenda' : 'Geniet ervan'],
+  ].filter(Boolean);
+  const o = el('div', 'reveal'); o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', 'Je overzicht');
+  const sluit = knop('revsluit', () => { o.classList.add('weg'); setTimeout(() => o.remove(), 350); document.removeEventListener('keydown', esc); }, '✕'); sluit.setAttribute('aria-label', 'Sluiten');
+  const esc = e => { if (e.key === 'Escape') sluit.click(); }; document.addEventListener('keydown', esc);
+  const dots = el('div', 'revdots', ...slides.map(() => el('i')));
+  const lijst_ = slides.map(([tekst, label, kleur, sub], i) => {
+    const s = el('section', 'revslide ' + kleur, el('div', 'wachtvlek'), el('div', 'revtekst', el('h2', '', tekst), el('span', 'revlabel', label), el('p', '', sub)));
+    s.dataset.i = i; return s;
+  });
+  const pager = el('div', 'revpager', ...lijst_);
+  o.append(pager, sluit, dots, el('div', 'revhint', 'Veeg omhoog'));
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { lijst_.forEach(s => s.classList.toggle('actief', s === e.target)); [...dots.children].forEach((d, i) => d.classList.toggle('aan', i === +e.target.dataset.i)); o.querySelector('.revhint').hidden = +e.target.dataset.i > 0; } }), { root: pager, threshold: .6 });
+  document.body.append(o); lijst_.forEach(s => io.observe(s));
 }
