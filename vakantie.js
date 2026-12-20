@@ -1,11 +1,13 @@
 // Vakanties en vrije dagen, zoals in Krijt: dan is er geen les.
 // Wordt vóór app.js geladen: hier staan enkel functies, die pas later lopen.
 var vakanties = []; // door de beheerder ingevoerd
+var examenperiodesBeheer = []; // door de beheerder ingevoerd
 var semesters = []; // begin van semester 1 en 2, door de beheerder (per school, niveau of iedereen)
 async function laadVakanties() {
-  const [r, s] = await Promise.all([db.from('vakanties').select('id,naam,van,tot,bereik,doel').order('van'), db.from('semesters').select('id,start1,start2,bereik,doel').order('start1')]);
+  const [r, s, x] = await Promise.all([db.from('vakanties').select('id,naam,van,tot,bereik,doel').order('van'), db.from('semesters').select('id,start1,start2,bereik,doel').order('start1'), db.from('examenperiodes').select('id,naam,van,tot,bereik,doel').order('van')]);
   if (!r.error && Array.isArray(r.data)) vakanties = r.data;
   if (!s.error && Array.isArray(s.data)) semesters = s.data;
+  if (!x.error && Array.isArray(x.data)) examenperiodesBeheer = x.data;
 }
 // Welke semesterdata gelden voor mij op dag d? Jezelf > school > niveau > iedereen. Zonder data: februari t.e.m. augustus = semester 2.
 const jaarLater = s => (Number(s.slice(0, 4)) + 1) + s.slice(4);

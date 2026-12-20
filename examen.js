@@ -13,7 +13,8 @@ function examenPeriodes(alle = agenda(), ookUit = false) {
   const eigen = inst.examen?.periodes || [];
   const auto = alle.filter(e => e.soort === 'andere' && PROEF.test(e.naam || '') && laatsteDag(e) > dag0(e.van))
     .map(e => ({ sleutel: e.id, naam: e.naam, van: dagSleutel(dag0(e.van)), tot: dagSleutel(laatsteDag(e)), auto: true }));
-  return [...auto.map(p => ({ ...p, ...eigen.find(x => x.sleutel === p.sleutel) })), ...eigen.filter(x => String(x.sleutel).startsWith('eigen-'))]
+  const beheer = examenperiodesBeheer.filter(voorMij).map(b => ({ sleutel: 'beheer-' + b.id, naam: b.naam, van: b.van, tot: b.tot, auto: true, beheer: true }));
+  return [...[...auto, ...beheer].map(p => ({ ...p, ...eigen.find(x => x.sleutel === p.sleutel) })), ...eigen.filter(x => String(x.sleutel).startsWith('eigen-'))]
     .filter(p => ookUit || !p.uit).sort((a, b) => a.van.localeCompare(b.van));
 }
 // Zelf als examen toegevoegd: telt altijd, ook buiten een examenperiode.
@@ -116,11 +117,11 @@ function periodeVenster(p) {
   });
   const form = el('form', '', kop, el('label', '', 'Naam', naam), el('label', '', 'Van', van), el('label', '', 'Tot en met', tot), el('label', 'keuze heledag', mee, 'Gebruik deze periode'),
     el('div', 'knoppen', el('button', 'knop', 'Opslaan'), knop('knop stil', () => d.close(), 'Annuleer'),
-      p && !p.auto ? knop('knop stil rood', () => zet(null), 'Verwijder') : p && (inst.examen?.periodes || []).some(x => x.sleutel === p.sleutel) ? knop('knop stil', () => zet(null), 'Terug naar Smartschool') : null));
+      p && !p.auto ? knop('knop stil rood', () => zet(null), 'Verwijder') : p && (inst.examen?.periodes || []).some(x => x.sleutel === p.sleutel) ? knop('knop stil', () => zet(null), 'Terug naar standaard') : null));
   form.onsubmit = e => {
     e.preventDefault();
     if (tot.value < van.value) return meldFout('Het einde ligt voor het begin.');
-    zet({ sleutel: p?.sleutel || 'eigen-' + crypto.randomUUID(), naam: naam.value.trim(), van: van.value, tot: tot.value, uit: !mee.checked, auto: !!p?.auto });
+    zet({ sleutel: p?.sleutel || 'eigen-' + crypto.randomUUID(), naam: naam.value.trim(), van: van.value, tot: tot.value, uit: !mee.checked, auto: !!p?.auto, beheer: !!p?.beheer });
   };
   delete d.dataset.uitleg; delete d.dataset.ophalen;
   d.replaceChildren(form);
@@ -131,7 +132,7 @@ function examenInstelKaart() {
   const kort = s => new Date(s + 'T00:00').toLocaleDateString('nl-BE', { day: 'numeric', month: 'short' });
   const l = examenPeriodes(agenda(), true).filter(p => p.tot >= dagNa(0));
   return kaart('Examenmodus', el('p', 'mut', 'Twee weken vooraf komt je examenrooster naar voren. Vanaf het eerste examen verdwijnen de lessen en taken uit Smartschool.'),
-    ...l.map(p => el('div', 'regel', el('div', 'groei', el('b', '', p.naam || 'Examens'), el('small', 'mut', `${kort(p.van)} – ${kort(p.tot)}${p.auto ? ' · uit Smartschool' : ''}${p.uit ? ' · uit' : ''}`)), knop('knop stil klein', () => periodeVenster(p), 'Aanpassen'))),
+    ...l.map(p => el('div', 'regel', el('div', 'groei', el('b', '', p.naam || 'Examens'), el('small', 'mut', `${kort(p.van)} – ${kort(p.tot)}${p.beheer ? ' · van je school' : p.auto ? ' · uit Smartschool' : ''}${p.uit ? ' · uit' : ''}`)), knop('knop stil klein', () => periodeVenster(p), 'Aanpassen'))),
     l.length ? null : leeg('Geen examenperiode gepland.'),
     el('div', 'knoppen', knop('knop stil', () => periodeVenster(), '+ Examenperiode')));
 }

@@ -8,7 +8,7 @@ const leeg = t => el('div', 'leeg mut', t);
 const NIVEAUS = { secundair: 'Secundair', hogeschool: 'Hogeschool', universiteit: 'Universiteit' };
 const datum = d => d ? new Date(d).toLocaleDateString('nl-BE', { day: 'numeric', month: 'short', year: 'numeric' }) : 'nooit';
 
-let rapporten = [], groepen = [], ledenTel = {}, meldingen = [], wie_ = null, soort = 'punt', items = [], info = { contact: '', ouder: '' }, gebruikers = [], scholen = [], vakanties = [], semesters = [], scherm = 'overzicht', zoek = '', filter = '';
+let rapporten = [], groepen = [], ledenTel = {}, meldingen = [], wie_ = null, soort = 'punt', items = [], info = { contact: '', ouder: '' }, gebruikers = [], scholen = [], vakanties = [], semesters = [], examens = [], scherm = 'overzicht', zoek = '', filter = '';
 const schoolVan = id => scholen.find(s => s.id === id);
 const opSchool = id => gebruikers.filter(g => g.school === id).length;
 
@@ -37,6 +37,8 @@ async function laad() {
   vakanties = Array.isArray(v.data) ? v.data : ok(v) || [];
   const sm = await db.from('semesters').select('*').order('start1');
   semesters = Array.isArray(sm.data) ? sm.data : [];
+  const ex = await db.from('examenperiodes').select('*').order('van');
+  examens = Array.isArray(ex.data) ? ex.data : [];
   try {
     const [r, gr, l] = await Promise.all([db.from('rapporten').select('*').order('aangemaakt', { ascending: false }), db.from('groepen').select('id,naam,soort,eigenaar,aangemaakt').order('aangemaakt', { ascending: false }), db.from('groep_leden').select('groep_id')]);
     rapporten = Array.isArray(r.data) ? r.data : []; groepen = Array.isArray(gr.data) ? gr.data : []; ledenTel = {};
@@ -326,10 +328,13 @@ function onderhoudKaart() {
 }
 
 const SCHERMEN = {
-  vakanties: { titel: 'Vakanties', acties: () => [knop('knop stil', () => bewerkSemester(), '+ Semester'), knop('knop', () => bewerkVakantie(), '+ Vakantie')], teken() {
+  vakanties: { titel: 'Vakanties', acties: () => [knop('knop stil', () => bewerkSemester(), '+ Semester'), knop('knop stil', () => bewerkExamen(), '+ Examenperiode'), knop('knop', () => bewerkVakantie(), '+ Vakantie')], teken() {
     const mist = KALENDER.filter(([, van, tot]) => !vakanties.some(v => v.van <= van && v.tot >= tot && v.bereik !== 'school'));
     const vandaag = new Date().toLocaleDateString('sv-SE');
-    return [kaart('Semesters', el('p', 'mut', 'Wanneer begint semester 1 en 2? Een leerling kan het zelf aanpassen; anders wint je school, dan het niveau, dan iedereen.'), ...(semesters.length ? semesters.map(s => el('div', 'regel' + (jaarLater(s.start1) <= vandaag ? ' voorbij' : ''),
+    return [kaart('Examenperiodes', el('p', 'mut', 'Tijdens een examenperiode verdwijnen lessen en taken uit Smartschool en komt het examenrooster naar voren. Een leerling kan dit voor zichzelf uitzetten of aanpassen.'), ...(examens.length ? examens.map(x => el('div', 'regel' + (x.tot < vandaag ? ' voorbij' : ''),
+        el('div', 'groei', el('b', '', x.naam), el('small', 'mut', `${periodeTekst(x)} · ${voorWieVrij(x)}`)),
+        el('div', 'knoppen', knop('knop stil', () => bewerkExamen(x), 'Aanpassen'), knop('knop stil rood', async () => { if (await bevestig(`${x.naam} verwijderen?`)) doe(async () => ok(await db.from('examenperiodes').delete().eq('id', x.id)), 'Verwijderd.'); }, 'Wis')))) : [leeg('Nog geen examenperiodes.')])),
+      kaart('Semesters', el('p', 'mut', 'Wanneer begint semester 1 en 2? Een leerling kan het zelf aanpassen; anders wint je school, dan het niveau, dan iedereen.'), ...(semesters.length ? semesters.map(s => el('div', 'regel' + (jaarLater(s.start1) <= vandaag ? ' voorbij' : ''),
         el('div', 'groei', el('b', '', `Semester 1: ${kortDag(s.start1)} · Semester 2: ${kortDag(s.start2)}`), el('small', 'mut', voorWieVrij(s))),
         el('div', 'knoppen', knop('knop stil', () => bewerkSemester(s), 'Aanpassen'), knop('knop stil rood', async () => { if (await bevestig('Deze semesterdata verwijderen?')) doe(async () => ok(await db.from('semesters').delete().eq('id', s.id)), 'Verwijderd.'); }, 'Wis')))) : [leeg('Nog geen semesterdata: Gradus rekent februari t.e.m. augustus als semester 2.')])),
       mist.length ? kaart('Vlaamse schoolkalender 2026-2027', el('p', 'mut', `${mist.length} periode${mist.length > 1 ? 's staan' : ' staat'} er nog niet in.`), el('div', 'knoppen', knop('knop', () => doe(async () => ok(await db.from('vakanties').insert(mist.map(([naam, van, tot]) => ({ naam, van, tot, bereik: 'niveau', doel: 'secundair' })))), 'Ingevuld.'), 'Invullen'))) : null,
@@ -454,6 +459,19 @@ function bewerkSemester(x) {
   };
   opslaan.melding = v => { const r = rij(v); return { doelen: [[r.bereik, r.doel]], titel: 'Semesterdata aangepast', tekst: `Semester 1 begint op ${kortDag(r.start1)}, semester 2 op ${kortDag(r.start2)}.`, scherm: 'punten' }; };
   formulier(x ? 'Semesters aanpassen' : 'Semesters instellen', [['start1', 'Begin semester 1', x?.start1, 'date'], ['start2', 'Begin semester 2', x?.start2, 'date'],
+    ['voor', 'Voor wie', x ? `${x.bereik}:${x.bereik === 'iedereen' ? '' : x.doel}` : 'niveau:secundair', keuzes]], opslaan);
+}
+function bewerkExamen(x) {
+  const keuzes = [['iedereen:', 'Iedereen'], ...Object.entries(NIVEAUS).map(([k, t]) => ['niveau:' + k, t]), ...scholen.filter(s => s.status === 'goed').map(s => ['school:' + s.id, s.naam])];
+  const rij = v => { const [bereik, doel] = v.voor.split(':'); return { naam: v.naam, van: v.van, tot: v.tot || v.van, bereik, doel }; };
+  const opslaan = async v => {
+    const r = rij(v);
+    if (!r.naam || !r.van) throw new Error('Vul een naam en een datum in.');
+    if (r.tot < r.van) throw new Error('Het einde ligt voor het begin.');
+    ok(x ? await db.from('examenperiodes').update(r).eq('id', x.id) : await db.from('examenperiodes').insert(r));
+  };
+  opslaan.melding = v => { const r = rij(v); return { doelen: [[r.bereik, r.doel]], titel: x ? 'Examenperiode aangepast' : 'Nieuwe examenperiode', tekst: `${r.naam}: ${periodeTekst(r)}`, scherm: 'examens' }; };
+  formulier(x ? 'Examenperiode aanpassen' : 'Examenperiode', [['naam', 'Naam', x?.naam || 'Examens', 'text'], ['van', 'Van', x?.van, 'date'], ['tot', 'Tot en met', x?.tot, 'date'],
     ['voor', 'Voor wie', x ? `${x.bereik}:${x.bereik === 'iedereen' ? '' : x.doel}` : 'niveau:secundair', keuzes]], opslaan);
 }
 function bewerkVakantie(x) {
