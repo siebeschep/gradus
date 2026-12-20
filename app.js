@@ -1024,14 +1024,14 @@ const SCHERMEN = {
     const s = el('select'); s.ariaLabel = 'Periode';
     s.append(new Option('Heel het jaar', ''), ...[...new Set([...lijst('punt').map(semesterVan), Number(huidigSemester())])].sort().map(n => new Option('Semester ' + n, String(n))));
     s.value = periode; s.onchange = () => { periode = s.value; teken(); };
-    return [s, el('div', 'seg', ...['tabel', 'tegels', ...(lijst('rapport').length ? ['rapport'] : [])].map(w => { const k = knop('', () => { weergave = w; teken(); }, w[0].toUpperCase() + w.slice(1)); k.setAttribute('aria-pressed', weergave === w); return k; })), knop('knop', () => bewerk('punt', null, { vak: gekozenVak, datum: new Date().toISOString().slice(0, 10) }), '+ Punt')];
+    return [s, lijst('rapport').length ? el('div', 'seg', ...['tabel', 'rapport'].map(w => { const k = knop('', () => { weergave = w; teken(); }, w[0].toUpperCase() + w.slice(1)); k.setAttribute('aria-pressed', weergave === w); return k; })) : null, knop('knop', () => bewerk('punt', null, { vak: gekozenVak, datum: new Date().toISOString().slice(0, 10) }), '+ Punt')];
   }, teken() {
     if (isHoger()) return hogerPunten();
     if (weergave === 'rapport' && lijst('rapport').length) return rapportScherm();
     const c = cijfers();
     if (!c.vakken.some(v => v.naam === gekozenVak)) gekozenVak = c.vakken[0]?.naam || '';
     const kies = v => () => { gekozenVak = v.naam; teken(); if (smal()) $('scherm').querySelector('.kolommen > div:last-child')?.scrollIntoView({ behavior: 'smooth' }); };
-    const overzicht = weergave === 'tabel'
+    const overzicht = true
       ? el('div', 'kaart lijst vakkenlijst', ...c.vakken.map(v => { const al = alarmVak(v), b = el('span', 'balk', el('i')); b.style.setProperty('--w', Math.max(0, Math.min(100, v.totaal || 0)) + '%'); b.style.setProperty('--vk', kleurVan(v.naam));
           return knop('tr vakrij' + (v.naam === gekozenVak ? ' gekozen' : ''), kies(v), el('b', 'naam', stip(v.naam), v.naam), el('b', 'pct w-' + (al || 'goed'), pct(v.totaal), al ? el('span', 'sr', ' ' + ALARM[al]) : null), b,
             el('span', 'meta mut', (n => n ? el('span', 'label nieuwlabel', n + ' nieuw') : null)(v.eigen.filter(isNieuw).length), [v.punt !== '–' && v.punt, v.dw !== null && 'DW ' + pct(v.dw), v.pw !== null && 'PW ' + pct(v.pw)].filter(Boolean).join(' · ')), miniLijn(vakVerloop(v), v.naam)); }))
