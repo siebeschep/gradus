@@ -942,3 +942,6 @@ nav.met-balk button,.seg.met-balk button{z-index:1}
 .apptegel b{font-size:13px;font-weight:600}.apptegel small{font-size:11px;color:var(--mut)}
 @media (hover:hover){.apptegel:hover .appicoon{transform:translateY(-2px) scale(1.04)}}
 .apptegel .appicoon{transition:transform .25s var(--veer)}
+.apptegel{cursor:pointer;transition:transform .15s var(--veer),background .2s}
+.apptegel:active{transform:scale(.94)}
+@media (hover:hover){.apptegel:hover{background:var(--zacht)}}

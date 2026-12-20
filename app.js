@@ -1134,12 +1134,18 @@ function profiel() {
   const weg = rijen.filter(r => r.verwijderd && !r.bron);
   const hoger = isHoger();
   const voornaam = (inst.naam || gebruiker?.user_metadata?.naam || gebruiker?.email?.split('@')[0] || '').trim().split(/\s+/)[0];
-  const tegel = (naam, status, kleur, icoon, actie) => { const b = el('button', 'apptegel', el('span', 'appicoon', icoon), el('b', '', naam), el('small', '', status)); b.type = 'button'; b.style.setProperty('--ac', kleur); if (actie) b.onclick = actie; return b; };
+  const tegel = (naam, status, kleur, icoon, actie) => { const b = el('button', 'apptegel', el('span', 'appicoon', icoon), el('b', '', naam), el('small', '', status)); b.type = 'button'; b.style.setProperty('--ac', kleur); b.onclick = actie; return b; };
+  const pushNu = typeof Notification !== 'undefined' && Notification.permission === 'granted' && typeof pushAan !== 'undefined' && pushAan;
   const appsRij = el('section', 'kaart', el('h3', '', 'Gekoppeld'), el('div', 'appsrij',
-    tegel('Smartschool', hoger ? 'Niet nodig' : gekoppeld ? 'Gekoppeld' : 'Niet gekoppeld', '#2f7bf0', 'S', !hoger && !gekoppeld && extensie ? koppel : null),
-    tegel('Extensie', extensie ? 'Actief' : 'Niet gevonden', '#e0662a', '⌘'),
-    tegel('Meldingen', typeof Notification !== 'undefined' && Notification.permission === 'granted' ? 'Aan' : 'Uit', '#7a4fd0', '🔔'),
-    tegel('Account', gebruiker?.email ? 'Aangemeld' : '–', '#2e9c62', '@')));
+    tegel('Smartschool', hoger ? 'Niet nodig' : gekoppeld ? 'Gekoppeld' : 'Niet gekoppeld', '#2f7bf0', 'S', () => {
+      if (hoger) return toast('Voor hoger onderwijs heb je Smartschool niet nodig.');
+      if (!extensie) return toast('Open Gradus op je laptop in Chrome, met de extensie aan.');
+      gekoppeld ? haalNu() : koppel(); }),
+    tegel('Extensie', extensie ? 'Actief' : 'Niet gevonden', '#e0662a', '⌘', () => extensie ? haalNu() : toonUitleg()),
+    tegel('Meldingen', pushNu ? 'Aan' : 'Uit', '#7a4fd0', '🔔', () => {
+      if (typeof Notification === 'undefined') return toast('Dit toestel ondersteunt geen meldingen.');
+      doe(async () => { if (pushNu) { await zetPushUit(); toast('Meldingen staan uit.'); } else await zetPushAan(); }); }),
+    tegel('Account', gebruiker?.email ? 'Aangemeld' : '–', '#2e9c62', '@', () => { const k = [...document.querySelectorAll('#scherm h3')].find(h => h.textContent === 'Mijn gegevens'); k ? k.scrollIntoView({ behavior: 'smooth', block: 'center' }) : toast(gebruiker?.email || ''); })));
   return [voornaam && el('div', 'profnaam', el('span', 'profavatar', voornaam[0].toUpperCase()), el('b', '', voornaam)), appsRij,
     !hoger && gekoppeld === false && el('div', 'melding', el('div', '', 'Koppel de extensie om je gegevens uit Smartschool op te halen.'),
       extensie ? knop('knop stil', koppel, 'Koppel extensie') : el('small', '', 'Doe dit op je laptop in Chrome, met de Gradus-extensie aan.')),
