@@ -370,7 +370,8 @@ dialog.ruim{width:min(680px,calc(100vw - 20px));max-width:none}
 
 /* als app op de gsm: niets schuift nog achter de statusbalk, dus ook geen rand of waas bovenaan */
 @media (max-width:820px){
- :root.app-modus,:root.app-modus body{height:100%;overflow:hidden}
+ :root.app-modus,:root.app-modus body{height:100%;height:100lvh;min-height:100lvh;overflow:hidden}
+ :root.app-modus::after{content:'';position:fixed;left:0;right:0;bottom:0;height:calc(env(safe-area-inset-bottom) + 2px);background:var(--bg);z-index:4;pointer-events:none}
  :root.app-modus body::before{animation:none!important;display:block!important}
  :root.app-modus main{position:fixed;left:0;right:0;bottom:0;top:0;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-top:calc(28px + env(safe-area-inset-top));
   -webkit-mask-image:linear-gradient(to bottom,transparent env(safe-area-inset-top),#000 calc(env(safe-area-inset-top) + 14px));mask-image:linear-gradient(to bottom,transparent env(safe-area-inset-top),#000 calc(env(safe-area-inset-top) + 14px))}
