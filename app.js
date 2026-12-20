@@ -230,15 +230,22 @@ function cijfers() {
 const NIEUW_DAGEN = 7;
 // Een punt dat je hebt opengeklikt telt niet meer als nieuw (onthouden op dit toestel).
 const GEZIEN = 'gradus-punten-gezien';
-const gezienPunten = () => { try { return new Set(JSON.parse(localStorage.getItem(GEZIEN + ':' + (gebruiker?.id || '')) || '[]')); } catch (_) { return new Set(); } };
+const gezienLokaal = () => { try { return JSON.parse(localStorage.getItem(GEZIEN + ':' + (gebruiker?.id || '')) || '[]'); } catch (_) { return []; } };
+// Gezien op dit toestel en op je andere toestellen (bewaard in je instellingen).
+const gezienPunten = () => new Set([...gezienLokaal(), ...(inst.gezien || [])]);
 function markeerGezien(p) {
   const z = gezienPunten(); if (z.has(p.id)) return;
   z.add(p.id);
-  try { localStorage.setItem(GEZIEN + ':' + (gebruiker?.id || ''), JSON.stringify([...z].slice(-300))); } catch (_) {}
+  const lijst_ = [...z].slice(-300);
+  try { localStorage.setItem(GEZIEN + ':' + (gebruiker?.id || ''), JSON.stringify(lijst_)); } catch (_) {}
+  if (!BEKIJK) bewaarInst({ gezien: lijst_ }).catch(() => {});
   $('venster').addEventListener('close', () => teken(), { once: true });
 }
+let gezienGemigreerd = false;
 function nieuwePunten() {
   const gezien = gezienPunten();
+  // Wat enkel op dit toestel als gezien stond, gaat eenmalig naar je instellingen zodat je andere toestellen het ook weten.
+  if (!gezienGemigreerd && gebruiker && !BEKIJK && inst && gezienLokaal().some(id => !(inst.gezien || []).includes(id))) { gezienGemigreerd = true; bewaarInst({ gezien: [...gezien].slice(-300) }).catch(() => {}); }
   const alle = rijen.filter(r => r.soort === 'punt' && !r.verwijderd && r.bijgewerkt);
   if (alle.length < 2) return [];
   const start = Math.min(...alle.map(r => Date.parse(r.bijgewerkt))), grens = Date.now() - NIEUW_DAGEN * 864e5;
