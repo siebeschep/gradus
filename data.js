@@ -36,24 +36,45 @@ const fout = e => { if (e) throw new Error(e.message); };
 // Na herladen (bv. bij terugkeren naar het tabblad) zijn de rijen nieuw: altijd de huidige nemen.
 const actueel = r => r && (rijen.find(x => x.soort === r.soort && x.id === r.id) || r);
 
-async function laad() {
-  if (BEKIJK) return laadBekijk();
-  const alles = [];
-  for (let van = 0; ; van += 1000) {
-    const { data, error } = await db.from('items').select('soort,id,bron,eigen,gezien,verwijderd,bijgewerkt').order('soort').order('id').range(van, van + 999);
-    fout(error);
-    alles.push(...data);
-    if (data.length < 1000) break;
+// Kern: je items en instellingen. Zodra die er zijn kan het scherm getekend worden.
+async function laadKern() {
+  const kolommen = 'soort,id,bron,eigen,gezien,verwijderd,bijgewerkt';
+  const pagina = (van, tel) => db.from('items').select(kolommen, tel ? { count: 'exact' } : undefined).order('soort').order('id').range(van, van + 999);
+  const instVraag = db.from('instellingen').select('data').maybeSingle();
+  const schakelVraag = db.from('schakelaars').select('bereik,doel,functie,stand'); // bepaalt welke onderdelen zichtbaar zijn
+  const eerste = await pagina(0, true);
+  fout(eerste.error);
+  const alles = [...eerste.data];
+  if (eerste.data.length === 1000) {
+    // Totaal bekend: de rest tegelijk ophalen in plaats van na elkaar.
+    if (typeof eerste.count === 'number') {
+      const paginas = [];
+      for (let van = 1000; van < eerste.count; van += 1000) paginas.push(pagina(van, false));
+      for (const r of await Promise.all(paginas)) { fout(r.error); alles.push(...r.data); }
+    } else {
+      for (let van = 1000; ; van += 1000) { const r = await pagina(van, false); fout(r.error); alles.push(...r.data); if (r.data.length < 1000) break; }
+    }
   }
-  const { data, error } = await db.from('instellingen').select('data').maybeSingle();
+  const { data, error } = await instVraag;
   fout(error);
+  const s = await schakelVraag;
+  if (!s.error && Array.isArray(s.data)) schakel = s.data;
   rijen = alles;
   inst = { ...inst, ...data?.data };
   geladen = true;
-  await Promise.all([laadScholen(), laadVakanties(), laadExtra(), laadNotis(), db.rpc('is_beheerder').then(r => { beheerder = r.data === true; })]);
-  try { await laadGroepAgenda(); } catch { /* groepen zijn extra */ }
-  const m = await db.from('meldingen').select('id,soort,item_id,titel,tekst,status,antwoord,aangemaakt').order('aangemaakt', { ascending: false }).limit(50);
-  if (!m.error && Array.isArray(m.data)) meldingen = m.data;
+}
+// De rest (scholen, vakanties, meldingen, ...) heeft de items niet nodig: tegelijk laden.
+async function laadRest() {
+  const m = db.from('meldingen').select('id,soort,item_id,titel,tekst,status,antwoord,aangemaakt').order('aangemaakt', { ascending: false }).limit(50)
+    .then(r => { if (!r.error && Array.isArray(r.data)) meldingen = r.data; });
+  await Promise.all([laadScholen(), laadVakanties(), laadExtra(), laadNotis(), db.rpc('is_beheerder').then(r => { beheerder = r.data === true; }),
+    laadGroepAgenda().catch(() => { /* groepen zijn extra */ }), m]);
+}
+async function laad() {
+  if (BEKIJK) return laadBekijk();
+  const rest = laadRest();
+  await laadKern();
+  await rest;
 }
 async function laadScholen() {
   const { data, error } = await db.from('scholen').select('id,naam,afkorting,gemeente,niveau,dw,status').order('naam');

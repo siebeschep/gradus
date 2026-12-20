@@ -1714,8 +1714,13 @@ async function ververs() {
   if (!gebruiker) return;
   try {
     if (BEKIJK) { await laad(); tekenNodig = !magTekenen(); if (!tekenNodig) teken(); return; }
-    const stand = await peil().catch(() => null);
-    await laad(); await leesKoppeling();
+    // Alles tegelijk: zodra je items er zijn tekenen we, de rest vult daarna aan.
+    const eerstKeer = !geladen;
+    const standVraag = peil().catch(() => null), rest = laadRest(), koppeling = leesKoppeling();
+    await laadKern();
+    if (eerstKeer) { tekenNodig = !magTekenen(); if (!tekenNodig) teken(); }
+    await rest; await koppeling;
+    const stand = await standVraag;
     gezienStand = stand;
     naStartNodig();
     tekenNodig = !magTekenen();

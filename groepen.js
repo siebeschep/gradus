@@ -282,7 +282,7 @@ const grWie = u => u ? (gr.namen[u] || 'Iemand') : 'Iedereen';
 async function laadGroepAgenda() {
   grAgendaItems = [];
   if (BEKIJK) return;
-  const { data: u } = await db.auth.getUser(); const ik = u?.user?.id; if (!ik) return;
+  const ik = gebruiker?.id || (await db.auth.getUser()).data?.user?.id; if (!ik) return;
   const [g, t, v] = await Promise.all([db.from('groepen').select('id,naam'), db.from('groep_taken').select('id,groep_id,titel,wie,deadline,uur,klaar'), db.from('groep_voorstellen').select('id,groep_id,titel,gekozen')]);
   if (g.error || t.error || v.error) return;
   const naam = Object.fromEntries((g.data || []).map(x => [x.id, x.naam]));
