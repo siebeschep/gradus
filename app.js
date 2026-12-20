@@ -1094,6 +1094,13 @@ let ophaalStart = 0, ophaalWacht;
 function vensterOphalen(pct, titel, uitleg, ...knoppen) {
   const d = $('venster');
   delete d.dataset.uitleg;
+  // Zelfde scherm, alleen cijfers veranderd: pas ter plekke aan, zodat de knop niet onder je vinger verdwijnt.
+  const oud = d.dataset.ophalen && d.open && !knoppen.length && d.querySelectorAll('.knoppen .knop').length === 1 && d.querySelector('.procent');
+  if (oud && pct < 100) {
+    d.querySelector('h3').textContent = titel; d.querySelector('.procent').textContent = pct + '%';
+    d.querySelector('.vul').style.width = pct + '%'; d.querySelector('[role=progressbar]').setAttribute('aria-valuenow', pct);
+    d.querySelector('p.mut').textContent = uitleg; return;
+  }
   d.dataset.ophalen = '1';
   const vul = el('div', 'vul'); vul.style.width = pct + '%';
   const balk = el('div', 'spoor groot-spoor', vul);
