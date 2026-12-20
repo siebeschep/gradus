@@ -16,7 +16,7 @@ const kort = d => d ? new Date(d).toLocaleDateString('nl-BE', { day: 'numeric', 
 const lang = d => new Date(d).toLocaleDateString('nl-BE', { weekday: 'long', day: 'numeric', month: 'short' });
 const uur = s => new Date(s).toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' });
 const dag0 = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
-const leeg = t => el('div', 'leeg mut', t);
+const leeg = t => el('div', 'leeg mut', el('span', 'leegtekst', t));
 const kaart = (titel, ...inhoud) => el('section', 'kaart', titel && el('h3', '', titel), ...inhoud);
 const stip = naam => { const s = el('i', 'stip'); s.style.background = kleurVan(naam); return s; };
 
@@ -270,9 +270,26 @@ function kpis(c, extra) {
 }
 
 // Overzichtskaart bovenaan Punten: cirkel met het totaal, eronder of ernaast de belangrijkste cijfers.
+// Telt het getal in de ring op van 0 naar de waarde, en laat de ring meelopen. Enkel als de waarde veranderd is.
+const telGezien = new Map();
+function telOp(ring, waarde, procent) {
+  const sleutel = ring.querySelector('small')?.textContent + '|' + (typeof scherm !== 'undefined' ? scherm : ''), m = String(waarde).match(/-?\d+(?:[.,]\d+)?/);
+  if (!m || telGezien.get(sleutel) === waarde) return;
+  telGezien.set(sleutel, waarde);
+  const b = ring.querySelector('b'), eind = parseFloat(m[0].replace(',', '.')), dec = (m[0].split(/[.,]/)[1] || '').length, p = Math.max(0, Math.min(100, procent || 0));
+  const voor = String(waarde).slice(0, m.index), na = String(waarde).slice(m.index + m[0].length), t0 = performance.now(), duur = 700;
+  ring.style.setProperty('--p', 0);
+  const stap = t => {
+    const x = Math.min(1, (t - t0) / duur), e = 1 - Math.pow(1 - x, 3);
+    b.textContent = voor + (eind * e).toFixed(dec).replace('.', ',') + na; ring.style.setProperty('--p', p * e);
+    if (x < 1 && b.isConnected) requestAnimationFrame(stap); else { b.textContent = waarde; ring.style.setProperty('--p', p); }
+  };
+  requestAnimationFrame(stap);
+}
 function heroKaart({ waarde, procent, label, sub, alarm: al, stats }) {
   const ring = el('div', 'ring', el('b', '', waarde), el('small', 'mut', label));
   ring.style.setProperty('--p', Math.max(0, Math.min(100, procent || 0)));
+  telOp(ring, waarde, procent);
   return el('section', 'kaart punthero' + (al ? ' a-' + al : ''), ring,
     el('div', 'herozij', el('div', 'herotekst', el('b', '', al ? ALARM[al] : label.charAt(0).toUpperCase() + label.slice(1)), el('span', 'mut', sub)),
       el('div', 'herostats', ...stats.map(([k, w, d]) => el('div', 'stat', el('small', 'mut', k), el('b', '', w), el('small', 'mut', d))))));
@@ -1134,7 +1151,7 @@ function profiel() {
     el('div', '',
       kaart('Account', el('p', '', gebruiker?.email || ''), keuze([['', 'Zoals toestel'], ['licht', 'Licht'], ['donker', 'Donker']], inst.thema, v => bewaarInst({ thema: v }), 'Thema'),
         el('div', 'accountknoppen', beheerder ? Object.assign(el('a', 'knop breedknop', 'Open je beheerapp'), { href: 'beheer/' }) : null, knop('knop stil', () => $('vernieuw').onclick(), 'App vernieuwen'), knop('knop stil', exporteer, 'Exporteer gegevens'), knop('knop stil', () => db.auth.signOut({ scope: 'local' }), 'Afmelden'), knop('knop stil rood', async () => {
-          if (!await bevestig('Je account en alle gegevens in Gradus definitief verwijderen? Dit kan niet ongedaan gemaakt worden.')) return;
+          if (!await bevestig('Je account en alle gegevens in Gradus definitief verwijderen? Dit kan niet ongedaan gemaakt worden.', 'Verwijderen', true)) return;
           const { error } = await db.rpc('gradus_verwijder_account');
           if (error) return toast(error.message);
           await db.auth.signOut({ scope: 'local' });
@@ -1169,7 +1186,9 @@ function wachtwoordFormulier() {
   const veld = (naam, tekst) => { const i = el('input'); Object.assign(i, { type: 'password', name: naam, autocomplete: 'new-password', minLength: 8, required: true, ariaLabel: tekst }); return i; };
   const een = veld('nieuw', 'Nieuw wachtwoord'), twee = veld('herhaal', 'Herhaal het wachtwoord'), status = el('p', 'mut');
   const mail = el('input'); Object.assign(mail, { type: 'email', autocomplete: 'username', value: gebruiker?.email || '', hidden: true });
-  const form = el('form', 'wwform', mail, el('label', '', 'Nieuw wachtwoord (minstens 8 tekens)', een), el('label', '', 'Herhaal het wachtwoord', twee), el('button', 'knop', 'Wachtwoord instellen'), status);
+  const meter = el('div', 'wwmeter', el('span', '', el('i')), el('small')); meter.hidden = true;
+  een.addEventListener('input', () => wwSterkte(een.value, meter));
+  const form = el('form', 'wwform', mail, el('label', '', 'Nieuw wachtwoord (minstens 8 tekens)', een), meter, el('label', '', 'Herhaal het wachtwoord', twee), el('button', 'knop', 'Wachtwoord instellen'), status);
   form.onsubmit = async e => {
     e.preventDefault();
     if (een.value !== twee.value) { status.textContent = 'De twee wachtwoorden zijn niet gelijk.'; return; }
@@ -1666,7 +1685,16 @@ function toonLoginStap(n, focus) {
   if (focus && n) setTimeout(() => $(n === 1 ? 'email' : n === 3 ? 'code' : n === 4 ? 'nieuwww' : 'wachtwoord').focus(), 60);
 }
 $('lterug').onclick = () => toonLoginStap(loginStap === 3 ? 1 : loginStap - 1, true);
-$('login').addEventListener('input', () => { $('lvolg').disabled = !loginGeldig(); });
+$('login').addEventListener('input', () => { $('lvolg').disabled = !loginGeldig(); wwSterkte($('nieuwww').value, $('wwmeter')); });
+// Sterkte van het gekozen wachtwoord: balk + wat nog ontbreekt.
+function wwSterkte(w, m) {
+  if (!m) return;
+  const eis = [[w.length >= 8, '8 tekens'], [/[a-z]/.test(w) && /[A-Z]/.test(w), 'hoofd- en kleine letters'], [/\d/.test(w), 'een cijfer'], [w.length >= 12 || /[^A-Za-z0-9]/.test(w), '12 tekens of een symbool']];
+  const n = eis.filter(e => e[0]).length;
+  m.hidden = !w; m.dataset.n = n;
+  m.querySelector('i').style.width = n * 25 + '%';
+  m.querySelector('small').textContent = n === 4 ? 'Sterk wachtwoord' : n >= 2 && w.length >= 8 ? 'Goed genoeg. Nog nodig voor sterk: ' + eis.filter(e => !e[0]).map(e => e[1]).join(', ') : 'Nog nodig: ' + eis.filter(e => !e[0]).map(e => e[1]).join(', ');
+}
 $('login').noValidate = true;
 $('login').onsubmit = async e => {
   e.preventDefault();

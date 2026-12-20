@@ -830,3 +830,20 @@ nav.met-balk button,.seg.met-balk button{z-index:1}
 .veegt.af::after,.veegt.klaar::after{content:'Toch niet af';background:#64748b}
 .veegt.klaarveeg::after{filter:brightness(1.1)}
 .takenlijst,.takenlijst .lijst{overflow-x:clip}
+
+/* Formulieren: wachtwoordsterkte en ingedrukt-houden-om-te-bevestigen. */
+.wwmeter{margin:-2px 0 8px;text-align:left}
+.wwmeter span{display:block;height:6px;border-radius:99px;background:var(--lijn);overflow:hidden}
+.wwmeter i{display:block;height:100%;width:0;border-radius:99px;background:#dc2626;transition:width .35s var(--veer),background .3s}
+.wwmeter[data-n="2"] i{background:#f59e0b}.wwmeter[data-n="3"] i{background:#65a30d}.wwmeter[data-n="4"] i{background:#15803d}
+.wwmeter small{display:block;margin-top:5px;font-size:12px;color:var(--mut)}
+.vasthoud{position:relative;overflow:hidden}
+.vasthoud .vul{position:absolute;inset:0;width:0;background:rgba(220,38,38,.28);transition:width .2s var(--glad);pointer-events:none}
+.vasthoud.bezig .vul{width:100%;transition:width 1.2s linear}
+.vasthoud .tek{position:relative}
+.vasthoud{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+
+/* Lege toestand: zacht inschuiven. */
+.leegtekst{display:inline-block;animation:leeginn .5s var(--glad) both}
+@keyframes leeginn{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
+.ring b{font-variant-numeric:tabular-nums}

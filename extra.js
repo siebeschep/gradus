@@ -5,13 +5,24 @@
 const FUNCTIES = { punten: 'Punten', agenda: 'Agenda', berichten: 'Berichten', groepen: 'Groepen en chat', vakken: 'Vakken en bestanden', focus: 'Focustimer', streak: 'Streak', aftellen: 'Aftellers', notities: 'Notities', grafieken: 'Grafieken', doelen: 'Doelen en waarschuwingen', halen: 'Wat moet ik halen', melden: 'Fout melden', meldingen: 'Meldingen', examens: 'Examenmodus' };
 
 // Eigen bevestigingsvenster in plaats van het venster van de browser.
-function bevestig(tekst, label) {
+function bevestig(tekst, label, vasthouden) {
   return new Promise(klaar => {
     const slecht = /verwijder|blokkeer|definitief/i.test(tekst), ja = label || (/verlaten/i.test(tekst) ? 'Verlaten' : /blokkeer/i.test(tekst) ? 'Blokkeren' : /verwijder/i.test(tekst) ? 'Verwijderen' : 'Ja');
     const d = el('dialog', 'bevestig'); d.setAttribute('aria-label', 'Bevestigen');
     const sluit = r => { d.close(); d.remove(); klaar(r); };
     const nee = knop('knop stil', () => sluit(false), 'Annuleer'); nee.autofocus = true;
-    d.append(el('p', 'tekst', tekst), el('div', 'knoppen', knop(slecht ? 'knop stil rood' : 'knop', () => sluit(true), ja), nee));
+    let ja_ = knop(slecht ? 'knop stil rood' : 'knop', () => sluit(true), ja);
+    if (vasthouden) {
+      // Houd ingedrukt om te bevestigen: een balk loopt vol, loslaten zet alles terug.
+      ja_ = el('button', 'knop stil rood vasthoud', el('span', 'vul'), el('span', 'tek', 'Houd ingedrukt: ' + ja.toLowerCase())); ja_.type = 'button';
+      let t = null;
+      const stop = () => { clearTimeout(t); ja_.classList.remove('bezig'); };
+      ja_.onpointerdown = e => { e.preventDefault(); ja_.classList.add('bezig'); t = setTimeout(() => { ja_.classList.remove('bezig'); sluit(true); }, 1200); };
+      ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => ja_.addEventListener(ev, stop));
+      ja_.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { ja_.classList.add('bezig'); t = setTimeout(() => sluit(true), 1200); } };
+      ja_.onkeyup = stop; ja_.onclick = e => e.preventDefault();
+    }
+    d.append(el('p', 'tekst', tekst), el('div', 'knoppen', ja_, nee));
     d.addEventListener('cancel', e => { e.preventDefault(); sluit(false); });
     document.body.append(d); d.showModal(); nee.focus();
   });
