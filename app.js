@@ -1133,7 +1133,15 @@ function profiel() {
   const ander = el('details', '', el('summary', '', 'Verdeling aanpassen'), verdelingTekst, bereik);
   const weg = rijen.filter(r => r.verwijderd && !r.bron);
   const hoger = isHoger();
-  return [!hoger && gekoppeld === false && el('div', 'melding', el('div', '', 'Koppel de extensie om je gegevens uit Smartschool op te halen.'),
+  const voornaam = (inst.naam || gebruiker?.user_metadata?.naam || gebruiker?.email?.split('@')[0] || '').trim().split(/\s+/)[0];
+  const tegel = (naam, status, kleur, icoon, actie) => { const b = el('button', 'apptegel', el('span', 'appicoon', icoon), el('b', '', naam), el('small', '', status)); b.type = 'button'; b.style.setProperty('--ac', kleur); if (actie) b.onclick = actie; return b; };
+  const appsRij = el('section', 'kaart', el('h3', '', 'Gekoppeld'), el('div', 'appsrij',
+    tegel('Smartschool', hoger ? 'Niet nodig' : gekoppeld ? 'Gekoppeld' : 'Niet gekoppeld', '#2f7bf0', 'S', !hoger && !gekoppeld && extensie ? koppel : null),
+    tegel('Extensie', extensie ? 'Actief' : 'Niet gevonden', '#e0662a', '⌘'),
+    tegel('Meldingen', typeof Notification !== 'undefined' && Notification.permission === 'granted' ? 'Aan' : 'Uit', '#7a4fd0', '🔔'),
+    tegel('Account', gebruiker?.email ? 'Aangemeld' : '–', '#2e9c62', '@')));
+  return [voornaam && el('div', 'profnaam', el('span', 'profavatar', voornaam[0].toUpperCase()), el('b', '', voornaam)), appsRij,
+    !hoger && gekoppeld === false && el('div', 'melding', el('div', '', 'Koppel de extensie om je gegevens uit Smartschool op te halen.'),
       extensie ? knop('knop stil', koppel, 'Koppel extensie') : el('small', '', 'Doe dit op je laptop in Chrome, met de Gradus-extensie aan.')),
     el('div', 'kolommen', el('div', '',
     kaart('Mijn gegevens',
@@ -1910,27 +1918,56 @@ if (matchMedia('(hover:hover) and (pointer:fine)').matches) {
   document.addEventListener('pointerout', e => { const k = e.target.closest?.('.magneet'); if (k && !k.contains(e.relatedTarget)) { k.style.transform = ''; k.classList.remove('magneet'); } });
 }
 
-// ---------- reveal: schermvullende slides met kleurverloop (naar de reveal van Quest) ----------
+// ---------- reveal: intro, schermvullende slides en veegbare kaarten (naar de reveal van Quest) ----------
+const trendTekst = v => v.trend > 0 ? 'Gaat omhoog' : v.trend < 0 ? 'Gaat omlaag' : 'Stabiel';
+function revIntro(c, open, volg) {
+  const klas = [inst.klas, schoolVan(inst.school)?.naam].filter(Boolean).join(', ');
+  const regels = [klas || 'Jouw schooljaar', `${c.vakken.length} vakken`, `${c.punten.length} punten`, open ? `${open} taken open` : 'Alles afgewerkt', 'Dit is wat Gradus van je weet.'].filter(Boolean);
+  const chips = [...c.vakken.slice(0, 7).map(v => v.naam), ...(klas ? [inst.klas].filter(Boolean) : []), open ? open + ' taken' : 'Rustig', 'Agenda', 'Punten'];
+  const s = el('section', 'revslide intro actief');
+  const bg = el('div', 'wachtvlek'), vlot = el('div', 'revvlot'), tekst = el('div', 'revtype'), knopje = el('button', 'revglas', 'Reveal'); knopje.type = 'button'; knopje.onclick = volg;
+  chips.forEach((t, i) => { const z = el('span', 'revchip', t); const r = n => { const x = Math.sin((i + 1) * 12.9898 + n * 78.233) * 43758.5453; return x - Math.floor(x); };
+    z.style.cssText = `left:${4 + r(1) * 70}%;top:${i % 2 ? 6 + r(2) * 26 : 60 + r(2) * 24}%;--dx:${(r(3) - .5) * 60}px;--dy:${(r(4) - .5) * 80}px;--t:${9 + r(5) * 9}s;--d:-${r(6) * 9}s;--s:${.8 + r(7) * .5}`; vlot.append(z); });
+  s.append(bg, vlot, tekst, knopje);
+  let ri = 0, ci = 0, rich = 1, stop = false;
+  const tik = () => { if (stop || !s.isConnected) return; const r = regels[ri];
+    if (rich > 0) { ci++; tekst.textContent = r.slice(0, ci); if (ci >= r.length) { rich = -1; return setTimeout(tik, 1500); } return setTimeout(tik, 55); }
+    ci -= 2; tekst.textContent = r.slice(0, Math.max(ci, 0)); if (ci <= 0) { rich = 1; ri = (ri + 1) % regels.length; } setTimeout(tik, 18); };
+  setTimeout(tik, 600);
+  return s;
+}
+function revKaarten(titel, lijst_, kleur) {
+  const s = el('section', 'revslide kaarten ' + kleur, el('div', 'wachtvlek'));
+  const rij = el('div', 'revrij');
+  lijst_.forEach(v => rij.append(el('article', 'revkaart', el('h3', '', v.naam), el('b', '', pct(v.totaal)), el('p', '', trendTekst(v)))));
+  const dots = el('div', 'revkdots', ...lijst_.map(() => el('i')));
+  rij.addEventListener('scroll', () => { const k = Math.round(rij.scrollLeft / (rij.scrollWidth / lijst_.length)); [...dots.children].forEach((d, i) => d.classList.toggle('aan', i === k)); }, { passive: true });
+  dots.firstChild?.classList.add('aan');
+  s.append(el('h2', 'revkop', titel), rij, dots, el('span', 'revhint2', 'Veeg opzij'));
+  return s;
+}
 function reveal() {
-  const c = cijfers(), open = takenOpen().filter(t => !t.klaar).length, naam = (gebruiker?.user_metadata?.naam || '').split(' ')[0];
+  const c = cijfers(), open = takenOpen().filter(t => !t.klaar).length;
   const sterk = c.rang[0], zwak = c.rang.length > 1 ? c.rang.at(-1) : null, n = c.punten.length;
-  const slides = [
-    ['Dit is je schooljaar tot nu toe.', 'Je overzicht', 'oranje', n ? `${n} punten in ${c.vakken.length} vakken` : 'Nog geen punten binnen'],
-    sterk && [`${sterk.naam} is je sterkste vak.`, 'Sterkste vak', 'groen', pct(sterk.totaal)],
-    zwak && [`Bij ${zwak.naam} valt de meeste winst te halen.`, 'Meeste winst', 'paars', pct(zwak.totaal)],
-    c.totaal !== null && [`Samen sta je op ${pct(c.totaal)}.`, 'Totaal', 'blauw', 'gemiddelde van al je vakken'],
-    [open ? `Nog ${open} ${open === 1 ? 'taak' : 'taken'} te doen.` : 'Je hebt niets meer open staan.', 'Taken', 'oranje', open ? 'Vink ze af in je agenda' : 'Geniet ervan'],
-  ].filter(Boolean);
+  const tekstSlide = ([tekst, label, kleur, sub]) => el('section', 'revslide ' + kleur, el('div', 'wachtvlek'), el('div', 'revtekst', el('h2', '', tekst), el('span', 'revlabel', label), el('p', '', sub)));
   const o = el('div', 'reveal'); o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', 'Je overzicht');
+  const pager = el('div', 'revpager');
+  const volg = () => pager.scrollTo({ top: pager.clientHeight, behavior: 'smooth' });
+  const secties = [
+    revIntro(c, open, volg),
+    tekstSlide(['Dit is je schooljaar tot nu toe.', 'Je overzicht', 'oranje', n ? `${n} punten in ${c.vakken.length} vakken` : 'Nog geen punten binnen']),
+    sterk && tekstSlide([`${sterk.naam} is je sterkste vak.`, 'Sterkste vak', 'groen', pct(sterk.totaal)]),
+    c.rang.length > 1 && revKaarten('Je sterktes', c.rang.slice(0, 3), 'groen'),
+    zwak && tekstSlide([`Bij ${zwak.naam} valt de meeste winst te halen.`, 'Meeste winst', 'paars', pct(zwak.totaal)]),
+    c.rang.length > 1 && revKaarten('Hier valt winst te halen', [...c.rang].slice(-3).reverse(), 'paars'),
+    c.totaal !== null && tekstSlide([`Samen sta je op ${pct(c.totaal)}.`, 'Totaal', 'blauw', 'gemiddelde van al je vakken']),
+    tekstSlide([open ? `Nog ${open} ${open === 1 ? 'taak' : 'taken'} te doen.` : 'Je hebt niets meer open staan.', 'Taken', 'oranje', open ? 'Vink ze af in je agenda' : 'Geniet ervan']),
+  ].filter(Boolean);
+  secties.forEach((s, i) => { s.dataset.i = i; pager.append(s); });
   const sluit = knop('revsluit', () => { o.classList.add('weg'); setTimeout(() => o.remove(), 350); document.removeEventListener('keydown', esc); }, '✕'); sluit.setAttribute('aria-label', 'Sluiten');
   const esc = e => { if (e.key === 'Escape') sluit.click(); }; document.addEventListener('keydown', esc);
-  const dots = el('div', 'revdots', ...slides.map(() => el('i')));
-  const lijst_ = slides.map(([tekst, label, kleur, sub], i) => {
-    const s = el('section', 'revslide ' + kleur, el('div', 'wachtvlek'), el('div', 'revtekst', el('h2', '', tekst), el('span', 'revlabel', label), el('p', '', sub)));
-    s.dataset.i = i; return s;
-  });
-  const pager = el('div', 'revpager', ...lijst_);
-  o.append(pager, sluit, dots, el('div', 'revhint', 'Veeg omhoog'));
-  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { lijst_.forEach(s => s.classList.toggle('actief', s === e.target)); [...dots.children].forEach((d, i) => d.classList.toggle('aan', i === +e.target.dataset.i)); o.querySelector('.revhint').hidden = +e.target.dataset.i > 0; } }), { root: pager, threshold: .6 });
-  document.body.append(o); lijst_.forEach(s => io.observe(s));
+  const dots = el('div', 'revdots', ...secties.map(() => el('i')));
+  o.append(pager, sluit, dots);
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { secties.forEach(s => s.classList.toggle('actief', s === e.target)); [...dots.children].forEach((d, i) => d.classList.toggle('aan', i === +e.target.dataset.i)); } }), { root: pager, threshold: .6 });
+  document.body.append(o); secties.forEach(s => io.observe(s));
 }
