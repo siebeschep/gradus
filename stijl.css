@@ -847,3 +847,12 @@ nav.met-balk button,.seg.met-balk button{z-index:1}
 .leegtekst{display:inline-block;animation:leeginn .5s var(--glad) both}
 @keyframes leeginn{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
 .ring b{font-variant-numeric:tabular-nums}
+
+/* Thema zacht wisselen, magnetische knoppen, spotlight. */
+.themawissel,.themawissel *{transition:background-color .4s ease,color .4s ease,border-color .4s ease,box-shadow .4s ease!important}
+.knop.magneet{transition:transform .12s ease-out}
+@media (hover:hover) and (pointer:fine){
+ .kaart{position:relative}
+ .kaart::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(220px circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.10),transparent 70%)}
+ .kaart:hover::after{opacity:1}
+}

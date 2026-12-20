@@ -1353,7 +1353,7 @@ function tekenInstel(richting = 1) {
   }
   if (stap === 'uiterlijk') {
     titel = 'Hoe wil je Gradus zien?';
-    const zet = () => document.documentElement.dataset.thema = w.thema;
+    const zet = () => zetThema(w.thema);
     const op = installStappen();
     inhoud = [keuzes([['', 'Zoals toestel'], ['licht', 'Licht'], ['donker', 'Donker']], 'thema', zet),
       ...(op ? [el('h4', '', 'Zet Gradus op je beginscherm'), el('ol', '', ...op.map(t => el('li', '', t)))] : [])];
@@ -1504,8 +1504,10 @@ function tekenInhoud() {
   if (links !== null) requestAnimationFrame(() => { const k = $('scherm').querySelector('.rooster-kader'); if (k) k.scrollLeft = links; });
   const sl = scherm + (scherm === 'groepen' && typeof gr !== 'undefined' ? '|' + (gr.open || '') + '|' + (gr.tab || '') : '');
   if (getekend !== scherm || getekendSl !== sl) speelBinnen(getekend !== scherm);
+  const kwamVanSkelet = !flipOud && !getekend;
   getekend = scherm; getekendSl = sl;
   balken();
+  if (kwamVanSkelet) $('scherm').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, easing: 'ease-out' });
   if (flipOud?.size) glijdNaar(flipOud);
 }
 // Rijen die van plaats veranderen glijden naar hun nieuwe plek; nieuwe rijen verschijnen zacht.
@@ -1550,7 +1552,7 @@ function teken() {
     $('scherm').replaceChildren(skelet()); getekend = null; $('bel').hidden = true; return;
   }
   if (!zichtbaar(scherm)) scherm = 'vandaag';
-  document.documentElement.dataset.thema = inst.thema || '';
+  zetThema(inst.thema || '');
   document.querySelectorAll('meta[name=theme-color]').forEach(m => m.content = inst.thema === 'donker' ? '#0a0b14' : inst.thema === 'licht' ? '#dde0f0' : m.media.includes('dark') ? '#0a0b14' : '#dde0f0');
   menu();
   $('titel').textContent = scherm === 'vandaag' && inst.naam ? 'Dag ' + inst.naam.split(' ')[0] : SCHERMEN[scherm].titel;
@@ -1887,3 +1889,24 @@ document.addEventListener('keydown', e => { if (e.key === 'Tab' || e.key.startsW
   document.addEventListener('pointerup', los); document.addEventListener('pointercancel', los);
   document.addEventListener('click', e => { if (slik) { e.preventDefault(); e.stopPropagation(); } }, true);
 })();
+
+// Thema wisselt zacht: kleuren vloeien over in plaats van te springen.
+function zetThema(t) {
+  const r = document.documentElement;
+  if ((r.dataset.thema || '') === t) return;
+  r.classList.add('themawissel'); r.dataset.thema = t;
+  clearTimeout(zetThema.tijd); zetThema.tijd = setTimeout(() => r.classList.remove('themawissel'), 500);
+}
+// Magnetische knoppen en spotlight op kaarten (enkel met muis).
+if (matchMedia('(hover:hover) and (pointer:fine)').matches) {
+  document.addEventListener('pointermove', e => {
+    const k = e.target.closest?.('.knop:not(.klein):not(:disabled)');
+    if (k) {
+      const r = k.getBoundingClientRect(), x = (e.clientX - (r.left + r.width / 2)) / r.width, y = (e.clientY - (r.top + r.height / 2)) / r.height;
+      k.style.transform = `translate(${x * 6}px,${y * 5}px)`; k.classList.add('magneet');
+    }
+    const c = e.target.closest?.('.kaart');
+    if (c) { const r = c.getBoundingClientRect(); c.style.setProperty('--mx', e.clientX - r.left + 'px'); c.style.setProperty('--my', e.clientY - r.top + 'px'); }
+  }, { passive: true });
+  document.addEventListener('pointerout', e => { const k = e.target.closest?.('.magneet'); if (k && !k.contains(e.relatedTarget)) { k.style.transform = ''; k.classList.remove('magneet'); } });
+}
