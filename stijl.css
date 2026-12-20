@@ -976,3 +976,4 @@ body:has(#venster[open][data-ophalen]) .profavatar{visibility:hidden}
 @media (max-width:520px){.raprij{grid-template-columns:minmax(0,1.5fr) repeat(4,minmax(34px,.45fr));gap:3px;font-size:13px}.raprij .naam{font-size:13px}.rapportkop .rij{flex-wrap:wrap}}
 
 @media (min-width:821px){header:has(.seg.rechts) #acties{margin-left:auto}}
+.tweekol{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tweekol label{min-width:0}@media (max-width:420px){.tweekol{grid-template-columns:1fr}}

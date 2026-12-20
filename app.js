@@ -23,9 +23,9 @@ const stip = naam => { const s = el('i', 'stip'); s.style.background = kleurVan(
 const smal = () => matchMedia('(max-width:820px)').matches;
 const aanraak = () => matchMedia('(pointer:coarse)').matches;
 let detail = false, lijstStand = 0; // op gsm: lijst of inhoud
-// Standaard de periode waarin je nu zit (zoals semesterVan: februari t.e.m. augustus is semester 2).
-const huidigSemester = () => { const m = new Date().getMonth() + 1; return m >= 2 && m <= 8 ? '2' : '1'; };
-let scherm = 'vandaag', week = 0, weergave = 'tabel', periode = huidigSemester(), gekozenVak = '', gekozenBericht = '', gekozenMap = '', pad = [], zoek = '';
+// Standaard de periode waarin je nu zit (volgens de semesterdata van jezelf, je school of de beheerder).
+const huidigSemester = () => String(semesterOp(new Date().toLocaleDateString('sv-SE')));
+let scherm = 'vandaag', week = 0, weergave = 'tabel', periode = '1', gekozenVak = '', gekozenBericht = '', gekozenMap = '', pad = [], zoek = '';
 
 // ---------- melding en fouten ----------
 let toastTijd;
@@ -1163,6 +1163,30 @@ function profAvatar(voornaam) {
   b.onclick = () => f.click(); b.append(f);
   return b;
 }
+// Begin van semester 1 en 2: jezelf > school > niveau > iedereen (beheerder). Leeg = standaard.
+function semesterVelden(w) {
+  const vandaag = new Date().toLocaleDateString('sv-SE'), basis = semesterRegel(vandaag, false, w || inst);
+  const eigen = w ? { s1: w.sem1, s2: w.sem2 } : { s1: inst.sem1 || '', s2: inst.sem2 || '' };
+  const lees = () => ({ s1: i1.value, s2: i2.value });
+  const maak = (naam, waarde, plaats) => { const i = el('input'); Object.assign(i, { type: 'date', value: waarde || plaats || '' }); return [i, el('label', '', naam, i)]; };
+  const [i1, l1] = maak('Begin semester 1', eigen.s1, basis?.start1), [i2, l2] = maak('Begin semester 2', eigen.s2, basis?.start2);
+  const bewaar = () => {
+    const { s1, s2 } = lees();
+    if (w) { w.sem1 = s1; w.sem2 = s2; return; }
+    if ((s1 && s2 && s2 <= s1)) return toast('Semester 2 moet na semester 1 beginnen.');
+    if (!s1 !== !s2) return; // pas bewaren als beide ingevuld zijn
+    const zelfde = basis && s1 === basis.start1 && s2 === basis.start2;
+    doe(async () => { await bewaarInst({ sem1: zelfde ? '' : s1, sem2: zelfde ? '' : s2 }); periode = huidigSemester(); });
+  };
+  i1.onchange = i2.onchange = bewaar;
+  const uitleg = el('p', 'mut', basis ? `Ingesteld door ${basis.bron === 'school' ? 'je school' : 'Gradus'}. Pas aan als het bij jou anders is.` : 'Zonder datums loopt semester 2 van februari tot en met augustus.');
+  return [uitleg, el('div', 'tweekol', l1, l2), (inst.sem1 || inst.sem2) && !w ? knop('knop stil', () => doe(async () => { await bewaarInst({ sem1: '', sem2: '' }); periode = huidigSemester(); }), 'Terug naar standaard') : null];
+}
+function semWaarden(w) {
+  const basis = semesterRegel(new Date().toLocaleDateString('sv-SE'), false, w);
+  const ok_ = w.sem1 && w.sem2 && w.sem2 > w.sem1 && !(basis && w.sem1 === basis.start1 && w.sem2 === basis.start2);
+  return { sem1: ok_ ? w.sem1 : '', sem2: ok_ ? w.sem2 : '' };
+}
 function profiel() {
   const keuze = (opties, nu, zet, naam) => { const s = el('select'); for (const [w, t] of opties) s.append(new Option(t, w)); s.value = nu; s.onchange = () => doe(() => zet(s.value)); return el('label', '', naam, s); };
   const bereik = el('input'); Object.assign(bereik, { type: 'range', min: 0, max: 100, step: 5, value: inst.aandeel, ariaLabel: 'Aandeel dagelijks werk' });
@@ -1207,7 +1231,8 @@ function profiel() {
       schoolVan(inst.school)?.dw >= 0 && schoolVan(inst.school)?.dw !== null ? el('p', 'mut', normaal(schoolVan(inst.school))) : null,
       el('p', '', el('b', '', 'Totaal: '), 'het gemiddelde van al je vakken. Elk vak telt even zwaar.'),
       el('p', '', el('b', '', 'Heel het jaar: '), 'het gemiddelde van semester 1 en 2.'),
-      ander)),
+      ander),
+      kaart('Semesters', ...semesterVelden())),
     el('div', '',
       kaart('Account', el('p', '', gebruiker?.email || ''), keuze([['', 'Zoals toestel'], ['licht', 'Licht'], ['donker', 'Donker']], inst.thema, v => bewaarInst({ thema: v }), 'Thema'),
         el('div', 'accountknoppen', beheerder ? Object.assign(el('a', 'knop breedknop', 'Open je beheerapp'), { href: 'beheer/' }) : null, knop('knop stil', () => $('vernieuw').onclick(), 'App vernieuwen'), knop('knop stil', exporteer, 'Exporteer gegevens'), knop('knop stil', () => db.auth.signOut({ scope: 'local' }), 'Afmelden'), knop('knop stil rood', async () => {
@@ -1333,7 +1358,7 @@ function akkoordVeld() {
 }
 function sluitInstel() { wizard = null; $('instel').close(); }
 function instellen() {
-  wizard = { stap: 0, zelf: !!inst.ingesteld, w: { niveau: inst.niveau || '', school: inst.school || '', naam: inst.naam || '', klas: inst.klas || '', jaar: inst.jaar || '', aandeel: inst.aandeel, thema: inst.thema || '', akkoord: inst.akkoord === PRIVACY } };
+  wizard = { stap: 0, zelf: !!inst.ingesteld, w: { niveau: inst.niveau || '', school: inst.school || '', naam: inst.naam || '', klas: inst.klas || '', jaar: inst.jaar || '', aandeel: inst.aandeel, thema: inst.thema || '', sem1: inst.sem1 || '', sem2: inst.sem2 || '', akkoord: inst.akkoord === PRIVACY } };
   if (wizard.zelf && inst.niveau && !inst.school) wizard.stap = 1; // enkel de school ontbreekt nog
   else if (wizard.zelf && inst.akkoord !== PRIVACY) wizard.enkelAkkoord = true; // enkel het akkoord ontbreekt nog
   if (!wizard.zelf && !wizard.enkelAkkoord && !wizard.stap) wizard.start = true;
@@ -1395,13 +1420,13 @@ function tekenInstel(richting = 1) {
     akkoordVeld()]; }
   if (stap === 'punten') {
     titel = 'Je punten';
-    if (hoger) inhoud = hogerUitleg();
+    if (hoger) inhoud = [...hogerUitleg(), el('h4', '', 'Semesters'), ...semesterVelden(w)];
     else {
       const bereik = el('input'); Object.assign(bereik, { type: 'range', min: 0, max: 100, step: 5, value: w.aandeel, ariaLabel: 'Aandeel dagelijks werk' });
       const tekst = () => `Dagelijks werk ${w.aandeel}% · proefwerken ${100 - w.aandeel}%`, b = el('b', 'verdeling', tekst());
       bereik.oninput = () => { w.aandeel = Number(bereik.value); b.textContent = tekst(); };
       const sch = schoolVan(w.school);
-      inhoud = [el('p', '', sch?.dw !== null && sch?.dw !== undefined ? normaal(sch) + ' Pas het enkel aan als het bij jou anders is.' : 'Hoe weegt jouw school dagelijks werk en proefwerken?'), b, bereik, el('p', 'mut', 'Weet je het niet? Laat 40/60 staan, je kan het later aanpassen.')];
+      inhoud = [el('p', '', sch?.dw !== null && sch?.dw !== undefined ? normaal(sch) + ' Pas het enkel aan als het bij jou anders is.' : 'Hoe weegt jouw school dagelijks werk en proefwerken?'), b, bereik, el('p', 'mut', 'Weet je het niet? Laat 40/60 staan, je kan het later aanpassen.'), el('h4', '', 'Semesters'), ...semesterVelden(w)];
     }
   }
   if (stap === 'smartschool') {
@@ -1422,7 +1447,7 @@ function tekenInstel(richting = 1) {
   const klaar = async knopje => {
     knopje.disabled = true;
     try {
-      await bewaarInst({ niveau: w.niveau, school: w.school, naam: w.naam.trim(), klas: w.klas.trim(), jaar: hoger ? w.jaar.trim() : '', aandeel: w.aandeel, thema: w.thema, ingesteld: true, akkoord: PRIVACY });
+      await bewaarInst({ niveau: w.niveau, school: w.school, naam: w.naam.trim(), klas: w.klas.trim(), jaar: hoger ? w.jaar.trim() : '', aandeel: w.aandeel, thema: w.thema, ...semWaarden(w), ingesteld: true, akkoord: PRIVACY });
       const einde = () => { sluitInstel(); periode = huidigSemester(); scherm = (hoger && !mijnVakken().length ? 'punten' : 'vandaag'); teken(); };
       wizard.zelf ? einde() : afsluitScherm(w.naam.trim(), einde);
     } catch (e) { knopje.disabled = false; toastIn('Niet gelukt: ' + e.message); }
@@ -1720,6 +1745,7 @@ async function ververs() {
     await laadKern();
     if (eerstKeer) { tekenNodig = !magTekenen(); if (!tekenNodig) teken(); }
     await rest; await koppeling;
+    if (eerstKeer) periode = huidigSemester(); // pas nu zijn de semesterdata van je school bekend
     const stand = await standVraag;
     gezienStand = stand;
     naStartNodig();

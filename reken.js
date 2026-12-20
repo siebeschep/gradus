@@ -24,7 +24,9 @@ function berekenVak(lijst, aandeelDW, isPW = o => isProefwerk(o)) {
 function semesterVan(p) {
   const m = /(?:\bS|semester\s*)([12])\b/i.exec(p.periode || '');
   if (m) return Number(m[1]);
-  const maand = Number((p.datum || '').slice(5, 7));
+  const datum = (p.datum || '').slice(0, 10);
+  if (typeof semesterOp === 'function' && /^\d{4}-\d\d-\d\d$/.test(datum)) return semesterOp(datum);
+  const maand = Number(datum.slice(5, 7));
   return maand >= 2 && maand <= 8 ? 2 : 1;
 }
 // Proefwerk: staat bij het onderdeel of in de naam van de periode. "DW" wint altijd.
