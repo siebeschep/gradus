@@ -1128,6 +1128,13 @@ function profAvatar(voornaam) {
   const b = el('button', 'profavatar' + (inst.foto ? ' metfoto' : ''), inst.foto ? null : voornaam[0].toUpperCase());
   b.type = 'button'; b.title = 'Profielfoto kiezen'; b.setAttribute('aria-label', 'Profielfoto kiezen');
   if (inst.foto) { const i = el('img'); i.src = inst.foto; i.alt = ''; b.append(i); }
+  // Vloeiend zweven: een paar sinussen met verschillende snelheid, dus nooit dezelfde baan en geen haperingen.
+  let pauze = false, t0 = performance.now(), vorige = 0;
+  b.addEventListener('pointerdown', () => pauze = true); ['pointerup', 'pointerleave', 'pointercancel'].forEach(e => b.addEventListener(e, () => pauze = false));
+  const zweef = t => { if (!b.isConnected) return; if (!pauze) vorige = (t - t0) / 1000;
+    const x = Math.sin(vorige * .55) * 95 + Math.sin(vorige * .23 + 1) * 25, y = Math.sin(vorige * .8 + 1.3) * 7 + Math.sin(vorige * .37) * 3, r = Math.sin(vorige * .55 + .6) * 7;
+    b.style.transform = `translate(${x}%,${y}%) rotate(${r}deg)`; requestAnimationFrame(zweef); };
+  requestAnimationFrame(zweef);
   if (BEKIJK) return b;
   const f = el('input'); f.type = 'file'; f.accept = 'image/*'; f.hidden = true;
   f.onchange = () => { const bestand = f.files[0]; if (!bestand) return; doe(async () => {
