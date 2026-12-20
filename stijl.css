@@ -738,7 +738,7 @@ body::before{display:none!important}
 .startscherm,.afsluit{justify-content:space-between}
 .startmidden{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;padding-bottom:6vh}
 .startlogo{width:96px;height:96px;border-radius:24px;box-shadow:0 18px 50px rgba(99,90,240,.45);animation:logozweef 5s ease-in-out infinite alternate}
-.startlogo.klein{width:64px;height:64px;border-radius:16px;animation:none}
+.startlogo.kleiner{padding:0;width:64px;height:64px;border-radius:16px;animation:none}
 @keyframes logozweef{from{transform:translateY(-6px) rotate(-1.5deg)}to{transform:translateY(8px) rotate(1.5deg)}}
 .startmidden h3,.startmidden h2{margin:14px 0 0;font-size:34px;letter-spacing:-.035em;font-weight:750}
 .startsub{margin:0;color:var(--mut);font-size:17px;max-width:30ch}
@@ -948,3 +948,6 @@ nav.met-balk button,.seg.met-balk button{z-index:1}
 .apptegel{cursor:pointer;transition:transform .15s var(--veer),background .2s}
 .apptegel:active{transform:scale(.94)}
 @media (hover:hover){.apptegel:hover{background:var(--zacht)}}
+
+/* zwevende avatar nooit boven het wachtscherm */
+body:has(#venster[open][data-ophalen]) .profavatar{visibility:hidden}

@@ -1340,7 +1340,7 @@ function afsluitScherm(naam, klaarFn) {
   const draai = el('div', 'draaier'); for (let i = 0; i < 8; i++) draai.append(el('i'));
   d.replaceChildren(el('div', 'instelstap afsluit van-rechts', el('div', 'startmidden', Object.assign(el('img', 'startlogo'), { src: 'icoon180.png', alt: '', width: 80, height: 80 }), el('h3', '', 'Hey ' + (naam || '') + ','), el('p', 'startsub', 'We zetten alles voor je klaar'), draai)));
   setTimeout(() => {
-    const f = el('form', 'instelstap afsluit van-rechts', el('div', 'startmidden', Object.assign(el('img', 'startlogo klein'), { src: 'icoon180.png', alt: '', width: 64, height: 64 }), el('h3', '', 'Je bent klaar.'), el('p', 'startsub', 'Open Gradus om te beginnen.')), el('div', 'knoppen', el('button', 'knop', 'Naar Gradus →')));
+    const f = el('form', 'instelstap afsluit van-rechts', el('div', 'startmidden', Object.assign(el('img', 'startlogo kleiner'), { src: 'icoon180.png', alt: '', width: 64, height: 64 }), el('h3', '', 'Je bent klaar.'), el('p', 'startsub', 'Open Gradus om te beginnen.')), el('div', 'knoppen', el('button', 'knop', 'Naar Gradus →')));
     f.onsubmit = e => { e.preventDefault(); klaarFn(); };
     d.replaceChildren(f); f.querySelector('button').focus({ preventScroll: true });
   }, 2200);
