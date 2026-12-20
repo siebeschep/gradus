@@ -1166,13 +1166,19 @@ function profiel() {
   const hoger = isHoger();
   const voornaam = (inst.naam || gebruiker?.user_metadata?.naam || gebruiker?.email?.split('@')[0] || '').trim().split(/\s+/)[0];
   const tegel = (naam, status, kleur, icoon, actie) => { const b = el('button', 'apptegel', el('span', 'appicoon', icoon), el('b', '', naam), el('small', '', status)); b.type = 'button'; b.style.setProperty('--ac', kleur); b.onclick = actie; return b; };
+  // De extensie haalt om de 10 minuten op zolang Chrome openstaat; recent opgehaald = actief.
+  const extActief = !!gekoppeld && !!laatstOpgehaald && Date.now() - Date.parse(laatstOpgehaald) < 25 * 60e3;
   const pushNu = typeof Notification !== 'undefined' && Notification.permission === 'granted' && typeof pushAan !== 'undefined' && pushAan;
   const appsRij = el('section', 'kaart', el('h3', '', 'Gekoppeld'), el('div', 'appsrij',
     tegel('Smartschool', hoger ? 'Niet nodig' : gekoppeld ? 'Gekoppeld' : 'Niet gekoppeld', '#2f7bf0', 'S', () => {
       if (hoger) return toast('Voor hoger onderwijs heb je Smartschool niet nodig.');
       if (!extensie) return toast('Open Gradus op je laptop in Chrome, met de extensie aan.');
       gekoppeld ? haalNu() : koppel(); }),
-    tegel('Extensie', extensie ? 'Actief' : 'Niet gevonden', '#e0662a', '⌘', () => extensie ? haalNu() : toonUitleg()),
+    tegel('Extensie', extActief ? 'Haalt vanzelf op' : gekoppeld ? 'Niet actief' : extensie ? 'Niet gekoppeld' : 'Niet gevonden', '#e0662a', '⌘', () => {
+      const laatst = laatstOpgehaald ? 'Laatst opgehaald: ' + wanneer(laatstOpgehaald) + '.' : 'Nog niets opgehaald.';
+      if (extensie) { toast(extActief ? 'Actief. ' + laatst : laatst, haalNu, 'Nu ophalen'); return; }
+      if (gekoppeld) { toast((extActief ? 'Actief, haalt om de 10 minuten op. ' : 'Niet actief: Chrome staat dicht of de extensie is uit. ') + laatst); return; }
+      toonUitleg(); }),
     tegel('Meldingen', pushNu ? 'Aan' : 'Uit', '#7a4fd0', '🔔', () => {
       if (typeof Notification === 'undefined') return toast('Dit toestel ondersteunt geen meldingen.');
       doe(async () => { if (pushNu) { await zetPushUit(); toast('Meldingen staan uit.'); } else await zetPushAan(); }); }),
