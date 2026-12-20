@@ -161,7 +161,7 @@ function klikbaar(node, actie) {
   node.onkeydown = e => { if (e.target === node && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); actie(); } };
   return node;
 }
-const meldKnop = (soort, item) => !aan('melden') ? null : knop('knop stil', () => { if ($('venster').open) $('venster').close(); meldVenster(soort, item); }, '⚑ Fout melden');
+const meldKnop = (soort, item) => !aan('melden') ? null : knop('meldklein', () => { if ($('venster').open) $('venster').close(); meldVenster(soort, item); }, '⚑ Fout melden');
 const pen = (soort, item) => { if (ligtVast(item)) return null; const k = knop('pen', e => { e.stopPropagation(); bewerk(soort, item); }, icoon('pen')); k.title = 'Aanpassen'; k.setAttribute('aria-label', k.title); return k; };
 
 // Een venster dat zelf een veld of knop kiest, geeft op een gsm meteen een keuzelijst of toetsenbord,
@@ -208,7 +208,7 @@ function meldVenster(soort, item) {
 const meldKaart = () => !aan('melden') ? null : kaart('Mijn meldingen', el('p', 'mut', 'Klopt er iets niet aan wat uit Smartschool komt? Tik het item aan en kies "Fout melden", of meld het hier.'),
   ...meldingen.slice(0, 10).map(m => el('div', 'toets', el('div', 'rij', el('b', 'naam', m.titel), el('span', 'label' + (m.status === 'klaar' ? ' gedaan' : ''), m.status === 'klaar' ? 'Afgehandeld' : 'Open')),
     el('div', 'mut', m.tekst), m.antwoord ? el('div', '', 'Antwoord: ' + m.antwoord) : null)),
-  el('div', 'knoppen', knop('knop stil', () => meldVenster('', null), '⚑ Fout melden')));
+  el('div', 'knoppen', knop('meldklein', () => meldVenster('', null), '⚑ Fout melden')));
 
 // ---------- punten ----------
 const opDatum = l => [...l].sort((a, b) => (b.datum || '').localeCompare(a.datum || ''));
@@ -572,7 +572,7 @@ function detailVenster(kopTekst, kleur, onder, gegevens, extra, knoppen) {
     extra, el('div', 'knoppen', ...knoppen, knop('knop stil', () => d.close(), 'Sluiten'))));
   toonDialoog(d);
 }
-const wijzigKnop = e => knop('knop stil', () => { $('venster').close(); bewerk('agenda', e); }, e.rij?.bron && !BEKIJK ? '⚑ Fout melden' : '✎ Aanpassen');
+const wijzigKnop = e => { const fout = e.rij?.bron && !BEKIJK; return knop(fout ? 'meldklein' : 'knop stil', () => { $('venster').close(); bewerk('agenda', e); }, fout ? '⚑ Fout melden' : '✎ Aanpassen'); };
 function detailItem(e) {
   const examen = alsExamen(e, aan('examens') ? examenPeriodes() : []);
   const taak = e.soort === 'taak' && !examen, soort = examen ? 'Examen' : taak ? soortTaak(e) : ['Afspraak', 'Algemeen', 'Activiteit', 'Vrije dag'].includes(e.type) ? e.type : 'Activiteit';

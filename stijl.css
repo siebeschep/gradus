@@ -856,3 +856,8 @@ nav.met-balk button,.seg.met-balk button{z-index:1}
  .knop:not(.stil):not(:disabled)::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(90px circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.35),transparent 70%)}
  .knop:not(.stil):not(:disabled):hover::after{opacity:1}
 }
+
+/* "Fout melden": klein en weggestoken, als een lichte tekstlink. */
+.meldklein{background:none;border:0;box-shadow:none;padding:6px 4px;min-height:0;font-size:12px;font-weight:500;color:var(--mut);opacity:.75;text-decoration:underline;text-underline-offset:3px;text-decoration-color:transparent;transition:opacity .2s,text-decoration-color .2s}
+@media (hover:hover){.meldklein:hover{opacity:1;text-decoration-color:currentColor}}
+.knoppen .meldklein{margin-right:auto}
