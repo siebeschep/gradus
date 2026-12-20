@@ -811,3 +811,22 @@ main:has(.chatvol){padding-bottom:0}
 /* Datumrij van de agenda: effen, zodat de tegels er niet doorheen schemeren bij het scrollen. */
 .hoek,.dagkop{background:var(--kaartvast);-webkit-backdrop-filter:none;backdrop-filter:none}
 .dagkop.vandaag{background:color-mix(in srgb,var(--acc) 14%,var(--kaartvast))}
+
+/* Schuivende indicator in plaats van een achtergrond die per knop verspringt. */
+.schuifbalk{position:absolute;left:0;top:0;z-index:0;border-radius:12px;background:var(--acc);pointer-events:none;transition:transform .38s var(--veer),width .38s var(--veer),height .38s var(--veer);will-change:transform}
+nav.met-balk button[aria-current],.seg.met-balk button[aria-pressed=true]{background:transparent;color:#fff}
+nav.met-balk button,.seg.met-balk button{z-index:1}
+.seg.met-balk{position:relative}.seg.met-balk .schuifbalk{border-radius:99px}
+@media (min-width:821px){nav{position:relative}}
+@media (max-width:820px){.schuifbalk{border-radius:14px}}
+
+/* Taken: confetti, ongedaan-maken-knop, veegactie. */
+.deeltje{position:fixed;width:6px;height:6px;border-radius:50%;pointer-events:none;z-index:100000}
+.toastknop{margin-left:12px;padding:2px 0;background:none;border:0;color:inherit;font-weight:800;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+#toast{display:flex;align-items:center;gap:0;flex-wrap:nowrap}
+#scherm .ptaak,#scherm .kaart.taak{touch-action:pan-y}
+.veegt{position:relative;z-index:1}
+.veegt::after{content:'✓  Afgewerkt';position:absolute;left:100%;top:0;bottom:0;width:var(--veeg,0);min-width:0;background:#15803d;color:#fff;font-weight:700;font-size:13px;display:flex;align-items:center;padding-left:14px;white-space:nowrap;overflow:hidden;border-radius:0 14px 14px 0;pointer-events:none}
+.veegt.af::after,.veegt.klaar::after{content:'Toch niet af';background:#64748b}
+.veegt.klaarveeg::after{filter:brightness(1.1)}
+.takenlijst,.takenlijst .lijst{overflow-x:clip}

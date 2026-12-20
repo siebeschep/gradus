@@ -29,7 +29,31 @@ let scherm = 'vandaag', week = 0, weergave = 'tabel', periode = huidigSemester()
 
 // ---------- melding en fouten ----------
 let toastTijd;
-function toast(t) { $('toast').textContent = t; $('toast').hidden = false; clearTimeout(toastTijd); toastTijd = setTimeout(() => $('toast').hidden = true, 4000); }
+function toast(t, actie, knopTekst = 'Ongedaan maken') {
+  const z = $('toast'); z.replaceChildren(t);
+  if (actie) { const k = el('button', 'toastknop', knopTekst); k.type = 'button'; k.onclick = () => { z.hidden = true; clearTimeout(toastTijd); actie(); }; z.append(k); }
+  z.hidden = false; z.style.animation = 'none'; void z.offsetWidth; z.style.animation = '';
+  clearTimeout(toastTijd); toastTijd = setTimeout(() => z.hidden = true, actie ? 6000 : 4000);
+}
+// Kleine confetti rond een vinkje.
+function deeltjes(x, y) {
+  const kleuren = ['#15803d', '#4f46e5', '#f59e0b', '#ec4899', '#0ea5e9'];
+  for (let i = 0; i < 10; i++) {
+    const d = el('i', 'deeltje'); d.style.left = x + 'px'; d.style.top = y + 'px'; d.style.background = kleuren[i % kleuren.length]; document.body.append(d);
+    const hoek = i / 10 * Math.PI * 2 + Math.random() * .5, afst = 22 + Math.random() * 20;
+    d.animate([{ transform: 'translate(-50%,-50%) scale(1)', opacity: 1 }, { transform: `translate(calc(-50% + ${Math.cos(hoek) * afst}px),calc(-50% + ${Math.sin(hoek) * afst}px)) scale(.2)`, opacity: 0 }],
+      { duration: 520, easing: 'cubic-bezier(.2,.8,.3,1)' }).onfinish = () => d.remove();
+  }
+}
+const middenVan = n => { const r = n.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+// Een rij schuift weg voor ze verdwijnt; de rijen eronder schuiven mee omhoog.
+function uitRij(rij) {
+  const h = rij.offsetHeight, cs = getComputedStyle(rij);
+  rij.style.overflow = 'hidden';
+  const a = rij.animate([{ height: h + 'px', opacity: rij.style.opacity === '0' ? 0 : 1, marginBottom: cs.marginBottom, paddingTop: cs.paddingTop, paddingBottom: cs.paddingBottom },
+    { height: '0px', opacity: 0, marginBottom: '0px', paddingTop: '0px', paddingBottom: '0px' }], { duration: 260, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' });
+  return a.finished.catch(() => {});
+}
 function meldFout(t) {
   const d = $('venster');
   if (!d.open) return toast(t); // een melding achter een open venster zie je niet
@@ -427,9 +451,10 @@ const takenOpen = () => zichtbareAgenda().filter(e => e.soort === 'taak' && dag0
 function taakKaart(e) {
   const d = new Date(e.van), over = Math.round((dag0(d) - dag0(new Date())) / 864e5);
   const vink = el('input'); Object.assign(vink, { type: 'checkbox', checked: !!e.klaar, ariaLabel: 'Afgewerkt' });
-  vink.onchange = () => doe(async () => { await bewaarItem('agenda', e.rij, e.rij.bron ? { klaar: vink.checked } : { ...e.rij.eigen, klaar: vink.checked }); await noteerTaak(e, vink.checked); teken(); });
+  vink.onchange = () => { const klaar = vink.checked; if (klaar) deeltjes(...middenVan(vink)); doe(async () => { await bewaarItem('agenda', e.rij, e.rij.bron ? { klaar } : { ...e.rij.eigen, klaar }); await noteerTaak(e, klaar); teken(); if (klaar) toast('Afgewerkt.', () => doe(async () => { await bewaarItem('agenda', e.rij, e.rij.bron ? { klaar: false } : { ...e.rij.eigen, klaar: false }); await noteerTaak(e, false); })); }); };
   const k = el('div', 'kaart taak' + (e.klaar ? ' klaar' : ''), vink, el('div', 'groei', el('b', 'naam', [e.vak, e.naam].filter(Boolean).join(' · ') || 'Taak'), el('div', 'mut', lang(d))),
     el('span', 'label' + (over < 3 && !e.klaar ? ' dringend' : ''), over < 0 ? 'voorbij' : over === 0 ? 'vandaag' : over === 1 ? 'morgen' : `${over} dagen`), pen('agenda', e));
+  if (e.rij?.id !== undefined) k.dataset.flip = 'k' + e.rij.id;
   return ligtVast(e) ? klikbaar(k, () => detailItem(e)) : k;
 }
 const lesBlok = e => { const b = el('div', 'les', el('div', 'rij', el('small', '', e.heleDag ? 'hele dag' : uur(e.van) + (e.tot ? ' – ' + uur(e.tot) : '')), pen('agenda', e)), el('b', 'naam', echtExamen(e) ? examenTitel(e) : e.vak || e.naam || e.type || 'Activiteit'), el('small', '', [e.leerkracht, e.lokaal, e.vak && e.naam].filter(Boolean).join(' · '))); b.style.borderLeftColor = kleurVan(e.vak || e.naam); return ligtVast(e) ? klikbaar(b, () => detailItem(e)) : b; };
@@ -514,7 +539,7 @@ const chip = e => {
   if (examen) c.style.setProperty('--vk', kleurVan(e.vak || e.naam));
   return c;
 };
-const zetKlaar = t => t.groepTaak ? grKlaar(t) : doe(async () => { const klaar = !t.klaar; await bewaarItem('agenda', t.rij, t.rij.bron ? { klaar } : { ...t.rij.eigen, klaar }); await noteerTaak(t, klaar); teken(); });
+const zetKlaar = (t, naar) => t.groepTaak ? grKlaar(t) : doe(async () => { const klaar = naar ?? !t.klaar; await bewaarItem('agenda', t.rij, t.rij.bron ? { klaar } : { ...t.rij.eigen, klaar }); await noteerTaak(t, klaar); teken(); if (klaar) toast('Afgewerkt.', () => zetKlaar(t, false)); });
 
 // ---------- meer info over een les of item (zoals in Krijt) ----------
 const volDatum = d => new Date(d).toLocaleDateString('nl-BE', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -551,10 +576,17 @@ function detailLes(b, nr) {
 }
 
 function taakRegel(t, metVak) {
-  const vink = knop('vink' + (t.klaar ? ' aan' : ''), () => { if ($('venster').open) $('venster').close(); zetKlaar(t); }, '✓'); vink.title = t.klaar ? 'Toch nog niet af' : 'Afvinken'; vink.setAttribute('aria-label', vink.title);
+  const vink = knop('vink' + (t.klaar ? ' aan' : ''), async () => {
+    const rij = vink.closest('.ptaak'), inLijst = !!rij?.closest('.takenlijst');
+    if (!t.klaar) deeltjes(...middenVan(vink));
+    if (!t.klaar && inLijst && !toonAf) await uitRij(rij);
+    if ($('venster').open) $('venster').close(); zetKlaar(t);
+  }, '✓'); vink.title = t.klaar ? 'Toch nog niet af' : 'Afvinken'; vink.setAttribute('aria-label', vink.title);
   const soort = soortTaak(t);
-  return el('div', 'ptaak ' + soort.toLowerCase() + (t.klaar ? ' af' : ''), vink,
+  const rij = el('div', 'ptaak ' + soort.toLowerCase() + (t.klaar ? ' af' : ''), vink,
     knop('ptekst', () => detailItem(t), el('b', '', soort + (metVak && t.vak ? ' · ' + t.vak : '')), el('span', '', t.naam || t.type || soort)));
+  if (t.rij?.id !== undefined) rij.dataset.flip = 'p' + t.rij.id;
+  return rij;
 }
 // Pauze binnen een examen ('Pauze 10:05–10:20' in de naam of beschrijving), getekend zoals in Krijt.
 const examenPauzes = e => [...`${e.naam || ''}\n${e.beschrijving || ''}`.matchAll(/pauze\D{0,8}?(\d{1,2})[:u.](\d\d)\s*(?:[-–]|tot)\s*(\d{1,2})[:u.](\d\d)/gi)]
@@ -1393,8 +1425,37 @@ function ikoon(d) {
 }
 const SCHERMFUNCTIE = { punten: 'punten', agenda: 'agenda', focus: 'focus', berichten: 'berichten', groepen: 'groepen', bestanden: 'vakken', examens: 'examens' };
 const zichtbaar = n => (n !== 'examens' || !!examenNu()) && (n !== 'berichten' || !isHoger()) && (!['profiel', 'focus'].includes(n) || !BEKIJK) && !(SCHERMFUNCTIE[n] && stand(SCHERMFUNCTIE[n]) === 'weg');
+// Schuivende indicator onder de actieve knop (menu en Rooster/To-do-wissels): hij glijdt naar de nieuwe plek.
+const balkStand = new Map();
+function zetBalk(doos, sleutel, actief) {
+  let b = doos.querySelector(':scope > .schuifbalk');
+  if (!actief || !actief.offsetWidth) { b?.remove(); doos.classList.remove('met-balk'); return; }
+  const vers = !b;
+  if (!b) { b = el('i', 'schuifbalk'); b.setAttribute('aria-hidden', 'true'); }
+  if (doos.firstChild !== b) doos.prepend(b);
+  doos.classList.add('met-balk');
+  const nu = { x: actief.offsetLeft, y: actief.offsetTop, w: actief.offsetWidth, h: actief.offsetHeight }, voor = balkStand.get(sleutel);
+  const zet = s => { b.style.width = s.w + 'px'; b.style.height = s.h + 'px'; b.style.transform = `translate(${s.x}px,${s.y}px)`; };
+  if (vers) {
+    // Een nieuw element begint op de vorige plek en glijdt naar de nieuwe.
+    // Wordt het menu twee keer vlak na elkaar gebouwd, dan telt de allereerste startplek.
+    const nuT = Date.now(), start = !voor || nuT - voor.t > 4000 ? nu : nuT - voor.t < 120 ? voor.van : voor.s;
+    b.style.transition = 'none'; zet(start); void b.offsetWidth; b.style.transition = '';
+    balkStand.set(sleutel, { s: nu, van: start, t: nuT });
+  } else balkStand.set(sleutel, { ...balkStand.get(sleutel), s: nu });
+  zet(nu);
+}
+function balken() {
+  const nav = document.querySelector('nav');
+  if (nav) zetBalk(nav, 'nav', nav.querySelector('button[aria-current]'));
+  $('scherm')?.querySelectorAll('.seg').forEach((s, i) => zetBalk(s, `${scherm}#${i}`, s.querySelector('button[aria-pressed=true]')));
+}
+addEventListener('resize', () => { balkStand.delete('nav'); requestAnimationFrame(balken); });
 function menu() {
-  document.querySelector('nav').replaceChildren(...Object.keys(ICONEN).filter(zichtbaar).map(n => {
+  // Alleen de knoppen vervangen: de schuivende indicator blijft staan en glijdt rustig verder.
+  const navEl = document.querySelector('nav');
+  navEl.querySelectorAll(':scope > button').forEach(x => x.remove());
+  navEl.append(...Object.keys(ICONEN).filter(zichtbaar).map(n => {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('viewBox', '0 0 24 24');
     const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', ICONEN[n]); svg.append(p);
     const k = knop('', () => { scherm = n; zoek = ''; detail = false; teken(); naarHoogte(0); const s = $('scherm'); s.classList.remove('in'); void s.offsetWidth; s.classList.add('in'); }, svg, el('span', '', n === 'bestanden' ? 'Vakken' : n[0].toUpperCase() + n.slice(1)));
@@ -1405,6 +1466,7 @@ function menu() {
     if (n === 'profiel' && koppelNodig) { k.append(el('i', 'bolletje', '!')); k.setAttribute('aria-label', 'Profiel: koppel de extensie'); }
     return k;
   }));
+  balken();
 }
 // Opnieuw tekenen op hetzelfde scherm mag de lijsten niet terug naar boven laten springen.
 let getekend = '';
@@ -1414,6 +1476,7 @@ function tekenInhoud() {
   const oud = getekend === scherm && $('scherm').querySelector('.rooster-kader');
   const links = oud && oud.dataset.week === String(week) ? oud.scrollLeft : null;
   const getypt = getekend === scherm && $('wachtwoordkaart');
+  const flipOud = getekend === scherm ? new Map([...$('scherm').querySelectorAll('[data-flip]')].map(n => [n.dataset.flip, n.getBoundingClientRect()])) : null;
   const functie = SCHERMFUNCTIE[scherm];
   $('scherm').replaceChildren(...(functie && !aan(functie) ? [binnenkort(functie)] : SCHERMEN[scherm].teken()).filter(Boolean));
   if (getypt && [...getypt.querySelectorAll('input[type=password]')].some(i => i.value)) $('wachtwoordkaart').replaceWith(getypt);
@@ -1423,6 +1486,18 @@ function tekenInhoud() {
   const sl = scherm + (scherm === 'groepen' && typeof gr !== 'undefined' ? '|' + (gr.open || '') + '|' + (gr.tab || '') : '');
   if (getekend !== scherm || getekendSl !== sl) speelBinnen(getekend !== scherm);
   getekend = scherm; getekendSl = sl;
+  balken();
+  if (flipOud?.size) glijdNaar(flipOud);
+}
+// Rijen die van plaats veranderen glijden naar hun nieuwe plek; nieuwe rijen verschijnen zacht.
+function glijdNaar(oud) {
+  $('scherm').querySelectorAll('[data-flip]').forEach(n => {
+    const o = oud.get(n.dataset.flip), r = n.getBoundingClientRect();
+    if (!o) { n.animate([{ opacity: 0, transform: 'scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.8,.3,1)' }); return; }
+    const dx = o.left - r.left, dy = o.top - r.top;
+    if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+    n.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2,.8,.3,1)' });
+  });
 }
 let binnenTijd, getekendSl;
 function speelBinnen(nieuwScherm = true) {
@@ -1744,4 +1819,43 @@ document.addEventListener('keydown', e => { if (e.key === 'Tab' || e.key.startsW
   const vv = window.visualViewport; if (!vv) return;
   const zet = () => { const r = document.documentElement.style; r.setProperty('--vvh', Math.round(vv.height) + 'px'); r.setProperty('--vvt', Math.round(vv.offsetTop) + 'px'); };
   vv.addEventListener('resize', zet); vv.addEventListener('scroll', zet); zet();
+})();
+
+// Veeg een taak naar links om hem af te vinken (aanraakscherm). Boven de 88 px gaat hij af; anders veert hij terug.
+(() => {
+  let s = null, slik = false;
+  const doel = e => e.target.closest?.('#scherm .ptaak, #scherm .kaart.taak');
+  const reset = (k, snel) => { k.style.transition = snel ? 'none' : 'transform .3s var(--glad)'; k.style.transform = ''; k.style.removeProperty('--veeg'); k.classList.remove('klaarveeg'); setTimeout(() => { k.classList.remove('veegt'); k.style.transition = ''; }, snel ? 0 : 320); };
+  document.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'touch') return;
+    const k = doel(e); if (!k || !k.querySelector('button.vink, input[type=checkbox]')) return;
+    s = { k, x: e.clientX, y: e.clientY, dx: 0, aan: false };
+  }, { passive: true });
+  document.addEventListener('pointermove', e => {
+    if (!s || e.pointerType !== 'touch') return;
+    const dx = e.clientX - s.x, dy = e.clientY - s.y;
+    if (!s.aan) {
+      if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { s = null; return; }
+      if (dx < -12 && -dx > Math.abs(dy) * 1.6) { s.aan = true; s.k.classList.add('veegt'); s.k.style.transition = 'none'; } else return;
+    }
+    s.dx = Math.max(dx, -150);
+    // Voorbij de drempel wordt het wat stroever.
+    const x = s.dx < -88 ? -88 + (s.dx + 88) * .35 : s.dx;
+    s.k.style.transform = `translateX(${x}px)`; s.k.style.setProperty('--veeg', -x + 'px'); s.k.classList.toggle('klaarveeg', s.dx <= -88);
+  }, { passive: true });
+  const los = e => {
+    if (!s || e.pointerType !== 'touch') return;
+    const { k, dx, aan } = s; s = null;
+    if (!aan) return;
+    slik = true; setTimeout(() => slik = false, 400);
+    if (e.type === 'pointerup' && dx <= -88) {
+      const r = k.getBoundingClientRect();
+      const af = k.classList.contains('af') || k.classList.contains('klaar');
+      k.style.transition = 'transform .2s var(--glad), opacity .2s'; k.style.transform = 'translateX(-60%)'; k.style.opacity = '0';
+      if (!af) deeltjes(r.right - 30, r.top + r.height / 2);
+      setTimeout(() => { reset(k, true); k.style.opacity = '0'; (k.querySelector('button.vink') || k.querySelector('input[type=checkbox]')).click(); setTimeout(() => k.style.removeProperty('opacity'), 600); }, 200);
+    } else reset(k);
+  };
+  document.addEventListener('pointerup', los); document.addEventListener('pointercancel', los);
+  document.addEventListener('click', e => { if (slik) { e.preventDefault(); e.stopPropagation(); } }, true);
 })();
