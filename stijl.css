@@ -371,9 +371,9 @@ dialog.ruim{width:min(680px,calc(100vw - 20px));max-width:none}
 /* als app op de gsm: niets schuift nog achter de statusbalk, dus ook geen rand of waas bovenaan */
 @media (max-width:820px){
  :root.app-modus,:root.app-modus body{height:100%;overflow:hidden}
- :root.app-modus body::before{content:none}
- :root.app-modus main{position:fixed;left:0;right:0;bottom:0;top:var(--veilig-boven,env(safe-area-inset-top));overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-top:28px;
-  -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 14px);mask-image:linear-gradient(to bottom,transparent 0,#000 14px)}
+ :root.app-modus body::before{animation:none!important;display:block!important}
+ :root.app-modus main{position:fixed;left:0;right:0;bottom:0;top:0;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-top:calc(28px + env(safe-area-inset-top));
+  -webkit-mask-image:linear-gradient(to bottom,transparent env(safe-area-inset-top),#000 calc(env(safe-area-inset-top) + 14px));mask-image:linear-gradient(to bottom,transparent env(safe-area-inset-top),#000 calc(env(safe-area-inset-top) + 14px))}
  :root.app-modus .kolommen>div{scroll-margin-top:12px}
 }
 /* hele dag: een duidelijke schakelaar */
