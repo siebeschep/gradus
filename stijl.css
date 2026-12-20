@@ -861,3 +861,23 @@ nav.met-balk button,.seg.met-balk button{z-index:1}
 .meldklein{background:none;border:0;box-shadow:none;padding:6px 4px;min-height:0;font-size:12px;font-weight:500;color:var(--mut);opacity:.75;text-decoration:underline;text-underline-offset:3px;text-decoration-color:transparent;transition:opacity .2s,text-decoration-color .2s}
 @media (hover:hover){.meldklein:hover{opacity:1;text-decoration-color:currentColor}}
 .knoppen .meldklein{margin-right:auto}
+
+/* Wachtscherm bij het ophalen: donker, trage vervaagde vlekken, serif-kop (naar het wachtscherm van Quest). */
+#venster[data-ophalen]{position:fixed;inset:0;width:100%;max-width:none;height:100%;max-height:none;margin:0;border:0;border-radius:0;box-shadow:none;background:#141211;color:#e8e4ee;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;overflow:hidden;animation:wachtin .6s var(--glad) both}
+#venster[data-ophalen]::backdrop{background:#141211}
+@keyframes wachtin{from{opacity:0}to{opacity:1}}
+#venster[data-ophalen]>:not(.wachtvlek){position:relative;z-index:1;max-width:420px}
+#venster[data-ophalen] h3{font-family:ui-serif,"New York",Georgia,"Times New Roman",serif;font-weight:700;font-size:28px;line-height:1.15;letter-spacing:-.01em;margin:0 0 10px;color:#d9d4e0}
+#venster[data-ophalen] .procent{font-family:ui-serif,"New York",Georgia,serif;font-size:15px;font-weight:500;color:#9a95a6;letter-spacing:.04em;margin:0 0 10px}
+#venster[data-ophalen] .spoor{width:160px;height:3px;margin:0 auto 18px;background:rgba(255,255,255,.12)}
+#venster[data-ophalen] .spoor .vul{background:rgba(255,255,255,.55);transition:width .6s var(--glad)}
+#venster[data-ophalen] .mut{color:#8d8899}
+#venster[data-ophalen] .knoppen{justify-content:center;margin-top:14px}
+#venster[data-ophalen] .knop.stil{background:rgba(255,255,255,.08);color:#d9d4e0}
+.wachtvlek{position:absolute;inset:-25%;z-index:0;pointer-events:none;filter:blur(60px);
+ background:radial-gradient(40% 35% at 25% 30%,rgba(92,64,140,.55),transparent 70%),radial-gradient(35% 30% at 78% 38%,rgba(150,100,80,.4),transparent 70%),radial-gradient(45% 35% at 40% 80%,rgba(80,100,150,.45),transparent 70%);
+ animation:vlekdrijf 22s ease-in-out infinite alternate}
+.wachtvlek::after{content:"";position:absolute;inset:0;background:radial-gradient(30% 25% at 65% 70%,rgba(120,110,150,.4),transparent 70%),radial-gradient(28% 22% at 15% 65%,rgba(70,50,110,.5),transparent 70%);animation:vlekdrijf2 17s ease-in-out infinite alternate}
+@keyframes vlekdrijf{0%{transform:translate(-4%,-3%) rotate(0) scale(1)}50%{transform:translate(5%,4%) rotate(25deg) scale(1.15)}100%{transform:translate(-2%,6%) rotate(-15deg) scale(1.05)}}
+@keyframes vlekdrijf2{0%{transform:translate(4%,5%) rotate(0) scale(1.1)}100%{transform:translate(-6%,-4%) rotate(-30deg) scale(.95)}}
+#venster[data-ophalen]::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 70px rgba(200,190,220,.16)}

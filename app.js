@@ -1091,7 +1091,7 @@ function vensterOphalen(pct, titel, uitleg, ...knoppen) {
   const vul = el('div', 'vul'); vul.style.width = pct + '%';
   const balk = el('div', 'spoor groot-spoor', vul);
   balk.setAttribute('role', 'progressbar'); balk.setAttribute('aria-valuenow', pct);
-  d.replaceChildren(el('h3', '', titel), el('div', 'procent', pct + '%'), balk, el('p', 'mut', uitleg),
+  d.replaceChildren(el('div', 'wachtvlek'), el('h3', '', titel), el('div', 'procent', pct + '%'), balk, el('p', 'mut', uitleg),
     el('div', 'knoppen', ...knoppen, knop('knop stil', () => d.close(), knoppen.length || pct === 100 ? 'Sluiten' : 'Op de achtergrond verder')));
   if (!d.open) toonDialoog(d);
 }
