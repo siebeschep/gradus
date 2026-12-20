@@ -934,7 +934,11 @@ nav.met-balk button,.seg.met-balk button{z-index:1}
 /* Profiel: grote voornaam en gekoppelde apps als iconen. */
 .profnaam{position:relative;display:flex;align-items:center;justify-content:center;margin:6px 0 18px;padding:6px 0;overflow:hidden}
 .profnaam b{position:relative;font-family:var(--lettertype);font-size:clamp(68px,24vw,128px);font-weight:700;line-height:1;letter-spacing:-.03em;background:linear-gradient(180deg,var(--ink) 20%,color-mix(in srgb,var(--ink) 25%,transparent) 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 22px color-mix(in srgb,var(--acc) 40%,transparent))}
-.profavatar{position:absolute;z-index:2;width:clamp(40px,12vw,58px);height:clamp(40px,12vw,58px);border-radius:50%;display:grid;place-items:center;font-size:clamp(20px,6vw,28px);font-weight:700;color:#fff;background:linear-gradient(160deg,#4fa05e,#2c6b44);box-shadow:var(--rim),0 8px 22px rgba(0,0,0,.3);left:calc(50% - clamp(40px,12vw,58px) / 2 - clamp(20px,7vw,50px))}
+.profavatar{position:absolute;z-index:2;width:clamp(44px,13vw,62px);height:clamp(44px,13vw,62px);border-radius:50%;display:grid;place-items:center;overflow:hidden;font-size:clamp(20px,6vw,28px);font-weight:700;color:#fff;background:linear-gradient(160deg,#4fa05e,#2c6b44);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 8px 22px rgba(0,0,0,.3);left:50%;margin-left:calc(clamp(44px,13vw,62px) / -2);cursor:pointer;padding:0;animation:avatarzweef 9s ease-in-out infinite}
+.profavatar img{width:100%;height:100%;object-fit:cover;display:block}
+.profavatar.metfoto{background:#222}
+.profavatar:active{animation-play-state:paused}
+@keyframes avatarzweef{0%{transform:translate(-120%,-6%) rotate(-6deg)}25%{transform:translate(-30%,10%) rotate(3deg)}50%{transform:translate(110%,-8%) rotate(8deg)}75%{transform:translate(20%,12%) rotate(-3deg)}100%{transform:translate(-120%,-6%) rotate(-6deg)}}
 .appsrij{display:flex;gap:12px;overflow-x:auto;padding:4px 2px 6px;scrollbar-width:none}
 .appsrij::-webkit-scrollbar{display:none}
 .apptegel{flex:0 0 auto;width:92px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;border-radius:16px;background:none;text-align:center}

@@ -1123,6 +1123,23 @@ async function koppel() {
   begin();
   window.postMessage({ gradus: 'koppel', sleutel }, location.origin);
 }
+// Zwevende avatar op het profiel; tik om een profielfoto te kiezen (verkleind opgeslagen in je instellingen).
+function profAvatar(voornaam) {
+  const b = el('button', 'profavatar' + (inst.foto ? ' metfoto' : ''), inst.foto ? null : voornaam[0].toUpperCase());
+  b.type = 'button'; b.title = 'Profielfoto kiezen'; b.setAttribute('aria-label', 'Profielfoto kiezen');
+  if (inst.foto) { const i = el('img'); i.src = inst.foto; i.alt = ''; b.append(i); }
+  if (BEKIJK) return b;
+  const f = el('input'); f.type = 'file'; f.accept = 'image/*'; f.hidden = true;
+  f.onchange = () => { const bestand = f.files[0]; if (!bestand) return; doe(async () => {
+    const url = URL.createObjectURL(bestand), img = new Image();
+    await new Promise((ok, fout) => { img.onload = ok; img.onerror = () => fout(new Error('Die foto kan niet gelezen worden.')); img.src = url; });
+    const z = 192, c = document.createElement('canvas'); c.width = c.height = z;
+    const s = Math.min(img.width, img.height), cx = c.getContext('2d');
+    cx.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, z, z); URL.revokeObjectURL(url);
+    await bewaarInst({ foto: c.toDataURL('image/jpeg', .85) }); teken(); toast('Profielfoto bewaard.'); }); };
+  b.onclick = () => f.click(); b.append(f);
+  return b;
+}
 function profiel() {
   const keuze = (opties, nu, zet, naam) => { const s = el('select'); for (const [w, t] of opties) s.append(new Option(t, w)); s.value = nu; s.onchange = () => doe(() => zet(s.value)); return el('label', '', naam, s); };
   const bereik = el('input'); Object.assign(bereik, { type: 'range', min: 0, max: 100, step: 5, value: inst.aandeel, ariaLabel: 'Aandeel dagelijks werk' });
@@ -1146,7 +1163,7 @@ function profiel() {
       if (typeof Notification === 'undefined') return toast('Dit toestel ondersteunt geen meldingen.');
       doe(async () => { if (pushNu) { await zetPushUit(); toast('Meldingen staan uit.'); } else await zetPushAan(); }); }),
     tegel('Account', gebruiker?.email ? 'Aangemeld' : '–', '#2e9c62', '@', () => { const k = [...document.querySelectorAll('#scherm h3')].find(h => h.textContent === 'Mijn gegevens'); k ? k.scrollIntoView({ behavior: 'smooth', block: 'center' }) : toast(gebruiker?.email || ''); })));
-  return [voornaam && el('div', 'profnaam', el('span', 'profavatar', voornaam[0].toUpperCase()), el('b', '', voornaam)), appsRij,
+  return [voornaam && el('div', 'profnaam', profAvatar(voornaam), el('b', '', voornaam)), appsRij,
     !hoger && gekoppeld === false && el('div', 'melding', el('div', '', 'Koppel de extensie om je gegevens uit Smartschool op te halen.'),
       extensie ? knop('knop stil', koppel, 'Koppel extensie') : el('small', '', 'Doe dit op je laptop in Chrome, met de Gradus-extensie aan.')),
     el('div', 'kolommen', el('div', '',
