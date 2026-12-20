@@ -1109,6 +1109,7 @@ function vensterOphalen(pct, titel, uitleg, ...knoppen) {
     el('div', 'knoppen', ...knoppen, knop('knop stil', () => d.close(), knoppen.length || pct === 100 ? 'Sluiten' : 'Op de achtergrond verder')));
   if (!d.open) toonDialoog(d);
 }
+$('venster').addEventListener('close', () => { delete $('venster').dataset.ophalen; });
 function begin() {
   ophaalStart = Date.now();
   clearTimeout(ophaalWacht);

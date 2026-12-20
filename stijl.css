@@ -958,3 +958,5 @@ body:has(#venster[open][data-ophalen]) .profavatar{visibility:hidden}
 :root.app-modus .sync{bottom:calc(76px + max(env(safe-area-inset-bottom), var(--gat,0px)))}
 :root.app-modus #toast{bottom:calc(86px + max(env(safe-area-inset-bottom), var(--gat,0px)))}
 @media (max-width:820px){:root.app-modus #update{bottom:calc(78px + max(env(safe-area-inset-bottom), var(--gat,0px)))}:root.app-modus #timerpil{bottom:calc(86px + max(env(safe-area-inset-bottom), var(--gat,0px)))}}
+
+#venster[data-ophalen]:not([open]){display:none}
