@@ -1024,7 +1024,7 @@ const SCHERMEN = {
     const s = el('select'); s.ariaLabel = 'Periode';
     s.append(new Option('Heel het jaar', ''), ...[...new Set([...lijst('punt').map(semesterVan), Number(huidigSemester())])].sort().map(n => new Option('Semester ' + n, String(n))));
     s.value = periode; s.onchange = () => { periode = s.value; teken(); };
-    return [s, lijst('rapport').length ? el('div', 'seg', ...['tabel', 'rapport'].map(w => { const k = knop('', () => { weergave = w; teken(); }, w[0].toUpperCase() + w.slice(1)); k.setAttribute('aria-pressed', weergave === w); return k; })) : null, knop('knop', () => bewerk('punt', null, { vak: gekozenVak, datum: new Date().toISOString().slice(0, 10) }), '+ Punt')];
+    return [s, lijst('rapport').length ? el('div', 'seg rechts', ...['tabel', 'rapport'].map(w => { const k = knop('', () => { weergave = w; teken(); }, w === 'tabel' ? 'Resultaten' : 'Rapport'); k.setAttribute('aria-pressed', weergave === w); return k; })) : null, knop('knop', () => bewerk('punt', null, { vak: gekozenVak, datum: new Date().toISOString().slice(0, 10) }), '+ Punt')];
   }, teken() {
     if (isHoger()) return hogerPunten();
     if (weergave === 'rapport' && lijst('rapport').length) return rapportScherm();
