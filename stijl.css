@@ -852,7 +852,7 @@ nav.met-balk button,.seg.met-balk button{z-index:1}
 .themawissel,.themawissel *{transition:background-color .4s ease,color .4s ease,border-color .4s ease,box-shadow .4s ease!important}
 .knop.magneet{transition:transform .12s ease-out}
 @media (hover:hover) and (pointer:fine){
- .kaart{position:relative}
- .kaart::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(220px circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.10),transparent 70%)}
- .kaart:hover::after{opacity:1}
+ .knop:not(.stil):not(:disabled){position:relative;overflow:hidden}
+ .knop:not(.stil):not(:disabled)::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(90px circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.35),transparent 70%)}
+ .knop:not(.stil):not(:disabled):hover::after{opacity:1}
 }

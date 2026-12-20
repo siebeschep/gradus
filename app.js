@@ -1897,16 +1897,15 @@ function zetThema(t) {
   r.classList.add('themawissel'); r.dataset.thema = t;
   clearTimeout(zetThema.tijd); zetThema.tijd = setTimeout(() => r.classList.remove('themawissel'), 500);
 }
-// Magnetische knoppen en spotlight op kaarten (enkel met muis).
+// Magnetische knoppen met spotlight (enkel met muis).
 if (matchMedia('(hover:hover) and (pointer:fine)').matches) {
   document.addEventListener('pointermove', e => {
     const k = e.target.closest?.('.knop:not(.klein):not(:disabled)');
     if (k) {
       const r = k.getBoundingClientRect(), x = (e.clientX - (r.left + r.width / 2)) / r.width, y = (e.clientY - (r.top + r.height / 2)) / r.height;
       k.style.transform = `translate(${x * 6}px,${y * 5}px)`; k.classList.add('magneet');
+      k.style.setProperty('--mx', e.clientX - r.left + 'px'); k.style.setProperty('--my', e.clientY - r.top + 'px');
     }
-    const c = e.target.closest?.('.kaart');
-    if (c) { const r = c.getBoundingClientRect(); c.style.setProperty('--mx', e.clientX - r.left + 'px'); c.style.setProperty('--my', e.clientY - r.top + 'px'); }
   }, { passive: true });
   document.addEventListener('pointerout', e => { const k = e.target.closest?.('.magneet'); if (k && !k.contains(e.relatedTarget)) { k.style.transform = ''; k.classList.remove('magneet'); } });
 }
