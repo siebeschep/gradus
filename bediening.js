@@ -19,7 +19,7 @@ let pop = null;
 function sluitPop(terug) { if (!pop) return; const { n, van } = pop; pop = null; n.remove(); if (terug && van?.isConnected) van.focus({ preventScroll: true }); }
 function openPop(inhoud, rect, { klas = '', rechts = false, van = document.activeElement } = {}) {
   sluitPop(); tipWeg();
-  const n = el('div', 'pop ' + klas, inhoud);
+  const n = el('div', 'zweefvak ' + klas, inhoud);
   pop = { n, van, t: performance.now() }; toonLaag(n); plaatsBij(n, rect, rechts);
   return n;
 }
@@ -112,7 +112,7 @@ function suggereer(i, bron) {
     const q = zonderAccent(i.value.trim());
     opties = bron().filter(t => zonderAccent(t).includes(q) && t !== i.value.trim()).sort((a, b) => zonderAccent(b).startsWith(q) - zonderAccent(a).startsWith(q)).slice(0, 6);
     if (!opties.length || document.activeElement !== i) return weg();
-    if (!l) { l = el('div', 'pop suggesties'); l.setAttribute('role', 'listbox'); toonLaag(l); }
+    if (!l) { l = el('div', 'zweefvak suggesties'); l.setAttribute('role', 'listbox'); toonLaag(l); }
     nr = -1;
     l.replaceChildren(...opties.map(t => { const o = el('div', '', t); o.setAttribute('role', 'option'); o.onpointerdown = e => { e.preventDefault(); kies(t); }; return o; }));
     const r = i.getBoundingClientRect(); l.style.width = r.width + 'px'; plaatsBij(l, r); i.setAttribute('aria-expanded', 'true');
@@ -265,3 +265,110 @@ function openPalet() {
   d.append(el('div', 'palethoofd', i, knop('knop stil', sluit, 'Sluit')), l); document.body.append(d); toon(); d.showModal(); i.focus();
 }
 document.addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k') { e.preventDefault(); const p = document.querySelector('dialog.palet[open]'); p ? p.dispatchEvent(new Event('cancel', { cancelable: true })) : openPalet(); } });
+
+// ---------- zijpaneel: vorige en volgende zonder het te sluiten, en het open item blijft gemarkeerd ----------
+let uitTaken = false;
+document.addEventListener('click', e => { const n = e.target.closest?.('#scherm [data-open]'); if (n) uitTaken = !!n.closest('.takenlijst'); }, true);
+function metOpen(n, sleutel, open) { n.dataset.open = sleutel; n._open = open; return n; }
+function ladeBuren(sleutel) {
+  if (!sleutel) return null;
+  const per = new Map();
+  for (const n of document.querySelectorAll('#scherm [data-open]')) if ((n.dataset.open[0] === 'p') === (sleutel[0] === 'p') && !!n.closest('.takenlijst') === uitTaken && !per.has(n.dataset.open)) per.set(n.dataset.open, n);
+  const l = [...per.values()], i = l.findIndex(n => n.dataset.open === sleutel);
+  return i < 0 || l.length < 2 ? null : { vorige: l[i - 1], volgende: l[i + 1] };
+}
+function merkOpen(sleutel) {
+  document.querySelectorAll('.isopen').forEach(n => n.classList.remove('isopen'));
+  if (!sleutel) return;
+  const l = [...document.querySelectorAll('#scherm [data-open]')].filter(n => n.dataset.open === sleutel); l.forEach(n => n.classList.add('isopen'));
+  if (!smal()) l[0]?.scrollIntoView({ block: 'nearest', behavior: rustig() ? 'auto' : 'smooth' });
+}
+document.addEventListener('keydown', e => {
+  const d = document.querySelector('#venster.lade[open]'); if (!d || !['ArrowUp', 'ArrowDown'].includes(e.key) || e.target.closest('input,textarea,select,.menupop')) return;
+  const k = d.querySelector(`.ladeknop[data-stap=${e.key === 'ArrowUp' ? 'Vorige' : 'Volgende'}]`); if (k && !k.disabled) { e.preventDefault(); k.click(); }
+});
+
+// ---------- navigatie op gsm: vier hoofdtabs, de rest groeit uit de balk ----------
+const LIJN = { gegevens: 'M12 4a4 4 0 100 8 4 4 0 000-8M4 21c1-5 15-5 16 0', semesters: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', berekening: 'M6 3h12v18H6zM9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01', vandaag: 'M12 3v2M12 19v2M3 12h2M19 12h2M12 8a4 4 0 100 8 4 4 0 000-8', examens: 'M9 4h6v3H9zM8 5H6v16h12V5h-2M9 14l2 2 4-4', meldingen: 'M6 16V11a6 6 0 0112 0v5l1.5 2h-15zM10 20.5a2 2 0 004 0', extensie: 'M10 14a4 4 0 005.7 0l3-3A4 4 0 0013 5.3l-1 1M14 10a4 4 0 00-5.7 0l-3 3A4 4 0 0011 18.7l1-1', account: 'M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6zM9 12l2 2 4-4', wachtwoord: 'M6 11h12v9H6zM9 11V8a3 3 0 016 0v3', verwijderd: 'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5', afmelden: 'M10 4H5v16h5M14 8l4 4-4 4M18 12H9', plus: 'M12 5v14M5 12h14', meer: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z' };
+const NAAM = n => n === 'bestanden' ? 'Vakken' : SCHERMEN[n].titel;
+const hoofdTabs = () => ['vandaag', 'punten', 'agenda', 'berichten', 'groepen', 'bestanden', 'focus'].filter(zichtbaar).slice(0, 4);
+const alleTabs = () => { const h = hoofdTabs(); return [...h, ...Object.keys(ICONEN).filter(n => zichtbaar(n) && !h.includes(n) && n !== 'examens')]; };
+function gaNaar(n, kant = 0) {
+  scherm = n; zoek = ''; detail = false; profielPagina = null; if (typeof gr !== 'undefined') gr.open = null; teken(); naarHoogte(0);
+  if (kant && !rustig()) $('scherm').animate([{ opacity: 0, transform: `translateX(${kant * 60}px)` }, { opacity: 1, transform: 'none' }], { duration: 240, easing: GLAD });
+}
+const snelTaak = ['Taak toevoegen', () => bewerk('agenda', null, { soort: 'taak' })];
+const snelPunt = () => isHoger() ? ['Vak toevoegen', () => nieuwVak()] : ['Punt toevoegen', () => bewerk('punt', null, { vak: gekozenVak, datum: new Date().toISOString().slice(0, 10) })];
+// Houd een tab ingedrukt (gsm) of klik rechts (laptop) voor de snelkoppelingen.
+function navSnel(n) {
+  const open = [NAAM(n) + ' openen', () => gaNaar(n)];
+  return { vandaag: [open, snelTaak, ['Zoeken', openPalet]], punten: [open, snelPunt(), lijst('rapport').length && ['Rapport bekijken', () => { weergave = 'rapport'; gaNaar('punten'); }]],
+    agenda: [open, snelTaak, ['Naar deze week', () => { week = 0; dagNr = null; toonTodo = false; gaNaar('agenda'); }], smal() && ['To-do', () => { toonTodo = true; gaNaar('agenda'); }]],
+    groepen: [open, ['Nieuwe groep', () => { gaNaar('groepen'); nieuweGroep(); }], ['Toetreden met code', () => { gaNaar('groepen'); toetreden(); }]],
+    profiel: [open, ['Meldingen instellen', () => { gaNaar('profiel'); profielPagina = 'meldingen'; teken(); }], ['Thema en beweging', () => { gaNaar('profiel'); profielPagina = 'account'; teken(); }]] }[n] || [open];
+}
+let ingedrukt = 0; const naIngedrukt = () => Date.now() - ingedrukt < 700;
+(() => {
+  let t = null, x = 0, y = 0; const stop = () => { clearTimeout(t); t = null; };
+  document.addEventListener('pointerdown', e => {
+    const k = e.pointerType === 'touch' && e.target.closest?.('nav button[data-scherm]'); if (!k) return;
+    x = e.clientX; y = e.clientY; stop();
+    t = setTimeout(() => { ingedrukt = Date.now(); navigator.vibrate?.(8); openMenu(k.getBoundingClientRect(), k._menu(), null); const los = () => { ingedrukt = Date.now(); }; addEventListener('pointerup', los, { once: true }); }, 450);
+  });
+  document.addEventListener('pointermove', e => { if (t && Math.hypot(e.clientX - x, e.clientY - y) > 10) stop(); }, { passive: true });
+  ['pointerup', 'pointercancel'].forEach(s => document.addEventListener(s, stop));
+})();
+function meerTab() {
+  const rest = alleTabs().slice(4), k = knop('navmeer', openMeer, ikoon(LIJN.meer), el('span', '', 'Meer'));
+  k.setAttribute('aria-haspopup', 'menu');
+  if (rest.includes(scherm)) k.classList.add('actief');
+  if (gekoppeld === false && !isHoger()) k.append(el('i', 'bolletje', '!'));
+  return k;
+}
+function openMeer() {
+  const rij = (ic, naam, doe_, uit) => { const k = knop('meerrij' + (uit ? ' grijs' : ''), () => { sluitPop(); doe_(); }, el('span', 'menuicoon', ikoon(ic)), el('b', '', naam)); return k; };
+  const rest = alleTabs().slice(4), dicht = knop('ladeknop', () => sluitPop(true), ikoon('M6 6l12 12M18 6L6 18')); dicht.setAttribute('aria-label', 'Sluiten');
+  const inhoud = el('div', '', el('div', 'meerkop', el('small', 'mut', 'Meer'), dicht),
+    el('div', 'meerraster', ...rest.map(n => { const k = rij(ICONEN[n], NAAM(n), () => gaNaar(n), SCHERMFUNCTIE[n] && !aan(SCHERMFUNCTIE[n])); if (n === scherm) k.setAttribute('aria-current', 'page'); if (n === 'profiel' && gekoppeld === false && !isHoger()) k.append(el('i', 'bolletje', '!')); return k; })),
+    el('small', 'mut meerkopje', 'Toevoegen'), el('div', 'meerraster', aan('agenda') ? rij(LIJN.plus, 'Taak', snelTaak[1]) : null, aan('punten') ? rij(LIJN.plus, isHoger() ? 'Vak' : 'Punt', snelPunt()[1]) : null));
+  openPop(inhoud, document.querySelector('nav').getBoundingClientRect(), { klas: 'navpop', van: document.querySelector('.navmeer') });
+}
+// Naar beneden scrollen: de balk wordt kleiner en de titel klapt samen. Naar boven: alles terug.
+let vorigeY = 0;
+function kleineTitel() { const m = $('minititel'); if (m && gebruiker) m.textContent = $('titel').firstChild?.textContent || ''; }
+function opScroll() {
+  if (!smal()) return;
+  const s = schuiver(), y = Math.max(0, Math.min(s.scrollTop, s.scrollHeight - s.clientHeight)), r = document.documentElement.classList;
+  r.toggle('titelklein', y > 64);
+  if (y < 40) r.remove('navklein'); else if (y > vorigeY + 6) r.add('navklein'); else if (y < vorigeY - 6) r.remove('navklein');
+  if (Math.abs(y - vorigeY) > 6 || y < 40) vorigeY = y;
+}
+document.addEventListener('scroll', e => { if (e.target === document || e.target.matches?.('main')) opScroll(); }, { capture: true, passive: true });
+document.addEventListener('click', e => { if (e.target.id === 'minititel') schuiver().scrollTo({ top: 0, behavior: rustig() ? 'auto' : 'smooth' }); });
+// Vegen: op een detailpagina terug (van overal), anders naar de tab ernaast.
+(() => {
+  let s = null;
+  const terug = () => [...document.querySelectorAll('#scherm .terug, #scherm .chatterug')].find(k => k.offsetWidth);
+  const schuift = n => { for (; n && n.id !== 'scherm'; n = n.parentElement) if (n.scrollWidth > n.clientWidth + 4 && /auto|scroll/.test(getComputedStyle(n).overflowX)) return true; return false; };
+  document.addEventListener('touchstart', e => {
+    s = null; const n = e.target;
+    if (!smal() || e.touches.length !== 1 || !n.closest?.('#scherm') || document.querySelector('dialog[open]') || pop || n.closest('input,textarea,select,.ptaak,.kaart.taak') || schuift(n)) return;
+    const t = terug(); if (!t && n.closest('.dagvlak,.agenda-vlak,.dagkeuze,.chat,.gvlak')) return;
+    s = { x: e.touches[0].clientX, y: e.touches[0].clientY, dx: 0, t };
+  }, { passive: true });
+  document.addEventListener('touchmove', e => {
+    if (!s) return; const dx = e.touches[0].clientX - s.x, dy = e.touches[0].clientY - s.y;
+    if (!s.aan) { if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { s = null; return; } if (Math.abs(dx) < 14 || Math.abs(dx) < Math.abs(dy) * 1.8) return; s.aan = true; }
+    const tabs = alleTabs(), i = tabs.indexOf(scherm);
+    s.naar = s.t ? (dx > 0 ? 'terug' : null) : tabs[i + (dx < 0 ? 1 : -1)] && i >= 0 ? tabs[i + (dx < 0 ? 1 : -1)] : null; s.dx = dx;
+    const w = $('scherm').style; w.transition = 'none'; w.transform = `translateX(${dx * (s.naar ? .55 : .15)}px)`; w.opacity = String(1 - Math.min(.5, Math.abs(dx) / (s.naar ? 420 : 2000)));
+  }, { passive: true });
+  const los = () => {
+    if (!s) return; const { aan: a, dx, naar, t } = s; s = null; if (!a) return;
+    const w = $('scherm').style; const ver = Math.abs(dx) > 80 && naar;
+    if (!ver) { w.transition = 'transform .25s var(--glad),opacity .25s'; w.transform = ''; w.opacity = ''; setTimeout(() => { w.transition = ''; }, 260); return; }
+    w.transition = w.transform = w.opacity = '';
+    if (naar === 'terug') { t.click(); if (!rustig()) $('scherm').animate([{ opacity: 0, transform: 'translateX(-40px)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: GLAD }); } else gaNaar(naar, dx < 0 ? 1 : -1);
+  };
+  document.addEventListener('touchend', los); document.addEventListener('touchcancel', () => { if (s) s.naar = null; los(); });
+})();

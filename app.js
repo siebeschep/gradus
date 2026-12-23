@@ -182,6 +182,7 @@ function toonDialoog(d, lade) {
   d.classList.remove('ruim'); d.classList.toggle('lade', !!lade);
   const titel = d.querySelector('h3');
   if (titel) { titel.tabIndex = -1; titel.autofocus = true; }
+  if (d.open) { if (titel) titel.focus({ preventScroll: true }); return; } // de inhoud wisselde, het venster staat al open
   d.showModal();
   if (!d.dataset.ophalen && !lade && !smal()) groeiUit(d); // op gsm schuift het blad van onder in, een lade van opzij
   if (titel) titel.focus({ preventScroll: true });
@@ -277,11 +278,12 @@ function detailPunt(p) {
   markeerGezien(p);
   detailVenster(p.titel || 'Toets', kleurVan(p.vak), [p.vak, kort(p.datum)].filter(Boolean).join(' · '),
     [['Punt', p.score], ['Telt mee', f ? 'Nee, formatief' : 'Ja'], ['Onderdeel', p.onderdeel], ['Periode', p.periode], ['Leerkracht', p.leerkracht], ['Beschrijving', p.beschrijving], ['Feedback', p.feedback]], null,
-    [knop('knop', () => { $('venster').close(); zetFormatief(p); }, f ? 'Toch laten meetellen' : 'Formatief maken'), meldKnop('punt', p)]);
+    [knop('knop stil', () => { $('venster').close(); zetFormatief(p); }, f ? 'Toch laten meetellen' : 'Formatief maken'), meldKnop('punt', p)], 'p' + p.id);
 }
 const scoreNiveau = p => { const x = leesScore(p.score); if (!x || !x.max) return ''; const r = x.s / x.max; return r < .5 ? 'laag' : r < .7 ? 'mid' : 'hoog'; };
 const toetsRegel = (p, metVak) => { const k = el('div', 'toets', el('div', 'rij', el('b', 'naam', p.titel || 'Toets'), el('span', 'rechts', isNieuw(p) ? el('span', 'label nieuwlabel', 'Nieuw') : null, formatiefLabel(p), el('b', 'score ' + scoreNiveau(p), p.score || '–'), meerKnop(() => puntActies(p), p.titel))),
   el('div', 'mut', [metVak && p.vak, kort(p.datum), p.onderdeel, p.leerkracht, p.klas?.length && 'klas: ' + p.klas.join(', ')].filter(Boolean).join(' · ')), p.feedback && el('div', '', p.feedback));
+  metMenu(k, () => puntActies(p)); metOpen(k, 'p' + p.id, () => detailPunt(p));
   return ligtVast(p) ? klikbaar(k, () => detailPunt(p)) : k; };
 function kpis(c, extra) {
   const a = aan('doelen') ? alarm(c.totaal, 50, doelVan('totaal')) : '';
@@ -498,7 +500,7 @@ function taakKaart(e) {
   vink.onchange = () => { const klaar = vink.checked; if (klaar) deeltjes(...middenVan(vink)); doe(async () => { await bewaarItem('agenda', e.rij, e.rij.bron ? { klaar } : { ...e.rij.eigen, klaar }); await noteerTaak(e, klaar); teken(); if (klaar) toast('Afgewerkt.', () => doe(async () => { await bewaarItem('agenda', e.rij, e.rij.bron ? { klaar: false } : { ...e.rij.eigen, klaar: false }); await noteerTaak(e, false); })); }); };
   const k = el('div', 'kaart taak' + (e.klaar ? ' klaar' : ''), vink, el('div', 'groei', el('b', 'naam', [e.vak, e.naam].filter(Boolean).join(' · ') || 'Taak'), el('div', 'mut', lang(d))),
     el('span', 'label' + (over < 3 && !e.klaar ? ' dringend' : ''), over < 0 ? 'voorbij' : over === 0 ? 'vandaag' : over === 1 ? 'morgen' : `${over} dagen`), meerKnop(() => taakActies(e), e.naam));
-  metMenu(k, () => taakActies(e));
+  metMenu(k, () => taakActies(e)); metOpen(k, 'a' + e.id, () => detailItem(e));
   if (e.rij?.id !== undefined) k.dataset.flip = 'k' + e.rij.id;
   return ligtVast(e) ? klikbaar(k, () => detailItem(e)) : k;
 }
@@ -574,13 +576,13 @@ const titelTaak = t => t.naam || t.type || soortTaak(t);
 function itemChip(t) {
   const soort = soortTaak(t), k = knop('ichip ' + soort.toLowerCase() + (t.klaar ? ' af' : ''), e => { e.stopPropagation(); detailItem(t); },
     icoon(soort.toLowerCase()), el('span', '', el('b', '', soort + ': '), titelTaak(t)));
-  k.title = `${soort}: ${titelTaak(t)}`;
+  k.title = `${soort}: ${titelTaak(t)}`; metOpen(k, 'a' + t.id, () => detailItem(t));
   return k;
 }
 const chip = e => {
   const examen = alsExamen(e, aan('examens') ? examenPeriodes() : []);
   if (e.soort === 'taak' && !examen) return itemChip(e);
-  const c = knop('dagchip' + (examen ? ' examenchip' : ''), () => detailItem(e), examen ? examenTitel(e) : [e.vak, e.naam].filter(Boolean).join(' · ') || 'Activiteit'); c.title = c.textContent;
+  const c = knop('dagchip' + (examen ? ' examenchip' : ''), () => detailItem(e), examen ? examenTitel(e) : [e.vak, e.naam].filter(Boolean).join(' · ') || 'Activiteit'); c.title = c.textContent; metOpen(c, 'a' + e.id, () => detailItem(e));
   if (examen) c.style.setProperty('--vk', kleurVan(e.vak || e.naam));
   return c;
 };
@@ -589,16 +591,21 @@ const zetKlaar = (t, naar) => t.groepTaak ? grKlaar(t) : doe(async () => { const
 // ---------- meer info over een les of item (zoals in Krijt) ----------
 const volDatum = d => new Date(d).toLocaleDateString('nl-BE', { weekday: 'long', day: 'numeric', month: 'long' });
 const tijdvak = e => e.heleDag ? 'hele dag' : uur(e.van) + (metDuur(e) ? '–' + uur(e.tot) : '');
-function detailVenster(kopTekst, kleur, onder, gegevens, extra, knoppen) {
+function detailVenster(kopTekst, kleur, onder, gegevens, extra, knoppen, sleutel) {
   const d = $('venster'), punt = el('i', 'stip'); punt.style.background = kleur;
   const kop = el('h3', 'detailkop', punt, kopTekst); kop.id = 'vtitel';
   const rijen = gegevens.filter(([, v]) => v);
   delete d.dataset.uitleg;
   delete d.dataset.ophalen;
-  d.replaceChildren(el('div', '', kop, el('p', 'mut', onder),
+  const buren = ladeBuren(sleutel);
+  const pijl = (t, naar, naam) => { const k = knop('ladeknop', () => naar && naar._open(), ikoon(t)); k.setAttribute('aria-label', naam); k.dataset.stap = naam; k.disabled = !naar; return k; };
+  const weg = knop('ladeknop', () => d.close(), ikoon('M6 6l12 12M18 6L6 18')); weg.setAttribute('aria-label', 'Sluiten');
+  const kopBalk = el('div', 'ladekop', kop, buren ? pijl('M6 15l6-6 6 6', buren.vorige, 'Vorige') : null, buren ? pijl('M6 9l6 6 6-6', buren.volgende, 'Volgende') : null, weg);
+  d.replaceChildren(el('div', '', kopBalk, el('p', 'mut', onder),
     rijen.length ? el('dl', 'gegevens', ...rijen.flatMap(([n, v]) => [el('dt', '', n), el('dd', '', v)])) : null,
-    extra, el('div', 'knoppen', ...knoppen, knop('knop stil', () => d.close(), 'Sluiten'))));
-  toonDialoog(d, true);
+    extra, knoppen.some(Boolean) ? el('div', 'knoppen', ...knoppen) : null));
+  toonDialoog(d, true); d.scrollTop = 0;
+  merkOpen(sleutel);
 }
 const wijzigKnop = e => { const fout = e.rij?.bron && !BEKIJK; return knop(fout ? 'meldklein' : 'knop stil', () => { $('venster').close(); bewerk('agenda', e); }, fout ? '⚑ Fout melden' : '✎ Aanpassen'); };
 function detailItem(e) {
@@ -610,14 +617,14 @@ function detailItem(e) {
   detailVenster(examen ? examenTitel(e) : taak ? `${soort}: ${titelTaak(e)}` : e.naam || e.vak || soort, kleurVan(e.vak || e.naam), wanneerTekst,
     [['Vak', e.vak], ['Leerkracht', e.leerkracht], ['Lokaal', e.lokaal], ['Status', taak && (e.klaar ? 'Afgewerkt' : 'Nog te maken')], ['Geleerd', taak && geleerdVoor(e.id) && duurTekst(geleerdVoor(e.id))]], null,
     [taak ? knop('knop', () => { $('venster').close(); zetKlaar(e); }, e.klaar ? 'Toch niet af' : '✓ Afgewerkt') : null,
-      taak && !e.klaar && !BEKIJK && aan('focus') && !timer() ? knop('knop stil', () => { $('venster').close(); zetKeuze({ voor: 't:' + e.id }); scherm = 'focus'; teken(); naarHoogte(0); }, '⏱ Focus hierop') : null, wijzigKnop(e)].filter(Boolean));
+      taak && !e.klaar && !BEKIJK && aan('focus') && !timer() ? knop('knop stil', () => { $('venster').close(); zetKeuze({ voor: 't:' + e.id }); scherm = 'focus'; teken(); naarHoogte(0); }, '⏱ Focus hierop') : null, wijzigKnop(e)].filter(Boolean), 'a' + e.id);
 }
 function detailLes(b, nr) {
   const e = b.les, uniek = sleutel => [...new Set(b.alle.map(x => x[sleutel]).filter(Boolean))].join(', ');
   detailVenster(e.vak || e.naam || 'Activiteit', kleurVan(e.vak || e.naam), `${volDatum(e.van)} · ${nr ? nr + 'e uur · ' : ''}${uur(e.van)}–${klok(b.tot)}`,
     [['Onderwerp', e.vak && uniek('naam')], ['Leerkracht', uniek('leerkracht')], ['Lokaal', uniek('lokaal')]],
     b.taken.length ? el('div', 'detailtaken', el('h4', '', 'Taken en toetsen'), ...b.taken.map(t => taakRegel(t, false))) : null,
-    [wijzigKnop(e)]);
+    [wijzigKnop(e)], 'l' + e.id);
 }
 
 function taakRegel(t, metVak) {
@@ -630,7 +637,7 @@ function taakRegel(t, metVak) {
   const soort = soortTaak(t);
   const rij = el('div', 'ptaak ' + soort.toLowerCase() + (t.klaar ? ' af' : ''), vink,
     knop('ptekst', () => detailItem(t), el('b', '', soort + (metVak && t.vak ? ' · ' + t.vak : '')), el('span', '', t.naam || t.type || soort)), meerKnop(() => taakActies(t), t.naam));
-  metMenu(rij, () => taakActies(t));
+  metMenu(rij, () => taakActies(t)); metOpen(rij, 'a' + t.id, () => detailItem(t));
   if (t.rij?.id !== undefined) rij.dataset.flip = 'p' + t.rij.id;
   return rij;
 }
@@ -702,7 +709,7 @@ function tegel(b, { nr, chevron } = {}) {
     k.className = 'pk examentegel afspraak';
     k.append(knop('pinfo', () => detailItem(e), el('b', 'pvak', e.naam || e.vak || e.type || 'Activiteit'),
       el('small', 'pwaar', [e.tot ? `${klok(b.van)}–${klok(b.tot)}` : klok(b.van), uniek('lokaal')].filter(Boolean).join(' · '))));
-  } else k.append(knop('pinfo', () => detailLes(b, nr),
+  } else metOpen(k, 'l' + b.les.id, () => detailLes(b, nr)).append(knop('pinfo', () => detailLes(b, nr),
     el('b', 'pvak', e.vak || e.naam || e.type || 'Activiteit'),
     e.vak && e.naam ? el('span', 'ponderwerp', e.naam) : null,
     waar ? el('small', 'pwaar', waar) : null));
@@ -1038,7 +1045,7 @@ const SCHERMEN = {
       nieuwepunten: () => aan('punten') ? recenteKaart('Nieuwe punten') : null,
       kpis: () => aan('punten') ? kpis(c, ['Te doen', String(taken.length), taken.length === 1 ? 'taak of toets' : 'taken en toetsen']) : null,
       binnenkort: () => onderdeel('agenda', () => kaart('Binnenkort', ...(rest.length ? rest.slice(0, 5).map(taakKaart) : [leeg('Niets op de planning.', knop('knop stil', () => bewerk('agenda', null, { soort: 'taak' }), '+ Taak'))]))),
-      punten: () => onderdeel('punten', () => kaart('Laatste punten', ...(laatste.length ? laatste.map(p => toetsRegel(p, true)) : [leeg('Nog geen punten. Koppel de extensie onder Profiel.')]))) });
+      punten: () => onderdeel('punten', () => kaart('Laatste punten', ...(laatste.length ? laatste.map(p => toetsRegel(p, true)) : [leeg('Hier komen je laatste punten. Koppel de extensie onder Profiel, of vul er zelf een in.', knop('knop stil', () => bewerk('punt'), '+ Punt'))]))) });
   } },
   examens: { titel: 'Examens', teken: () => examenScherm() },
   punten: { titel: 'Punten', acties() {
@@ -1086,7 +1093,7 @@ const SCHERMEN = {
     if (!l.some(b => b.id === gekozenBericht)) gekozenBericht = l[0]?.id || '';
     const b = l.find(x => x.id === gekozenBericht);
     return [el('div', 'twee' + (detail && b ? ' open' : ''), el('div', 'kaart lijst', ...(l.length ? l.map(x => { const rond = el('span', 'rond', (x.van || '?').trim()[0]?.toUpperCase() || '?'); rond.style.background = kleurVan(x.van);
-      return knop('item' + (x.id === gekozenBericht ? ' gekozen' : '') + (x.ongelezen ? ' nieuw' : ''), () => { gekozenBericht = x.id; toonDetail(); }, rond, el('span', 'groei', el(x.ongelezen ? 'b' : 'span', 'knip', x.van || ''), el('span', 'knip mut', x.onderwerp || '(geen onderwerp)')), el('small', 'mut', kort(x.datum))); }) : [leeg('Geen berichten.')])),
+      return knop('item' + (x.id === gekozenBericht ? ' gekozen' : '') + (x.ongelezen ? ' nieuw' : ''), () => { gekozenBericht = x.id; toonDetail(); }, rond, el('span', 'groei', el(x.ongelezen ? 'b' : 'span', 'knip', x.van || ''), el('span', 'knip mut', x.onderwerp || '(geen onderwerp)')), el('small', 'mut', kort(x.datum))); }) : [leeg('Geen berichten. Wat je school via Smartschool stuurt, komt hier vanzelf bij.')])),
       el('article', 'kaart', terugKnop('Berichten'), ...(b ? [el('div', 'rij', el('h3', 'naam', b.onderwerp || '(geen onderwerp)'), pen('bericht', b)), el('p', 'mut', `${b.van || ''} · ${kort(b.datum)}`), el('div', 'tekst', b.tekst || (b.ongelezen ? 'Nog ongelezen in Smartschool. Gradus opent het niet, zodat het ongelezen blijft.' : 'Geen tekst opgehaald.')), ligtVast(b) ? el('div', 'knoppen', meldKnop('bericht', b)) : null] : [leeg('Kies een bericht.')])))];
   } },
   bestanden: { titel: 'Vakken en bestanden', acties: () => [zoekveld('Zoek een bestand'), knop('knop stil', () => isHoger() ? nieuwVak() : bewerk('vak', null), '+ Vak'), knop('knop', () => mijnVakken().length ? bewerk('bestand', null, { vak: gekozenMap, pad }) : toast('Maak eerst een vak aan.'), '+ Link')], teken() {
@@ -1105,10 +1112,10 @@ const SCHERMEN = {
       inhoud = [el('div', 'kruimels', ...[v.naam, ...pad].map((n, i) => knop('', () => { pad = pad.slice(0, i); teken(); }, (i ? '› ' : '') + n)), pen(v.hoger ? 'hvak' : 'vak', v)),
         ...sub.map(p => knop('item', () => { pad = p; teken(); }, el('span', 'type t-map', '▸'), el('b', 'groei naam', p.at(-1)))),
         ...eigen.filter(f => gelijk(f.pad || [], pad)).map(f => rij(f))];
-      if (inhoud.length === 1) inhoud.push(leeg('Deze map is leeg.'));
+      if (inhoud.length === 1) inhoud.push(leeg('Deze map is nog leeg. Voeg bovenaan een link of bestand toe.'));
       if (!pad.length) inhoud.push(notitieBlok(v));
       if (veilig(v.url) || ligtVast(v)) inhoud.push(el('div', 'knoppen', veilig(v.url) && buiten('Vak openen in Smartschool', v.url, 'knop stil'), ligtVast(v) && meldKnop('vak', v)));
-    } else inhoud = [leeg('Nog geen vakken.')];
+    } else inhoud = [leeg('Hier komen je vakken, met hun bestanden, links en notities.', knop('knop', () => bewerk('vak'), '+ Vak'))];
     return [el('div', 'twee' + (detail || q ? ' open' : ''), el('div', 'kaart lijst', ...vakken.map(x => knop('item' + (x.id === gekozenMap ? ' gekozen' : ''), () => { gekozenMap = x.id; pad = []; zoek = ''; toonDetail(); }, stip(x.naam), el('span', 'groei', el('b', 'naam', x.naam), el('small', 'mut', x.leerkracht || '')), el('small', 'mut', bestanden.filter(f => f.vak === x.id).length)))), el('div', 'kaart', q ? null : terugKnop('Vakken'), ...inhoud))];
   } },
   profiel: { titel: 'Profiel', teken: () => profiel() }
@@ -1239,15 +1246,15 @@ function profiel() {
       if (hoger) return toast('Voor hoger onderwijs heb je Smartschool niet nodig.');
       if (!extensie) return toast('Open Gradus op je laptop in Chrome, met de extensie aan.');
       gekoppeld ? haalNu() : koppel(); }),
-    tegel('Extensie', extActief ? 'Haalt vanzelf op' : gekoppeld ? 'Niet actief' : extensie ? 'Niet gekoppeld' : 'Niet gevonden', '#e0662a', '⌘', () => {
+    tegel('Extensie', extActief ? 'Haalt vanzelf op' : gekoppeld ? 'Niet actief' : extensie ? 'Niet gekoppeld' : 'Niet gevonden', '#e0662a', ikoon(LIJN.extensie), () => {
       const laatst = laatstOpgehaald ? 'Laatst opgehaald: ' + wanneer(laatstOpgehaald) + '.' : 'Nog niets opgehaald.';
       if (extensie) { toast(extActief ? 'Actief. ' + laatst : laatst, haalNu, 'Nu ophalen'); return; }
       if (gekoppeld) { toast((extActief ? 'Actief, haalt om de 10 minuten op. ' : 'Niet actief: Chrome staat dicht of de extensie is uit. ') + laatst); return; }
       toonUitleg(); }),
-    tegel('Meldingen', pushNu ? 'Aan' : 'Uit', '#7a4fd0', '🔔', () => {
+    tegel('Meldingen', pushNu ? 'Aan' : 'Uit', '#7a4fd0', ikoon(LIJN.meldingen), () => {
       if (typeof Notification === 'undefined') return toast('Dit toestel ondersteunt geen meldingen.');
       doe(async () => { if (pushNu) { await zetPushUit(); toast('Meldingen staan uit.'); } else await zetPushAan(); }); }),
-    tegel('Account', gebruiker?.email ? 'Aangemeld' : '–', '#2e9c62', '@', () => { profielPagina = 'account'; teken(); naarHoogte(0); })));
+    tegel('Account', gebruiker?.email ? 'Aangemeld' : '–', '#2e9c62', ikoon(LIJN.account), () => { profielPagina = 'account'; teken(); naarHoogte(0); })));
   const PAGINAS = {
     gegevens: { titel: 'Mijn gegevens', icoon: '👤', kleur: '#2f7bf0', waarde: [inst.klas, inst.jaar].filter(Boolean).join(' · '), kaarten: () => [
     kaart('Mijn gegevens',
@@ -1279,13 +1286,13 @@ function profiel() {
         }, 'Verwijder account')), el('p', 'mut', 'Versie ' + VERSIE + ' · ', privacyLink()))] },
     wachtwoord: { titel: 'Wachtwoord', icoon: '🔑', kleur: '#6b7280', waarde: heeftWachtwoord() ? 'Ingesteld' : 'Niet ingesteld', kaarten: () => [wachtwoordKaart()] },
     verwijderd: { titel: 'Verwijderde items', icoon: '🗑', kleur: '#6b7280', waarde: weg.length ? String(weg.length) : '', kaarten: () => [
-kaart('Verwijderde items', ...(weg.length ? weg.slice(0, 50).map(r => { const w = waarde(r); return el('div', 'toets rij', el('span', 'naam', w.titel || w.onderwerp || w.naam || w.vak || 'Item'), knop('knop stil klein', () => doe(() => herstel(r)), 'Zet terug')); }) : [leeg('Niets verwijderd.')]))] }
+kaart('Verwijderde items', ...(weg.length ? weg.slice(0, 50).map(r => { const w = waarde(r); return el('div', 'toets rij', el('span', 'naam', w.titel || w.onderwerp || w.naam || w.vak || 'Item'), knop('knop stil klein', () => doe(() => herstel(r)), 'Zet terug')); }) : [leeg('Niets verwijderd. Wat je weggooit, kan je hier terugzetten.')]))] }
   };
   if (profielPagina && PAGINAS[profielPagina]) return [el('div', 'profielpagina', knop('terug', () => { const k = profielPagina; profielPagina = null; teken(); $('scherm').querySelector(`.menurij[data-pagina=${k}]`)?.animate([{ background: 'var(--zacht)' }, { background: 'transparent' }], { duration: 500, easing: 'ease-out' }); }, '‹ Profiel'), ...PAGINAS[profielPagina].kaarten().filter(Boolean))];
   const GROEPEN = [['Jij', ['gegevens', 'semesters', 'berekening']], ['Gradus', ['vandaag', 'examens', 'meldingen', !hoger && 'extensie']], ['Account', ['account', 'wachtwoord', 'verwijderd']]];
   const menu = GROEPEN.map(([naam, sleutels]) => {
     const rijen = sleutels.filter(k => k && PAGINAS[k].kaarten().some(Boolean)).map(k => {
-      const p = PAGINAS[k], ic = el('span', 'menuicoon', p.icoon); ic.style.background = p.kleur;
+      const p = PAGINAS[k], ic = el('span', 'menuicoon', ikoon(LIJN[k]));
       const rij = knop('menurij', () => { profielPagina = k; teken(); naarHoogte(0); groeiUit($('scherm').querySelector('.profielpagina')); }, ic, el('span', 'menutitel', p.titel), p.waarde ? el('small', 'menuwaarde', p.waarde) : null, el('span', 'menupijl', '›'));
       rij.dataset.pagina = k; return rij;
     });
@@ -1294,7 +1301,7 @@ kaart('Verwijderde items', ...(weg.length ? weg.slice(0, 50).map(r => { const w 
   return [voornaam && el('div', 'profnaam', profAvatar(voornaam), el('b', '', voornaam)), appsRij,
     !hoger && gekoppeld === false && el('div', 'melding', el('div', '', 'Koppel de extensie om je gegevens uit Smartschool op te halen.'),
       extensie ? knop('knop stil', koppel, 'Koppel extensie') : el('small', '', 'Doe dit op je laptop in Chrome, met de Gradus-extensie aan.')),
-    ...menu];
+    ...menu, el('section', 'menugroep', el('div', 'menulijst', knop('menurij rood', async () => { if (await bevestig('Afmelden op dit toestel?', 'Afmelden')) db.auth.signOut({ scope: 'local' }); }, el('span', 'menuicoon', ikoon(LIJN.afmelden)), el('span', 'menutitel', 'Afmelden'))))];
 }
 // Supabase zegt niet of een account een wachtwoord heeft, dus houden we dat zelf bij.
 const heeftWachtwoord = () => !!gebruiker?.user_metadata?.wachtwoord;
@@ -1470,13 +1477,13 @@ function tekenInstel(richting = 1) {
     akkoordVeld()]; }
   if (stap === 'punten') {
     titel = 'Je punten';
-    if (hoger) inhoud = [...hogerUitleg(), el('h4', '', 'Semesters'), ...semesterVelden(w)];
+    if (hoger) inhoud = [...hogerUitleg(), el('details', 'meerweten', el('summary', '', 'Semesterdatums nakijken'), ...semesterVelden(w))];
     else {
       const bereik = el('input'); Object.assign(bereik, { type: 'range', min: 0, max: 100, step: 5, value: w.aandeel, ariaLabel: 'Aandeel dagelijks werk' });
       const tekst = () => `Dagelijks werk ${w.aandeel}% · proefwerken ${100 - w.aandeel}%`, b = el('b', 'verdeling', tekst());
       bereik.oninput = () => { w.aandeel = Number(bereik.value); b.textContent = tekst(); };
       const sch = schoolVan(w.school);
-      inhoud = [el('p', '', sch?.dw !== null && sch?.dw !== undefined ? normaal(sch) + ' Pas het enkel aan als het bij jou anders is.' : 'Hoe weegt jouw school dagelijks werk en proefwerken?'), b, bereik, el('p', 'mut', 'Weet je het niet? Laat 40/60 staan, je kan het later aanpassen.'), el('h4', '', 'Semesters'), ...semesterVelden(w)];
+      inhoud = [el('p', '', sch?.dw !== null && sch?.dw !== undefined ? normaal(sch) + ' Pas het enkel aan als het bij jou anders is.' : 'Hoe weegt jouw school dagelijks werk en proefwerken?'), b, bereik, el('p', 'mut', 'Weet je het niet? Laat 40/60 staan, je kan het later aanpassen.'), el('details', 'meerweten', el('summary', '', 'Semesterdatums nakijken'), ...semesterVelden(w))];
     }
   }
   if (stap === 'smartschool') {
@@ -1601,7 +1608,7 @@ function zetBalk(doos, sleutel, actief) {
 }
 function balken() {
   const nav = document.querySelector('nav');
-  if (nav) zetBalk(nav, 'nav', nav.querySelector('button[aria-current]'));
+  if (nav) zetBalk(nav, 'nav', [...nav.querySelectorAll('button[aria-current], .navmeer.actief')].find(k => k.offsetWidth));
   $('scherm')?.querySelectorAll('.seg').forEach((s, i) => zetBalk(s, `${scherm}#${i}`, s.querySelector('button[aria-pressed=true]')));
 }
 addEventListener('resize', () => { balkStand.delete('nav'); requestAnimationFrame(balken); });
@@ -1611,15 +1618,16 @@ function menu() {
   navEl.querySelectorAll(':scope > button').forEach(x => x.remove());
   navEl.append(...Object.keys(ICONEN).filter(zichtbaar).map(n => {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('viewBox', '0 0 24 24');
-    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', ICONEN[n]); svg.append(p);
-    const k = knop('', () => { scherm = n; zoek = ''; detail = false; profielPagina = null; teken(); naarHoogte(0); const s = $('scherm'); s.classList.remove('in'); void s.offsetWidth; s.classList.add('in'); }, svg, el('span', '', n === 'bestanden' ? 'Vakken' : n[0].toUpperCase() + n.slice(1)));
+    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', ICONEN[n]); p.setAttribute('pathLength', '1'); svg.append(p);
+    const k = knop('', () => { if (naIngedrukt()) return; scherm = n; zoek = ''; detail = false; profielPagina = null; teken(); naarHoogte(0); const s = $('scherm'); s.classList.remove('in'); void s.offsetWidth; s.classList.add('in'); }, svg, el('span', '', n === 'bestanden' ? 'Vakken' : n[0].toUpperCase() + n.slice(1)));
     if (n === scherm) k.setAttribute('aria-current', 'page');
+    k.dataset.scherm = n; metMenu(k, () => navSnel(n)); if (!hoofdTabs().includes(n)) k.classList.add('inmeer');
     if (n === 'examens') k.classList.add('enkel-breed'); // op de gsm open je ze via Vandaag
     if (SCHERMFUNCTIE[n] && !aan(SCHERMFUNCTIE[n])) k.classList.add('grijs');
     const koppelNodig = gekoppeld === false && !isHoger();
     if (n === 'profiel' && koppelNodig) { k.append(el('i', 'bolletje', '!')); k.setAttribute('aria-label', 'Profiel: koppel de extensie'); }
     return k;
-  }));
+  }), meerTab());
   balken();
 }
 // Opnieuw tekenen op hetzelfde scherm mag de lijsten niet terug naar boven laten springen.
@@ -1699,13 +1707,14 @@ function teken() {
   zetThema(inst.thema || '');
   document.documentElement.dataset.beweging = inst.beweging || '';
   document.querySelectorAll('meta[name=theme-color]').forEach(m => m.content = inst.thema === 'donker' ? '#0a0b14' : inst.thema === 'licht' ? '#dde0f0' : m.media.includes('dark') ? '#0a0b14' : '#dde0f0');
+  document.body.dataset.scherm = scherm;
   menu();
   $('titel').textContent = scherm === 'vandaag' && inst.naam ? 'Dag ' + inst.naam.split(' ')[0] : SCHERMEN[scherm].titel;
   if (scherm === 'agenda') $('titel').append(weekKiezer());
   $('acties').replaceChildren(...((!SCHERMFUNCTIE[scherm] || aan(SCHERMFUNCTIE[scherm])) && SCHERMEN[scherm].acties?.() || []));
   $('wwmelding').hidden = true;
   tekenInhoud();
-  tekenBel();
+  tekenBel(); kleineTitel();
   tekenOnderhoud();
   loopTimer();
 }
@@ -1714,7 +1723,7 @@ $('onderhoudafmelden').onclick = () => db.auth.signOut({ scope: 'local' });
 $('onderhoudopnieuw').onclick = () => ververs();
 $('wwmelding').onclick = naarWachtwoord;
 maakBlad($('venster'));
-$('zoekknop').onclick = openPalet;
+$('zoekknop').onclick = $('navzoek').onclick = openPalet;
 $('bel').onclick = () => doe(async () => { await laadNotis(); notiVenster(); });
 
 // ---------- rapporten (uit Skore, via de extensie) ----------
