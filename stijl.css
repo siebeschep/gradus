@@ -990,3 +990,30 @@ body{font-variant-numeric:tabular-nums}
 .menutitel{flex:1;min-width:0;font-weight:600;font-size:16px}.menuwaarde{color:var(--mut);font-size:14px;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .menupijl{flex:none;color:var(--mut);font-size:22px;line-height:1;margin-left:2px}
 .profielpagina{max-width:640px;display:flex;flex-direction:column;gap:14px;align-items:stretch}.profielpagina>.terug{align-self:flex-start}
+
+/* ---- beweging: echte veer, uitgaan, morph, rollende cijfers, rustige modus ---- */
+@supports (animation-timing-function:linear(0,1)){:root{--veer:linear(0,0.166,0.459,0.715,0.885,0.978,1.016,1.025,1.021,1.014,1.007,1.003,1.001,1.0,0.999,0.999,1)}}
+#scherm.binnen :is(.kaart:not(.chat),.les,.taak,.tegel,.agenda-vlak,.dagrij,.item,.plankop,.bbestand,.menurij){animation-duration:.25s;animation-delay:calc(var(--i,0)*35ms)}
+/* vensters en meldingen verdwijnen ook zacht, sneller dan ze verschijnen */
+dialog{position:fixed;inset:0;margin:auto;height:fit-content;transition:opacity .16s ease-in,transform .16s ease-in,overlay .16s allow-discrete,display .16s allow-discrete}
+dialog::backdrop{transition:opacity .16s ease-in,overlay .16s allow-discrete,display .16s allow-discrete}
+dialog:not([open]){opacity:0;transform:translateY(8px) scale(.97);pointer-events:none;z-index:50}dialog:not([open])::backdrop{opacity:0}
+dialog.meteen{transition:none}
+#toast{transition:opacity .16s ease-in,transform .16s ease-in,display .16s allow-discrete}#toast[hidden]{opacity:0;transform:translate(-50%,10px) scale(.97);pointer-events:none}
+/* Opslaan: knop -> rondje -> vinkje */
+#venster form .knop{transition:width .22s var(--glad),padding .22s var(--glad),transform .14s var(--glad),background-color .2s,opacity .2s}
+#venster form .knop.opslaand{width:42px!important;min-width:42px;flex:none;padding:0;font-size:0;pointer-events:none;overflow:hidden}
+.knop.opslaand::after{content:"";width:18px;height:18px;border-radius:50%;border:2.5px solid rgba(255,255,255,.4);border-top-color:#fff;animation:rondje .7s linear infinite}
+@keyframes rondje{to{transform:rotate(1turn)}}
+dialog:not([open]):has(.opslaand){transition-delay:.2s,.2s,0s,0s;transition-duration:.16s,.16s,.36s,.36s}
+dialog:not([open]) .knop.opslaand::after{width:9px;height:16px;border:0;border-right:3px solid #fff;border-bottom:3px solid #fff;border-radius:1px;margin-top:-4px;animation:none;transform:rotate(45deg)}
+.rol{display:inline-flex}.rolvak{position:relative;display:inline-block;overflow:hidden;overflow:clip;white-space:pre}.rolmaat{visibility:hidden}.rolkolom{position:absolute;left:0;right:0;top:0;display:flex;flex-direction:column}
+/* rustige modus (Profiel > Account): enkel vervagen, niets schuift of veert */
+@keyframes vervaag{from{opacity:0}}
+:root[data-beweging=rustig] :is(#scherm *,#scherm,#scherm.in,.scherm,nav *,.instelstap,.deeltje,.golf){animation-name:none!important;transition-duration:.01s!important}
+:root[data-beweging=rustig] #scherm.in{animation:vervaag .16s ease-out!important}
+:root[data-beweging=rustig] :is(dialog[open],#toast:not([hidden])){animation:vervaag .16s ease-out}
+:root[data-beweging=rustig] dialog:not([open]){transform:none}:root[data-beweging=rustig] #toast[hidden]{transform:translateX(-50%)}
+/* op een profielpagina ook op de laptop een weg terug */
+.profielpagina>.terug{display:inline-block;margin:0;padding:8px 14px;border-radius:99px;background:var(--zacht);font-weight:700}
+#venster .knop.opslaand::after{position:static;opacity:1;background:none;transition:none;flex:none}

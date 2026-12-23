@@ -37,6 +37,7 @@ function toast(t, actie, knopTekst = 'Ongedaan maken') {
 }
 // Kleine confetti rond een vinkje.
 function deeltjes(x, y) {
+  if (rustig()) return;
   const kleuren = ['#15803d', '#4f46e5', '#f59e0b', '#ec4899', '#0ea5e9'];
   for (let i = 0; i < 10; i++) {
     const d = el('i', 'deeltje'); d.style.left = x + 'px'; d.style.top = y + 'px'; d.style.background = kleuren[i % kleuren.length]; document.body.append(d);
@@ -49,13 +50,15 @@ const middenVan = n => { const r = n.getBoundingClientRect(); return [r.left + r
 // Een rij schuift weg voor ze verdwijnt; de rijen eronder schuiven mee omhoog.
 function uitRij(rij) {
   const h = rij.offsetHeight, cs = getComputedStyle(rij);
+  if (rustig()) return rij.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' }).finished.catch(() => {});
   rij.style.overflow = 'hidden';
   const a = rij.animate([{ height: h + 'px', opacity: rij.style.opacity === '0' ? 0 : 1, marginBottom: cs.marginBottom, paddingTop: cs.paddingTop, paddingBottom: cs.paddingBottom },
-    { height: '0px', opacity: 0, marginBottom: '0px', paddingTop: '0px', paddingBottom: '0px' }], { duration: 260, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' });
+    { height: '0px', opacity: 0, marginBottom: '0px', paddingTop: '0px', paddingBottom: '0px' }], { duration: 200, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' });
   return a.finished.catch(() => {});
 }
 function meldFout(t) {
   const d = $('venster');
+  knopTerug();
   if (!d.open) return toast(t); // een melding achter een open venster zie je niet
   d.querySelector('.fout-tekst')?.remove();
   d.append(el('p', 'fout-tekst rood', t));
@@ -171,6 +174,7 @@ function toonDialoog(d) {
   const titel = d.querySelector('h3');
   if (titel) { titel.tabIndex = -1; titel.autofocus = true; }
   d.showModal();
+  if (!d.dataset.ophalen) groeiUit(d);
   if (titel) titel.focus({ preventScroll: true });
 }
 
@@ -281,8 +285,15 @@ function kpis(c, extra) {
 const telGezien = new Map();
 function telOp(ring, waarde, procent) {
   const sleutel = ring.querySelector('small')?.textContent + '|' + (typeof scherm !== 'undefined' ? scherm : ''), m = String(waarde).match(/-?\d+(?:[.,]\d+)?/);
-  if (!m || telGezien.get(sleutel) === waarde) return;
+  const vorig = telGezien.get(sleutel);
+  if (!m || vorig === waarde) return;
   telGezien.set(sleutel, waarde);
+  if (rustig()) return;
+  if (vorig !== undefined) { // al eens getoond: enkel de veranderde cijfers rollen, de ring schuift mee
+    const van = Math.max(0, Math.min(100, parseFloat(String(vorig).replace(',', '.')) || 0)), naar = Math.max(0, Math.min(100, procent || 0)), t0 = performance.now();
+    if (/%/.test(waarde)) requestAnimationFrame(function mee(t) { const x = Math.max(0, Math.min(1, (t - t0) / 480)); ring.style.setProperty('--p', van + (naar - van) * (1 - Math.pow(1 - x, 3))); if (x < 1 && ring.isConnected) requestAnimationFrame(mee); });
+    return void requestAnimationFrame(() => rol(ring.querySelector('b'), vorig, String(waarde)));
+  }
   const b = ring.querySelector('b'), eind = parseFloat(m[0].replace(',', '.')), dec = (m[0].split(/[.,]/)[1] || '').length, p = Math.max(0, Math.min(100, procent || 0));
   const voor = String(waarde).slice(0, m.index), na = String(waarde).slice(m.index + m[0].length), t0 = performance.now(), duur = 700;
   ring.style.setProperty('--p', 0);
@@ -1110,7 +1121,11 @@ function vensterOphalen(pct, titel, uitleg, ...knoppen) {
     el('div', 'knoppen', ...knoppen, knop('knop stil', () => d.close(), knoppen.length || pct === 100 ? 'Sluiten' : 'Op de achtergrond verder')));
   if (!d.open) toonDialoog(d);
 }
-$('venster').addEventListener('close', () => { delete $('venster').dataset.ophalen; });
+$('venster').addEventListener('close', () => {
+  const d = $('venster');
+  if (d.dataset.ophalen) { d.classList.add('meteen'); setTimeout(() => d.classList.remove('meteen'), 60); } // het wachtscherm gaat in één keer weg
+  delete d.dataset.ophalen;
+});
 function begin() {
   ophaalStart = Date.now();
   clearTimeout(ophaalWacht);
@@ -1239,6 +1254,7 @@ function profiel() {
       el('div', 'knoppen', knop('knop stil', reveal, 'Je overzicht'), extensie && knop('knop', koppel, 'Koppel extensie'), extensie && knop('knop stil', haalNu, 'Nu ophalen'), knop('knop stil', () => toonUitleg(), 'Uitleg')))] },
     account: { titel: 'Account', icoon: '@', kleur: '#2e9c62', kaarten: () => [
       kaart('Account', el('p', '', gebruiker?.email || ''), keuze([['', 'Zoals toestel'], ['licht', 'Licht'], ['donker', 'Donker']], inst.thema, v => bewaarInst({ thema: v }), 'Thema'),
+        keuze([['', 'Volledig'], ['rustig', 'Rustig (enkel vervagen)']], inst.beweging || '', v => bewaarInst({ beweging: v }), 'Beweging'),
         el('div', 'accountknoppen', beheerder ? Object.assign(el('a', 'knop breedknop', 'Open je beheerapp'), { href: 'beheer/' }) : null, knop('knop stil', () => $('vernieuw').onclick(), 'App vernieuwen'), knop('knop stil', exporteer, 'Exporteer gegevens'), knop('knop stil', () => db.auth.signOut({ scope: 'local' }), 'Afmelden'), knop('knop stil rood', async () => {
           if (!await bevestig('Je account en alle gegevens in Gradus definitief verwijderen? Dit kan niet ongedaan gemaakt worden.', 'Verwijderen', true)) return;
           const { error } = await db.rpc('gradus_verwijder_account');
@@ -1249,12 +1265,13 @@ function profiel() {
     verwijderd: { titel: 'Verwijderde items', icoon: '🗑', kleur: '#6b7280', waarde: weg.length ? String(weg.length) : '', kaarten: () => [
 kaart('Verwijderde items', ...(weg.length ? weg.slice(0, 50).map(r => { const w = waarde(r); return el('div', 'toets rij', el('span', 'naam', w.titel || w.onderwerp || w.naam || w.vak || 'Item'), knop('knop stil klein', () => doe(() => herstel(r)), 'Zet terug')); }) : [leeg('Niets verwijderd.')]))] }
   };
-  if (profielPagina && PAGINAS[profielPagina]) return [el('div', 'profielpagina', knop('terug', () => { profielPagina = null; teken(); }, '‹ Profiel'), ...PAGINAS[profielPagina].kaarten().filter(Boolean))];
+  if (profielPagina && PAGINAS[profielPagina]) return [el('div', 'profielpagina', knop('terug', () => { const k = profielPagina; profielPagina = null; teken(); $('scherm').querySelector(`.menurij[data-pagina=${k}]`)?.animate([{ background: 'var(--zacht)' }, { background: 'transparent' }], { duration: 500, easing: 'ease-out' }); }, '‹ Profiel'), ...PAGINAS[profielPagina].kaarten().filter(Boolean))];
   const GROEPEN = [['Jij', ['gegevens', 'semesters', 'berekening']], ['Gradus', ['vandaag', 'examens', 'meldingen', !hoger && 'extensie']], ['Account', ['account', 'wachtwoord', 'verwijderd']]];
   const menu = GROEPEN.map(([naam, sleutels]) => {
     const rijen = sleutels.filter(k => k && PAGINAS[k].kaarten().some(Boolean)).map(k => {
       const p = PAGINAS[k], ic = el('span', 'menuicoon', p.icoon); ic.style.background = p.kleur;
-      return knop('menurij', () => { profielPagina = k; teken(); naarHoogte(0); }, ic, el('span', 'menutitel', p.titel), p.waarde ? el('small', 'menuwaarde', p.waarde) : null, el('span', 'menupijl', '›'));
+      const rij = knop('menurij', () => { profielPagina = k; teken(); naarHoogte(0); groeiUit($('scherm').querySelector('.profielpagina')); }, ic, el('span', 'menutitel', p.titel), p.waarde ? el('small', 'menuwaarde', p.waarde) : null, el('span', 'menupijl', '›'));
+      rij.dataset.pagina = k; return rij;
     });
     return rijen.length ? el('section', 'menugroep', el('h4', '', naam), el('div', 'menulijst', ...rijen)) : null;
   });
@@ -1577,7 +1594,7 @@ function menu() {
   navEl.append(...Object.keys(ICONEN).filter(zichtbaar).map(n => {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('viewBox', '0 0 24 24');
     const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', ICONEN[n]); svg.append(p);
-    const k = knop('', () => { scherm = n; zoek = ''; detail = false; teken(); naarHoogte(0); const s = $('scherm'); s.classList.remove('in'); void s.offsetWidth; s.classList.add('in'); }, svg, el('span', '', n === 'bestanden' ? 'Vakken' : n[0].toUpperCase() + n.slice(1)));
+    const k = knop('', () => { scherm = n; zoek = ''; detail = false; profielPagina = null; teken(); naarHoogte(0); const s = $('scherm'); s.classList.remove('in'); void s.offsetWidth; s.classList.add('in'); }, svg, el('span', '', n === 'bestanden' ? 'Vakken' : n[0].toUpperCase() + n.slice(1)));
     if (n === scherm) k.setAttribute('aria-current', 'page');
     if (n === 'examens') k.classList.add('enkel-breed'); // op de gsm open je ze via Vandaag
     if (SCHERMFUNCTIE[n] && !aan(SCHERMFUNCTIE[n])) k.classList.add('grijs');
@@ -1609,15 +1626,16 @@ function tekenInhoud() {
   balken();
   if (kwamVanSkelet) $('scherm').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, easing: 'ease-out' });
   if (flipOud?.size) glijdNaar(flipOud);
+  rolCijfers(scherm);
 }
 // Rijen die van plaats veranderen glijden naar hun nieuwe plek; nieuwe rijen verschijnen zacht.
 function glijdNaar(oud) {
   $('scherm').querySelectorAll('[data-flip]').forEach(n => {
     const o = oud.get(n.dataset.flip), r = n.getBoundingClientRect();
-    if (!o) { n.animate([{ opacity: 0, transform: 'scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.8,.3,1)' }); return; }
+    if (!o) { n.animate([{ opacity: 0, transform: rustig() ? 'none' : 'scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.2,.8,.3,1)' }); return; }
     const dx = o.left - r.left, dy = o.top - r.top;
-    if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
-    n.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2,.8,.3,1)' });
+    if (rustig() || Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+    n.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: 250, easing: 'cubic-bezier(.2,.8,.3,1)' });
   });
 }
 let binnenTijd, getekendSl;
@@ -1661,6 +1679,7 @@ function teken() {
   if (!zichtbaar(scherm)) scherm = 'vandaag';
   if (scherm !== 'profiel') profielPagina = null;
   zetThema(inst.thema || '');
+  document.documentElement.dataset.beweging = inst.beweging || '';
   document.querySelectorAll('meta[name=theme-color]').forEach(m => m.content = inst.thema === 'donker' ? '#0a0b14' : inst.thema === 'licht' ? '#dde0f0' : m.media.includes('dark') ? '#0a0b14' : '#dde0f0');
   menu();
   $('titel').textContent = scherm === 'vandaag' && inst.naam ? 'Dag ' + inst.naam.split(' ')[0] : SCHERMEN[scherm].titel;
@@ -1804,7 +1823,7 @@ $('later').onclick = () => { genegeerd = gevonden; $('update').hidden = true; };
 $('vernieuw').onclick = async () => {
   $('vernieuw').disabled = true; $('vernieuw').textContent = 'Bezig…';
   // Eerst alles vers ophalen, anders geeft de browser nog even de oude bestanden.
-  await Promise.all(['./', 'index.html', 'app.js', 'extra.js', 'meldingen.js', 'examen.js', 'vakantie.js', 'groepen.js', 'sw.js', 'data.js', 'reken.js', 'config.js', 'stijl.css', 'supabase.js'].map(f => fetch(f, { cache: 'reload' }).catch(() => {})));
+  await Promise.all(['./', 'index.html', 'app.js', 'beweging.js', 'extra.js', 'meldingen.js', 'examen.js', 'vakantie.js', 'groepen.js', 'sw.js', 'data.js', 'reken.js', 'config.js', 'stijl.css', 'supabase.js'].map(f => fetch(f, { cache: 'reload' }).catch(() => {})));
   location.reload();
 };
 setInterval(() => { if (!document.hidden) kijkVersie(); }, 60000);
@@ -2010,6 +2029,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Tab' || e.key.startsW
   (function lus(nu) {
     if (!test) requestAnimationFrame(lus);
     if (document.hidden || nu - laatst < 38) return;
+    if (rustig() && laatst && nu - laatst < 1000) return; // rustige modus: de achtergrond staat stil
     laatst = nu;
     const d = document.getElementById('instel');
     if (d && d.open && !d.querySelector(':scope>canvas.sfc')) { const c = document.createElement('canvas'); c.className = 'sfc'; d.prepend(c); }
@@ -2017,7 +2037,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Tab' || e.key.startsW
     const inApp = !$('app').hidden && !($('instel')?.open), doel = inApp ? 1 : 0;
     const dt = Math.min(.1, (nu - (vorige || nu)) / 1000); vorige = nu;
     rust += (doel - rust) * Math.min(1, dt * 2);
-    tijd += dt * (1 - .72 * rust);
+    if (!rustig()) tijd += dt * (1 - .72 * rust);
     document.querySelectorAll('canvas.sfc').forEach(cv => teken(cv, tijd, licht(), 1 - .45 * rust));
   })(t0);
 })();
