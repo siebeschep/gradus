@@ -1938,19 +1938,54 @@ document.addEventListener('keydown', e => { if (e.key === 'Tab' || e.key.startsW
     { c: [190, 170, 255], r: .55, v: .36, p: 5, ax: .4, ay: .3, a: .55 }
   ];
   let w = 0, h = 0;
-  function maat() { w = Math.max(120, Math.round(innerWidth / 4)); h = Math.max(200, Math.round(innerHeight / 4)); }
+  function maat() { w = Math.max(160, Math.round(innerWidth / 2)); h = Math.max(280, Math.round(innerHeight / 2)); }
   function licht() { const d = document.documentElement.dataset.thema; return d === 'licht' || (d !== 'donker' && matchMedia('(prefers-color-scheme:light)').matches); }
+  // Positie, straal en dekking van de vijf vlekken op tijdstip t (zelfde voor WebGL en de 2D-terugval).
+  function vlekken(t, mult, l) {
+    return B.map((b, i) => ({
+      x: .5 + b.ax * Math.sin(t * b.v + b.p) + .14 * Math.sin(t * b.v * 2.3 + i), y: .5 + b.ay * Math.cos(t * b.v * .83 + b.p * 1.3) + .12 * Math.cos(t * b.v * 1.9 + i),
+      r: b.r * (1 + .25 * Math.sin(t * b.v * 1.4 + b.p)), a: mult * b.a * (l ? .28 : .4) * (.75 + .25 * Math.sin(t * b.v * 1.1 + i)), c: b.c
+    }));
+  }
+  // WebGL: alles in één keer in kommagetallen uitgerekend met een beetje ruis, zodat er geen korrel of banden in de verlopen komen.
+  const VS = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
+  const FS = `precision highp float;uniform vec2 res;uniform float lichtmodus;uniform vec4 v[5];uniform vec3 k[5];
+    void main(){vec2 f=vec2(gl_FragCoord.x,res.y-gl_FragCoord.y);float m=max(res.x,res.y);vec4 o=vec4(0.);
+      for(int i=0;i<5;i++){float d=length(f-v[i].xy*res)/(m*v[i].z);float al=v[i].w*clamp(1.-d,0.,1.);vec4 s=vec4(k[i]*al,al);
+        o=lichtmodus>.5?s+o*(1.-al):min(o+s,1.);}
+      float ruis=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5;o.rgb=clamp(o.rgb+ruis/255.*max(o.a,.05),0.,1.);gl_FragColor=o;}`;
+  function maakGl(cv) {
+    const gl = cv.getContext('webgl', { premultipliedAlpha: true, alpha: true, antialias: false });
+    if (!gl) return null;
+    const sh = (typ, s) => { const o = gl.createShader(typ); gl.shaderSource(o, s); gl.compileShader(o); return gl.getShaderParameter(o, gl.COMPILE_STATUS) ? o : null; };
+    const vs = sh(gl.VERTEX_SHADER, VS), fs = sh(gl.FRAGMENT_SHADER, FS); if (!vs || !fs) return null;
+    const pr = gl.createProgram(); gl.attachShader(pr, vs); gl.attachShader(pr, fs); gl.linkProgram(pr);
+    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null;
+    gl.useProgram(pr);
+    const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    return { gl, res: gl.getUniformLocation(pr, 'res'), lm: gl.getUniformLocation(pr, 'lichtmodus'), v: gl.getUniformLocation(pr, 'v'), k: gl.getUniformLocation(pr, 'k') };
+  }
+  const glVan = new WeakMap();
   function teken(cv, t, l, mult = 1) {
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    let g = glVan.get(cv);
+    if (g === undefined) { try { g = cv.dataset.vorm === '2d' ? null : maakGl(cv); } catch (e) { g = null; } if (!g) cv.dataset.vorm = '2d'; glVan.set(cv, g); }
+    const vl = vlekken(t, mult, l);
+    if (g) {
+      const gl = g.gl; gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.uniform2f(g.res, w, h); gl.uniform1f(g.lm, l ? 1 : 0);
+      gl.uniform4fv(g.v, vl.flatMap(b => [b.x, b.y, b.r, b.a])); gl.uniform3fv(g.k, vl.flatMap(b => b.c.map(x => x / 255)));
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); return;
+    }
     const cx = cv.getContext('2d'), m = Math.max(w, h);
     cx.globalCompositeOperation = 'source-over'; cx.clearRect(0, 0, w, h);
     cx.globalCompositeOperation = l ? 'source-over' : 'lighter';
-    B.forEach((b, i) => {
-      const x = w * (.5 + b.ax * Math.sin(t * b.v + b.p) + .14 * Math.sin(t * b.v * 2.3 + i)), y = h * (.5 + b.ay * Math.cos(t * b.v * .83 + b.p * 1.3) + .12 * Math.cos(t * b.v * 1.9 + i));
-      const r = m * b.r * (1 + .25 * Math.sin(t * b.v * 1.4 + b.p)), a = mult * b.a * (l ? .28 : .4) * (.75 + .25 * Math.sin(t * b.v * 1.1 + i));
-      const g = cx.createRadialGradient(x, y, 0, x, y, r);
-      g.addColorStop(0, `rgba(${b.c},${a})`); g.addColorStop(1, `rgba(${b.c},0)`);
-      cx.fillStyle = g; cx.fillRect(0, 0, w, h);
+    vl.forEach(b => {
+      const x = w * b.x, y = h * b.y, r = m * b.r;
+      const gr = cx.createRadialGradient(x, y, 0, x, y, r);
+      gr.addColorStop(0, `rgba(${b.c},${b.a})`); gr.addColorStop(1, `rgba(${b.c},0)`);
+      cx.fillStyle = gr; cx.fillRect(0, 0, w, h);
     });
   }
   maat(); addEventListener('resize', maat);
