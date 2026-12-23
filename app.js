@@ -1187,6 +1187,7 @@ function semWaarden(w) {
   const ok_ = w.sem1 && w.sem2 && w.sem2 > w.sem1 && !(basis && w.sem1 === basis.start1 && w.sem2 === basis.start2);
   return { sem1: ok_ ? w.sem1 : '', sem2: ok_ ? w.sem2 : '' };
 }
+var profielPagina = null; // welke pagina van Profiel open staat (null = het menu)
 function profiel() {
   const keuze = (opties, nu, zet, naam) => { const s = el('select'); for (const [w, t] of opties) s.append(new Option(t, w)); s.value = nu; s.onchange = () => doe(() => zet(s.value)); return el('label', '', naam, s); };
   const bereik = el('input'); Object.assign(bereik, { type: 'range', min: 0, max: 100, step: 5, value: inst.aandeel, ariaLabel: 'Aandeel dagelijks werk' });
@@ -1215,38 +1216,52 @@ function profiel() {
     tegel('Meldingen', pushNu ? 'Aan' : 'Uit', '#7a4fd0', '🔔', () => {
       if (typeof Notification === 'undefined') return toast('Dit toestel ondersteunt geen meldingen.');
       doe(async () => { if (pushNu) { await zetPushUit(); toast('Meldingen staan uit.'); } else await zetPushAan(); }); }),
-    tegel('Account', gebruiker?.email ? 'Aangemeld' : '–', '#2e9c62', '@', () => { const k = [...document.querySelectorAll('#scherm h3')].find(h => h.textContent === 'Mijn gegevens'); k ? k.scrollIntoView({ behavior: 'smooth', block: 'center' }) : toast(gebruiker?.email || ''); })));
-  return [voornaam && el('div', 'profnaam', profAvatar(voornaam), el('b', '', voornaam)), appsRij,
-    !hoger && gekoppeld === false && el('div', 'melding', el('div', '', 'Koppel de extensie om je gegevens uit Smartschool op te halen.'),
-      extensie ? knop('knop stil', koppel, 'Koppel extensie') : el('small', '', 'Doe dit op je laptop in Chrome, met de Gradus-extensie aan.')),
-    el('div', 'kolommen', el('div', '',
+    tegel('Account', gebruiker?.email ? 'Aangemeld' : '–', '#2e9c62', '@', () => { profielPagina = 'account'; teken(); naarHoogte(0); })));
+  const PAGINAS = {
+    gegevens: { titel: 'Mijn gegevens', icoon: '👤', kleur: '#2f7bf0', waarde: [inst.klas, inst.jaar].filter(Boolean).join(' · '), kaarten: () => [
     kaart('Mijn gegevens',
       el('p', '', el('b', '', inst.naam || 'Nog geen naam'), el('br'), [NIVEAUS[inst.niveau || 'secundair'][0], schoolVan(inst.school)?.naam, inst.klas, inst.jaar].filter(Boolean).join(' · ')),
-      el('div', 'knoppen', knop('knop stil', () => instellen(), 'Aanpassen'))),
-    !hoger && kaart('Smartschool-extensie', el('p', '', extensie ? 'Extensie gevonden in deze browser.' : aanraak() ? 'De extensie werkt op je laptop in Chrome. Wat ze daar ophaalt, verschijnt hier vanzelf.' : 'Niet gevonden. Installeer of herlaad de extensie in Chrome op je laptop en herlaad deze pagina.'),
-      gekoppeld && el('p', 'opgehaald', el('b', '', 'Laatst opgehaald: '), laatstOpgehaald ? wanneer(laatstOpgehaald) : 'nog niet'),
-      el('div', 'knoppen', knop('knop stil', reveal, 'Je overzicht'), extensie && knop('knop', koppel, 'Koppel extensie'), extensie && knop('knop stil', haalNu, 'Nu ophalen'), knop('knop stil', () => toonUitleg(), 'Uitleg'))),
+      el('div', 'knoppen', knop('knop stil', () => instellen(), 'Aanpassen')))] },
+    semesters: { titel: 'Semesters', icoon: '🗓', kleur: '#e0662a', kaarten: () => [kaart('Semesters', ...semesterVelden())] },
+    berekening: { titel: hoger ? 'Gemiddelde berekenen' : 'Totaal berekenen', icoon: '🧮', kleur: '#7a4fd0', kaarten: () => [
     hoger ? kaart('Zo wordt je gemiddelde berekend', ...hogerUitleg()) : kaart('Zo wordt je totaal berekend',
       el('p', '', el('b', '', 'Per vak: '), `dagelijks werk ${inst.aandeel}% + proefwerken ${100 - inst.aandeel}%.`, ' Nog geen proefwerk, dan telt enkel dagelijks werk.'),
       schoolVan(inst.school)?.dw >= 0 && schoolVan(inst.school)?.dw !== null ? el('p', 'mut', normaal(schoolVan(inst.school))) : null,
       el('p', '', el('b', '', 'Totaal: '), 'het gemiddelde van al je vakken. Elk vak telt even zwaar.'),
       el('p', '', el('b', '', 'Heel het jaar: '), 'het gemiddelde van semester 1 en 2.'),
-      ander),
-      kaart('Semesters', ...semesterVelden())),
-    el('div', '',
+      ander)] },
+    vandaag: { titel: 'Vandaag-scherm', icoon: '☀️', kleur: '#d99a1a', kaarten: () => [vandaagInstelKaart()] },
+    examens: { titel: 'Examenmodus', icoon: '📝', kleur: '#c2414b', kaarten: () => [examenInstelKaart()] },
+    meldingen: { titel: 'Meldingen', icoon: '🔔', kleur: '#7a4fd0', kaarten: () => [meldInstelKaart(), (!hoger || meldingen.length) ? meldKaart() : null] },
+    extensie: { titel: 'Smartschool-extensie', icoon: '⌘', kleur: '#e0662a', kaarten: () => [
+    kaart('Smartschool-extensie', el('p', '', extensie ? 'Extensie gevonden in deze browser.' : aanraak() ? 'De extensie werkt op je laptop in Chrome. Wat ze daar ophaalt, verschijnt hier vanzelf.' : 'Niet gevonden. Installeer of herlaad de extensie in Chrome op je laptop en herlaad deze pagina.'),
+      gekoppeld && el('p', 'opgehaald', el('b', '', 'Laatst opgehaald: '), laatstOpgehaald ? wanneer(laatstOpgehaald) : 'nog niet'),
+      el('div', 'knoppen', knop('knop stil', reveal, 'Je overzicht'), extensie && knop('knop', koppel, 'Koppel extensie'), extensie && knop('knop stil', haalNu, 'Nu ophalen'), knop('knop stil', () => toonUitleg(), 'Uitleg')))] },
+    account: { titel: 'Account', icoon: '@', kleur: '#2e9c62', kaarten: () => [
       kaart('Account', el('p', '', gebruiker?.email || ''), keuze([['', 'Zoals toestel'], ['licht', 'Licht'], ['donker', 'Donker']], inst.thema, v => bewaarInst({ thema: v }), 'Thema'),
         el('div', 'accountknoppen', beheerder ? Object.assign(el('a', 'knop breedknop', 'Open je beheerapp'), { href: 'beheer/' }) : null, knop('knop stil', () => $('vernieuw').onclick(), 'App vernieuwen'), knop('knop stil', exporteer, 'Exporteer gegevens'), knop('knop stil', () => db.auth.signOut({ scope: 'local' }), 'Afmelden'), knop('knop stil rood', async () => {
           if (!await bevestig('Je account en alle gegevens in Gradus definitief verwijderen? Dit kan niet ongedaan gemaakt worden.', 'Verwijderen', true)) return;
           const { error } = await db.rpc('gradus_verwijder_account');
           if (error) return toast(error.message);
           await db.auth.signOut({ scope: 'local' });
-        }, 'Verwijder account')), el('p', 'mut', 'Versie ' + VERSIE + ' · ', privacyLink())),
-      wachtwoordKaart(),
-      vandaagInstelKaart(),
-      examenInstelKaart(),
-      meldInstelKaart(),
-      (!hoger || meldingen.length) ? meldKaart() : null,
-      kaart('Verwijderde items', ...(weg.length ? weg.slice(0, 50).map(r => { const w = waarde(r); return el('div', 'toets rij', el('span', 'naam', w.titel || w.onderwerp || w.naam || w.vak || 'Item'), knop('knop stil klein', () => doe(() => herstel(r)), 'Zet terug')); }) : [leeg('Niets verwijderd.')]))))];
+        }, 'Verwijder account')), el('p', 'mut', 'Versie ' + VERSIE + ' · ', privacyLink()))] },
+    wachtwoord: { titel: 'Wachtwoord', icoon: '🔑', kleur: '#6b7280', waarde: heeftWachtwoord() ? 'Ingesteld' : 'Niet ingesteld', kaarten: () => [wachtwoordKaart()] },
+    verwijderd: { titel: 'Verwijderde items', icoon: '🗑', kleur: '#6b7280', waarde: weg.length ? String(weg.length) : '', kaarten: () => [
+kaart('Verwijderde items', ...(weg.length ? weg.slice(0, 50).map(r => { const w = waarde(r); return el('div', 'toets rij', el('span', 'naam', w.titel || w.onderwerp || w.naam || w.vak || 'Item'), knop('knop stil klein', () => doe(() => herstel(r)), 'Zet terug')); }) : [leeg('Niets verwijderd.')]))] }
+  };
+  if (profielPagina && PAGINAS[profielPagina]) return [el('div', 'profielpagina', knop('terug', () => { profielPagina = null; teken(); }, '‹ Profiel'), ...PAGINAS[profielPagina].kaarten().filter(Boolean))];
+  const GROEPEN = [['Jij', ['gegevens', 'semesters', 'berekening']], ['Gradus', ['vandaag', 'examens', 'meldingen', !hoger && 'extensie']], ['Account', ['account', 'wachtwoord', 'verwijderd']]];
+  const menu = GROEPEN.map(([naam, sleutels]) => {
+    const rijen = sleutels.filter(k => k && PAGINAS[k].kaarten().some(Boolean)).map(k => {
+      const p = PAGINAS[k], ic = el('span', 'menuicoon', p.icoon); ic.style.background = p.kleur;
+      return knop('menurij', () => { profielPagina = k; teken(); naarHoogte(0); }, ic, el('span', 'menutitel', p.titel), p.waarde ? el('small', 'menuwaarde', p.waarde) : null, el('span', 'menupijl', '›'));
+    });
+    return rijen.length ? el('section', 'menugroep', el('h4', '', naam), el('div', 'menulijst', ...rijen)) : null;
+  });
+  return [voornaam && el('div', 'profnaam', profAvatar(voornaam), el('b', '', voornaam)), appsRij,
+    !hoger && gekoppeld === false && el('div', 'melding', el('div', '', 'Koppel de extensie om je gegevens uit Smartschool op te halen.'),
+      extensie ? knop('knop stil', koppel, 'Koppel extensie') : el('small', '', 'Doe dit op je laptop in Chrome, met de Gradus-extensie aan.')),
+    ...menu];
 }
 // Supabase zegt niet of een account een wachtwoord heeft, dus houden we dat zelf bij.
 const heeftWachtwoord = () => !!gebruiker?.user_metadata?.wachtwoord;
@@ -1262,7 +1277,7 @@ function wachtwoordKaart() {
   return k;
 }
 function naarWachtwoord() {
-  scherm = 'profiel'; teken();
+  scherm = 'profiel'; profielPagina = 'wachtwoord'; teken();
   const k = $('wachtwoordkaart');
   k.scrollIntoView({ behavior: 'smooth', block: 'center' });
   k.querySelector('input[name=nieuw]').focus({ preventScroll: true });
@@ -1644,6 +1659,7 @@ function teken() {
     $('scherm').replaceChildren(skelet()); getekend = null; $('bel').hidden = true; return;
   }
   if (!zichtbaar(scherm)) scherm = 'vandaag';
+  if (scherm !== 'profiel') profielPagina = null;
   zetThema(inst.thema || '');
   document.querySelectorAll('meta[name=theme-color]').forEach(m => m.content = inst.thema === 'donker' ? '#0a0b14' : inst.thema === 'licht' ? '#dde0f0' : m.media.includes('dark') ? '#0a0b14' : '#dde0f0');
   menu();

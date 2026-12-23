@@ -980,3 +980,13 @@ body:has(#venster[open][data-ophalen]) .profavatar{visibility:hidden}
 
 body{font-variant-numeric:tabular-nums}
 .leeg .knoppen{margin-top:10px;justify-content:center}
+
+/* Profiel als menu: groepen met rijen die naar een eigen pagina gaan */
+.menugroep{max-width:640px;margin:0 0 22px}.menugroep>h4{margin:0 0 8px 6px;font-size:13px;font-weight:600;color:var(--mut);text-transform:none;letter-spacing:0}
+.menulijst{background:var(--kaart);border:1px solid var(--lijn);border-radius:var(--radius);overflow:hidden;-webkit-backdrop-filter:blur(20px) saturate(140%);backdrop-filter:blur(20px) saturate(140%)}
+.menurij{display:flex;align-items:center;gap:14px;width:100%;min-height:56px;padding:10px 16px;border:0;border-radius:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;transition:background .15s}
+.menurij+.menurij{border-top:1px solid var(--lijn)}.menurij:hover,.menurij:active{background:rgba(127,127,160,.12)}
+.menuicoon{flex:none;width:32px;height:32px;border-radius:9px;display:grid;place-items:center;color:#fff;font-size:16px;line-height:1}
+.menutitel{flex:1;min-width:0;font-weight:600;font-size:16px}.menuwaarde{color:var(--mut);font-size:14px;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.menupijl{flex:none;color:var(--mut);font-size:22px;line-height:1;margin-left:2px}
+.profielpagina{max-width:640px;display:flex;flex-direction:column;gap:14px;align-items:stretch}.profielpagina>.terug{align-self:flex-start}
