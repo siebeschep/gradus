@@ -33,7 +33,7 @@ function nieuweGroep() {
   let soort = 'groep';
   const naam = el('input'); Object.assign(naam, { maxLength: 60, placeholder: 'bv. 5BTCSW1 of Groepswerk fysica', required: true });
   const keuze = el('div', 'keuzes', ...Object.entries({ klas: ['Klas', 'Voor je hele klas.'], groep: ['Groepje', 'Voor groepswerk of een studiegroep.'], prive: ['Privéchat', 'Eén persoon die je uitnodigt.'] }).map(([k, [t, u]]) => {
-    const b = knop('keus' + (k === soort ? ' gekozen' : ''), () => { soort = k; keuze.querySelectorAll('.keus').forEach(x => x.classList.toggle('gekozen', x === b)); label.hidden = k === 'prive'; naam.required = k !== 'prive'; }, el('b', '', t), el('small', 'mut', u)); return b; }));
+    const b = knop('keus', () => { soort = k; keuze.querySelectorAll('.keus').forEach(x => x.setAttribute('aria-pressed', x === b)); label.hidden = k === 'prive'; naam.required = k !== 'prive'; }, el('b', '', t), el('small', 'mut', u)); b.setAttribute('aria-pressed', k === soort); return b; }));
   const label = el('label', '', 'Naam', naam);
   const kop = el('h3', '', 'Nieuwe groep'); kop.id = 'vtitel';
   const form = el('form', '', kop, keuze, label, el('p', 'mut', 'Je krijgt een code. Enkel wie die code invult, komt erin. Je kan altijd iemand verwijderen of blokkeren.'),
