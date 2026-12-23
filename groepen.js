@@ -142,7 +142,7 @@ function bestandenTab(g) {
   return [el('div', 'rij plankop', el('h4', '', 'Bestanden'), voeg), bestandenLijst(g, gr.bst || [], 'Nog geen bestanden. Foto’s, pdf’s, documenten tot 25 MB.'), ...plannerInhoud(g, true)];
 }
 async function grVoegToe(g, l, extra) {
-  const fouten = l.map(grControle).filter(Boolean); if (fouten.length) toast(fouten[0]);
+  const fouten = l.map(grControle).filter(Boolean); if (fouten.length) meldFout(fouten[0]);
   const goed = l.filter(f => !grControle(f)); if (!goed.length) return;
   doe(async () => { toast('Uploaden…'); await grBewaar(await grUpload(g, goed), extra); await laadBestanden(g.id); toast(goed.length > 1 ? 'Bestanden toegevoegd' : 'Bestand toegevoegd'); teken(); });
 }
@@ -153,7 +153,7 @@ function taakBestanden(g, t) {
   const v = el('div', ''); toon(); venster(v);
 }
 async function grVoegToe2(g, l, extra) {
-  const goed = l.filter(f => { const e = grControle(f); if (e) toast(e); return !e; }); if (!goed.length) return;
+  const goed = l.filter(f => { const e = grControle(f); if (e) meldFout(e); return !e; }); if (!goed.length) return;
   try { toast('Uploaden…'); await grBewaar(await grUpload(g, goed), extra); await laadBestanden(g.id); } catch (e) { meldFout(e.message); }
 }
 
@@ -203,7 +203,7 @@ function chatScherm(g) {
   const tekst = el('textarea'); Object.assign(tekst, { rows: 1, maxLength: 2000, placeholder: 'Schrijf een bericht', ariaLabel: 'Bericht' });
   const stuur = el('button', 'stuur', '↑'), wacht = [], wachtLijst = el('div', 'wachtlijst');
   const tekenWacht = () => wachtLijst.replaceChildren(...wacht.map((f, i) => el('span', 'wachtchip', f.name + ' · ' + grGrootte(f.size), knop('wx', () => { wacht.splice(i, 1); tekenWacht(); }, '✕'))));
-  const voegWacht = l => { for (const f of l) { const e = grControle(f); if (e) toast(e); else if (wacht.length >= 10) toast('Maximaal 10 bestanden per bericht.'); else wacht.push(f); } tekenWacht(); };
+  const voegWacht = l => { for (const f of l) { const e = grControle(f); if (e) meldFout(e); else if (wacht.length >= 10) meldFout('Maximaal 10 bestanden per bericht.'); else wacht.push(f); } tekenWacht(); };
   const klem = knop('bijlage', () => kiesBestanden(voegWacht), ikoon(PAPERCLIP)); klem.type = 'button'; klem.ariaLabel = 'Bestand of foto toevoegen';
   const form = el('form', 'chatvorm', klem, tekst, stuur);
   tekst.onpaste = e => { const f = [...(e.clipboardData?.files || [])]; if (f.length) { e.preventDefault(); voegWacht(f); } };

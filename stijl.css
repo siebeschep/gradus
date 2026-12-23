@@ -1001,12 +1001,11 @@ dialog:not([open]){opacity:0;transform:translateY(8px) scale(.97);pointer-events
 dialog.meteen{transition:none}
 #toast{transition:opacity .16s ease-in,transform .16s ease-in,display .16s allow-discrete}#toast[hidden]{opacity:0;transform:translate(-50%,10px) scale(.97);pointer-events:none}
 /* Opslaan: knop -> rondje -> vinkje */
-#venster form .knop{transition:width .22s var(--glad),padding .22s var(--glad),transform .14s var(--glad),background-color .2s,opacity .2s}
-#venster form .knop.opslaand{width:42px!important;min-width:42px;flex:none;padding:0;font-size:0;pointer-events:none;overflow:hidden}
-.knop.opslaand::after{content:"";width:18px;height:18px;border-radius:50%;border:2.5px solid rgba(255,255,255,.4);border-top-color:#fff;animation:rondje .7s linear infinite}
+.knop.opslaand{position:relative;color:transparent!important;pointer-events:none}
+.knop.opslaand::after,.knop.opslaand:not(.stil):not(:disabled)::after{content:"";position:absolute;inset:0;margin:auto;width:18px;height:18px;border-radius:50%;border:2.5px solid rgba(255,255,255,.4);border-top-color:#fff;background:none;opacity:1;transition:none;animation:rondje .7s linear infinite}
 @keyframes rondje{to{transform:rotate(1turn)}}
 dialog:not([open]):has(.opslaand){transition-delay:.2s,.2s,0s,0s;transition-duration:.16s,.16s,.36s,.36s}
-dialog:not([open]) .knop.opslaand::after{width:9px;height:16px;border:0;border-right:3px solid #fff;border-bottom:3px solid #fff;border-radius:1px;margin-top:-4px;animation:none;transform:rotate(45deg)}
+dialog:not([open]) .knop.opslaand:not(.stil):not(:disabled)::after{width:9px;height:16px;border:0;border-right:3px solid #fff;border-bottom:3px solid #fff;border-radius:1px;translate:0 -2px;animation:none;transform:rotate(45deg)}
 .rol{display:inline-flex}.rolvak{position:relative;display:inline-block;overflow:hidden;overflow:clip;white-space:pre}.rolmaat{visibility:hidden}.rolkolom{position:absolute;left:0;right:0;top:0;display:flex;flex-direction:column}
 /* rustige modus (Profiel > Account): enkel vervagen, niets schuift of veert */
 @keyframes vervaag{from{opacity:0}}
@@ -1016,4 +1015,69 @@ dialog:not([open]) .knop.opslaand::after{width:9px;height:16px;border:0;border-r
 :root[data-beweging=rustig] dialog:not([open]){transform:none}:root[data-beweging=rustig] #toast[hidden]{transform:translateX(-50%)}
 /* op een profielpagina ook op de laptop een weg terug */
 .profielpagina>.terug{display:inline-block;margin:0;padding:8px 14px;border-radius:99px;background:var(--zacht);font-weight:700}
-#venster .knop.opslaand::after{position:static;opacity:1;background:none;transition:none;flex:none}
+
+/* ---- bediening: tooltip, paneeltje, menu, suggesties, zoeken, meldbalk, blad en lade ---- */
+.pop,.tip{position:fixed;inset:auto;margin:0;z-index:60;border:1px solid var(--lijn);color:var(--ink);background:color-mix(in srgb,var(--venster,var(--bg)) 96%,transparent);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);box-shadow:0 18px 50px rgba(10,10,30,.32)}
+.pop{padding:6px;border-radius:18px;max-width:calc(100vw - 16px);max-height:min(560px,calc(100dvh - 24px));overflow:auto;animation:popin .16s var(--glad)}
+@keyframes popin{from{opacity:0;transform:scale(.95)}}
+.tip{padding:6px 10px;border-radius:10px;font-size:13px;font-weight:600;line-height:1.35;max-width:min(320px,calc(100vw - 16px));pointer-events:none;overflow-wrap:anywhere;animation:vervaag .12s ease-out}
+.menupop{display:flex;flex-direction:column;min-width:200px}
+.menupop button{min-height:40px;padding:0 14px;border-radius:12px;background:none;text-align:left;font-weight:600;color:inherit}.menupop button.rood{color:#dc2626}
+.menupop button:hover,.menupop button:focus-visible,.suggesties>[aria-selected=true]{background:var(--zacht);outline:none}
+.notipop{width:min(380px,calc(100vw - 16px));padding:16px 18px}.notipop h3{margin:0 0 8px}.notipop h3:focus{outline:none}.notipop .knoppen{margin-top:12px}
+.suggesties>div{padding:9px 12px;border-radius:12px;cursor:pointer;font-weight:600;overflow-wrap:anywhere}@media (hover:hover){.suggesties>div:hover{background:var(--zacht)}}
+.meerknop{flex:none;display:grid;place-items:center;width:34px;height:34px;padding:0;border-radius:10px;background:none;color:var(--mut);font-size:20px;line-height:1;font-weight:700}@media (hover:hover){.meerknop:hover{background:var(--zacht);color:var(--ink)}}
+.ptaak .meerknop{align-self:center;margin:-4px -2px -4px auto}
+#zoekknop{order:3;flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:var(--kaart);border:1px solid var(--lijn)}#zoekknop svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round}
+header:has(#bel[hidden]) #zoekknop{display:none}
+dialog.palet{width:min(600px,calc(100vw - 24px));height:auto;max-height:min(560px,calc(var(--vvh,100dvh) - 40px));padding:12px;margin:min(14vh,120px) auto auto;overflow:hidden;flex-direction:column}dialog.palet[open]{display:flex}
+.palethoofd{display:flex;gap:8px;flex:none}.palethoofd input{flex:1;min-width:0;width:auto;margin:0!important;min-height:46px;font-size:16px}
+.paletlijst{overflow:auto;margin-top:8px;overscroll-behavior:contain}.paletgroep{display:block;padding:10px 12px 4px;color:var(--mut);font-weight:700}
+.paletrij{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:44px;padding:6px 12px;border-radius:12px;cursor:pointer;font-weight:600}.paletrij>span{flex:1 1 auto;min-width:0}.paletrij>small{flex:0 1 auto;max-width:50%;min-width:0}
+.paletrij[aria-selected=true]{background:var(--acc);color:#fff}.paletrij[aria-selected=true] small{color:inherit;opacity:.85}
+.veld{margin:0 0 10px}.veldnaam{display:block;margin-bottom:4px;font-weight:600}.keuzeseg{width:100%}.keuzeseg button{flex:1;min-width:0;min-height:38px}#acties .keuzeseg{width:auto}
+.scoreveld{display:flex;align-items:center;gap:10px}dialog .scoreveld input{width:92px;margin:0;text-align:center}
+.veldfout{display:block;margin-top:5px;color:#dc2626;font-size:13px;font-weight:600;animation:vervaag .16s ease-out}
+[aria-invalid=true]{border-color:#dc2626!important;box-shadow:0 0 0 1px #dc2626}
+@media (prefers-color-scheme:dark){:root:not([data-thema=licht]) :is(.veldfout,.menupop .rood){color:#ff8b8b}}:root[data-thema=donker] :is(.veldfout,.menupop .rood){color:#ff8b8b}
+.vakfilter{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}.filterchip{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 12px;border-radius:99px;background:var(--zacht);font-size:13px;font-weight:600}.filterchip .stip{margin:0}.filterchip[aria-pressed=true]{background:var(--acc);color:#fff}.filterchip.wis{background:none;color:var(--mut);text-decoration:underline}
+#netbalk{display:flex;align-items:center;gap:12px}#netbalk .knop{margin:0;flex:none}
+#toast.fout{background:#b91c1c;color:#fff}.toastweg{flex:none;min-width:36px;min-height:36px;margin:-6px -8px -6px 8px;background:none;color:inherit;font-weight:700}
+.bfoto:not(.klein){width:min(260px,100%);aspect-ratio:4/3;max-height:none}
+/* gsm: vensters schuiven als blad van onder in en gaan weg met een veeg */
+@media (max-width:820px){
+ #venster:not([data-ophalen]){inset:auto 0 0;bottom:calc(var(--kb,0px) - var(--gat,0px));margin:0;width:100%;max-width:none;border-radius:28px 28px 0 0;border-width:1px 0 0;max-height:calc(100dvh - var(--kb,0px) - env(safe-area-inset-top) - 36px);padding-top:26px;padding-bottom:calc(20px + max(env(safe-area-inset-bottom),var(--gat,0px)))}
+ :root.klavier #venster:not([data-ophalen]){bottom:var(--kb,0px);padding-bottom:20px}
+ #venster:not([data-ophalen])::before{content:"";position:absolute;left:50%;top:9px;width:38px;height:5px;margin-left:-19px;border-radius:9px;background:var(--mut);opacity:.45}
+ #venster[open]:not([data-ophalen]){animation:bladin .32s var(--glad)}
+ #venster:not([open]){transform:translateY(100%);opacity:1;transition-duration:.2s}
+ #venster.sleept{transition:none}
+ #venster:not([data-ophalen])>form:last-child>.knoppen:last-child{bottom:calc(-20px - max(env(safe-area-inset-bottom),var(--gat,0px)));margin-bottom:calc(-20px - max(env(safe-area-inset-bottom),var(--gat,0px)));padding-bottom:calc(20px + max(env(safe-area-inset-bottom),var(--gat,0px)))}
+ :root.klavier #venster:not([data-ophalen])>form:last-child>.knoppen:last-child{bottom:-20px;margin-bottom:-20px;padding-bottom:20px}
+ dialog.palet{margin-top:calc(env(safe-area-inset-top) + 12px)}
+}
+@keyframes bladin{from{transform:translateY(100%)}}
+/* laptop: details in een lade naast de pagina */
+@media (min-width:821px){
+ #venster.lade:not([data-ophalen]){inset:12px 12px 12px auto;margin:0;width:min(400px,calc(100vw - 24px));height:calc(100dvh - 24px);max-height:none}
+ #venster.lade::backdrop{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}
+ #venster.lade[open]:not([data-ophalen]){animation:ladein .28s var(--glad)}
+ #venster.lade:not([open]){transform:translateX(40px)}
+}
+@keyframes ladein{from{opacity:0;transform:translateX(60px)}}
+:root[data-beweging=rustig] :is(.pop,#venster[open]:not([data-ophalen])){animation:vervaag .16s ease-out}:root[data-beweging=rustig] #venster:not([open]){transform:none;opacity:0}
+/* aanraken: minstens 44 hoog */
+@media (pointer:coarse){
+ .knop,.klein,#acties select,.pijlen button,.alarm,.doelknop,input[type=search],.menupop button,.filterchip,.dagchip,.seg button,.keuzeseg button,.toonaf{min-height:44px}
+ #bel,#zoekknop,.meerknop,.toastweg{width:44px;height:44px;min-width:44px;min-height:44px}
+ .dagchip{display:flex;align-items:center}
+ .vink{position:relative;overflow:visible}.vink::before,.gvlak .dot::before{content:"";position:absolute;inset:-10px}
+ label.keuze{min-height:44px}
+}
+@media (pointer:coarse){#acties input[type=search],.pijlen button{min-height:44px;min-width:44px}}
+.seg button{white-space:nowrap}
+#acties,#zoekknop{margin-left:auto}header:has(.seg.rechts) #zoekknop{margin-left:0}
+dialog.palet{height:fit-content}
+@media (max-width:820px){#acties .keuzeseg{flex:1 1 100%}#acties{margin-left:0}header:has(.seg.rechts) #zoekknop{margin-left:auto}.keuzeseg button{padding:0 8px}}
+/* een fout blijft staan: bovenaan, zodat ze nooit een knop onderaan bedekt */
+#toast.fout,:root.app-modus #toast.fout{bottom:auto;top:calc(env(safe-area-inset-top) + 12px);width:max-content;max-width:calc(100vw - 24px)}

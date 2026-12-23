@@ -33,15 +33,15 @@ function openScherm(naam, id) {
   if (n) markeer([n]);
 }
 function notiVenster() {
-  const d = $('venster'), kop = el('h3', '', 'Meldingen'); kop.id = 'vtitel';
-  const regels = notis.map(n => knop('noti' + (n.gelezen ? '' : ' nieuw'), () => { markeer([n]); openScherm(n.scherm, n.id); },
+  const inPop = !smal(), d = inPop ? { close: () => sluitPop() } : $('venster'), kop = el('h3', '', 'Meldingen'); kop.id = 'vtitel'; // laptop: paneeltje aan het belletje
+  const regels = notis.map(n => knop('noti' + (n.gelezen ? '' : ' nieuw'), () => { sluitPop(); markeer([n]); openScherm(n.scherm, n.id); },
     el('b', '', n.titel), n.tekst ? el('span', '', n.tekst) : null, el('small', 'mut', wanneer(n.aangemaakt))));
-  delete d.dataset.uitleg; delete d.dataset.ophalen;
-  d.replaceChildren(el('div', '', kop, regels.length ? el('div', 'notilijst', ...regels) : el('p', 'mut', 'Nog geen meldingen.'),
+  const inhoud = el('div', '', kop, regels.length ? el('div', 'notilijst', ...regels) : el('p', 'mut', 'Nog geen meldingen.'),
     el('div', 'knoppen', knop('knop', () => d.close(), 'Sluiten'),
       notis.length ? knop('knop stil', async () => { const ids = notis.map(n => n.id); notis = []; tekenBel(); d.close(); await db.from('notificaties').delete().in('id', ids); }, 'Wis alles') : null,
-      knop('knop stil', () => { d.close(); scherm = 'profiel'; teken(); $('meldinstel')?.scrollIntoView({ behavior: 'smooth' }); }, 'Instellingen'))));
-  toonDialoog(d);
+      knop('knop stil', () => { d.close(); scherm = 'profiel'; profielPagina = 'meldingen'; teken(); $('meldinstel')?.scrollIntoView({ behavior: 'smooth' }); }, 'Instellingen')));
+  if (inPop) { const b = $('bel'); openPop(inhoud, b.getBoundingClientRect(), { klas: 'notipop', rechts: true, van: b }); kop.tabIndex = -1; kop.focus({ preventScroll: true }); }
+  else { delete d.dataset.uitleg; delete d.dataset.ophalen; d.replaceChildren(inhoud); toonDialoog(d); }
   markeer(notis);
 }
 
