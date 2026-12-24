@@ -12,7 +12,8 @@ function plaatsBij(n, r, rechts) {
   n.style.top = (onder ? Math.max(8, Math.min(h - n.offsetHeight - 8, r.bottom + 6)) : r.top - n.offsetHeight - 6) + 'px';
   n.style.transformOrigin = `${rechts ? 'right' : 'left'} ${onder ? 'top' : 'bottom'}`;
 }
-function toonLaag(n) { document.body.append(n); if (heeftPop) { n.popover = 'manual'; n.showPopover(); } }
+// Boven een open venster hoort een laag ín dat venster, anders is ze niet aanklikbaar.
+function toonLaag(n) { ([...document.querySelectorAll('dialog[open]')].pop() || document.body).append(n); if (heeftPop) { n.popover = 'manual'; n.showPopover(); } }
 
 // ---------- paneeltje en menu ----------
 let pop = null;
@@ -205,7 +206,7 @@ function maakBlad(d) {
   d.addEventListener('pointerdown', e => { const r = d.getBoundingClientRect(); neer = e.target === d && !d.dataset.ophalen && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom); });
   d.addEventListener('click', e => { if (neer && e.target === d) sluitRustig(d); neer = null; });
   let s = null;
-  d.addEventListener('touchstart', e => { s = smal() && !d.dataset.ophalen && e.touches.length === 1 && d.scrollTop <= 0 && !e.target.closest('input,textarea,select,.uitlegstap') ? { x: e.touches[0].clientX, y: e.touches[0].clientY, dy: 0 } : null; }, { passive: true });
+  d.addEventListener('touchstart', e => { s = smal() && !d.dataset.ophalen && e.touches.length === 1 && d.scrollTop <= 0 && !e.target.closest('input,textarea,select,.uitlegstap,.zweefvak') ? { x: e.touches[0].clientX, y: e.touches[0].clientY, dy: 0 } : null; }, { passive: true });
   d.addEventListener('touchmove', e => {
     if (!s) return;
     const dy = e.touches[0].clientY - s.y, dx = Math.abs(e.touches[0].clientX - s.x);
