@@ -172,6 +172,7 @@ let eersteFout = null;
 document.addEventListener('invalid', e => {
   const i = e.target; if (i.closest('.chatvorm')) return;
   e.preventDefault(); toonVeldFout(i, foutTekst(i));
+  schud(i.type === 'checkbox' ? i.closest('label') : i.hidden ? i.parentElement : i);
   if (!eersteFout) { eersteFout = i; queueMicrotask(() => { eersteFout.focus(); eersteFout.scrollIntoView({ block: 'center', behavior: 'smooth' }); eersteFout = null; }); }
 }, true);
 
@@ -372,3 +373,37 @@ document.addEventListener('click', e => { if (e.target.id === 'minititel') schui
   };
   document.addEventListener('touchend', los); document.addEventListener('touchcancel', () => { if (s) s.naar = null; los(); });
 })();
+
+// ---------- knoppen die iets terugzeggen ----------
+// Schudden bij een fout: je ziet waar het misgaat zonder de tekst te lezen.
+function schud(n) {
+  if (!n?.animate) return;
+  navigator.vibrate?.([12, 40, 12]);
+  if (rustig()) return;
+  n.animate([0, -7, 6, -4, 3, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 340, easing: 'ease-out' });
+}
+// De knop zelf zegt dat het gelukt is, en wordt daarna weer gewoon.
+function knopZegt(k, tekst) {
+  if (k._zegt) return;
+  const oud = [...k.childNodes]; k._zegt = true; k.style.minWidth = k.offsetWidth + 'px';
+  k.replaceChildren(ikoon('M5 12.5l4.5 4.5L19 7'), ' ' + tekst); k.classList.add('zegtok');
+  setTimeout(() => { k.replaceChildren(...oud); k.classList.remove('zegtok'); k.style.minWidth = ''; k._zegt = false; }, 1800);
+}
+// Schuif om te bevestigen. Met toetsenbord of schermlezer volstaat Enter.
+function schuifKnop(naam, ja) {
+  const duim = el('button', 'schuifduim', ikoon('M5 12h14M13 6l6 6-6 6')), baan = el('div', 'schuifbaan', el('span', 'schuiftekst', 'Schuif: ' + naam.toLowerCase()), duim);
+  duim.type = 'button'; duim.setAttribute('aria-label', naam);
+  let x0 = null, x = 0; const max = () => baan.clientWidth - duim.offsetWidth - 8;
+  const zet = v => { x = v; duim.style.transform = `translateX(${v}px)`; baan.style.setProperty('--ver', v / Math.max(1, max())); };
+  duim.onpointerdown = e => { x0 = e.clientX; duim.setPointerCapture(e.pointerId); baan.classList.add('sleept'); };
+  duim.onpointermove = e => { if (x0 !== null) zet(Math.max(0, Math.min(max(), e.clientX - x0))); };
+  duim.onpointerup = duim.onpointercancel = e => { if (x0 === null) return; x0 = null; baan.classList.remove('sleept'); if (e.type === 'pointerup' && x > max() * .85) { zet(max()); navigator.vibrate?.(10); setTimeout(ja, 120); } else zet(0); };
+  duim.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ja(); } };
+  duim.onclick = e => { if (e.detail === 0 && e.pointerType !== 'touch') ja(); };
+  return baan;
+}
+// + in de agenda: meteen kiezen wat je toevoegt.
+function plusKnop() {
+  const k = knop('knop pluskeuze', () => { if (pop?.van === k) return sluitPop(); openMenu(k.getBoundingClientRect(), Object.entries({ taak: 'Taak', toets: 'Toets', examen: 'Examen', meebrengen: 'Meebrengen', afspraak: 'Afspraak', vrij: 'Vrije dag' }).map(([s, naam]) => [naam, () => { const [soort, type] = AGENDASOORT[s]; bewerk('agenda', null, { soort, type, heleDag: s === 'vrij' }); }]), k); }, '+ Toevoegen');
+  k.setAttribute('aria-haspopup', 'menu'); return k;
+}

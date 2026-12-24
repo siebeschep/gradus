@@ -16,7 +16,7 @@ async function laadGroepen() {
 }
 const grNaam = g => g.soort === 'prive' ? (gr.leden[g.id] || []).filter(x => x.user_id !== gr.ik).map(x => gr.namen[x.user_id]).filter(Boolean)[0] || 'Privéchat' : g.naam;
 const grMij = g => (gr.leden[g.id] || []).find(x => x.user_id === gr.ik);
-const kopieer = async (t, ok) => { try { await navigator.clipboard.writeText(t); toast(ok); } catch { toast('Kopieer zelf: ' + t); } };
+const kopieer = async (t, ok, k) => { try { await navigator.clipboard.writeText(t); k ? knopZegt(k, 'Gekopieerd') : toast(ok); } catch { toast('Kopieer zelf: ' + t); } };
 
 function groepenScherm() {
   if (BEKIJK) return [leeg('Groepen zijn privé en worden hier niet getoond.')];
@@ -47,7 +47,7 @@ function nieuweGroep() {
 function codeVenster(code) {
   const kop = el('h3', '', 'Deel deze code'); kop.id = 'vtitel';
   venster(el('div', '', kop, el('p', 'groot code', code), el('p', 'mut', 'Stuur de code naar wie erbij mag. Ze vullen die in bij Groepen, Toetreden met code.'),
-    el('div', 'knoppen', knop('knop', () => kopieer(code, 'Code gekopieerd'), 'Kopieer'), knop('knop stil', () => $('venster').close(), 'Sluiten'))));
+    el('div', 'knoppen', knop('knop', e => kopieer(code, 'Code gekopieerd', e.currentTarget), 'Kopieer'), knop('knop stil', () => $('venster').close(), 'Sluiten'))));
 }
 function toetreden() {
   const i = el('input'); Object.assign(i, { maxLength: 12, placeholder: 'bv. 3F9A12BC', required: true, autocapitalize: 'characters', autocomplete: 'off' });
@@ -262,7 +262,7 @@ function groepMenu(g) {
   const mij = grMij(g), eigenaar = g.eigenaar === gr.ik, kop = el('h3', '', grNaam(g)); kop.id = 'vtitel';
   const sluit = () => $('venster').close(), ledenRij = (gr.leden[g.id] || []).filter(x => x.user_id !== gr.ik).map(x => el('div', 'rij', el('span', 'naam', gr.namen[x.user_id] || 'Onbekend'),
     el('span', 'knoppen', knop('knop stil', () => { sluit(); blokkeer(x.user_id); }, 'Blokkeer'), eigenaar && knop('knop stil rood', async () => { if (await bevestig('Uit de groep verwijderen?')) doe(async () => { const { error } = await db.from('groep_leden').delete().eq('groep_id', g.id).eq('user_id', x.user_id); if (error) throw error; sluit(); await laadGroepen(); }); }, 'Verwijder'))));
-  venster(el('div', '', kop, el('p', 'mut', 'Code: ', el('b', '', g.code)), el('div', 'knoppen', knop('knop', () => kopieer(g.code, 'Code gekopieerd'), 'Kopieer code'),
+  venster(el('div', '', kop, el('p', 'mut', 'Code: ', el('b', '', g.code)), el('div', 'knoppen', knop('knop', e => kopieer(g.code, 'Code gekopieerd', e.currentTarget), 'Kopieer code'),
       knop('knop stil', () => doe(async () => { const { error } = await db.from('groep_leden').update({ stil: !mij.stil }).eq('groep_id', g.id).eq('user_id', gr.ik); if (error) throw error; sluit(); await laadGroepen(); toast(mij.stil ? 'Meldingen weer aan' : 'Meldingen uit voor deze groep'); }), mij?.stil ? 'Meldingen aanzetten' : 'Meldingen uitzetten')),
     ledenRij.length ? el('div', 'kaart', el('h3', '', 'Leden'), ...ledenRij) : null,
     el('div', 'knoppen', knop('knop stil', () => { sluit(); melden('groep', g.id); }, 'Groep melden'),

@@ -22,6 +22,8 @@ function bevestig(tekst, label, vasthouden) {
       ja_.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { ja_.classList.add('bezig'); t = setTimeout(() => sluit(true), 1200); } };
       ja_.onkeyup = stop; ja_.onclick = e => e.preventDefault();
     }
+    // Op een aanraakscherm: schuif om te bevestigen, zodat een losse tik nooit genoeg is.
+    if (!vasthouden && /afmelden|verlaten|blokkeren/i.test(tekst + ja) && matchMedia('(pointer:coarse)').matches) ja_ = schuifKnop(ja, () => sluit(true));
     d.append(el('p', 'tekst', tekst), el('div', 'knoppen', ja_, nee));
     d.addEventListener('cancel', e => { e.preventDefault(); sluit(false); });
     document.body.append(d); d.showModal(); nee.focus();

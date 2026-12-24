@@ -59,7 +59,7 @@ function uitRij(rij) {
 }
 function meldFout(t) {
   const d = $('venster');
-  knopTerug();
+  knopTerug(); if (d.open) schud(d.querySelector('form .knop:not(.stil)'));
   if (!d.open) return toast(t, null, '', true); // een melding achter een open venster zie je niet
   d.querySelector('.fout-tekst')?.remove();
   d.append(el('p', 'fout-tekst rood', t));
@@ -1023,7 +1023,7 @@ function weekKiezer() {
 }
 function plannerKop() {
   const pijl = (t, stap, naam) => { const k = knop('', () => { week += stap; teken(); }, t); k.setAttribute('aria-label', naam); return k; };
-  return [el('div', 'pijlen', pijl('‹', -1, 'Vorige week'), knop('nuknop', () => { week = 0; dagNr = null; teken(); }, 'Vandaag'), pijl('›', 1, 'Volgende week')), knop('knop', () => bewerk('agenda', null, { soort: 'taak' }), '+ Toevoegen')];
+  return [el('div', 'pijlen', pijl('‹', -1, 'Vorige week'), knop('nuknop', () => { week = 0; dagNr = null; teken(); }, 'Vandaag'), pijl('›', 1, 'Volgende week')), plusKnop()];
 }
 
 const SCHERMEN = {
@@ -1516,7 +1516,8 @@ function tekenInstel(richting = 1) {
     el('div', 'knoppen', wizard.zelf && !wizard.nieuw && !wizard.stap ? knop('knop stil', () => { document.documentElement.dataset.thema = inst.thema || ''; sluitInstel(); }, 'Annuleer') : null, verder));
   form.noValidate = true;
   const geldig = () => wizard.nieuw && stap === 'school' ? true : stap === 'niveau' ? !!w.niveau : stap === 'school' ? !(scholen && !w.school) : stap === 'jij' ? !!(w.naam.trim() && w.akkoord) : true;
-  const bijwerk = () => { if (wizard) verder.disabled = !geldig(); };
+  const verderTekst = verder.textContent, reden = () => stap === 'niveau' ? 'Kies waar je studeert' : stap === 'school' ? 'Kies je school' : !w.naam.trim() ? 'Vul je voornaam in' : 'Vink het akkoord aan';
+  const bijwerk = () => { if (wizard) { verder.disabled = !geldig(); verder.textContent = verder.disabled ? reden() : verderTekst; } }; // grijs? dan zegt de knop waarom
   form.addEventListener('input', bijwerk); form.addEventListener('change', bijwerk); form.addEventListener('click', () => setTimeout(bijwerk, 0)); bijwerk();
   form.onsubmit = e => {
     e.preventDefault();
@@ -1874,12 +1875,18 @@ function loginGeldig() { return loginStap === 0 || (loginStap === 1 ? $('email')
 function toonLoginStap(n, focus) {
   loginStap = n;
   document.querySelectorAll('.lstap').forEach(d => { const aan = +d.dataset.s === n; d.hidden = !aan; if (aan) { d.classList.remove('van-rechts'); void d.offsetWidth; d.classList.add('van-rechts'); } });
-  $('lmerk').hidden = n === 0 || n === 4; $('lvolg').textContent = n === 0 ? 'Aanmelden' : n === 1 ? 'Verder' : n === 4 ? 'Account afmaken' : 'Meld aan';
-  $('loginstatus').textContent = ''; $('lvolg').disabled = !loginGeldig();
+  $('lmerk').hidden = n === 0 || n === 4; 
+  $('loginstatus').textContent = ''; loginKnop();
   if (focus && n) setTimeout(() => $(n === 1 ? 'email' : n === 3 ? 'code' : n === 4 ? 'nieuwww' : 'wachtwoord').focus(), 60);
 }
 $('lterug').onclick = () => toonLoginStap(loginStap === 3 ? 1 : loginStap - 1, true);
-$('login').addEventListener('input', () => { $('lvolg').disabled = !loginGeldig(); wwSterkte($('nieuwww').value, $('wwmeter')); });
+// Een grijze knop zegt zelf wat er nog ontbreekt.
+function loginKnop() {
+  const n = loginStap, k = $('lvolg'); k.disabled = !loginGeldig();
+  k.textContent = !k.disabled ? (n === 0 ? 'Aanmelden' : n === 1 ? 'Verder' : n === 4 ? 'Account afmaken' : 'Meld aan')
+    : n === 1 ? 'Vul je e-mailadres in' : n === 3 ? 'Vul de code uit je mail in' : n === 4 ? ($('nieuwww').value.length < 8 ? 'Kies minstens 8 tekens' : 'Herhaal hetzelfde wachtwoord') : 'Meld aan';
+}
+$('login').addEventListener('input', () => { loginKnop(); wwSterkte($('nieuwww').value, $('wwmeter')); });
 // Sterkte van het gekozen wachtwoord: balk + wat nog ontbreekt.
 function wwSterkte(w, m) {
   if (!m) return;
@@ -1890,7 +1897,7 @@ function wwSterkte(w, m) {
   m.querySelector('small').textContent = n === 4 ? 'Sterk wachtwoord' : n >= 2 && w.length >= 8 ? 'Goed genoeg. Nog nodig voor sterk: ' + eis.filter(e => !e[0]).map(e => e[1]).join(', ') : 'Nog nodig: ' + eis.filter(e => !e[0]).map(e => e[1]).join(', ');
 }
 $('login').noValidate = true;
-$('login').onsubmit = e => { e.preventDefault(); return metSlot($('lvolg'), () => meldAan(e)); };
+$('login').onsubmit = e => { e.preventDefault(); return metSlot($('lvolg'), () => meldAan(e)).then(() => { if (/klopt niet|niet gelijk|niet gelukt|ongeldig|verlopen|fout/i.test($('loginstatus').textContent)) schud($('lvolg')); }); };
 const meldAan = async e => {
   if (loginStap === 0) { toonLoginStap(1, true); return; }
   if (loginStap === 1) {
@@ -1899,7 +1906,7 @@ const meldAan = async e => {
     $('lvolg').disabled = true; $('loginstatus').textContent = 'Even kijken…';
     const { data, error } = await db.rpc('email_bestaat', { p_email: $('email').value.trim() });
     if (!error && data === false) await stuurCode(); else toonLoginStap(2, true);
-    $('lvolg').disabled = !loginGeldig();
+    loginKnop();
     return;
   }
   if (loginStap === 4) {
