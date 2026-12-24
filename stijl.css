@@ -1118,7 +1118,8 @@ h1,h2,h3,h4,.menutitel{text-wrap:balance}p,.leegtekst{text-wrap:pretty}.tekst,.n
 /* zijpaneel */
 .ladekop{position:sticky;top:-20px;z-index:3;display:flex;align-items:center;gap:4px;margin:-20px -20px 0;padding:14px 12px 10px 20px;background:var(--venster,var(--bg))}.ladekop h3{flex:1;min-width:0;margin:0}
 .ladeknop{flex:none;display:grid;place-items:center;width:36px;height:36px;padding:0;border-radius:11px;background:none;color:var(--mut)}.ladeknop .ikoon{width:20px;height:20px}.ladeknop:disabled{opacity:.3}@media (hover:hover){.ladeknop:hover:not(:disabled){background:var(--zacht);color:var(--ink)}}
-.isopen{outline:2px solid var(--acc);outline-offset:-2px}.toets.isopen{outline-offset:2px;border-radius:10px}
+/* rand rond het item waarvan het zijpaneel openstaat: enkel op de laptop en enkel zolang dat paneel open is */
+@media (min-width:821px){body:has(#venster.lade[open]) .isopen{outline:2px solid var(--acc);outline-offset:-2px}body:has(#venster.lade[open]) .toets.isopen{outline-offset:2px;border-radius:10px}}
 main{transition:padding-right .28s var(--glad)}
 @media (min-width:1180px){body:not([data-scherm=agenda]):has(#venster.lade[open]) main{padding-right:430px}}
 #navzoek,#minititel{display:none}

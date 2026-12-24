@@ -281,7 +281,8 @@ function ladeBuren(sleutel) {
 }
 function merkOpen(sleutel) {
   document.querySelectorAll('.isopen').forEach(n => n.classList.remove('isopen'));
-  if (!sleutel) return;
+  if (!sleutel || smal()) return;
+  $('venster').addEventListener('close', () => document.querySelectorAll('.isopen').forEach(n => n.classList.remove('isopen')), { once: true });
   const l = [...document.querySelectorAll('#scherm [data-open]')].filter(n => n.dataset.open === sleutel); l.forEach(n => n.classList.add('isopen'));
   if (!smal()) l[0]?.scrollIntoView({ block: 'nearest', behavior: rustig() ? 'auto' : 'smooth' });
 }
