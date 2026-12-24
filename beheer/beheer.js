@@ -314,7 +314,7 @@ const balk = (naam, n, totaal) => { const i = el('i'); i.style.width = (totaal ?
 function zoekveld(tekst) { const i = el('input'); Object.assign(i, { type: 'search', placeholder: tekst, value: zoek, ariaLabel: tekst }); i.oninput = () => { zoek = i.value; const plek = $('resultaat'); plek.replaceChildren(...SCHERMEN[scherm].lijst()); }; return i; }
 function keuzeFilter(opties) { const s = el('select'); s.ariaLabel = 'Filter'; for (const [w, t] of opties) s.append(new Option(t, w)); s.value = filter; s.onchange = () => { filter = s.value; teken(); }; return s; }
 // ---------- functies aan/uit en onderhoud ----------
-const FUNCTIES = { punten: 'Punten', agenda: 'Agenda', berichten: 'Berichten', vakken: 'Vakken en bestanden', focus: 'Focustimer', streak: 'Streak', aftellen: 'Aftellers', notities: 'Notities', grafieken: 'Grafieken', doelen: 'Doelen en waarschuwingen', halen: 'Wat moet ik halen', melden: 'Fout melden', meldingen: 'Meldingen', examens: 'Examenmodus' };
+const FUNCTIES = { punten: 'Punten', agenda: 'Agenda', berichten: 'Berichten', vakken: 'Vakken en bestanden', focus: 'Focustimer', streak: 'Streak', aftellen: 'Aftellers', notities: 'Notities', grafieken: 'Grafieken', doelen: 'Doelen en waarschuwingen', halen: 'Wat moet ik halen', melden: 'Fout melden', meldingen: 'Meldingen', examens: 'Examenmodus', boekentas: 'Boekentas' };
 const STANDEN = { aan: 'Aan', grijs: 'Grijs (binnenkort)', weg: 'Verborgen' };
 let schakel = [], voorWie = 'iedereen'; // 'iedereen', een niveau, of het id van een gebruiker
 const bereikVan = w => w === 'iedereen' ? ['iedereen', ''] : NIVEAUS[w] ? ['niveau', w] : ['gebruiker', w];

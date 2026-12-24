@@ -1,6 +1,6 @@
 // Meldingen: het belletje, de lijst, pushberichten op dit toestel en de voorkeuren.
 var notis = [];
-const MELD_STANDAARD = { examen: true, examenUur: '18:00', taken: true, nieuw: true, studie: true, week: true, uur: '16:00', dagen: 1, studieUur: '19:00', weekDag: 7, weekUur: '17:00' };
+const MELD_STANDAARD = { examen: true, examenUur: '18:00', tas: true, tasUur: '19:00', taken: true, nieuw: true, studie: true, week: true, uur: '16:00', dagen: 1, studieUur: '19:00', weekDag: 7, weekUur: '17:00' };
 const meldKeuze = () => ({ ...MELD_STANDAARD, ...inst.meld });
 
 async function laadNotis() {
@@ -118,7 +118,7 @@ function volgStartMelding() {
 const opBeginscherm = () => !(installStappen() && /iPhone|iPad/.test(navigator.userAgent));
 // Voor het instelscherm van de eerste keer.
 function meldStap() {
-  const uit = [el('p', '', 'Krijg een seintje voor taken, toetsen en examens, nieuwe punten en berichten, je studiemoment en een weekoverzicht.')];
+  const uit = [el('p', '', 'Krijg een seintje voor taken, toetsen en examens, je boekentas, nieuwe punten en berichten, je studiemoment en een weekoverzicht.')];
   if (!opBeginscherm()) uit.push(el('p', 'mut', 'Op iPhone en iPad kan dit enkel in de app op je beginscherm. Daar zet je ze aan bij Profiel → Meldingen.'));
   else if (!kanPush()) uit.push(el('p', 'mut', 'Deze browser ondersteunt geen pushmeldingen.'));
   else if (Notification.permission === 'denied') uit.push(el('p', 'mut', 'Meldingen zijn geblokkeerd. Zet ze aan bij de instellingen van je toestel.'));
@@ -160,6 +160,7 @@ function meldInstelKaart() {
   const kaart_ = kaart('Meldingen', ...toestel,
     soort('taken', 'Taken en toetsen', keuze('dagen', 'Hoeveel dagen vooraf', [[0, 'Dezelfde dag'], [1, '1 dag vooraf'], [2, '2 dagen vooraf'], [3, '3 dagen vooraf'], [7, '1 week vooraf']], true), tekst('om'), uur('uur', 'Uur voor taken en toetsen')),
     aan('examens') ? soort('examen', 'Examens', tekst('De avond ervoor om'), uur('examenUur', 'Uur voor examens')) : null,
+    aan('agenda') && aan('boekentas') ? soort('tas', 'Boekentas', tekst('De avond voor een schooldag om'), uur('tasUur', 'Uur voor je boekentas')) : null,
     soort('nieuw', 'Nieuwe punten en berichten'),
     soort('studie', 'Studiemoment en streak', tekst('Als je nog niets deed, om'), uur('studieUur', 'Uur voor je studiemoment')),
     soort('week', 'Weekoverzicht', keuze('weekDag', 'Dag van het weekoverzicht', [[1, 'Maandag'], [5, 'Vrijdag'], [6, 'Zaterdag'], [7, 'Zondag']], true), tekst('om'), uur('weekUur', 'Uur voor het weekoverzicht')),

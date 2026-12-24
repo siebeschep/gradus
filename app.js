@@ -1073,7 +1073,7 @@ function plannerKop() {
 const SCHERMEN = {
   vandaag: { titel: 'Vandaag', teken() {
     const taken = takenOpen().filter(e => !e.klaar);
-    const gewoon = { examens: examenKaart, vakantie: () => onderdeel('agenda', vakantieKaart), les: () => onderdeel('agenda', volgendeLesKaart), aftellen: () => onderdeel('aftellen', aftelKaart), streak: () => !BEKIJK && aan('focus') ? onderdeel('streak', streakKaart) : null };
+    const gewoon = { examens: examenKaart, vakantie: () => onderdeel('agenda', vakantieKaart), les: () => onderdeel('agenda', volgendeLesKaart), boekentas: () => aan('agenda') && aan('boekentas') ? boekentasKaart() : null, aftellen: () => onderdeel('aftellen', aftelKaart), streak: () => !BEKIJK && aan('focus') ? onderdeel('streak', streakKaart) : null };
     // Wat al bij de examens staat, niet nog eens bij binnenkort.
     const p = examenNu(), alBij = new Set(p ? examenLijst(p).flatMap(e => e.leden) : []), rest = taken.filter(e => !alBij.has(e.id));
     if (isHoger()) {
@@ -1313,6 +1313,7 @@ function profiel() {
       el('p', '', el('b', '', 'Heel het jaar: '), 'het gemiddelde van semester 1 en 2.'),
       ander)] },
     vandaag: { titel: 'Vandaag-scherm', icoon: '☀️', kleur: '#d99a1a', kaarten: () => [vandaagInstelKaart()] },
+    boekentas: { titel: 'Boekentas', icoon: '🎒', kleur: '#2e9c62', kaarten: () => [tasInstelKaart()] },
     examens: { titel: 'Examenmodus', icoon: '📝', kleur: '#c2414b', kaarten: () => [examenInstelKaart()] },
     meldingen: { titel: 'Meldingen', icoon: '🔔', kleur: '#7a4fd0', kaarten: () => [meldInstelKaart(), (!hoger || meldingen.length) ? meldKaart() : null] },
     extensie: { titel: 'Smartschool-extensie', icoon: '⌘', kleur: '#e0662a', kaarten: () => [
@@ -1333,7 +1334,7 @@ function profiel() {
 kaart('Verwijderde items', ...(weg.length ? weg.slice(0, 50).map(r => { const w = waarde(r); return el('div', 'toets rij', el('span', 'naam', w.titel || w.onderwerp || w.naam || w.vak || 'Item'), knop('knop stil klein', () => doe(() => herstel(r)), 'Zet terug')); }) : [leeg('Niets verwijderd. Wat je weggooit, kan je hier terugzetten.')]))] }
   };
   if (profielPagina && PAGINAS[profielPagina]) return [el('div', 'profielpagina', knop('terug', () => { const k = profielPagina; profielPagina = null; teken(); $('scherm').querySelector(`.menurij[data-pagina=${k}]`)?.animate([{ background: 'var(--zacht)' }, { background: 'transparent' }], { duration: 500, easing: 'ease-out' }); }, '‹ Profiel'), ...PAGINAS[profielPagina].kaarten().filter(Boolean))];
-  const GROEPEN = [['Jij', ['gegevens', 'semesters', 'berekening']], ['Gradus', ['vandaag', 'examens', 'meldingen', !hoger && 'extensie']], ['Account', ['account', 'wachtwoord', 'verwijderd']]];
+  const GROEPEN = [['Jij', ['gegevens', 'semesters', 'berekening']], ['Gradus', ['vandaag', 'boekentas', 'examens', 'meldingen', !hoger && 'extensie']], ['Account', ['account', 'wachtwoord', 'verwijderd']]];
   const menu = GROEPEN.map(([naam, sleutels]) => {
     const rijen = sleutels.filter(k => k && PAGINAS[k].kaarten().some(Boolean)).map(k => {
       const p = PAGINAS[k], ic = el('span', 'menuicoon', ikoon(LIJN[k]));
@@ -1904,7 +1905,7 @@ $('later').onclick = () => { genegeerd = gevonden; $('update').hidden = true; };
 $('vernieuw').onclick = async () => {
   $('vernieuw').disabled = true; $('vernieuw').textContent = 'Bezig…';
   // Eerst alles vers ophalen, anders geeft de browser nog even de oude bestanden.
-  await Promise.all(['./', 'index.html', 'app.js', 'beweging.js', 'bediening.js', 'patronen.js', 'keuzelijst.js', 'extra.js', 'meldingen.js', 'examen.js', 'vakantie.js', 'groepen.js', 'sw.js', 'data.js', 'vaknaam.js', 'reken.js', 'config.js', 'stijl.css', 'supabase.js'].map(f => fetch(f, { cache: 'reload' }).catch(() => {})));
+  await Promise.all(['./', 'index.html', 'app.js', 'beweging.js', 'bediening.js', 'patronen.js', 'boekentas.js', 'keuzelijst.js', 'extra.js', 'meldingen.js', 'examen.js', 'vakantie.js', 'groepen.js', 'sw.js', 'data.js', 'vaknaam.js', 'reken.js', 'config.js', 'stijl.css', 'supabase.js'].map(f => fetch(f, { cache: 'reload' }).catch(() => {})));
   location.reload();
 };
 setInterval(() => { if (!document.hidden) kijkVersie(); }, 60000);
