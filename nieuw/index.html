@@ -1,0 +1,43 @@
+<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Gradus</title><meta name="versie" content="6648aa8de7c8">
+<link rel="icon" href="../icoon48.png"><link rel="apple-touch-icon" href="../icoon180.png"><link rel="manifest" href="../manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Gradus">
+<meta name="theme-color" content="#FFC629"><link rel="preload" href="letter.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="oud.css?v=6648aa8de7c8"><link rel="stylesheet" href="stijl.css?v=6648aa8de7c8"></head>
+<body>
+<section id="aanmelden" class="kaart" hidden>
+<div class="merk" id="lmerk" hidden><button type="button" id="lterug" class="terugrond" aria-label="Terug"><svg viewBox="0 0 24 24" class="ikoon" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button></div>
+<form id="login" class="loginstap">
+<div class="lstap startscherm" data-s="0"><div class="startmidden"><img class="startlogo" src="../icoon180.png" alt="" width="96" height="96"><h2>Gradus</h2><p class="startsub">Je punten, rooster en taken op één plek.</p><div id="nieuwhier" class="nieuwhier"></div></div></div>
+<div class="lstap" data-s="1" hidden><h2>Wat is je e-mailadres?</h2><input id="email" name="email" type="email" autocomplete="username" autocapitalize="off" placeholder="naam@voorbeeld.be" aria-label="E-mailadres"></div>
+<div class="lstap" data-s="2" hidden><h2>Je wachtwoord</h2><input id="wachtwoord" name="password" type="password" autocomplete="current-password" aria-label="Wachtwoord" placeholder="Wachtwoord"><button type="button" id="maillink" class="stilklein">Liever een code per e-mail?</button></div>
+<div class="lstap" data-s="3" hidden><h2>Vul de code in</h2><p class="mut" id="codeinfo"></p><input id="code" name="code" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" maxlength="10" aria-label="Code uit je e-mail" placeholder="Code"><button type="button" id="codeopnieuw" class="stilklein">Stuur een nieuwe code</button></div>
+<div class="lstap" data-s="4" hidden><h2>Kies een wachtwoord</h2><p class="mut">Minstens 8 tekens. Daarmee meld je je de volgende keer aan.</p><input id="nieuwww" name="nieuw" type="password" autocomplete="new-password" minlength="8" aria-label="Nieuw wachtwoord" placeholder="Wachtwoord"><div id="wwmeter" class="wwmeter" hidden><span><i></i></span><small></small></div><input id="herhaalww" name="herhaal" type="password" autocomplete="new-password" minlength="8" aria-label="Herhaal het wachtwoord" placeholder="Herhaal het wachtwoord"><button type="button" id="wwaf" class="stilklein">Ander account? Meld af</button></div>
+<p id="loginstatus" class="mut" role="status"></p>
+<div class="lknoppen"><button class="knop" id="lvolg">Aanmelden</button><p class="mut kleinnoot">Vanaf 13 jaar. Lees hoe we met je gegevens omgaan in de <a href="../privacy.html">privacyverklaring</a>.</p></div></form>
+</section>
+<div class="app" id="app" hidden>
+<aside>
+<div class="huisstijl"><svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="26" fill="#FFC629"/><path fill="#16181D" d="M20 64a6 6 0 016-6h5a6 6 0 016 6v12a6 6 0 01-6 6h-5a6 6 0 01-6-6zM41.500 44a6 6 0 016-6h5a6 6 0 016 6v32a6 6 0 01-6 6h-5a6 6 0 01-6-6zM63 24a6 6 0 016-6h5a6 6 0 016 6v52a6 6 0 01-6 6h-5a6 6 0 01-6-6z"/></svg><h1>Gradus</h1></div>
+<nav id="menu" aria-label="Hoofdmenu"></nav>
+<div id="zij" hidden></div>
+<div id="sync" class="sync" role="status" hidden><div class="ring"><b></b></div><div><span></span><small></small></div></div>
+<button id="voegtoe" type="button" aria-haspopup="menu">+ Toevoegen</button>
+<button id="wieknop" type="button"></button>
+</aside>
+<main>
+<header id="kop"><div id="kopwas" aria-hidden="true"></div><div class="koprij"><div class="groei"><h2 id="titel"></h2><p id="kopsub" hidden></p></div><div class="kopknoppen"><button id="zoekknop" class="rondknop" type="button" aria-label="Zoeken" data-tip="Zoeken (⌘K of Ctrl+K)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button><button id="bel" class="rondknop" type="button" aria-label="Meldingen" hidden><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0"/></svg><i hidden></i></button><button id="avatar" class="rondknop" type="button" aria-label="Profiel"></button></div></div><div id="acties"></div><div id="koponder" hidden></div></header>
+<div id="netbalk" class="melding" role="status" hidden></div>
+<button id="wwmelding" class="melding" hidden>Stel een wachtwoord in voor je gsm<small>Zonder wachtwoord kan je niet aanmelden in de app op je gsm. Tik hier om het in te stellen →</small></button>
+<p id="onderhoudmelding" class="melding" hidden>Onderhoud staat aan: enkel jij kan Gradus gebruiken.</p>
+<div id="scherm"></div>
+</main>
+</div>
+<dialog id="venster" aria-labelledby="vtitel"></dialog>
+<dialog id="instel" aria-labelledby="insteltitel"></dialog>
+<dialog id="installeer" aria-label="Gradus op je beginscherm"></dialog>
+<div id="update" role="status" hidden><span><b>Nieuwe versie beschikbaar</b><small>Vernieuw om ze te gebruiken.</small></span><button id="vernieuw" class="knop">Vernieuwen</button><button id="later" class="pen" aria-label="Later">✕</button></div>
+<button id="minititel" type="button" aria-hidden="true" tabindex="-1"></button>
+<button id="timerpil" hidden aria-label="Focustimer openen"></button>
+<div id="onderhoud" role="alert" hidden><div class="kaart"><h3>Gradus is even in onderhoud</h3><p id="onderhoudtekst"></p><div class="knoppen midden"><button id="onderhoudopnieuw" class="knop">Opnieuw proberen</button><button id="onderhoudafmelden" class="knop stil">Afmelden</button></div></div></div>
+<div id="toast" role="status" hidden></div>
+<script src="../supabase.js?v=6648aa8de7c8"></script><script src="../config.js?v=6648aa8de7c8"></script><script src="../reken.js?v=6648aa8de7c8"></script><script src="beweging.js?v=6648aa8de7c8"></script><script src="bediening.js?v=6648aa8de7c8"></script><script src="vorm.js?v=6648aa8de7c8"></script><script src="patronen.js?v=6648aa8de7c8"></script><script src="boekentas.js?v=6648aa8de7c8"></script><script src="keuzelijst.js?v=6648aa8de7c8"></script><script src="extra.js?v=6648aa8de7c8"></script><script src="meldingen.js?v=6648aa8de7c8"></script><script src="groepen.js?v=6648aa8de7c8"></script><script src="vakantie.js?v=6648aa8de7c8"></script><script src="examen.js?v=6648aa8de7c8"></script><script src="../vaknaam.js?v=6648aa8de7c8"></script><script src="../data.js?v=6648aa8de7c8"></script><script src="vandaag.js?v=6648aa8de7c8"></script><script src="app.js?v=6648aa8de7c8"></script>
+<div id="draai" role="alert" aria-live="polite"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M12 18.5h.01"/></svg><b>Draai je gsm rechtop</b><span>Gradus werkt in staand formaat.</span></div></body></html>

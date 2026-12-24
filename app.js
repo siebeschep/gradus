@@ -1323,7 +1323,7 @@ function profiel() {
     account: { titel: 'Account', icoon: '@', kleur: '#2e9c62', kaarten: () => [
       kaart('Account', el('p', '', gebruiker?.email || ''), keuze([['', 'Automatisch'], ['licht', 'Licht'], ['donker', 'Donker']], inst.thema, v => bewaarInst({ thema: v }), 'Thema'),
         keuze([['', 'Volledig'], ['rustig', 'Rustig']], inst.beweging || '', v => bewaarInst({ beweging: v }), 'Beweging'),
-        el('div', 'accountknoppen', beheerder ? Object.assign(el('a', 'knop breedknop', 'Open je beheerapp'), { href: 'beheer/' }) : null, knop('knop stil', () => $('vernieuw').onclick(), 'App vernieuwen'), knop('knop stil', exporteer, 'Exporteer gegevens'), knop('knop stil', () => db.auth.signOut({ scope: 'local' }), 'Afmelden'), knop('knop stil rood', async () => {
+        el('div', 'accountknoppen', beheerder ? Object.assign(el('a', 'knop breedknop', 'Open je beheerapp'), { href: 'beheer/' }) : null, beheerder ? Object.assign(el('a', 'knop stil breedknop', 'Nieuwe versie proberen'), { href: 'nieuw/' }) : null, knop('knop stil', () => $('vernieuw').onclick(), 'App vernieuwen'), knop('knop stil', exporteer, 'Exporteer gegevens'), knop('knop stil', () => db.auth.signOut({ scope: 'local' }), 'Afmelden'), knop('knop stil rood', async () => {
           if (!await bevestig('Je account en alle gegevens in Gradus definitief verwijderen? Dit kan niet ongedaan gemaakt worden.', 'Verwijderen', true)) return;
           const { error } = await db.rpc('gradus_verwijder_account');
           if (error) return meldFout(error.message);

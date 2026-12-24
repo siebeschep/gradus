@@ -21,3 +21,14 @@ if beheer.exists():
     (beheer / 'index.html').write_text(re.sub(r'(src|href)="((?:\.\./)?[a-z]+\.(?:js|css))"', lambda m: f'{m[1]}="{m[2]}?v={bv}"', bh))
     (beheer / 'versie.json').write_text(json.dumps({'versie': bv}) + '\n')
 (map_ / 'versie.json').write_text(json.dumps({'versie': v}) + '\n')
+
+# Het nieuwe ontwerp in opbouw: eigen stempel.
+nm = map_ / 'nieuw'
+if nm.exists():
+    nh = re.sub(r'\?v=[0-9a-f]+', '', (nm / 'index.html').read_text())
+    nh = re.sub(r'(<meta name="versie" content=")[^"]*', r'\1', nh)
+    namen = re.findall(r'(?:src|href)="((?:\.\./)?[a-z]+\.(?:js|css))"', nh)
+    nv = hashlib.sha256(nh.encode() + b''.join((nm / f).read_bytes() for f in namen)).hexdigest()[:12]
+    nh = nh.replace('<meta name="versie" content="', '<meta name="versie" content="' + nv)
+    (nm / 'index.html').write_text(re.sub(r'(src|href)="((?:\.\./)?[a-z]+\.(?:js|css))"', lambda m: f'{m[1]}="{m[2]}?v={nv}"', nh))
+    (nm / 'versie.json').write_text(json.dumps({'versie': nv}) + '\n')

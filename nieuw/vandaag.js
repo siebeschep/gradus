@@ -1,0 +1,217 @@
+// Vandaag: wat er nu telt bovenaan, daaronder wat er nog komt.
+// Wordt vóór app.js geladen: hier staan enkel functies, die pas later lopen.
+
+// ---------- de dag ----------
+// Lessen van één dag. Twee uur na elkaar hetzelfde vak is één blok.
+function dagLijst(d) {
+  const items = zichtbareAgenda().filter(e => opDag(e, d) && !(isVrijItem(e) && (e.heleDag || !metDuur(e)))), uit = [];
+  for (const b of dagBlokken(items)) {
+    if (!b.les) continue;
+    const v = uit.at(-1);
+    if (v && b.les.vak && v.les.vak === b.les.vak && !v.examen && !b.examen && b.van >= v.tot - 1 && b.van - v.tot <= 5) { v.tot = b.tot; v.uren++; v.taken.push(...b.taken); v.alle.push(...b.alle); if (!v.les.naam && b.les.naam) v.les = b.les; }
+    else uit.push({ ...b, alle: [...b.alle], taken: [...b.taken], uren: 1 });
+  }
+  return uit;
+}
+const schoolBlok = b => b.les.soort === 'les' || b.examen;
+function volgendeSchooldag() {
+  for (let i = 1; i <= 75; i++) { const d = dag0(new Date()); d.setDate(d.getDate() + i); const l = dagLijst(d); if (l.some(schoolBlok)) return { d, i, l }; }
+  return null;
+}
+const inDagen = d => Math.round((dag0(d) - dag0(new Date())) / 864e5);
+const weekdag = d => new Date(d).toLocaleDateString('nl-BE', { weekday: 'long' });
+const hoofd = t => t.charAt(0).toUpperCase() + t.slice(1);
+const dagNaam = d => { const n = inDagen(d); return n === 0 ? 'vandaag' : n === 1 ? 'morgen' : n < 7 ? weekdag(d) : new Date(d).toLocaleDateString('nl-BE', { weekday: 'long', day: 'numeric', month: 'long' }); };
+const dagTekst = d => { const n = inDagen(d); return n === 0 ? 'vandaag' : n === 1 ? 'morgen' : new Date(d).toLocaleDateString('nl-BE', n < 7 ? { weekday: 'long' } : { weekday: 'short', day: 'numeric', month: 'short' }).replace(/\./g, ''); };
+const naamBlok = b => b.examen ? examenTitel(b.les) : vakKaal(b.les.vak) || b.les.naam || b.les.type || 'Activiteit';
+const plaats = t => t ? (/^\d/.test(t) ? 'Lokaal ' + t : t) : '';
+const infoBlok = b => [plaats(b.les.lokaal), b.les.vak && b.les.naam].filter(Boolean).join(', ');
+const isToetsBlok = b => b.examen || b.taken.some(t => soortTaak(t) === 'Toets');
+const nogTijd = m => m < 60 ? `nog ${m} min` : `nog ${Math.floor(m / 60)} u ${String(m % 60).padStart(2, '0')}`;
+
+// Wat moet er klaar zijn voor de volgende schooldag: taken en de boekentas.
+function voorMorgen(volg) {
+  const d = volg?.d || (() => { const x = dag0(new Date()); x.setDate(x.getDate() + 1); return x; })();
+  const taken = zichtbareAgenda().filter(e => e.soort === 'taak' && +dag0(e.van) === +d), dag = dagSleutel(d);
+  const vakken = !BEKIJK && aan('agenda') && aan('boekentas') && tasDag() === dag ? tasVakken(dag) : [], tasAf = vakken.length ? tasVan().af?.dag === dag && !!tasVan().af.klaar : null;
+  return { d, taken, n: taken.length + (tasAf === null ? 0 : 1), af: taken.filter(t => t.klaar).length + (tasAf ? 1 : 0) };
+}
+
+// ---------- kop: les bezig, straks, avond, vrij ----------
+function vandaagStaat() {
+  const nu = new Date(), m = nuMin(), vandaag = dag0(nu), vrij = vrijOp(vandaag), l = vrij || !aan('agenda') ? [] : dagLijst(vandaag), volg = aan('agenda') ? volgendeSchooldag() : null;
+  const lessen = l.filter(schoolBlok), bezig = l.filter(b => m >= b.van && m < b.tot).sort((a, b) => schoolBlok(b) - schoolBlok(a))[0], straks = l.find(b => b.van > m);
+  const rest = l.filter(b => b.van > m), avond = !vrij && !bezig && !straks && volg?.i === 1 && (nu.getHours() >= 16 || lessen.length > 0);
+  return { nu, m, vrij, l, lessen, bezig, straks, rest, volg, avond, ochtend: !!straks && !bezig && l[0] === straks };
+}
+function vandaagKop() {
+  const s = vandaagStaat(), naam = inst.naam ? ' ' + inst.naam.split(' ')[0] : '', datum = hoofd(s.nu.toLocaleDateString('nl-BE', { weekday: 'long', day: 'numeric', month: 'long' })), u = s.nu.getHours();
+  const groet = u < 11 ? 'Goeiemorgen' : 'Dag' + (naam || '');
+  const paneel = (klas, ...x) => el('div', 'nupaneel ' + klas, ...x);
+  const wat = (label, b, rechts, onder, nog) => { const k = knop('nupaneel', () => detailLes(b), el('span', 'nurij', b.les.vak ? vakTegel(b.les.vak, true, 'groot') : icoonTegel('kalender', 'groot'), el('span', 'groei', el('small', '', label, nog ? el('span', 'nunog', ', ' + nog) : null), el('b', 'nunaam', naamBlok(b)), infoBlok(b) ? el('span', 'nuinfo', infoBlok(b)) : null), rechts ? el('b', 'nutijd' + (nog ? ' enkelbreed' : ''), rechts) : null), onder); return b.les.vak ? vakKleur(k, b.les.vak) : k; };
+  const balk = (deel, van, tot, wat_) => { const i = el('i'); i.style.width = Math.max(2, Math.min(100, deel * 100)) + '%'; const b = el('span', 'nubalk', i); b.setAttribute('role', 'img'); b.setAttribute('aria-label', wat_); return el('span', 'nutijden', el('b', '', van), b, el('b', '', tot)); };
+  if (s.vrij) {
+    // Een halve dag of één dag vrij heeft geen balk nodig, een vakantie wel.
+    const begin = dag0(s.vrij.van + 'T12:00'), eind = dag0(s.vrij.tot + 'T12:00'), n = Math.round((eind - begin) / 864e5) + 1, weg = inDagen(begin) * -1, over = n - weg;
+    return { titel: 'Dag' + naam, sub: datum, onder: paneel('vrij', el('span', 'nurij', icoonTegel('zon', 'groot'), el('span', 'groei', el('small', '', s.vrij.naam), el('b', 'nunaam', over === 1 ? 'Laatste vrije dag' : `Nog ${over} dagen vrij`), s.volg ? el('span', 'nuinfo', `Terug op ${dagNaam(s.volg.d)}`) : null)),
+      n > 2 ? balk((weg + .5) / n, kort(begin), kort(eind), `Dag ${weg + 1} van ${n}`) : null) };
+  }
+  if (s.bezig) { const b = s.bezig, over = b.tot - s.m; return { titel: groet, sub: datum, onder: wat(b.examen ? 'Nu bezig' : 'Je hebt nu', b, nogTijd(over), balk((s.m - b.van) / (b.tot - b.van), klok(b.van), klok(b.tot), nogTijd(over)), nogTijd(over)) }; }
+  if (s.straks) { const b = s.straks, over = b.van - s.m; return { titel: groet, sub: datum, onder: wat(s.ochtend ? 'Eerste les' : over <= 90 ? `Straks, over ${over} min` : 'Straks', b, klok(b.van)) }; }
+  if (s.avond) {
+    const v = voorMorgen(s.volg), klaar = v.af >= v.n;
+    if (v.n) { const i = el('i'); i.style.width = v.af / v.n * 100 + '%'; return { titel: klaar ? 'Klaar voor morgen' : 'Nog even voor morgen', sub: datum, onder: el('div', 'avondbalk', el('b', '', `${v.af} van ${v.n} klaar`), el('span', '', i)) }; }
+  }
+  if (s.volg) { const b = s.volg.l.find(schoolBlok); return { titel: groet, sub: datum, onder: wat(`${hoofd(dagNaam(s.volg.d))} begint met`, b, klok(b.van)) }; }
+  return { titel: groet, sub: datum };
+}
+
+// ---------- rijen ----------
+const deel = (titel, rechts, ...inhoud) => { const n = el('section', 'deel', el('div', 'deelkop', el('h3', '', titel), typeof rechts === 'string' ? el('span', '', rechts) : rechts), ...inhoud); return n; };
+const deelKnop = (tekst, actie) => knop('deelknop', actie, tekst);
+function lesTegel(b) {
+  const toets = isToetsBlok(b), k = knop('lestegel' + (toets ? ' toets_' : ''), () => detailLes(b), b.les.vak ? vakTegel(b.les.vak, false) : icoonTegel('kalender'),
+    el('span', 'groei', el('b', '', naamBlok(b)), infoBlok(b) ? el('span', 'knip', infoBlok(b)) : null), toets ? el('span', 'merkje', b.examen ? 'Examen' : 'Toets') : null, el('span', 'tijden', el('b', '', klok(b.van)), klok(b.tot)));
+  return metOpen(vakKleur(k, b.les.vak || ''), 'l' + b.les.id, () => detailLes(b));
+}
+function taakRij(t) {
+  const soort = soortTaak(t), v = knop('vinkje' + (t.klaar ? ' aan' : ''), async () => {
+    if (v._bezig) return; v._bezig = true;
+    const wordt = !v.classList.contains('aan'); v.classList.toggle('aan', wordt); v.setAttribute('aria-checked', wordt); rij.classList.toggle('af', wordt);
+    if (wordt) { navigator.vibrate?.(8); deeltjes(...middenVan(v)); await new Promise(r => setTimeout(r, rustig() ? 0 : 520)); }
+    v._bezig = false; zetKlaar(t, wordt);
+  }, teken_('vink'));
+  v.setAttribute('role', 'checkbox'); v.setAttribute('aria-checked', !!t.klaar); v.setAttribute('aria-label', titelTaak(t) + ' afvinken'); v.disabled = !!BEKIJK;
+  const d = new Date(t.van), wanneer_ = [dagTekst(d), !t.heleDag && uur(t.van)].filter(Boolean).join(' '); // de dag eerst: die mag nooit wegvallen
+  const rij = el('div', 'taakrij' + (t.klaar ? ' af' : ''), v, knop('groei rijtekst', () => detailItem(t), el('b', '', titelTaak(t)), el('span', 'knip', hoofd([wanneer_, vakKaal(t.vak)].filter(Boolean).join(', ')))), soort === 'Taak' || soort === 'To-do' ? null : el('span', 'merkje ' + soort.toLowerCase(), soort));
+  if (t.rij?.id !== undefined) rij.dataset.flip = 'k' + t.rij.id;
+  return metOpen(metMenu(vakKleur(rij, t.vak), () => taakActies(t)), 'a' + t.id, () => detailItem(t));
+}
+const rij_ = (links, naam, sub, rechts, actie, klas = '') => { const k = actie ? knop('regelrij ' + klas, actie) : el('div', 'regelrij ' + klas); k.append(...[links, el('span', 'groei', el('b', '', naam), sub ? el('span', 'knip', sub) : null), rechts].filter(Boolean)); return k; };
+const dagenTekst = n => n === 0 ? 'vandaag' : n === 1 ? 'morgen' : n + ' dagen';
+
+// De dag als één strook: hoe langer de les, hoe breder.
+function dagStrook(l, d) {
+  const naar = () => { week = Math.round((maandagVan(d) - maandagVan(new Date())) / 6048e5); dagNr = Math.min(4, (d.getDay() + 6) % 7); gaNaar('agenda'); };
+  const k = knop('dagstrook', naar, ...l.map(b => { const s = el('span', isToetsBlok(b) ? 'toets_' : '', b.les.vak ? vakTegel(b.les.vak, false) : icoonTegel('kalender')); s.style.flexGrow = Math.max(1, Math.round((b.tot - b.van) / 45)); return vakKleur(s, b.les.vak || ''); }));
+  k.setAttribute('aria-label', `${hoofd(dagNaam(d))}: ` + l.map(b => `${naamBlok(b)} om ${klok(b.van)}`).join(', ') + '. Open in je agenda'); return k;
+}
+
+// ---------- de delen van Vandaag ----------
+let tasOpen = false;
+// Een toets of iets dat mee moest, is geen werk meer zodra het moment voorbij is.
+const alGeweest = t => ['Toets', 'Meebrengen'].includes(soortTaak(t)) && !t.heleDag && new Date(t.tot || t.van) < new Date();
+const VDELEN = {
+  alarm: () => {
+    const l = !aan('punten') ? [] : isHoger() ? hAlarmen(hVakken()) : vakAlarmen(cijfers()); if (!l.length) return null;
+    const erg = l.filter(x => x.alarm === 'tekort').length;
+    return deel(erg ? 'Let op' : 'Onder je doel', l.length > 3 ? `${l.length} vakken` : '', ...l.sort((a, b) => (b.alarm === 'tekort') - (a.alarm === 'tekort')).slice(0, 3).map(x => rij_(vakTegel(x.naam), x.naam, ALARM[x.alarm], el('b', 'score', x.waarde), x.open)));
+  },
+  les: () => {
+    if (!aan('agenda')) return onderdeel('agenda', () => null);
+    const s = vandaagStaat(), rest = s.bezig ? s.rest : s.rest.slice(1);
+    if (rest.length) return deel('Hierna', 'Uit om ' + klok(Math.max(...s.l.map(b => b.tot))), ...rest.map(lesTegel));
+    if ((s.bezig || s.straks) && !rest.length) return deel('Hierna', '', el('p', 'stil_', 'Dit is je laatste les van vandaag.'));
+    if (!s.volg) return deel('Je lessen', '', el('p', 'stil_', 'Er staan nog geen lessen in je agenda.'));
+    const l = s.volg.l, toetsen = l.filter(isToetsBlok);
+    return deel(hoofd(dagNaam(s.volg.d)), `${klok(l[0].van)} tot ${klok(Math.max(...l.map(b => b.tot)))}`, dagStrook(l, s.volg.d), ...toetsen.slice(0, 2).map(lesTegel));
+  },
+  binnenkort: () => {
+    if (!aan('agenda')) return null;
+    const p = examenNu(), bij = new Set(p ? examenLijst(p).flatMap(e => e.leden) : []), alle = takenOpen().filter(e => !e.klaar && !bij.has(e.id) && !alGeweest(e)), volg = volgendeSchooldag(), grens = volg ? +volg.d : +dag0(Date.now() + 864e5);
+    const nu_ = alle.filter(e => +dag0(e.van) === +dag0(new Date())), bijna = alle.filter(e => +dag0(e.van) > +dag0(new Date()) && +dag0(e.van) <= grens), later = alle.filter(e => +dag0(e.van) > grens);
+    const nieuw_ = BEKIJK ? '' : deelKnop('+ Taak', () => bewerk('agenda', null, { soort: 'taak' })), uit = [];
+    if (nu_.length) uit.push(deel('Vandaag nog', nieuw_, ...nu_.map(taakRij)));
+    if (bijna.length) uit.push(deel('Tegen ' + (volg ? dagNaam(volg.d) : 'morgen'), uit.length ? '' : nieuw_, ...bijna.map(taakRij)));
+    if (later.length) uit.push(deel(uit.length ? 'Later' : 'Binnenkort', uit.length ? '' : nieuw_, ...later.slice(0, uit.length ? 3 : 5).map(taakRij), later.length > 5 ? deelKnop(`Nog ${later.length - (uit.length ? 3 : 5)} in je agenda`, () => { toonTodo = true; gaNaar('agenda'); }) : null));
+    if (!uit.length) uit.push(deel('Te doen', nieuw_, el('p', 'stil_', 'Niets te doen. Geniet ervan.')));
+    const doos = el('div', 'deelgroep', ...uit); return doos;
+  },
+  boekentas: () => {
+    if (!aan('agenda') || !aan('boekentas')) return null;
+    const kaart_ = boekentasKaart(); if (!kaart_) return null;
+    const vakken = [...kaart_.querySelectorAll('[data-tas]')]; kaart_.querySelector('h3').remove();
+    const sub = el('span', 'knip'), tel = el('b', 'tasgetal'), pijl_ = el('span', 'klappijl', teken_('M6 9.500l6 6 6-6'));
+    const kop = knop('regelrij vlak', () => { tasOpen = !tasOpen; doos.classList.toggle('open', tasOpen); kop.setAttribute('aria-expanded', tasOpen); }, icoonTegel('tas'), el('span', 'groei', el('b', '', 'Boekentas'), sub), tel, pijl_);
+    const stand_ = () => { const af = vakken.filter(x => x.checked).length, nog = vakken.filter(x => !x.checked).map(x => x.closest('label').querySelector('.tasnaam').textContent); tel.textContent = af === vakken.length ? '' : `${af} van ${vakken.length}`; sub.textContent = nog.length ? 'Nog: ' + nog.join(', ').toLowerCase() : 'Alles zit erin'; doos.classList.toggle('klaar_', !nog.length); };
+    const doos = el('section', 'deel tasdeel' + (tasOpen ? ' open' : ''), kop, el('div', 'klap', el('div', '', kaart_))); kop.setAttribute('aria-expanded', tasOpen);
+    kaart_.addEventListener('change', stand_); kaart_.addEventListener('click', () => requestAnimationFrame(stand_)); stand_(); return doos;
+  },
+  examens: () => { const k = examenKaart(); if (!k) return null; k.className = 'deel'; const h = k.querySelector('h3'); h.replaceWith(el('div', 'deelkop', h.cloneNode(true))); return k; },
+  nieuwepunten: () => {
+    if (!aan('punten') || isHoger()) return null;
+    const l = nieuwePunten(); if (!l.length) return null;
+    return deel(l.length === 1 ? 'Nieuw punt' : 'Nieuwe punten', l.length > 4 ? `${l.length} nieuw` : '', ...l.slice(0, 4).map(p => puntRij(p, true)));
+  },
+  punten: () => {
+    if (!aan('punten')) return null;
+    if (isHoger()) { const her = hVakken().filter(v => hogerVak(v).status === 'tweedezit'); return her.length ? deel('2e zit', '', ...her.map(v => rij_(vakTegel(v.naam), v.naam, `${getal(Number(v.sp) || 0)} studiepunten`, el('b', 'score', punt20(hogerVak(v).punt)), () => bewerk('hvak', v)))) : mijnVakken().length ? null : deel('Je vakken', '', el('p', 'stil_', 'Voeg je vakken toe om je gemiddelde te volgen.'), knop('knop stil', nieuwVak, '+ Vak')); }
+    const over = !(inst.vandaag?.uit || []).includes('nieuwepunten') && nieuwePunten().length ? null : opDatum(cijfers().punten).slice(0, 3);
+    return over?.length ? deel('Laatste punten', deelKnop('Alles', () => gaNaar('punten')), ...over.map(p => puntRij(p))) : null;
+  },
+  berichten: () => { const l = ongelezenBerichten().sort((a, b) => (b.datum || '').localeCompare(a.datum || '')); return l.length ? deel('Nieuwe berichten', l.length > 3 ? `${l.length} nieuw` : '', ...l.slice(0, 3).map(b => rij_(rondje(b.van), b.van || 'Smartschool', b.onderwerp || '(geen onderwerp)', el('small', '', kort(b.datum)), () => { gekozenBericht = b.id; detail = true; scherm = 'berichten'; zoek = ''; teken(); naarHoogte(0); }))) : null; },
+  // Eigen datums en de volgende vrije dagen samen. Toetsen staan al bij je taken.
+  aftellen: () => {
+    if (!aan('aftellen')) return null;
+    const vrij = vandaagWeg().has('vakantie') ? null : vrijRij(), l = aftelLijst().filter(a => a.id).slice(0, 4); if (!l.length && !vrij) return null;
+    return deel('Aftellen', BEKIJK ? '' : deelKnop('+ Datum', aftelVenster), vrij, ...l.map(a => { const r = rij_(icoonTegel('vlag'), a.naam, hoofd(lang(a.datum)), el('b', 'dagen', dagenTekst(inDagen(a.datum)))); if (!BEKIJK) { metMenu(r, () => [['Verwijderen', () => doe(() => bewaarInst({ aftellers: inst.aftellers.filter(x => x.id !== a.id) })), true]]); r.append(meerKnop(r._menu, a.naam)); } return r; }));
+  },
+  vakantie: () => { const v = aan('aftellen') && !vandaagWeg().has('aftellen') ? null : vrijRij(); return v && deel('Volgende vrije dagen', '', v); },
+  streak: () => {
+    if (BEKIJK || !aan('focus') || !aan('streak')) return null;
+    const dagen = actieveDagen(), n = streak(dagen, dagSleutel(new Date())), al = dagen.has(dagSleutel(new Date()));
+    return deel('Studeren', '', rij_(icoonTegel('vuur'), n ? (n === 1 ? '1 dag op rij' : `${n} dagen op rij`) : 'Begin een reeks', al ? 'Vandaag telt al mee' : '15 min leren telt al', el('span', 'knoppil', 'Focus'), () => gaNaar('focus')));
+  },
+  kpis: () => {
+    if (!aan('punten')) return null;
+    if (isHoger()) return hKpis();
+    const c = cijfers(); if (c.totaal === null) return null; const a = c.rang[0], z = c.rang.at(-1);
+    return deel('Overzicht', '', rij_(icoonTegel('punt'), 'Totaal', `gemiddelde van ${c.vakken.filter(v => v.totaal !== null).length} vakken`, el('b', 'score', pct(c.totaal)), () => gaNaar('punten')), a && z && a !== z ? el('p', 'stil_', `Sterkst: ${a.naam} (${pct(a.totaal)}). Zwakst: ${z.naam} (${pct(z.totaal)}).`) : null);
+  }
+};
+function vrijRij() {
+  if (!aan('agenda') || vrijOp(dag0(new Date()))) return null;
+  const p = vrijPeriodes().filter(x => !x.uren).find(x => x.van > dagSleutel(new Date()));
+  return p ? rij_(icoonTegel('zon'), p.naam, p.van === p.tot ? hoofd(volDatum(p.van + 'T12:00')) : `${dagKort(p.van)} tot en met ${dagKort(p.tot)}`, el('b', 'dagen', dagenTekst(inDagen(p.van + 'T12:00'))), p.item ? () => detailItem(p.item) : null) : null;
+}
+const rondje = van => { const r = el('span', 'vt rond_ om', (van || '?').trim()[0]?.toUpperCase() || '?'); r.setAttribute('aria-hidden', 'true'); r.style.setProperty('--vk', RESTKLEUR[[...(van || '?')].reduce((a, c) => a + c.charCodeAt(0), 0) % RESTKLEUR.length]); r.style.setProperty('--op', '#FFFFFF'); return r; };
+function puntRij(p, nieuw_) {
+  const v = nieuw_ && cijfers().vakken.find(x => x.eigen.some(y => y.id === p.id)), r = rij_(vakTegel(p.vak), p.titel || 'Toets', [vakKaal(p.vak), v?.totaal !== null && v ? `je staat nu op ${pct(v.totaal)}` : kort(p.datum)].filter(Boolean).join(', '), el('b', 'score', p.score || '–'), () => detailPunt(p));
+  r.dataset.flip = 'k' + p.id; return metOpen(metMenu(r, () => puntActies(p)), 'p' + p.id, () => detailPunt(p));
+}
+
+// ---------- volgorde en tonen ----------
+const VSTANDAARD = ['les', 'binnenkort', 'nieuwepunten', 'alarm', 'boekentas', 'examens', 'punten', 'berichten', 'aftellen', 'vakantie', 'streak', 'kpis'];
+const VNAAM = () => ({ les: 'Je lessen', binnenkort: 'Te doen', nieuwepunten: 'Nieuwe punten', alarm: 'Let op', boekentas: 'Boekentas', examens: 'Examens', punten: isHoger() ? '2e zit' : 'Laatste punten', berichten: 'Nieuwe berichten', aftellen: 'Aftellen', vakantie: 'Vrije dagen', streak: 'Studeren', kpis: 'Overzicht' });
+const vandaagWeg = () => new Set([...(inst.vandaag?.uit || []), ...(inst.vandaag?.aan ? [] : ['kpis'])]); // het overzicht staat al bij Vakken: enkel als je het zelf aanzet
+function vandaagVolgorde() {
+  const eigen = (inst.vandaag?.volgorde || []).filter(k => VDELEN[k]), uit = [...eigen];
+  VSTANDAARD.forEach((k, i) => { if (!uit.includes(k)) uit.splice(eigen.length ? Math.min(i, uit.length) : uit.length, 0, k); });
+  return uit;
+}
+const zetDeel = (k, wel) => { const weg = vandaagWeg(); wel ? weg.delete(k) : weg.add(k); const w = { ...inst.vandaag, uit: [...weg], aan: true }; inst.vandaag = w; teken(); bewaarInst({ vandaag: w }).catch(e => meldFout('Niet gelukt: ' + e.message)); };
+function vandaagTeken() {
+  if (!agenda().length && !lijst('punt').length && !BEKIJK) return [legeStart()];
+  const weg = vandaagWeg(), delen = vandaagVolgorde().filter(k => !weg.has(k)).map(k => { const n = VDELEN[k](); if (n) n.dataset.deel = k; return n; }).filter(Boolean);
+  if (smal()) return [el('div', 'vandaagrij', ...delen)];
+  // Laptop: elk deel komt in de kortste kolom, zo sluiten ze mooi aan.
+  const breed_ = $('scherm').clientWidth || innerWidth - 280, n = breed_ > 900 ? 3 : breed_ > 560 ? 2 : 1, kol = Array.from({ length: n }, () => el('div')), h = Array(n).fill(0);
+  delen.forEach(d => { const i = h.indexOf(Math.min(...h)); kol[i].append(d); h[i] += 1.3 + d.querySelectorAll('.lestegel,.taakrij,.regelrij,.dagstrook,.examenregel,p').length; });
+  return [el('div', 'vandaagkol k' + n, ...kol)];
+}
+function legeStart() {
+  const stap = (n, t) => el('li', '', el('b', '', n), el('span', '', t));
+  return el('section', 'deel legestart', el('h3', '', isHoger() ? 'Begin met je vakken' : 'Haal je gegevens op'),
+    isHoger() ? el('p', '', 'Voeg je vakken en je deadlines toe. Dan zie je hier elke dag wat er telt.') : el('ol', '', stap(1, 'Open Gradus op je laptop, in Chrome.'), stap(2, 'Zet de Gradus-extensie aan.'), stap(3, 'Meld je aan bij Smartschool. Je punten, rooster en taken komen vanzelf.')),
+    el('div', 'knoppen', isHoger() ? knop('knop', nieuwVak, '+ Vak') : knop('knop', () => extensie ? koppel() : toonUitleg(), extensie ? 'Koppel extensie' : 'Toon de uitleg'), knop('knop stil', () => bewerk('agenda', null, { soort: 'taak' }), '+ Taak')));
+}
+const vandaagZij = () => [['Op je Vandaag', ...vandaagVolgorde().filter(k => k !== 'examens' || examenNu()).map(k => zijVink(VNAAM()[k], !vandaagWeg().has(k), w => zetDeel(k, w)))]];
+
+// De kop loopt mee met de klok. Begint of eindigt er een les, dan tekent heel het scherm opnieuw.
+let vandaagStand = '';
+const standNu = () => { const s = vandaagStaat(); return [dagSleutel(s.nu), s.bezig?.van, s.straks?.van, s.avond, s.nu.getHours() < 11].join('|'); };
+setInterval(() => {
+  if (typeof geladen === 'undefined' || !geladen || scherm !== 'vandaag' || document.hidden) return;
+  const s = standNu(); if (s !== vandaagStand) { if (magTekenen()) { teken(); } return; }
+  const oud = $('koponder').querySelector('.nubalk i'); if (oud) { const k = vandaagKop().onder; oud.style.width = k.querySelector('.nubalk i').style.width; const t = $('koponder').querySelector('.nutijd'); if (t) t.textContent = k.querySelector('.nutijd')?.textContent || ''; const g = $('koponder').querySelector('.nunog'); if (g) g.textContent = k.querySelector('.nunog')?.textContent || ''; }
+}, 15000);

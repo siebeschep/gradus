@@ -1,0 +1,107 @@
+// Vorm: kleur en icoon per vak, de vier plekken van het menu en de gekleurde kop.
+// Wordt vóór app.js geladen: hier staan enkel functies, die pas later lopen.
+
+// ---------- vakken: één kleur en één teken, overal hetzelfde ----------
+const TEKEN = {
+  blad: 'M5 19C3 9 10 4 20 4c0 11-6 17-15 15M5 20l8-9', wereld: 'M12 3.5a8.5 8.5 0 100 17 8.5 8.5 0 000-17M3.5 12h17M12 3.500c4.500 5 4.500 12 0 17M12 3.500c-4.500 5-4.500 12 0 17', geo: 'M4 20V4l16 16zM8 16v-3.500l3.500 3.500z',
+  kompas: 'M12 3.500a8.500 8.500 0 100 17 8.500 8.500 0 000-17M15.500 8.500l-2 5-5 2 2-5z', tempel: 'M4 9l8-5 8 5zM6.500 9.500V17M12 9.500V17M17.500 9.500V17M4 20h16', magneet: 'M5 4h4.500v8a2.500 2.500 0 005 0V4H19v8a7 7 0 01-14 0zM5 8h4.500M14.500 8H19',
+  kolf: 'M9 3.500h6M10 3.500V10l-5.500 9a1 1 0 001 1.500h13a1 1 0 001-1.500L14 10V3.500M7.500 15h9', halter: 'M3.500 10v4M6.500 7v10M17.500 7v10M20.500 10v4M6.500 12h11', boek: 'M12 6c-2-1.500-5-2-8-1.500V18c3-.5 6 0 8 1.500 2-1.500 5-2 8-1.500V4.500c-3-.5-6 0-8 1.500zM12 6v13.500', potlood: 'M4 20l4-1L19.500 7.500l-3-3L5 16zM14 7l3 3',
+  dna: 'M7 3c0 6 10 6 10 12v6M17 3c0 6-10 6-10 12v6M8.500 6h7M8.500 18h7M10 9.500h4M10 14.500h4', code: 'M8.500 7L4 12l4.500 5M15.500 7L20 12l-4.500 5', noot: 'M9 18V6l10-2v11M9 18a2.500 2.500 0 11-5 0 2.500 2.500 0 015 0M19 15a2.500 2.500 0 11-5 0 2.500 2.500 0 015 0', palet: 'M12 3.500a8.500 8.500 0 000 17c1.500 0 2-1 1.500-2.200-.6-1.500.3-2.800 2-2.800h2a3 3 0 003-3c0-5-3.800-9-8.500-9M8 11h.1M11 7.500h.1M15.500 8.500h.1', munt: 'M12 3.500a8.500 8.500 0 100 17 8.500 8.500 0 000-17M14.500 9c-2-2-5.500-1-5.500 3s3.500 5 5.500 3M7.500 11H12M7.500 13.200H12',
+  tas: 'M6 9.500a6 6 0 0112 0V20H6zM9.500 9.500h5M9 15h6v5', klok: 'M12 5a8 8 0 100 16 8 8 0 000-16M12 9v4.500l3 2M10 2.500h4', zon: 'M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600L7 7M17 17l1.400 1.400M5.600 18.400L7 17M17 7l1.400-1.400M12 8a4 4 0 100 8 4 4 0 000-8',
+  kalender: 'M4 6h16v14H4zM4 10.500h16M8 3.500V7M16 3.500V7', praat: 'M4 5h16v11H11l-5 4v-4H4z', punt: 'M5 19v-7M12 19V5M19 19v-5', vuur: 'M12 3c1 4 5 5.500 5 10a5 5 0 01-10 0c0-2 1-3 2-4 .3 1.500 1 2 1.500 2 .5-3-.5-5 1.500-8', alarm: 'M12 4l9 16H3zM12 10v4.500M12 17.200h.1', vlag: 'M6 21V4h11l-2.500 4L17 12H6',
+  vink: 'M5 12.500l4.500 4.500L19 7.500', pijl: 'M9.500 5l7 7-7 7', plus: 'M12 5v14M5 12h14', persoon: 'M12 4a4 4 0 100 8 4 4 0 000-8M4 21c1-6 15-6 16 0', bestand: 'M4 6h6l2 2.500h8V19H4z', bericht: 'M4 6h16v12H4zM4 7l8 6 8-6', groep: 'M9 5a3 3 0 100 6 3 3 0 000-6M3.500 19c.5-5 10.500-5 11 0M16 6a3 3 0 010 5.500M17 14c2.500.5 3.500 2 3.800 4.500'
+};
+// De volgorde telt: deelvakken (biologie, chemie, fysica) gaan voor op "BTCSW".
+const VAKSTIJL = [[/accent/i, '#ADE4F7', 'potlood'], [/stemwet|biotechno/i, '#5FE0A4', 'dna'], [/geschied/i, '#FF9500', 'tempel'], [/godsd|zedenleer|levensbesch/i, '#D03009', 'boek'], [/biolog/i, '#2B8315', 'blad'], [/fysica/i, '#C81E98', 'magneet'], [/chemie/i, '#00AEDB', 'kolf'], [/btcsw/i, '#0B7A56', 'dna'], [/wiskunde/i, '#2264DC', 'geo'], [/nederlands/i, '#7440E0', 'Ne'], [/engels/i, '#E00000', 'En'], [/aardr/i, '#6E6E22', 'wereld'], [/kompas/i, '#D6006F', 'kompas'], [/lichamelijk|^lo\b|sport/i, '#A65C08', 'halter'], [/frans/i, 'var(--frans)', 'Fr'], [/duits/i, '#8A5A0B', 'De'], [/spaans/i, '#B4530A', 'Sp'], [/latijn/i, '#7A3E9D', 'La'], [/grieks/i, '#1F6FB2', 'Gr'],
+  [/informat|program|\bict\b/i, '#00798F', 'code'], [/muz(iek|ische)/i, '#B0327A', 'noot'], [/plastisch|beeld|esthet|kunst/i, '#C2440C', 'palet'], [/econom|boekhoud/i, '#1E7F5C', 'munt']];
+const RESTKLEUR = ['#2264DC', '#D6006F', '#2B8315', '#C2440C', '#7440E0', '#00798F', '#8A6A00', '#B0327A'];
+const INKT = '#16181D';
+// Eigen keuze van de leerling (Kleuren en iconen) gaat voor.
+function vakStijl(naam) {
+  const n = String(naam || ''), eigen = inst?.vakstijl?.[vakSleutel(n)], s = VAKSTIJL.find(([r]) => r.test(n));
+  const letters = n.replace(/[^\p{L}\p{N} ]/gu, '').trim();
+  return { kleur: eigen?.k || s?.[1] || RESTKLEUR[[...(n || '?')].reduce((a, c) => a + c.charCodeAt(0), 0) % RESTKLEUR.length], teken: eigen?.i || s?.[2] || (letters.slice(0, 1).toUpperCase() + letters.slice(1, 2).toLowerCase()) || '?' };
+}
+const helder = k => { const [r, g, b] = [1, 3, 5].map(i => { const x = parseInt(k.slice(i, i + 2), 16) / 255; return x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
+// Wit zolang dat goed leesbaar is, anders inkt.
+const tekstOp = k => k.startsWith('var') ? 'var(--frans-op)' : 1.05 / (helder(k) + .05) >= 4.5 ? '#FFFFFF' : INKT;
+// Zet de kleur van een vak op een element: --vk is het vlak, --op de tekst erop, --vd de kleur als ze zelf op wit staat.
+function vakKleur(node, naam) {
+  const k = naam ? vakStijl(naam).kleur : '#555A66', op = tekstOp(k);
+  node.style.setProperty('--vk', k); node.style.setProperty('--op', op); node.style.setProperty('--vd', k.startsWith('var') ? INKT : op === INKT ? `color-mix(in srgb,${k} 45%,${INKT})` : k);
+  return node;
+}
+const teken_ = d => ikoon(TEKEN[d] || d);
+// Vierkantje met het teken van het vak. om = gekleurd vlak, anders wit met een gekleurd teken.
+function vakTegel(naam, om = true, klas = '') {
+  const t = vakStijl(naam).teken, n = el('span', 'vt' + (om ? ' om' : '') + (klas ? ' ' + klas : ''), TEKEN[t] ? teken_(t) : t);
+  n.setAttribute('aria-hidden', 'true'); return vakKleur(n, naam);
+}
+const icoonTegel = (d, klas = '') => { const n = el('span', 'vt grijs ' + klas, teken_(d)); n.setAttribute('aria-hidden', 'true'); return n; };
+
+// ---------- vier plekken ----------
+const PLEKKEN = { vandaag: { naam: 'Vandaag', ic: 'zon', in: ['vandaag', 'examens', 'focus'] }, agenda: { naam: 'Agenda', ic: 'kalender', in: ['agenda'] }, vakken: { naam: 'Vakken', ic: 'boek', in: ['punten', 'bestanden'] }, samen: { naam: 'Samen', ic: 'praat', in: ['groepen', 'berichten'] } };
+const plekVan = s => Object.keys(PLEKKEN).find(p => PLEKKEN[p].in.includes(s)) || 'profiel';
+const laatstIn = {}; // per plek het deel waar je het laatst was
+const deelVan = p => { const l = PLEKKEN[p].in.filter(zichtbaar).filter(s => p !== 'vandaag' || s === 'vandaag'); return l.includes(laatstIn[p]) ? laatstIn[p] : l[0]; };
+const plekken = () => Object.keys(PLEKKEN).filter(p => deelVan(p));
+const DEELNAAM = { punten: 'Punten', bestanden: 'Bestanden', groepen: 'Groepen', berichten: 'Smartschool' }, DEELICOON = { punten: 'punt', bestanden: 'bestand', groepen: 'groep', berichten: 'bericht' };
+const ongelezenBerichten = () => geladen && !BEKIJK && zichtbaar('berichten') ? lijst('bericht').filter(b => b.ongelezen) : [];
+
+function menu() {
+  const nav = $('menu'), hier = plekVan(scherm), nieuw = ongelezenBerichten().length;
+  if (PLEKKEN[hier]) laatstIn[hier] = scherm === 'examens' || scherm === 'focus' ? 'vandaag' : scherm;
+  nav.querySelectorAll(':scope > button').forEach(x => x.remove());
+  nav.append(...plekken().map(p => {
+    const k = knop('', () => { if (naIngedrukt()) return; gaNaar(deelVan(p)); }, teken_(PLEKKEN[p].ic), el('span', '', PLEKKEN[p].naam));
+    k.dataset.plek = p; k.dataset.scherm = deelVan(p); metMenu(k, () => navSnel(deelVan(p)));
+    if (p === hier) k.setAttribute('aria-current', 'page');
+    if (p === 'samen' && nieuw) { k.append(el('i', 'teller', nieuw > 9 ? '9+' : nieuw)); k.setAttribute('aria-label', `Samen, ${nieuw} nieuw`); }
+    return k;
+  }));
+  const wie = $('wieknop'), naam = (inst.naam || gebruiker?.email || '?').trim(), koppel_ = gekoppeld === false && !isHoger();
+  $('avatar').replaceChildren(naam[0].toUpperCase(), koppel_ ? el('i', '', '!') : ''); $('avatar').hidden = !!BEKIJK;
+  wie.hidden = !!BEKIJK; wie.replaceChildren(el('span', 'wie', naam[0].toUpperCase()), el('span', 'groei', inst.naam?.split(' ')[0] || 'Profiel'), koppel_ ? el('i', 'teller', '!') : '');
+  wie.toggleAttribute('aria-current', scherm === 'profiel'); wie.onclick = () => gaNaar('profiel'); if (koppel_) wie.setAttribute('aria-label', 'Profiel: koppel de extensie'); else wie.setAttribute('aria-label', 'Profiel');
+  $('voegtoe').hidden = !!BEKIJK || !geladen || !plusKeuzes().length;
+  zijbalk(hier); balken();
+}
+// De vrije ruimte in de zijbalk op de laptop: opties van de plek waar je bent.
+function zijbalk(hier) {
+  const z = $('zij'), delen = PLEKKEN[hier]?.in.filter(s => DEELNAAM[s] && zichtbaar(s)) || [], uit = [];
+  const groep = (naam, ...l) => el('section', '', el('h2', '', naam), ...l);
+  if (delen.length > 1) uit.push(groep('Bekijken', ...delen.map(s => { const k = knop('zijkeus', () => gaNaar(s), teken_(DEELICOON[s]), DEELNAAM[s]); if (s === scherm) k.setAttribute('aria-current', 'page'); return k; })));
+  if (geladen) uit.push(...(SCHERMEN[scherm]?.zij?.() || []).map(([naam, ...l]) => groep(naam, ...l)));
+  z.replaceChildren(...uit); z.hidden = !uit.length;
+}
+const zijVink = (naam, aan_, zet) => { const k = knop('zijkeus zijvink', () => zet(k.getAttribute('aria-checked') !== 'true'), el('i', '', teken_('vink')), naam); k.setAttribute('role', 'switch'); k.setAttribute('aria-checked', aan_); return k; };
+
+// ---------- de kop: kleur van de plek, titel, en eronder wat er nu telt ----------
+let kopPlek = null;
+function tekenKop() {
+  const s = SCHERMEN[scherm], k = geladen && s.kop ? s.kop() : {}, plek = plekVan(scherm);
+  $('titel').textContent = k.titel || s.titel; $('kopsub').textContent = k.sub || ''; $('kopsub').hidden = !k.sub;
+  const delen = PLEKKEN[plek]?.in.filter(x => DEELNAAM[x] && zichtbaar(x)) || [], onder = [];
+  if (delen.length > 1) { const seg = el('div', 'seg delen', ...delen.map(x => { const b = knop('', () => gaNaar(x), DEELNAAM[x]); b.setAttribute('aria-pressed', x === scherm); return b; })); onder.push(seg); }
+  if (k.onder) onder.push(k.onder);
+  $('koponder').replaceChildren(...onder); $('koponder').hidden = !onder.length;
+  const kop = $('kop'); kop.dataset.scherm = scherm;
+  if (kopPlek !== plek) {
+    const eerst = kopPlek === null, was = $('kopwas'); document.body.dataset.plek = plek;
+    if (!eerst && !rustig()) {
+      // De nieuwe kleur vloeit open vanaf de plek die je aantikte. Kleuren mengen nooit.
+      const r = kop.getBoundingClientRect(), t = laatsteTik && performance.now() - laatsteTik.t < 900 ? laatsteTik : { x: r.left + r.width / 2, y: r.bottom }, x = Math.max(0, Math.min(r.width, t.x - r.left)), y = Math.max(0, Math.min(r.height, t.y - r.top));
+      kop.style.setProperty('--plekoud', KOPKLEUR[kopPlek]); was.getAnimations().forEach(a => a.cancel());
+      was.animate([{ clipPath: `circle(0px at ${x}px ${y}px)` }, { clipPath: `circle(${Math.hypot(r.width, r.height)}px at ${x}px ${y}px)` }], { duration: 520, easing: 'cubic-bezier(.4,0,.2,1)' }).onfinish = () => kop.style.removeProperty('--plekoud');
+    }
+    kopPlek = plek;
+  }
+  document.querySelectorAll('meta[name=theme-color]').forEach(m => m.content = KOPKLEUR[plek]);
+}
+const KOPKLEUR = { vandaag: '#FFC629', agenda: '#8FD3FF', vakken: '#5BE08A', samen: '#FF9E8A', profiel: '#16181D' };
+let laatsteTik = null;
+document.addEventListener('pointerdown', e => { laatsteTik = { x: e.clientX, y: e.clientY, t: performance.now() }; }, true);
+// De allereerste keer op een scherm krijgt een rustigere, langere opbouw.
+function eersteKeer(wat) {
+  const s = 'gradus-gezien-' + wat; try { if (localStorage.getItem(s)) return false; localStorage.setItem(s, '1'); return true; } catch (_) { return false; }
+}
