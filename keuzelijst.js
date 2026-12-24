@@ -8,7 +8,11 @@
 
   function sluit(terug) {
     if (!open) return;
-    const { k, lijst } = open; open = null; lijst.remove();
+    const { k, lijst } = open; open = null;
+    // Kort laten uitvloeien in plaats van in één klap weg.
+    lijst.style.pointerEvents = 'none'; lijst.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'));
+    const weg = lijst.animate?.([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.98)' }], { duration: 120, easing: 'ease-in', fill: 'forwards' });
+    if (weg) { weg.onfinish = weg.oncancel = () => lijst.remove(); setTimeout(() => lijst.remove(), 250); } else lijst.remove();
     k.setAttribute('aria-expanded', 'false'); k.removeAttribute('aria-activedescendant');
     if (terug && k.isConnected) k.focus({ preventScroll: true });
   }
@@ -50,7 +54,7 @@
     if ('showPopover' in lijst) { lijst.popover = 'manual'; lijst.showPopover(); }
     const r = k.getBoundingClientRect(), vv = window.visualViewport, h = vv ? vv.height + vv.offsetTop : innerHeight, onder = h - r.bottom - 14, boven = r.top - 14;
     const naarOnder = onder >= Math.min(260, lijst.scrollHeight) || onder >= boven;
-    lijst.style.minWidth = Math.min(r.width, innerWidth - 16) + 'px'; lijst.style.maxHeight = Math.min(360, Math.max(140, naarOnder ? onder : boven)) + 'px';
+    lijst.style.minWidth = Math.min(r.width, innerWidth - 16) + 'px'; if (r.width >= 280) lijst.style.maxWidth = lijst.style.minWidth; // even breed als het veld lijst.style.maxHeight = Math.min(360, Math.max(140, naarOnder ? onder : boven)) + 'px';
     lijst.style.left = Math.max(8, Math.min(innerWidth - lijst.offsetWidth - 8, r.left)) + 'px';
     if (naarOnder) lijst.style.top = r.bottom + 6 + 'px'; else { lijst.style.top = 'auto'; lijst.style.bottom = innerHeight - r.top + 6 + 'px'; } lijst.style.transformOrigin = naarOnder ? 'top' : 'bottom';
     k.setAttribute('aria-expanded', 'true'); open = { s, k, lijst, toets, t: performance.now() };
@@ -58,6 +62,8 @@
     const gekozen = rijen[nr]?.r; if (gekozen) rol.scrollTop = gekozen.offsetTop - rol.clientHeight / 2;
     if (zoek && matchMedia('(hover:hover) and (pointer:fine)').matches) zoek.focus({ preventScroll: true });
   }
+  // Indrukken: elke knop zakt evenveel pixels in. Anders krimpt een brede knop zichtbaar van de randen weg.
+  document.addEventListener('pointerdown', e => { const b = e.target.closest?.('button'); if (b) b.style.setProperty('--druk', Math.max(.95, 1 - 7 / Math.max(b.offsetWidth, 1)).toFixed(4)); }, true);
   document.addEventListener('pointerdown', e => { if (open && !open.lijst.contains(e.target) && !open.k.contains(e.target)) sluit(); }, true);
   document.addEventListener('scroll', e => { if (open && !open.lijst.contains(e.target) && performance.now() - open.t > 300) sluit(); }, true);
   addEventListener('resize', () => { if (open && !open.lijst.contains(document.activeElement)) sluit(); });

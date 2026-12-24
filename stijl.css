@@ -140,7 +140,7 @@ select,input[type=search]{box-shadow:0 1px 3px rgba(30,30,80,.08)}
 @keyframes zweef{to{transform:translate(var(--x),var(--y)) scale(1.18)}}
 /* knoppen die reageren */
 button{transition:background .2s,transform .18s cubic-bezier(.3,1.6,.5,1),box-shadow .2s,filter .2s}
-button:active{transform:scale(.95)}
+button:active{transform:scale(var(--druk,.97))}
 .knop,nav button,.seg button{position:relative;overflow:hidden}
 .knop:not(.stil):not(.rood){background:linear-gradient(115deg,#4f46e5,#6d5cf6 50%,#4f46e5);background-size:220% 100%;box-shadow:0 4px 12px rgba(79,70,229,.32)}
 .melding .knop:not(.stil){background:#fff;box-shadow:none}
@@ -516,7 +516,7 @@ dialog .kaart{margin:12px 0}dialog .kaart+.knoppen,dialog .knoppen+.kaart{margin
 /* ---- extra beweging: subtiel maar merkbaar ---- */
 :root{--veer:cubic-bezier(.2,.9,.3,1.15);--glad:cubic-bezier(.2,.8,.3,1)}
 .knop,nav button,.seg button,.chatvorm .bijlage,.chatvorm .stuur,.chatterug,.chatopties,.bchip,.bfotoknop,.wx,.dagkeuze button{transition:transform .14s var(--glad),background-color .2s,box-shadow .2s,opacity .2s,color .2s}
-.knop:active,nav button:active,.seg button:active,.chatvorm .bijlage:active,.chatterug:active,.chatopties:active,.bchip:active,.dagkeuze button:active{transform:scale(.95)}
+.knop:active,nav button:active,.seg button:active,.chatvorm .bijlage:active,.chatterug:active,.chatopties:active,.bchip:active,.dagkeuze button:active{transform:scale(var(--druk,.95))}
 .chatvorm .stuur:active{transform:scale(.88) rotate(-8deg)}
 @media (hover:hover){.knop:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 6px 16px rgba(80,70,200,.18)}.bchip:hover,.bfotoknop:hover{transform:translateY(-1px)}.item:hover,.les:hover,.taak:hover{transform:translateY(-1px)}}
 .item,.les,.taak{transition:transform .18s var(--glad),box-shadow .2s,background-color .2s}
@@ -1216,3 +1216,4 @@ label>.ksknop,dialog .ksknop,.timerkaart .ksknop{display:flex;width:100%;margin-
 :root{--veld:rgba(255,255,255,.72)}@media (prefers-color-scheme:dark){:root:not([data-thema=licht]){--veld:rgba(255,255,255,.07)}}:root[data-thema=donker]{--veld:rgba(255,255,255,.07)}
 .ksknop,input:not([type=checkbox]):not([type=radio]):not([type=range]):not(.weekdatum),textarea{background:var(--veld)!important}.chatvorm textarea{background:none!important}
 .vakkeuze{margin:0 0 12px;padding:4px 14px 10px;border-radius:14px;background:var(--zacht)}.vakkeuze[hidden],.vakkeuze label[hidden]{display:none}.vakkeuze p{margin:8px 0 0;font-size:13px}
+.ksknop:active,.menurij:active,.item:active,.menupop button:active,.ksknop:disabled:active{transform:none}.ksknop:not(:disabled):active{border-color:var(--acc)}@media (hover:hover){.ksknop:not(:disabled):hover{border-color:var(--acc)}}
