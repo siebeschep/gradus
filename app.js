@@ -85,6 +85,21 @@ const VELDEN = {
   bestand: [['naam', 'Naam'], ['vak', 'Vak', 'vak'], ['pad', 'Map (bv. Hoofdstuk 1 / Oefeningen)', 'pad'], ['url', 'Link (https://…)', 'url']]
 };
 const naarInvoer = (v, type) => type === 'pad' ? (v || []).join(' / ') : type === 'date' ? (v || '').slice(0, 10) : type === 'datetime-local' ? (v ? new Date(new Date(v) - new Date(v).getTimezoneOffset() * 6e4).toISOString().slice(0, 16) : '') : v ?? '';
+async function hernoemVak(van, naar, bereik) {
+  const s = vakSleutel(van), eigenRegel = vakRegels.find(x => x.sleutel === s && x.bereik === 'gebruiker' && x.doel === BEKIJK);
+  await bewaarVakRegel(db, van, naar, bereik, bereik === 'gebruiker' ? BEKIJK : bereik === 'school' ? inst.school : '');
+  if (bereik !== 'gebruiker' && eigenRegel) fout((await db.from('vaknamen').delete().eq('id', eigenRegel.id)).error); // anders blijft de oude naam bij deze leerling winnen
+  // Wat eerder één voor één hernoemd werd, volgt voortaan ook de regel.
+  for (const x of rijen.filter(x => x.bron && ['agenda', 'punt', 'vak'].includes(x.soort))) {
+    const veld = x.soort === 'vak' ? 'naam' : 'vak';
+    if (x.eigen?.[veld] === undefined || vakSleutel(x.bron[veld]) !== s) continue;
+    const eigen = { ...x.eigen }; delete eigen[veld]; await zetRij(x, { eigen: Object.keys(eigen).length ? eigen : null });
+  }
+  await haalVakRegels();
+  toast(`Heet nu overal "${naar}".`);
+  // De beheerapp vraagt daarna of je dit wil melden.
+  if (parent !== window) parent.postMessage({ gradusMeld: { doelen: [[bereik, bereik === 'gebruiker' ? BEKIJK : bereik === 'school' ? inst.school : '']], titel: 'Een vak heeft een andere naam', tekst: `${van} heet nu ${naar}.`, scherm: 'vandaag' } }, location.origin);
+}
 function bewerk(soort, item, start = {}) {
   if (item?.rij?.bron && !BEKIJK) return meldVenster(soort === 'hvak' ? 'vak' : soort, item);
   const r = item?.rij, d = $('venster'), invoer = {};
@@ -123,6 +138,14 @@ function bewerk(soort, item, start = {}) {
     if (soort === 'punt' && sleutel === 'score') { form.append(el('div', 'veld', el('span', 'veldnaam', naam), scoreVeld(i))); continue; }
     form.append(el('label', sleutel === 'heleDag' ? 'keuze heledag' : type === 'checkbox' ? 'keuze' : '', ...(type === 'checkbox' ? [i, ' ' + naam] : [naam, i])));
   }
+  // Beheerder verandert de naam van een vak: overal of enkel hier?
+  const naamVeld = soort === 'vak' ? 'naam' : 'vak', oudeNaam = BEKIJK && ['agenda', 'punt', 'vak'].includes(soort) && r?.bron?.[naamVeld];
+  let keuzeVak = null;
+  if (oudeNaam) {
+    const i = [...form.querySelectorAll('input')].find(x => x.closest('label')?.firstChild?.textContent === (soort === 'vak' ? 'Naam' : 'Vak')), s = vakSleutel(oudeNaam);
+    keuzeVak = vakKeuze(i, oudeNaam, rijen.filter(x => !x.verwijderd && x.bron && vakSleutel(x.bron[x.soort === 'vak' ? 'naam' : 'vak']) === s && ['agenda', 'punt', 'vak'].includes(x.soort)).length, !!inst.school, r.eigen?.[naamVeld] !== undefined);
+    i.closest('label').after(keuzeVak.vak);
+  }
   if (soort === 'agenda') {
     heleDagKeuze(form);
     const van = form.querySelector('[data-tijd=van]'), tot = form.querySelector('[data-tijd=tot]');
@@ -144,6 +167,10 @@ function bewerk(soort, item, start = {}) {
     for (const [k, lees] of Object.entries(invoer)) { const v = lees(); if (v !== undefined) velden[k] = v; }
     const nieuw_ = soort === 'agenda' ? naarSoort(velden) : velden;
     opslaan = true;
+    if (keuzeVak?.overal()) {
+      const naar = nieuw_[naamVeld] ?? item[naamVeld], bereik = keuzeVak.bereik(); delete nieuw_[naamVeld];
+      return doe(async () => { await hernoemVak(oudeNaam, naar, bereik); if (Object.keys(nieuw_).length) await bewaarItem(soort, r, nieuw_); sluit(); }).finally(() => opslaan = false);
+    }
     doe(async () => { await bewaarItem(soort === 'hvak' ? 'vak' : soort, r, r && !r.bron ? { ...r.eigen, ...nieuw_ } : r ? nieuw_ : { ...start, ...nieuw_ }); sluit(); }).finally(() => opslaan = false);
   };
   const soortKeuze = soort === 'agenda' && [...form.querySelectorAll('select')].find(s => [...s.options].some(o => o.value === 'vrij'));
@@ -337,7 +364,9 @@ function recenteKaart(titel = 'Recent toegevoegd') {
 
 // ---------- doelen, waarschuwingen en grafieken ----------
 const doelen = () => inst.doelen || {};
-const doelVak = naam => aan('doelen') ? Number(doelen().vak?.[naam]) || null : null;
+// Een doel hoort bij de naam van toen; na een hernoeming blijft het gevonden.
+const doelSleutel = naam => { const d = doelen().vak || {}; return naam in d ? naam : Object.keys(d).find(o => vakNieuw(vakRegels, o, wieBenIk()) === naam) || naam; };
+const doelVak = naam => aan('doelen') ? Number(doelen().vak?.[doelSleutel(naam)]) || null : null;
 const doelVan = sleutel => aan('doelen') ? Number(doelen()[sleutel]) || null : null;
 const alarmVak = v => aan('doelen') ? alarm(v.totaal, 50, doelVak(v.naam)) : '';
 const ALARM = { tekort: 'Tekort', onder: 'Onder doel' };
@@ -360,7 +389,7 @@ function doelVenster(titel, huidig, max, bewaar) {
   form.onsubmit = e => { e.preventDefault(); zet(Number(i.value) || null); };
   venster(form);
 }
-const zetDoelVak = naam => w => { const vak = { ...doelen().vak }; if (w) vak[naam] = w; else delete vak[naam]; return bewaarInst({ doelen: { ...doelen(), vak } }); };
+const zetDoelVak = naam => w => { const vak = { ...doelen().vak }; const oud = doelSleutel(naam); if (oud !== naam) delete vak[oud]; if (w) vak[naam] = w; else delete vak[naam]; return bewaarInst({ doelen: { ...doelen(), vak } }); };
 const zetDoelTotaal = sleutel => w => bewaarInst({ doelen: { ...doelen(), [sleutel]: w } });
 // Klein en weggewerkt: in de beheerweergave is er niets in te stellen.
 const doelKnop = (huidig, eenheid, open) => BEKIJK || stand('doelen') === 'weg' ? null : !aan('doelen') ? Object.assign(knop('doelknop', null, '◎ Doel: binnenkort'), { disabled: true }) : knop('doelknop', e => { e.stopPropagation(); open(); }, huidig ? `◎ Doel ${getal(huidig)}${eenheid}` : '◎ Doel');
@@ -1869,7 +1898,7 @@ $('later').onclick = () => { genegeerd = gevonden; $('update').hidden = true; };
 $('vernieuw').onclick = async () => {
   $('vernieuw').disabled = true; $('vernieuw').textContent = 'Bezig…';
   // Eerst alles vers ophalen, anders geeft de browser nog even de oude bestanden.
-  await Promise.all(['./', 'index.html', 'app.js', 'beweging.js', 'bediening.js', 'keuzelijst.js', 'extra.js', 'meldingen.js', 'examen.js', 'vakantie.js', 'groepen.js', 'sw.js', 'data.js', 'reken.js', 'config.js', 'stijl.css', 'supabase.js'].map(f => fetch(f, { cache: 'reload' }).catch(() => {})));
+  await Promise.all(['./', 'index.html', 'app.js', 'beweging.js', 'bediening.js', 'keuzelijst.js', 'extra.js', 'meldingen.js', 'examen.js', 'vakantie.js', 'groepen.js', 'sw.js', 'data.js', 'vaknaam.js', 'reken.js', 'config.js', 'stijl.css', 'supabase.js'].map(f => fetch(f, { cache: 'reload' }).catch(() => {})));
   location.reload();
 };
 setInterval(() => { if (!document.hidden) kijkVersie(); }, 60000);

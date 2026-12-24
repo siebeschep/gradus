@@ -4,7 +4,7 @@ map_ = pathlib.Path(__file__).parent
 h = (map_ / 'index.html').read_text()
 kaal = re.sub(r'(<meta name="versie" content=")[^"]*', r'\1', h)
 kaal = re.sub(r'\?v=[0-9a-f]+', '', kaal)
-inhoud = kaal.encode() + b''.join((map_ / f).read_bytes() for f in ('app.js', 'beweging.js', 'bediening.js', 'keuzelijst.js', 'extra.js', 'meldingen.js', 'examen.js', 'vakantie.js', 'groepen.js', 'sw.js', 'data.js', 'reken.js', 'config.js', 'stijl.css', 'supabase.js'))
+inhoud = kaal.encode() + b''.join((map_ / f).read_bytes() for f in ('app.js', 'beweging.js', 'bediening.js', 'keuzelijst.js', 'extra.js', 'meldingen.js', 'examen.js', 'vakantie.js', 'groepen.js', 'sw.js', 'data.js', 'vaknaam.js', 'reken.js', 'config.js', 'stijl.css', 'supabase.js'))
 v = hashlib.sha256(inhoud).hexdigest()[:12]
 # Ook achter elk bestand: een nieuwe pagina kan zo nooit een oud bestand uit het geheugen nemen.
 nieuw = kaal.replace('<meta name="versie" content="', '<meta name="versie" content="' + v)
@@ -15,7 +15,7 @@ beheer = map_ / 'beheer'
 if beheer.exists():
     bh = re.sub(r'\?v=[0-9a-f]+', '', (beheer / 'index.html').read_text())
     bh = re.sub(r'(<meta name="versie" content=")[^"]*', r'\1', bh)
-    bron = bh.encode() + b''.join((beheer / f).read_bytes() for f in ('beheer.js', 'beheer.css')) + b''.join((map_ / f).read_bytes() for f in ('stijl.css', 'supabase.js', 'config.js', 'keuzelijst.js'))
+    bron = bh.encode() + b''.join((beheer / f).read_bytes() for f in ('beheer.js', 'beheer.css')) + b''.join((map_ / f).read_bytes() for f in ('stijl.css', 'supabase.js', 'config.js', 'keuzelijst.js', 'vaknaam.js'))
     bv = hashlib.sha256(bron).hexdigest()[:12]
     bh = bh.replace('<meta name="versie" content="', '<meta name="versie" content="' + bv)
     (beheer / 'index.html').write_text(re.sub(r'(src|href)="((?:\.\./)?[a-z]+\.(?:js|css))"', lambda m: f'{m[1]}="{m[2]}?v={bv}"', bh))

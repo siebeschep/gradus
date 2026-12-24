@@ -8,7 +8,7 @@ const leeg = t => el('div', 'leeg mut', t);
 const NIVEAUS = { secundair: 'Secundair', hogeschool: 'Hogeschool', universiteit: 'Universiteit' };
 const datum = d => d ? new Date(d).toLocaleDateString('nl-BE', { day: 'numeric', month: 'short', year: 'numeric' }) : 'nooit';
 
-let rapporten = [], groepen = [], ledenTel = {}, meldingen = [], wie_ = null, soort = 'punt', items = [], info = { contact: '', ouder: '' }, gebruikers = [], scholen = [], vakanties = [], semesters = [], examens = [], scherm = 'overzicht', zoek = '', filter = '';
+let rapporten = [], groepen = [], ledenTel = {}, meldingen = [], wie_ = null, soort = 'punt', items = [], info = { contact: '', ouder: '' }, gebruikers = [], scholen = [], vakanties = [], semesters = [], examens = [], vakRegels = [], scherm = 'overzicht', zoek = '', filter = '';
 const schoolVan = id => scholen.find(s => s.id === id);
 const opSchool = id => gebruikers.filter(g => g.school === id).length;
 
@@ -39,6 +39,8 @@ async function laad() {
   semesters = Array.isArray(sm.data) ? sm.data : [];
   const ex = await db.from('examenperiodes').select('*').order('van');
   examens = Array.isArray(ex.data) ? ex.data : [];
+  const vn = await db.from('vaknamen').select('*').order('van');
+  vakRegels = Array.isArray(vn.data) ? vn.data.filter(x => x.sleutel) : [];
   try {
     const [r, gr, l] = await Promise.all([db.from('rapporten').select('*').order('aangemaakt', { ascending: false }), db.from('groepen').select('id,naam,soort,eigenaar,aangemaakt').order('aangemaakt', { ascending: false }), db.from('groep_leden').select('groep_id')]);
     rapporten = Array.isArray(r.data) ? r.data : []; groepen = Array.isArray(gr.data) ? gr.data : []; ledenTel = {};
@@ -188,12 +190,12 @@ async function toonGegevens(user, s = 'punt') {
   scherm = 'gegevens'; teken(); scrollTo(0, 0);
   try { await laadItems(); teken(); } catch (e) { toast('Kon niet laden: ' + e.message); }
 }
-const waarde = r => ({ ...r.bron, ...r.eigen });
+const waarde = (r, s = soort, user = wie_) => { const g = gebruikers.find(x => x.id === user) || {}; return vakInItem(vakRegels, s, r, { ...r.bron, ...r.eigen }, { id: user, school: g.school, niveau: g.niveau }); };
 const titelVan = w => [w.vak, w.titel || w.onderwerp || w.naam].filter(Boolean).join(' · ') || 'Item';
 const gelijk = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 const naarInvoer = (v, t) => t === 'pad' ? (v || []).join(' / ') : t === 'date' ? String(v || '').slice(0, 10) : t === 'datetime-local' ? (v ? new Date(new Date(v) - new Date(v).getTimezoneOffset() * 6e4).toISOString().slice(0, 16) : '') : v ?? '';
 function itemFormulier(user, s, r) {
-  const d = $('venster'), w = r ? waarde(r) : {}, invoer = {};
+  const d = $('venster'), w = r ? waarde(r, s, user) : {}, invoer = {};
   if (s === 'agenda' && w.soort) w.keuze = keuzeVan(w);
   const velden = VELDEN[s === 'vak' && (w.hoger || (!r && ['hogeschool', 'universiteit'].includes(gebruikers.find(g => g.id === user)?.niveau))) ? 'hvak' : s];
   const kop = el('h3', '', r ? 'Aanpassen' : 'Nieuw'); kop.id = 'vtitel'; kop.tabIndex = -1; kop.autofocus = true;
@@ -213,6 +215,13 @@ function itemFormulier(user, s, r) {
     return el('label', k === 'heleDag' ? 'keuze heledag' : type === 'checkbox' ? 'keuze' : '', ...(type === 'checkbox' ? [i, ' ' + naam] : [naam, i]));
   }));
   const bewaar = (eigen, verwijderd, melding) => doe(async () => ok(await db.rpc('beheer_pas_item', { p_user: user, p_soort: s, p_id: r?.id || 'eigen-' + crypto.randomUUID(), p_eigen: eigen, p_verwijderd: verwijderd })), melding, { doelen: [['gebruiker', user]], titel: { punt: 'Je punten zijn aangepast', agenda: 'Je agenda is aangepast', vak: 'Je vakken zijn aangepast', bestand: 'Je bestanden zijn aangepast', bericht: 'Een bericht is aangepast' }[s], scherm: { punt: 'punten', agenda: 'agenda', vak: 'bestanden', bestand: 'bestanden', bericht: 'berichten' }[s] });
+  const naamVeld = s === 'vak' ? 'naam' : 'vak', oudeNaam = ['agenda', 'punt', 'vak'].includes(s) && r?.bron?.[naamVeld], lid = gebruikers.find(g => g.id === user);
+  let keuzeVak = null;
+  if (oudeNaam) {
+    const i = [...form.querySelectorAll('label')].find(l => l.firstChild?.textContent === (s === 'vak' ? 'Naam' : 'Vak')).querySelector('input');
+    keuzeVak = vakKeuze(i, oudeNaam, items.filter(x => vakSleutel(x.bron?.[naamVeld]) === vakSleutel(oudeNaam)).length || 1, !!lid?.school, r.eigen?.[naamVeld] !== undefined);
+    i.closest('label').after(keuzeVak.vak);
+  }
   form.append(el('div', 'knoppen', el('button', 'knop', 'Opslaan'), knop('knop stil', () => d.close(), 'Annuleer'),
     r && !r.verwijderd && knop('knop stil rood', async () => { if (await bevestig('Dit item verwijderen bij deze gebruiker?')) bewaar(r.eigen, true, 'Verwijderd.'); }, 'Verwijder'),
     r?.verwijderd && knop('knop stil', () => bewaar(r.eigen, false, 'Teruggezet.'), 'Zet terug'),
@@ -226,6 +235,14 @@ function itemFormulier(user, s, r) {
       for (const [veld, x] of Object.entries(k === 'keuze' ? naarSoort({ keuze: v }) : { [k]: v })) if (r?.bron && gelijk(x, r.bron[veld])) delete eigen[veld]; else eigen[veld] = x;
     }
     if (!r && s === 'vak' && velden === VELDEN.hvak) eigen.hoger = true;
+    if (keuzeVak?.overal()) {
+      const naar = eigen[naamVeld] ?? w[naamVeld], bereik = keuzeVak.bereik(), doel = bereik === 'gebruiker' ? user : bereik === 'school' ? lid.school : ''; delete eigen[naamVeld];
+      return doe(async () => {
+        await bewaarVakRegel(db, oudeNaam, naar, bereik, doel);
+        if (bereik !== 'gebruiker') ok(await db.from('vaknamen').delete().eq('sleutel', vakSleutel(oudeNaam)).eq('bereik', 'gebruiker').eq('doel', user));
+        ok(await db.rpc('beheer_pas_item', { p_user: user, p_soort: s, p_id: r.id, p_eigen: Object.keys(eigen).length ? eigen : null, p_verwijderd: !!r.verwijderd }));
+      }, `Heet nu overal "${naar}".`, { doelen: [[bereik, doel]], titel: 'Een vak heeft een andere naam', tekst: `${oudeNaam} heet nu ${naar}.`, scherm: 'vandaag' });
+    }
     bewaar(eigen, !!r?.verwijderd, 'Opgeslagen.');
   };
   d.replaceChildren(form);
@@ -403,7 +420,7 @@ const SCHERMEN = {
     const lijstje = kaart('', el('div', '', ...this.lijst())); lijstje.lastChild.id = 'resultaat';
     return [el('div', 'filters', knop('knop stil', () => { scherm = 'gebruikers'; zoek = ''; filter = ''; teken(); }, '‹ Gebruikers'), el('b', 'wiens', g?.naam || g?.email || ''), knop('knop', () => bekijk(wie_), 'Zoals in Gradus')), tabs, el('div', 'filters', zoekveld('Zoek')), lijstje];
   } },
-  scholen: { titel: 'Scholen', acties: () => [knop('knop', () => bewerkSchool(), '+ School')], lijst() {
+  scholen: { titel: 'Scholen', acties: () => [knop('knop stil', () => bewerkVaknaam(), '+ Vaknaam'), knop('knop', () => bewerkSchool(), '+ School')], lijst() {
     const q = zoek.toLowerCase();
     const l = scholen.filter(s => (!filter || s.status === filter || s.niveau === filter) && `${s.naam} ${s.afkorting} ${s.gemeente}`.toLowerCase().includes(q))
       .sort((a, b) => (a.status === 'wacht' ? 0 : 1) - (b.status === 'wacht' ? 0 : 1) || a.naam.localeCompare(b.naam, 'nl'));
@@ -414,7 +431,7 @@ const SCHERMEN = {
         el('div', 'knoppen', wacht ? knop('knop', () => doe(async () => ok(await db.from('scholen').update({ status: 'goed' }).eq('id', s.id)), 'Goedgekeurd.', s.door ? { doelen: [['gebruiker', s.door]], titel: 'Je school is goedgekeurd', tekst: s.naam, scherm: 'profiel' } : null), 'Keur goed') : null,
           wacht ? knop('knop stil rood', () => wisSchool(s), 'Weiger') : null, knop('knop stil', () => bewerkSchool(s), 'Aanpassen')));
     }) : [leeg('Geen scholen gevonden.')];
-  }, teken() { return [el('div', 'filters', zoekveld('Zoek een school'), keuzeFilter([['', 'Alles'], ['wacht', 'Wacht op goedkeuring'], ...Object.entries(NIVEAUS)])), kaart('', el('div', '', ...this.lijst()))].map((e, i) => { if (i) e.lastChild.id = 'resultaat'; return e; }); } },
+  }, teken() { return [el('div', 'filters', zoekveld('Zoek een school'), keuzeFilter([['', 'Alles'], ['wacht', 'Wacht op goedkeuring'], ...Object.entries(NIVEAUS)])), kaart('', el('div', '', ...this.lijst())), vaknaamKaart()].map((e, i) => { if (i === 1) e.lastChild.id = 'resultaat'; return e; }); } },
   gebruikers: { titel: 'Gebruikers', lijst() {
     const q = zoek.toLowerCase();
     const l = gebruikers.filter(g => (!filter || g.niveau === filter || (filter === 'geblokkeerd' && g.geblokkeerd)) && `${g.naam} ${g.email} ${g.klas} ${schoolVan(g.school)?.naam}`.toLowerCase().includes(q));
@@ -448,6 +465,19 @@ const voorWieVrij = v => v.bereik === 'iedereen' ? 'Iedereen' : v.bereik === 'ni
 const kortDag = d => new Date(d + 'T12:00').toLocaleDateString('nl-BE', { day: 'numeric', month: 'short', year: 'numeric' });
 const periodeTekst = v => v.van === v.tot ? kortDag(v.van) : `${kortDag(v.van)} – ${kortDag(v.tot)}`;
 const jaarLater = s => (Number(s.slice(0, 4)) + 1) + s.slice(4);
+const voorWieVak = x => x.bereik === 'gebruiker' ? naamVan(x.doel) : voorWieVrij(x);
+const vaknaamKaart = () => kaart('Vaknamen', el('p', 'mut', 'Een andere naam voor een vak, in de agenda, bij punten en bij vakken. Geldt ook voor alles wat er later uit Smartschool bijkomt. Eén leerling wint van school, dan niveau, dan iedereen.'),
+  ...(vakRegels.length ? vakRegels.map(x => el('div', 'regel', el('div', 'groei', el('b', '', `${x.van} → ${x.naar}`), el('small', 'mut', voorWieVak(x))),
+    el('div', 'knoppen', knop('knop stil', () => bewerkVaknaam(x), 'Aanpassen'), knop('knop stil rood', async () => { if (await bevestig(`"${x.naar}" opnieuw "${x.van}" noemen?`)) doe(async () => ok(await db.from('vaknamen').delete().eq('id', x.id)), 'Terug naar de naam uit Smartschool.'); }, 'Wis')))) : [leeg('Nog geen andere namen.')]));
+function bewerkVaknaam(x) {
+  const keuzes = [['iedereen:', 'Iedereen'], ...Object.entries(NIVEAUS).map(([k, t]) => ['niveau:' + k, t]), ...scholen.filter(s => s.status === 'goed').map(s => ['school:' + s.id, s.naam]), ...gebruikers.map(g => ['gebruiker:' + g.id, g.naam ? `${g.naam} (${g.email})` : g.email])];
+  const delen = v => { const i = v.voor.indexOf(':'); return [v.voor.slice(0, i), v.voor.slice(i + 1)]; };
+  const opslaan = async v => { if (!v.van || !v.naar) throw new Error('Vul beide namen in.'); const [bereik, doel] = delen(v); await bewaarVakRegel(db, v.van, v.naar, bereik, doel, x?.id); };
+  opslaan.melding = v => ({ doelen: [delen(v)], titel: 'Een vak heeft een andere naam', tekst: `${v.van} heet nu ${v.naar}.`, scherm: 'vandaag' });
+  formulier(x ? 'Vaknaam aanpassen' : 'Vak een andere naam geven', [['van', 'Naam in Smartschool', x?.van], ['naar', 'Nieuwe naam', x?.naar], ['voor', 'Voor wie', x ? `${x.bereik}:${x.doel}` : 'niveau:secundair', keuzes]], opslaan);
+}
+// Hernoemd in het venster "zoals de leerling": daarna kan je kiezen of je het meldt.
+addEventListener('message', e => { if (e.origin === location.origin && e.data?.gradusMeld && e.source === document.querySelector('#bekijk iframe')?.contentWindow) vraagMelding(e.data.gradusMeld); });
 function bewerkSemester(x) {
   const keuzes = [['iedereen:', 'Iedereen'], ...Object.entries(NIVEAUS).map(([k, t]) => ['niveau:' + k, t]), ...scholen.filter(s => s.status === 'goed').map(s => ['school:' + s.id, s.naam])];
   const rij = v => { const [bereik, doel] = v.voor.split(':'); return { start1: v.start1, start2: v.start2, bereik, doel }; };

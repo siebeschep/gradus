@@ -1215,3 +1215,4 @@ label>.ksknop,dialog .ksknop,.timerkaart .ksknop{display:flex;width:100%;margin-
 /* invulvelden en keuzelijsten: één zelfde vlak */
 :root{--veld:rgba(255,255,255,.72)}@media (prefers-color-scheme:dark){:root:not([data-thema=licht]){--veld:rgba(255,255,255,.07)}}:root[data-thema=donker]{--veld:rgba(255,255,255,.07)}
 .ksknop,input:not([type=checkbox]):not([type=radio]):not([type=range]):not(.weekdatum),textarea{background:var(--veld)!important}.chatvorm textarea{background:none!important}
+.vakkeuze{margin:0 0 12px;padding:4px 14px 10px;border-radius:14px;background:var(--zacht)}.vakkeuze[hidden],.vakkeuze label[hidden]{display:none}.vakkeuze p{margin:8px 0 0;font-size:13px}

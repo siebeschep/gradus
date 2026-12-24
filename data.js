@@ -17,6 +17,7 @@ async function laadBekijk() {
   const mijn = await db.from('instellingen').select('data').maybeSingle();
   rijen = alles;
   inst = { methode: 'punten', pw: {}, thema: mijn.data?.data?.thema || '', naam: g.naam || g.email, niveau: g.niveau, school: g.school, klas: g.klas, jaar: g.jaar, aandeel: g.aandeel ?? 40, ingesteld: true };
+  await haalVakRegels();
   geladen = true;
   await Promise.all([laadScholen(), laadExtra()]);
   await laadVakanties();
@@ -30,7 +31,10 @@ const IGNOREER = ['ongelezen'];
 const vast = x => JSON.stringify(x, (_, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v);
 const gelijk = (a, b) => vast(a ?? null) === vast(b ?? null);
 const zonder = o => o && Object.fromEntries(Object.entries(o).filter(([k]) => !IGNOREER.includes(k)));
-const waarde = r => ({ ...r.bron, ...r.eigen, id: r.id, rij: r, toegevoegd: r.bijgewerkt || null });
+let vakRegels = []; // andere vaknamen van de beheerder
+const wieBenIk = () => ({ id: BEKIJK || gebruiker?.id, school: inst.school, niveau: inst.niveau });
+const waarde = r => ({ ...vakInItem(vakRegels, r.soort, r, { ...r.bron, ...r.eigen }, wieBenIk()), id: r.id, rij: r, toegevoegd: r.bijgewerkt || null });
+const haalVakRegels = async () => { const v = await db.from('vaknamen').select('id,van,sleutel,naar,bereik,doel'); if (!v.error && Array.isArray(v.data)) vakRegels = v.data; };
 const lijst = soort => [...rijen.filter(r => r.soort === soort && !r.verwijderd).map(waarde), ...(soort === 'agenda' ? grAgendaItems : [])];
 const fout = e => { if (e) throw new Error(e.message); };
 // Na herladen (bv. bij terugkeren naar het tabblad) zijn de rijen nieuw: altijd de huidige nemen.
@@ -42,6 +46,7 @@ async function laadKern() {
   const pagina = (van, tel) => db.from('items').select(kolommen, tel ? { count: 'exact' } : undefined).order('soort').order('id').range(van, van + 999);
   const instVraag = db.from('instellingen').select('data').maybeSingle();
   const schakelVraag = db.from('schakelaars').select('bereik,doel,functie,stand'); // bepaalt welke onderdelen zichtbaar zijn
+  const namenVraag = haalVakRegels();
   const eerste = await pagina(0, true);
   fout(eerste.error);
   const alles = [...eerste.data];
@@ -58,6 +63,7 @@ async function laadKern() {
   const { data, error } = await instVraag;
   fout(error);
   const s = await schakelVraag;
+  await namenVraag;
   if (!s.error && Array.isArray(s.data)) schakel = s.data;
   rijen = alles;
   inst = { ...inst, ...data?.data };
@@ -106,7 +112,7 @@ async function bewaarItem(soort, r, velden) {
   const nu = { ...r.bron, ...r.eigen };
   const eigen = { ...r.eigen };
   for (const [k, v] of Object.entries(velden)) {
-    if (gelijk(v, r.bron[k] ?? (typeof v === 'boolean' ? false : Array.isArray(v) ? [] : ''))) delete eigen[k];
+    if (gelijk(v, r.bron[k] ?? (typeof v === 'boolean' ? false : Array.isArray(v) ? [] : '')) && !(k === (soort === 'vak' ? 'naam' : 'vak') && vakRegel(vakRegels, v, wieBenIk()))) delete eigen[k];
     else if (!gelijk(v, nu[k])) eigen[k] = v;
   }
   const leeg = !Object.keys(eigen).length;
