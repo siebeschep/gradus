@@ -886,6 +886,15 @@ function rooster(start) {
   kader.dataset.week = week;
   return el('div', 'agenda-vlak', kader);
 }
+// Bolletjes onder elke dag: één per ding dat nog open staat, met een eigen kleur per soort.
+const STIPSOORT = ['toets', 'taak', 'meebrengen', 'to-do'], STIPNAAM = { toets: 'Toets', taak: 'Taak', meebrengen: 'Meebrengen', 'to-do': 'To-do' };
+const dagSoorten = (items, periodes) => [...new Map(items.filter(e => !e.klaar && (e.soort === 'taak' || alsExamen(e, periodes))).map(e => [e.soort === 'taak' ? e.id : 'ex' + (e.vak || e.id), e])).values()]
+  .map(e => alsExamen(e, periodes) ? 'toets' : soortTaak(e).toLowerCase());
+// Hoogstens vier: eerst van elke soort één, zodat geen enkele soort wegvalt.
+function kiesStippen(l) {
+  const uit = STIPSOORT.filter(t => l.includes(t)), rest = [...l]; uit.forEach(t => rest.splice(rest.indexOf(t), 1));
+  return [...uit, ...rest].slice(0, 4).sort((p, q) => STIPSOORT.indexOf(p) - STIPSOORT.indexOf(q));
+}
 let dagNr = null, schuif = 0; // gekozen dag van de week op gsm; schuif = richting van de animatie
 function dagBeeld() {
   if (dagNr === null) {
@@ -900,11 +909,14 @@ function dagBeeld() {
     if (j >= 0 && j < dagen.length) dagNr = dagen[j].i; else { week += s; dagNr = s > 0 ? 0 : 4; }
     schuif = s; teken();
   };
+  const periodes = aan('examens') ? examenPeriodes() : [];
+  for (const d of dagen) d.stip = dagSoorten(d.items, periodes);
   const keuze = el('div', 'dagkeuze', ...dagen.map(d => {
     const k = knop((d === x ? 'aan' : '') + (+d.d === +dag0(new Date()) ? ' vandaag' : ''), () => { schuif = Math.sign(d.i - dagNr); dagNr = d.i; teken(); },
       el('small', '', d.d.toLocaleDateString('nl-BE', { weekday: 'short' })), el('b', '', d.d.getDate()),
-      el('i', d.items.some(e => e.soort === 'taak' && !e.klaar) ? 'stipje' : 'stipje geen'));
-    k.setAttribute('aria-pressed', d === x); k.setAttribute('aria-label', lang(d.d));
+      el('span', 'dagstippen', ...kiesStippen(d.stip).map(t => el('i', 'dagstip st-' + t))));
+    k.setAttribute('aria-pressed', d === x);
+    k.setAttribute('aria-label', [lang(d.d), ...STIPSOORT.filter(t => d.stip.includes(t)).map(t => `${d.stip.filter(s => s === t).length} × ${STIPNAAM[t]}`)].join(', '));
     return k;
   }));
   const los = losseItems(x), uren = lesuren(), m = nuMin(), vandaag = isVandaag(x.d);
@@ -971,7 +983,10 @@ function dagBeeld() {
     el('div', 'dagkaart', ...rijen, !rijen.length ? leeg(x.vrij ? `${x.vrij.naam} · geen lessen` : 'Geen lessen op deze dag.') : null));
   schuif = 0;
   let begin = null;
-  const vlak = el('div', 'dagvlak', keuze, lijstje);
+  const inWeek = STIPSOORT.filter(t => dagen.some(d => d.stip.includes(t)));
+  const legende = inWeek.length ? el('div', 'stiplegende', ...inWeek.map(t => el('span', '', el('i', 'dagstip st-' + t), STIPNAAM[t]))) : null;
+  legende?.setAttribute('aria-hidden', 'true');
+  const vlak = el('div', 'dagvlak', keuze, legende, lijstje);
   vlak.addEventListener('touchstart', e => begin = [e.touches[0].clientX, e.touches[0].clientY], { passive: true });
   vlak.addEventListener('touchend', e => {
     if (!begin) return;
