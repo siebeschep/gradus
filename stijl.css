@@ -1122,20 +1122,16 @@ h1,h2,h3,h4,.menutitel{text-wrap:balance}p,.leegtekst{text-wrap:pretty}.tekst,.n
 @media (min-width:821px){body:has(#venster.lade[open]) .isopen{outline:2px solid var(--acc);outline-offset:-2px}body:has(#venster.lade[open]) .toets.isopen{outline-offset:2px;border-radius:10px}}
 main{transition:padding-right .28s var(--glad)}
 @media (min-width:1180px){body:not([data-scherm=agenda]):has(#venster.lade[open]) main{padding-right:430px}}
-#navzoek,#minititel{display:none}
+#minititel{display:none}
 nav button.pop svg path{stroke-dasharray:1;animation:iktekenen .5s var(--glad)}@keyframes iktekenen{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 .navmeer{display:none!important}
 @media (pointer:coarse){.ladeknop{width:44px;height:44px}}
 @media (max-width:820px){
  .ladekop{top:-26px;margin-top:-26px;padding-top:24px}
- #zoekknop{display:none!important}
  nav{right:72px;border-radius:29px;padding:6px;transition:transform .3s var(--glad);transform-origin:50% 100%;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
  nav button,nav .schuifbalk{border-radius:23px}nav button{font-size:11px!important;letter-spacing:0!important}
  nav button.inmeer{display:none}.navmeer{display:flex!important}.navmeer.actief,nav.met-balk .navmeer.actief{color:#fff}
- .app:not([hidden])~#navzoek{display:grid;place-items:center;position:fixed;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:5;width:58px;height:58px;border-radius:50%;background:var(--bg);border:1px solid var(--lijn);box-shadow:0 8px 30px rgba(0,0,0,.2);transition:transform .3s var(--glad);transform-origin:50% 100%}
- #navzoek svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
- :root.app-modus #navzoek{bottom:calc(8px + max(env(safe-area-inset-bottom),var(--gat,0px)))}
- :root.navklein nav,:root.navklein #navzoek{transform:scale(.86)}
+ :root.navklein nav,:root.navklein #snelplus:not(.open){transform:scale(.86)}
  .zweefvak.navpop{left:8px!important;right:8px;top:auto!important;bottom:calc(8px + env(safe-area-inset-bottom));width:auto;max-width:none;padding:16px;border-radius:29px;transform-origin:50% 100%;animation:groeinav .3s var(--glad)}
  :root.app-modus .zweefvak.navpop{bottom:calc(8px + max(env(safe-area-inset-bottom),var(--gat,0px)))}
  .meerkop{display:flex;align-items:center;justify-content:space-between;margin:-6px -6px 4px 4px;font-weight:700}.meerkopje{display:block;margin:14px 4px 8px;font-weight:700}
@@ -1149,7 +1145,6 @@ nav button.pop svg path{stroke-dasharray:1;animation:iktekenen .5s var(--glad)}@
 nav button span{white-space:nowrap}.seg button{padding-inline:14px}
 @media (max-width:820px){nav button{font-size:10.5px!important}nav button span{overflow:visible!important}.seg button{padding-inline:8px}}
 @media (min-width:821px){#acties .keuzeseg button{flex:none}}
-@media (max-width:820px){.app:not([hidden])~#navzoek{background:var(--kaart);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}}
 
 /* ---- knoppen: zijkant dubbel zo ruim als boven en onder; hoofdknop 48 hoog, andere 44 ---- */
 .knop{padding:12px 24px;min-height:48px;line-height:1.2}.knop.stil{min-height:44px}
@@ -1163,7 +1158,7 @@ nav button span{white-space:nowrap}.seg button{padding-inline:14px}
 label.heledag input::after{transition:transform .42s var(--veer),width .18s var(--glad)}label.heledag input:active::after{width:32px}label.heledag input:checked:active::after{transform:translateX(15px)}
 .stem[aria-pressed=true],.keus[aria-pressed=true]::after,.filterchip[aria-pressed=true]{animation:kiesplop .36s var(--veer)}@keyframes kiesplop{0%{scale:.92}55%{scale:1.05}100%{scale:1}}
 /* ronde knoppen en menubalk van glas */
-#bel,#zoekknop,.app:not([hidden])~#navzoek{border:0;-webkit-backdrop-filter:blur(18px) saturate(170%);backdrop-filter:blur(18px) saturate(170%);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 0 0 1px rgba(255,255,255,.12),var(--schaduw)}
+#bel,#zoekknop{border:0;-webkit-backdrop-filter:blur(18px) saturate(170%);backdrop-filter:blur(18px) saturate(170%);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 0 0 1px rgba(255,255,255,.12),var(--schaduw)}
 #bel,#zoekknop{width:44px;height:44px;border-radius:50%}
 @media (max-width:820px){nav{border:0;-webkit-backdrop-filter:blur(18px) saturate(170%);backdrop-filter:blur(18px) saturate(170%);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 0 0 1px rgba(255,255,255,.12),0 8px 30px rgba(0,0,0,.2)}}
 
@@ -1235,10 +1230,9 @@ label>.ksknop,dialog .ksknop,.timerkaart .ksknop{display:flex;width:100%;margin-
 body:has(.app[hidden]) #snelplus,:root.klavier #snelplus{display:none}
 @media (min-width:821px){body.metplus main{padding-bottom:96px}body.metplus #timerpil{right:92px;bottom:28px}.pluswaas{background:none;-webkit-backdrop-filter:none;backdrop-filter:none}body:has(#venster.lade[open]) #snelplus{visibility:hidden}}
 @media (max-width:820px){
- #snelplus{right:8px;bottom:calc(76px + env(safe-area-inset-bottom))}:root.app-modus #snelplus{bottom:calc(76px + max(env(safe-area-inset-bottom),var(--gat,0px)))}
- #snelplus{transition:transform .3s var(--glad),opacity .2s}:root.navklein #snelplus:not(.open){transform:translateY(16px) scale(.6);opacity:0;pointer-events:none}
+ #snelplus{right:8px;bottom:calc(8px + env(safe-area-inset-bottom))}:root.app-modus #snelplus{bottom:calc(8px + max(env(safe-area-inset-bottom),var(--gat,0px)))}
+ #snelplus{transition:transform .3s var(--glad);transform-origin:50% 100%}
  .naarplus{display:none!important}#timerpil{right:auto;left:14px}
- body.metplus main{padding-bottom:calc(164px + env(safe-area-inset-bottom))}:root.app-modus body.metplus main{padding-bottom:calc(164px + max(env(safe-area-inset-bottom),var(--gat,0px)))}
 }
 .snaprij{position:relative;display:flex;gap:10px;margin:0 -20px;padding:2px 20px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 20px;overscroll-behavior-x:contain;scrollbar-width:none;touch-action:pan-x pan-y}.snaprij::-webkit-scrollbar{display:none}
 .snapkaart{flex:0 0 min(78%,290px);scroll-snap-align:start;display:flex;flex-direction:column;gap:3px;min-width:0;padding:14px 16px;border-radius:18px;background:var(--zacht);overflow-wrap:anywhere}

@@ -1774,7 +1774,7 @@ $('onderhoudafmelden').onclick = () => db.auth.signOut({ scope: 'local' });
 $('onderhoudopnieuw').onclick = () => ververs();
 $('wwmelding').onclick = naarWachtwoord;
 maakBlad($('venster'));
-$('zoekknop').onclick = $('navzoek').onclick = openPalet;
+$('zoekknop').onclick = openPalet;
 $('bel').onclick = () => doe(async () => { await laadNotis(); notiVenster(); });
 
 // ---------- rapporten (uit Skore, via de extensie) ----------

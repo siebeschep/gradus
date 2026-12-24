@@ -54,7 +54,8 @@ const PLUSJES = {
   punt: ['Punt', 'M5 19V11M12 19V5M19 19v-6'] };
 function plusKeuzes() {
   const agenda_ = aan('agenda'), punt = aan('punten') && 'punt';
-  return ({ vandaag: [agenda_ && 'taak', agenda_ && 'toets', punt, agenda_ && 'afspraak'], punten: [punt, agenda_ && 'toets', agenda_ && 'taak'], agenda: agenda_ ? ['taak', 'toets', 'examen', 'meebrengen', 'afspraak', 'vrij'] : [] }[scherm] || []).filter(Boolean);
+  const gewoon = [agenda_ && 'taak', agenda_ && 'toets', punt, agenda_ && 'afspraak'];
+  return ({ punten: [punt, agenda_ && 'toets', agenda_ && 'taak'], agenda: agenda_ ? ['taak', 'toets', 'examen', 'meebrengen', 'afspraak', 'vrij'] : [] }[scherm] || gewoon).filter(Boolean);
 }
 function kiesPlus(s) {
   if (s === 'punt') return snelPunt()[1]();
@@ -65,7 +66,7 @@ function sluitPlus(terug) {
   n.classList.remove('open'); const k = n.querySelector('.plusrond'); k.setAttribute('aria-expanded', 'false'); k.setAttribute('aria-label', 'Toevoegen'); n.querySelector('.pluslijst').inert = true;
   if (terug) k.focus({ preventScroll: true });
 }
-// Op gsm bij Vandaag, Punten en Agenda; op de laptop enkel bij Vandaag, want elders staat de knop al bovenaan.
+// Op gsm op elk scherm, naast de navigatiebalk; op de laptop enkel bij Vandaag, want elders staat de knop al bovenaan.
 function tekenPlus() {
   const l = geladen && (smal() || scherm === 'vandaag') ? plusKeuzes() : [], sleutel = scherm + l.join() + isHoger();
   document.body.classList.toggle('metplus', !!l.length);
