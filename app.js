@@ -425,7 +425,7 @@ function waarschuwing(lijstje) {
     el('div', 'alarmen', ...lijstje.sort((a, b) => (a.alarm === 'tekort' ? 0 : 1) - (b.alarm === 'tekort' ? 0 : 1)).map(x => knop('alarm a-' + x.alarm, x.open, stip(x.naam), el('span', 'naam', x.naam), el('b', '', x.waarde), el('small', '', ALARM[x.alarm].toLowerCase())))));
 }
 const vakAlarmen = c => c.vakken.filter(alarmVak).map(v => ({ naam: v.naam, waarde: pct(v.totaal), alarm: alarmVak(v),
-  open: () => { gekozenVak = v.naam; scherm = 'punten'; teken(); if (smal()) $('scherm').querySelector('.vakpaneel')?.scrollIntoView({ behavior: 'smooth' }); else naarHoogte(0); } }));
+  open: () => { gekozenVak = v.naam; scherm = 'punten'; teken(); if (smal()) naarDeel('.vakpaneel'); else naarHoogte(0); } }));
 
 // ---------- grafieken ----------
 const svgEl = (naam, attr) => { const n = document.createElementNS('http://www.w3.org/2000/svg', naam); for (const [k, v] of Object.entries(attr)) n.setAttribute(k, v); return n; };
@@ -1108,7 +1108,7 @@ const SCHERMEN = {
     if (weergave === 'rapport' && lijst('rapport').length) return rapportScherm();
     const c = cijfers();
     if (!c.vakken.some(v => v.naam === gekozenVak)) gekozenVak = c.vakken[0]?.naam || '';
-    const kies = v => () => { gekozenVak = v.naam; teken(); if (smal()) $('scherm').querySelector('.kolommen > div:last-child')?.scrollIntoView({ behavior: 'smooth' }); };
+    const kies = v => () => { gekozenVak = v.naam; teken(); if (smal()) naarDeel('.vakpaneel'); };
     const overzicht = true
       ? el('div', 'kaart lijst vakkenlijst', ...c.vakken.map(v => { const al = alarmVak(v), b = el('span', 'balk', el('i')); b.style.setProperty('--w', Math.max(0, Math.min(100, v.totaal || 0)) + '%'); b.style.setProperty('--vk', kleurVan(v.naam));
           return knop('tr vakrij' + (v.naam === gekozenVak ? ' gekozen' : ''), kies(v), el('b', 'naam', stip(v.naam), v.naam), el('b', 'pct w-' + (al || 'goed'), pct(v.totaal), al ? el('span', 'sr', ' ' + ALARM[al]) : null), b,
@@ -1741,6 +1741,12 @@ meetGat(); addEventListener('resize', meetGat); addEventListener('orientationcha
 // Als app op de gsm schuift niet de pagina maar <main>.
 const schuiver = () => getComputedStyle(document.querySelector('main')).position === 'fixed' ? document.querySelector('main') : document.scrollingElement;
 const naarHoogte = y => schuiver().scrollTo(0, y);
+// Scroll op gsm tot een kaart net onder de vaste titelbalk staat, niet eronder verstopt.
+function naarDeel(wat) {
+  const k = $('scherm').querySelector(wat), s = schuiver(); if (!k) return;
+  const balk = $('minititel')?.offsetHeight || 0;
+  s.scrollTo({ top: s.scrollTop + k.getBoundingClientRect().top - balk - 8, behavior: rustig() ? 'auto' : 'smooth' });
+}
 const skelet = () => { const s = el('div', 'skelet', el('div', 'skeletrij', ...[1, 2, 3, 4].map(() => blok('blok'))), ...[1, 2, 3].map(() => blok('hoog'))); s.setAttribute('role', 'status'); s.setAttribute('aria-label', 'Gegevens laden'); return s; };
 function teken() {
   if (!geladen) { // nog niets binnen: geen lege cijfers tonen
