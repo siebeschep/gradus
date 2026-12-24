@@ -266,7 +266,10 @@ function aftelVenster() {
 function aftelKaart() {
   const vandaag = dag0(new Date()), l = aftelLijst();
   return el('section', 'kaart', el('h3', '', 'Aftellen'),
-    l.length ? el('div', 'aftellers', ...l.map(a => { const n = Math.round((dag0(a.datum) - vandaag) / 864e5);
+    l.length > 1 ? kaartenRij('Aftellen', l.map(a => { const n = Math.round((dag0(a.datum) - vandaag) / 864e5);
+      return el('div', 'snapkaart', el('div', 'snapkop', el('b', 'snapgetal', String(n)), el('small', 'mut', n === 1 ? 'dag' : 'dagen'), el('span', 'groei'),
+        a.id && !BEKIJK ? Object.assign(knop('pen', () => doe(async () => { await bewaarInst({ aftellers: inst.aftellers.filter(x => x.id !== a.id) }); teken(); }), '✕'), { ariaLabel: 'Verwijder ' + a.naam }) : null), el('b', 'snapnaam', a.naam), el('small', 'mut', lang(a.datum))); }))
+      : l.length ? el('div', 'aftellers', ...l.map(a => { const n = Math.round((dag0(a.datum) - vandaag) / 864e5);
       return el('div', 'aftel', el('div', 'agetal', el('b', '', n), el('small', '', n === 1 ? 'dag' : 'dagen')), el('div', 'groei', el('b', 'naam', a.naam), el('small', 'mut', lang(a.datum))),
         a.id && !BEKIJK ? Object.assign(knop('pen', () => doe(async () => { await bewaarInst({ aftellers: inst.aftellers.filter(x => x.id !== a.id) }); teken(); }), '✕'), { ariaLabel: 'Verwijder ' + a.naam }) : null); }))
       : el('p', 'mut', 'Nog niets om naar uit te kijken.'),

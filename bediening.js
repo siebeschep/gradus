@@ -348,6 +348,7 @@ function opScroll() {
 }
 document.addEventListener('scroll', e => { if (e.target === document || e.target.matches?.('main')) opScroll(); }, { capture: true, passive: true });
 document.addEventListener('click', e => { if (e.target.id === 'minititel') schuiver().scrollTo({ top: 0, behavior: rustig() ? 'auto' : 'smooth' }); });
+const n_open = () => !!document.querySelector('.rijacties'); // een punt staat opengeveegd
 // Vegen: op een detailpagina terug (van overal), anders naar de tab ernaast.
 (() => {
   let s = null;
@@ -357,11 +358,11 @@ document.addEventListener('click', e => { if (e.target.id === 'minititel') schui
     s = null; const n = e.target;
     if (!smal() || e.touches.length !== 1 || !n.closest?.('#scherm') || document.querySelector('dialog[open]') || pop || n.closest('input,textarea,select,.ptaak,.kaart.taak') || schuift(n)) return;
     const t = terug(); if (!t && n.closest('.dagvlak,.agenda-vlak,.dagkeuze,.chat,.gvlak')) return;
-    s = { x: e.touches[0].clientX, y: e.touches[0].clientY, dx: 0, t };
+    s = { x: e.touches[0].clientX, y: e.touches[0].clientY, dx: 0, t, rij: !!n.closest('.toets') };
   }, { passive: true });
   document.addEventListener('touchmove', e => {
     if (!s) return; const dx = e.touches[0].clientX - s.x, dy = e.touches[0].clientY - s.y;
-    if (!s.aan) { if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { s = null; return; } if (Math.abs(dx) < 14 || Math.abs(dx) < Math.abs(dy) * 1.8) return; s.aan = true; }
+    if (!s.aan) { if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { s = null; return; } if (Math.abs(dx) < 14 || Math.abs(dx) < Math.abs(dy) * 1.8) return; if (s.rij && (dx < 0 || n_open())) { s = null; return; } s.aan = true; }
     const tabs = alleTabs(), i = tabs.indexOf(scherm);
     s.naar = s.t ? (dx > 0 ? 'terug' : null) : tabs[i + (dx < 0 ? 1 : -1)] && i >= 0 ? tabs[i + (dx < 0 ? 1 : -1)] : null; s.dx = dx;
     const w = $('scherm').style; w.transition = 'none'; w.transform = `translateX(${dx * (s.naar ? .55 : .15)}px)`; w.opacity = String(1 - Math.min(.5, Math.abs(dx) / (s.naar ? 420 : 2000)));
@@ -406,6 +407,6 @@ function schuifKnop(naam, ja) {
 }
 // + in de agenda: meteen kiezen wat je toevoegt.
 function plusKnop() {
-  const k = knop('knop pluskeuze', () => { if (pop?.van === k) return sluitPop(); openMenu(k.getBoundingClientRect(), Object.entries({ taak: 'Taak', toets: 'Toets', examen: 'Examen', meebrengen: 'Meebrengen', afspraak: 'Afspraak', vrij: 'Vrije dag' }).map(([s, naam]) => [naam, () => { const [soort, type] = AGENDASOORT[s]; bewerk('agenda', null, { soort, type, heleDag: s === 'vrij' }); }]), k); }, '+ Toevoegen');
+  const k = knop('knop pluskeuze naarplus', () => { if (pop?.van === k) return sluitPop(); openMenu(k.getBoundingClientRect(), Object.entries({ taak: 'Taak', toets: 'Toets', examen: 'Examen', meebrengen: 'Meebrengen', afspraak: 'Afspraak', vrij: 'Vrije dag' }).map(([s, naam]) => [naam, () => { const [soort, type] = AGENDASOORT[s]; bewerk('agenda', null, { soort, type, heleDag: s === 'vrij' }); }]), k); }, '+ Toevoegen');
   k.setAttribute('aria-haspopup', 'menu'); return k;
 }

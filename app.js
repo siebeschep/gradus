@@ -358,7 +358,7 @@ function puntHero(c, extra) {
 
 function recenteKaart(titel = 'Recent toegevoegd') {
   const n = nieuwePunten().slice(0, 5); if (!n.length) return null;
-  const k = kaart(titel, ...n.map(p => toetsRegel(p, true)));
+  const k = kaart(titel, ...(n.length > 1 ? [kaartenRij(titel, n.map(puntKaart))] : n.map(p => toetsRegel(p, true))));
   k.classList.add('recentkaart'); return k;
 }
 
@@ -1097,12 +1097,12 @@ const SCHERMEN = {
       const h = el('select'); h.ariaLabel = 'Periode';
       h.append(new Option('Heel jaar', ''), new Option('Semester 1', '1'), new Option('Semester 2', '2'));
       h.value = periode; h.onchange = () => { periode = h.value; teken(); };
-      return [segKeuze(h), knop('knop', nieuwVak, '+ Vak')];
+      return [segKeuze(h), knop('knop naarplus', nieuwVak, '+ Vak')];
     }
     const s = el('select'); s.ariaLabel = 'Periode';
     s.append(new Option('Heel jaar', ''), ...[...new Set([...lijst('punt').map(semesterVan), Number(huidigSemester())])].sort().map(n => new Option('Semester ' + n, String(n))));
     s.value = periode; s.onchange = () => { periode = s.value; teken(); };
-    return [segKeuze(s), lijst('rapport').length ? el('div', 'seg rechts', ...['tabel', 'rapport'].map(w => { const k = knop('', () => { weergave = w; teken(); }, w === 'tabel' ? 'Resultaten' : 'Rapport'); k.setAttribute('aria-pressed', weergave === w); return k; })) : null, knop('knop', () => bewerk('punt', null, { vak: gekozenVak, datum: new Date().toISOString().slice(0, 10) }), '+ Punt')];
+    return [segKeuze(s), lijst('rapport').length ? el('div', 'seg rechts', ...['tabel', 'rapport'].map(w => { const k = knop('', () => { weergave = w; teken(); }, w === 'tabel' ? 'Resultaten' : 'Rapport'); k.setAttribute('aria-pressed', weergave === w); return k; })) : null, knop('knop', () => bewerk('punt', null, { vak: gekozenVak, datum: new Date().toISOString().slice(0, 10) }), '+ Punt')].map((k, i) => { if (i === 2) k.classList.add('naarplus'); return k; });
   }, teken() {
     if (isHoger()) return hogerPunten();
     if (weergave === 'rapport' && lijst('rapport').length) return rapportScherm();
@@ -1576,7 +1576,7 @@ function tekenInstel(richting = 1) {
   const bolletjes = el('div', 'stappen', ...stappen.map((_, i) => el('i', i <= wizard.stap ? 'aan' : '')));
   bolletjes.setAttribute('aria-label', `Stap ${wizard.stap + 1} van ${stappen.length}`);
   const terug = (wizard.nieuw || wizard.stap > 0 || !wizard.zelf) ? ronderug(() => { if (wizard.nieuw) { wizard.nieuw = null; tekenInstel(-1); } else if (wizard.stap === 0) { wizard.start = true; tekenStart(); } else ga(-1); }) : el('span', 'terugrond leeg');
-  d.replaceChildren(el('div', 'merk', terug, bolletjes), form);
+  d.replaceChildren(el('div', 'merk', terug, bolletjes, el('small', 'mut stapnr', `${wizard.stap + 1} van ${stappen.length}`)), form);
   if (d.open && richting) { const inv = form.querySelector('input:not([type=checkbox]):not([type=range])'); (inv && stap !== 'school' ? inv : h).focus({ preventScroll: true }); }
 }
 $('instel').oncancel = e => { if (!wizard?.zelf || wizard.enkelAkkoord) e.preventDefault(); else sluitInstel(); };
@@ -1747,7 +1747,7 @@ function naarDeel(wat) {
   const balk = $('minititel')?.offsetHeight || 0;
   s.scrollTo({ top: s.scrollTop + k.getBoundingClientRect().top - balk - 8, behavior: rustig() ? 'auto' : 'smooth' });
 }
-const skelet = () => { const s = el('div', 'skelet', el('div', 'skeletrij', ...[1, 2, 3, 4].map(() => blok('blok'))), ...[1, 2, 3].map(() => blok('hoog'))); s.setAttribute('role', 'status'); s.setAttribute('aria-label', 'Gegevens laden'); return s; };
+const skelet = () => skeletVan(scherm);
 function teken() {
   if (!geladen) { // nog niets binnen: geen lege cijfers tonen
     menu(); $('titel').textContent = SCHERMEN[scherm].titel; $('acties').replaceChildren(); $('wwmelding').hidden = true;
@@ -1765,7 +1765,7 @@ function teken() {
   $('acties').replaceChildren(...((!SCHERMFUNCTIE[scherm] || aan(SCHERMFUNCTIE[scherm])) && SCHERMEN[scherm].acties?.() || []));
   $('wwmelding').hidden = true;
   tekenInhoud();
-  tekenBel(); kleineTitel();
+  tekenBel(); kleineTitel(); tekenPlus();
   tekenOnderhoud();
   loopTimer();
 }
@@ -1849,7 +1849,7 @@ async function peil() {
   return a.error || b.error || c.error ? null : vast([a.count, a.data?.[0]?.bijgewerkt, b.data?.data, !!c.data, c.data?.laatst, d.data, e.data, f.data]);
 }
 // Niet hertekenen onder je vingers: wacht tot het venster dicht is en je niet typt.
-const magTekenen = () => !keuzelijstOpen() && (!$('venster').open || $('venster').dataset.ophalen) && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName);
+const magTekenen = () => !keuzelijstOpen() && !document.querySelector('.rijacties,.veegt,#snelplus.open') && (!$('venster').open || $('venster').dataset.ophalen) && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName);
 async function ververs() {
   if (!gebruiker) return;
   try {
@@ -1904,7 +1904,7 @@ $('later').onclick = () => { genegeerd = gevonden; $('update').hidden = true; };
 $('vernieuw').onclick = async () => {
   $('vernieuw').disabled = true; $('vernieuw').textContent = 'Bezig…';
   // Eerst alles vers ophalen, anders geeft de browser nog even de oude bestanden.
-  await Promise.all(['./', 'index.html', 'app.js', 'beweging.js', 'bediening.js', 'keuzelijst.js', 'extra.js', 'meldingen.js', 'examen.js', 'vakantie.js', 'groepen.js', 'sw.js', 'data.js', 'vaknaam.js', 'reken.js', 'config.js', 'stijl.css', 'supabase.js'].map(f => fetch(f, { cache: 'reload' }).catch(() => {})));
+  await Promise.all(['./', 'index.html', 'app.js', 'beweging.js', 'bediening.js', 'patronen.js', 'keuzelijst.js', 'extra.js', 'meldingen.js', 'examen.js', 'vakantie.js', 'groepen.js', 'sw.js', 'data.js', 'vaknaam.js', 'reken.js', 'config.js', 'stijl.css', 'supabase.js'].map(f => fetch(f, { cache: 'reload' }).catch(() => {})));
   location.reload();
 };
 setInterval(() => { if (!document.hidden) kijkVersie(); }, 60000);
