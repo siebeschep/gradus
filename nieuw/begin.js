@@ -35,6 +35,13 @@ const podRand = () => smal() ? [$('pvlak').clientWidth / 2, pod.ph || 200] : [$(
 function podGolf(kleur, meteen, plek) {
   const V = $('pvlak'), nr = pod.nr; pod.kleur = kleur; V.parentNode.classList.toggle('donker_', kleur === PKLEUR.inkt); const zet = () => { pod.balk = kleur; balkKleur(); };
   if (meteen) { V.style.backgroundColor = kleur; V.replaceChildren(); return zet(); }
+  // Kleurt iOS de balk bij de klok zelf, dan mengt het die in 6 beeldjes lineair (gemeten: 100 ms). Een golf kan daar nooit gelijk mee lopen,
+  // dus mengt het vlak op net hetzelfde moment en even snel, zoals de kop in de app. De vorm en de tekst bewegen gewoon door.
+  if (smal() && document.documentElement.classList.contains('app-strook')) {
+    const g = el('span'); g.style.backgroundColor = kleur; V.append(g); zet();
+    g.animate([{ opacity: .06 }, { opacity: 1 }], { duration: 88, easing: 'linear' }).onfinish = () => { V.style.backgroundColor = kleur; for (const n of [...V.children]) { n.remove(); if (n === g) break; } };
+    return;
+  }
   // Het middelpunt reist mee met de rand van het vlak, want dat krimpt of groeit tegelijk.
   const W = V.clientWidth, H = V.clientHeight, [x, y] = plek || podRand(), [vx, vy] = pod.rand || [x, y], R = Math.hypot(Math.max(x, W - x), Math.max(y, H - y)) + 20, g = el('span'); g.style.backgroundColor = kleur; V.append(g);
   g.animate([{ clipPath: `circle(0px at ${vx}px ${vy}px)` }, { clipPath: `circle(${R}px at ${x}px ${y}px)` }], { duration: PGOLF, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'both' }).onfinish = () => { V.style.backgroundColor = kleur; for (const n of [...V.children]) { n.remove(); if (n === g) break; } };
