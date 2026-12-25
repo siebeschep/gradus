@@ -84,19 +84,19 @@ const examenNaam = e => kortVak(e.vak) || e.naam || 'Examen', examenUur = e => e
 const overDagen = d => { const n = inDagen(d); return n <= 0 ? 'vandaag' : n === 1 ? 'morgen' : `over ${n} dagen`; };
 const datumLang = s => new Date(s + 'T12:00').toLocaleDateString('nl-BE', { day: 'numeric', month: 'long' });
 // Je punt voor dit examen, zodra het er is.
-const examenPunt = e => e.vak && lijst('punt').find(p => vakSleutel(p.vak) === vakSleutel(e.vak) && (p.onderdeel === 'PW' || EXAMENLES.test(p.titel || '')) && p.score && String(p.datum || '') >= tijdVan(e).sleutel);
+const examenPunt = e => e.vak && lijst('punt').find(p => zelfdeVak(p.vak, e.vak) && (p.onderdeel === 'PW' || EXAMENLES.test(p.titel || '')) && p.score && String(p.datum || '') >= tijdVan(e).sleutel);
 const examenActies = e => [['Details', () => detailItem(e)], !examenVoorbij(e) && kanLeren() && !timer() && ['Nu leren', () => leerNu(e)], !examenVoorbij(e) && kanLeren() && ['Leren inplannen', () => inplanVenster(e)], !BEKIJK && e.rij?.bron && ['Dit is geen examen', () => verbergExamen(e)], wijzigActie('agenda', e)];
 const verbergExamen = e => { const was = inst.examen?.verberg || []; doe(async () => { await bewaarExamen({ verberg: [...new Set([...was, ...(e.leden || [e.id])])] }); toast(`${examenNaam(e)} staat niet meer bij je examens.`, () => doe(() => bewaarExamen({ verberg: was }))); }); };
 
 // Eén blokje per examen: afgevinkt als het voorbij is, met een ring rond het volgende.
 function examenStrook(s, klein) {
-  const n = el(klein ? 'div' : 'div', 'xstrook' + (klein ? ' klein_' : ''), ...s.alles.map(e => { const af = examenVoorbij(e), k = knop('xblok' + (af ? ' af_' : e === s.volg ? ' volg_' : ''), () => detailItem(e), af ? teken_('vink') : vakTegel(e.vak || e.naam)); k.setAttribute('aria-label', `${examenNaam(e)}, ${af ? 'voorbij' : overDagen(e.van)}`); if (muis()) k.dataset.tip = `${examenNaam(e)}, ${af ? 'voorbij' : overDagen(e.van)}`; return vakKleur(k, e.vak || e.naam); }));
-  n.style.setProperty('--n', s.alles.length); return n;
+  const n = el('div', 'xstrook' + (klein ? ' klein_' : ''), ...s.alles.map(e => { const af = examenVoorbij(e), k = knop('xblok' + (af ? ' af_' : e === s.volg ? ' volg_' : ''), () => detailItem(e), af ? teken_('vink') : vakTegel(e.vak || e.naam)); k.setAttribute('aria-label', `${examenNaam(e)}, ${af ? 'voorbij' : overDagen(e.van)}`); if (muis()) k.dataset.tip = `${examenNaam(e)}, ${af ? 'voorbij' : overDagen(e.van)}`; return vakKleur(k, e.vak || e.naam); }));
+  n.style.setProperty('--n', smal() && s.alles.length > 8 ? Math.ceil(s.alles.length / 2) : s.alles.length); if (s.alles.length > 8) n.classList.add('veel_'); return n;
 }
 const examenTelling = s => !s.alles.length ? '' : !s.af ? telTekst(s.alles.length, 'examen', 'examens') : !s.komend.length ? 'Alles achter de rug' : `${s.af} van ${s.alles.length} achter de rug`;
 function examenKop() {
   const s = examenStand(), terug = smal() ? () => gaNaar('vandaag') : null; if (!s) return { titel: 'Examens', terug, kleur: smal() ? KOPKLEUR.vandaag : undefined, op: '#16181D' };
-  const { van, tot } = s.p, zelfde = van.slice(0, 7) === tot.slice(0, 7), plus = BEKIJK || smal() ? [] : [knop('nupil', () => nieuwExamen(s.p), '+ Examen')];
+  const { van, tot } = s.p, zelfde = van.slice(0, 7) === tot.slice(0, 7), plus = BEKIJK || smal() || !s.alles.length ? [] : [knop('nupil', () => nieuwExamen(s.p), '+ Examen')];
   return { titel: 'Examens', sub: van === tot ? hoofd(volDatum(van + 'T00:00')) : `${zelfde ? Number(van.slice(8)) : datumLang(van)} tot en met ${datumLang(tot)}`, terug, kleur: smal() ? KOPKLEUR.vandaag : undefined, op: '#16181D', knoppen: plus, onder: s.alles.length ? el('div', 'xkop', el('b', '', examenTelling(s)), examenStrook(s)) : null };
 }
 // Het eerstvolgende examen, groot, met hoever je staat met leren.
@@ -122,10 +122,10 @@ function examenDagen(s) {
 }
 // Laptop: je examens in een weekrooster.
 function examenWeken(s) {
-  const dagen = s.alles.map(e => dag0(e.van)), eerst = maandagVan(new Date(Math.min(...dagen))), laatst = new Date(Math.max(...dagen)), weekend = dagen.some(d => [0, 6].includes(d.getDay())), k = weekend ? 7 : 5, uit = [];
+  const dagen = s.alles.map(e => dag0(e.van)), eerst = maandagVan(new Date(Math.min(...dagen))), laatst = new Date(Math.max(...dagen)), k = dagen.some(d => d.getDay() === 0) ? 7 : dagen.some(d => d.getDay() === 6) ? 6 : 5, uit = [];
   for (let m = eerst; m <= laatst; m = plusDagen(m, 7)) uit.push(el('div', 'xweek k' + k, ...Array.from({ length: k }, (_, i) => {
     const d = plusDagen(m, i), l = s.alles.filter(e => +dag0(e.van) === +d), leer = leerbOp(d).reduce((a, x) => a + x.min, 0), nu = isVandaag(d), voorbij = d < dag0(new Date()), buiten = d < Math.min(...dagen) || d > laatst;
-    return el('div', 'xdag' + (nu ? ' nu_' : '') + (voorbij ? ' weg_' : '') + (buiten ? ' buiten_' : ''), el('div', 'xdagkop', el('b', '', hoofd(d.toLocaleDateString('nl-BE', { weekday: 'short' }).replace('.', ''))), el('span', '', String(d.getDate())), nu ? el('i', '', 'Vandaag') : null),
+    return el('div', 'xdag' + (nu ? ' nu_' : '') + (voorbij ? ' weg_' : '') + (buiten ? ' buiten_' : ''), el('div', 'xdagkop', el('b', '', hoofd(d.toLocaleDateString('nl-BE', { weekday: 'short' }).replace('.', ''))), el('span', '', String(d.getDate())), nu ? el('i', '', el('span', '', 'Vandaag')) : null),
       ...l.map(e => { const af = examenVoorbij(e), p = af && examenPunt(e), t = knop('xcel' + (af ? ' af_' : ''), () => detailItem(e), el('span', 'xcelkop', vakTegel(e.vak || e.naam, af), af ? (p ? el('b', 'score', p.score) : teken_('vink')) : el('span', '', e.heleDag ? 'Hele dag' : uur(e.van))), el('b', '', examenNaam(e)), el('span', '', [metDuur(e) && 'tot ' + uur(e.tot), plaats(e.lokaal)].filter(Boolean).join(', '))); if (e.vak && e.naam) t.dataset.tip = e.naam; return metMenu(metOpen(vakKleur(t, e.vak || e.naam), 'a' + e.id, () => detailItem(e)), () => examenActies(e)); }),
       !l.length && !voorbij && !buiten ? kanLeren() ? knop('xcelvrij', () => { naarDag(d); agBeeld = 'planner'; gaNaar('agenda'); }, leer ? duurKort(leer) + ' leren' : 'Leerdag') : el('div', 'xcelvrij', 'Leerdag') : leer && !voorbij ? el('span', 'xcelleer', duurKort(leer) + ' leren') : null);
   })));
@@ -137,7 +137,7 @@ const examenZij = () => !examenNu() ? [] : [['Bekijken', ...[['vandaag', 'Vandaa
 let xafOpen = false;
 function examenScherm() {
   const s = examenStand(), plus = BEKIJK ? null : knop('knop', () => nieuwExamen(s?.p), '+ Examen'), weg = (inst.examen?.verberg || []).length;
-  if (!s || !s.alles.length) return [ileeg(s ? 'Nog geen examens in je rooster' : 'Er is nu geen examenperiode', s ? GEEN_EXAMENS : 'Twee weken voor je eerste examen vind je hier je rooster.', plus)];
+  if (!s || !s.alles.length) { const n = ileeg(s ? 'Nog geen examens in je rooster' : 'Er is nu geen examenperiode', s ? GEEN_EXAMENS : 'Twee weken voor je eerste examen vind je hier je rooster.', plus); n.classList.add('xleeg'); return [n]; }
   const terug = weg && !BEKIJK ? knop('deelknop xterug', () => doe(() => bewaarExamen({ verberg: [] })), `Zet ${telTekst(weg, 'weggehaald item', 'weggehaalde items')} terug`) : null, einde = s.komend.length ? null : el('div', 'vrijkaart', icoonTegel('beker', 'groot'), el('div', '', el('b', '', 'Alles achter de rug'), el('span', '', `${telTekst(s.alles.length, 'examen', 'examens')} gedaan. Je punten komen hier vanzelf bij.`)));
   if (!smal()) return [el('div', 'xkolommen', el('div', 'xlinks', einde, examenWeken(s), terug), s.volg ? el('div', 'xrechts', examenGroot(s.volg), examenLeer(s)) : null)];
   const af = s.alles.filter(examenVoorbij), klap = af.length ? nfKlap(xafOpen || !s.komend.length, el('div', 'xaf', ...af.map(examenTegel))) : null, kk = af.length && s.komend.length ? knop('nfmeer', () => { xafOpen = !xafOpen; kk.setAttribute('aria-expanded', xafOpen); klap.zet(xafOpen); }, el('span', 'groei', el('span', '', `${af.length} achter de rug`)), ikoon('M6 9l6 6 6-6')) : null; kk?.setAttribute('aria-expanded', xafOpen);

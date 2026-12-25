@@ -27,7 +27,7 @@ const isToets = t => t.soort === 'taak' ? soortTaak(t) === 'Toets' : isExamenNu(
 const telTekst = (n, een, meer) => n === 1 ? `1 ${een}` : `${n} ${meer}`;
 // "3 toetsen en 1 taak"
 function telItems(l) {
-  const x = new Set(l.filter(e => e.soort !== 'taak' && isToets(e)).map(e => e.vak || e.id)).size, t = l.filter(e => e.soort === 'taak' && isToets(e)).length, k = l.filter(e => e.soort === 'taak' && !isToets(e)).length;
+  const ex = l.filter(e => isToets(e) && (e.soort !== 'taak' || isExamenNu(e))), x = new Set(ex.map(e => e.vak || e.id)).size, t = l.filter(e => e.soort === 'taak' && isToets(e) && !ex.includes(e)).length, k = l.filter(e => e.soort === 'taak' && !isToets(e)).length;
   return [x && telTekst(x, 'examen', 'examens'), t && telTekst(t, 'toets', 'toetsen'), k && telTekst(k, 'taak', 'taken')].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' en $1');
 }
 
@@ -166,7 +166,7 @@ function weekTegel(b, d, hoog, smal_) {
   const merk = merkVan(b), t = toont(), soort = soortBlok(b), toets = (b.examen || b.taken.some(x => soortTaak(x) === 'Toets')) && t.toets, nu = isVandaag(d) && nuMin() >= b.van && nuMin() < b.tot, voorbij = dag0(d) < dag0(new Date()) || (isVandaag(d) && nuMin() >= b.tot);
   const k = knop(['wtegel', toets && 'toets_', voorbij && 'voorbij', nu && 'bezig', soort === 'leer' && 'leer', soort === 'afspraak' && 'afspraak', hoog < 66 && 'laag', smal_ && 'nauw'].filter(Boolean).join(' '), openBlok(b),
     el('span', 'wkop', b.les.vak ? vakTegel(b.les.vak, voorbij || soort === 'leer') : icoonTegel(soort === 'leer' ? 'klok' : 'kalender'), el('span', 'wuur', klok(b.van), el('span', 'wtot', ' tot ' + klok(b.tot))), merk ? el('span', 'merkje', merk) : null),
-    el('b', '', blokNaam(b).replace(/^Lichamelijke opvoeding$/i, 'LO')), soort === 'leer' ? el('span', '', 'Leren, ' + duurKort(b.leer.min)) : plaats(b.les.lokaal) ? el('span', '', plaats(b.les.lokaal)) : null,
+    el('b', '', (b.examen && b.les.vak ? kortVak(b.les.vak) : blokNaam(b)).replace(/^Lichamelijke opvoeding$/i, 'LO')), soort === 'leer' ? el('span', '', 'Leren, ' + duurKort(b.leer.min)) : plaats(b.les.lokaal) ? el('span', '', plaats(b.les.lokaal)) : null,
     hoog > 112 && b.les.vak && b.les.naam && soort !== 'leer' ? el('span', 'wover', b.les.naam) : null, nu && hoog > 120 ? el('b', 'wnog', hoofd(nogTijd(b.tot - nuMin()))) : null);
   vakKleur(k, b.les.vak || ''); const uitleg = [blokNaam(b), `${klok(b.van)} tot ${klok(b.tot)}`, plaats(b.les.lokaal)].filter(Boolean).join(', '); if (smal_ || hoog < 66) k.dataset.tip = uitleg;
   k.setAttribute('aria-label', [uitleg, merk].filter(Boolean).join(', '));
@@ -317,7 +317,7 @@ const dagVan = d => { const x = new Date(d); x.setHours(8, 25, 0, 0); return x.t
 function dagTegel(b, bezig) {
   const soort = soortBlok(b), toets = isToetsBlok(b), open = lesOpen === b.les.id, merk = merkVan(b), id = 'les' + b.les.id;
   const kop = knop('dagtegelkop', () => { if (soort !== 'les' && soort !== 'examen') return openBlok(b)(); lesOpen = open ? null : b.les.id; klapLes(tegel_, b, bezig); },
-    b.les.vak ? vakTegel(b.les.vak, soort === 'leer') : icoonTegel('kalender'), el('span', 'groei', el('b', '', merk ? blokNaam(b).replace(/^Lichamelijke opvoeding$/i, 'LO') : blokNaam(b)), el('span', 'knip', [soort === 'leer' ? 'Leren, ' + duurKort(b.leer.min) : plaats(b.les.lokaal), bezig ? nogTijd(b.tot - nuMin()) : soort === 'leer' ? vakKaal(b.les.vak) : b.les.vak && b.les.naam].filter(Boolean).join(', '))), merk ? el('span', 'merkje', merk) : null, el('span', 'tijden', el('b', '', klok(b.van)), klok(b.tot)));
+    b.les.vak ? vakTegel(b.les.vak, soort === 'leer') : icoonTegel('kalender'), el('span', 'groei', el('b', '', b.examen && b.les.vak ? kortVak(b.les.vak) : merk ? blokNaam(b).replace(/^Lichamelijke opvoeding$/i, 'LO') : blokNaam(b)), el('span', 'knip', [soort === 'leer' ? 'Leren, ' + duurKort(b.leer.min) : plaats(b.les.lokaal), bezig ? nogTijd(b.tot - nuMin()) : soort === 'leer' ? vakKaal(b.les.vak) : b.les.vak && b.les.naam].filter(Boolean).join(', '))), merk ? el('span', 'merkje', merk) : null, el('span', 'tijden', el('b', '', klok(b.van)), klok(b.tot)));
   if (soort === 'les' || soort === 'examen') kop.setAttribute('aria-expanded', open);
   const tegel_ = el('div', ['dagtegel', toets && 'toets_', bezig && 'bezig', soort === 'leer' && 'leer', soort === 'afspraak' && 'afspraak', open && 'open'].filter(Boolean).join(' '), kop);
   vakKleur(tegel_, b.les.vak || ''); tegel_.dataset.les = id; metMenu(tegel_, () => blokActies(b));
