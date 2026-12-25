@@ -226,6 +226,7 @@ function maakBlad(d) {
 // Een beweging die nog bezig is, gaat verder waar ze was. De curve is die van het toetsenbord op iPhone.
 const vloeiLoopt = new WeakMap();
 function vloeiMee(doe, wat = '.lknoppen,.lstap:not(.wegstap,[hidden])>*,.instelstap>*') {
+  if (typeof $ === 'undefined') return doe(); // de app laadt nog
   const vak = $('instel')?.open ? $('instel') : $('aanmelden')?.hidden === false ? $('aanmelden') : null; if (!vak || !smal() || rustig()) return doe();
   const voor = [...vak.querySelectorAll(wat)].map(n => [n, n.getBoundingClientRect()]).filter(([, r]) => r.height); doe();
   for (const [n, r] of voor) {
