@@ -328,7 +328,7 @@ async function fotosVan(id) {
   return Array.isArray(data) ? data : [];
 }
 const fotoRij = (fotos, weg) => el('div', 'fotos', ...fotos.map(f => { const img = Object.assign(el('img'), { src: f.data, alt: 'Foto bij notitie' });
-  return el('figure', '', weg ? img : knop('fotoknop', () => img.classList.toggle('groot'), img), weg ? Object.assign(knop('pen', () => weg(f), '✕'), { ariaLabel: 'Foto verwijderen' }) : null); }));
+  return el('figure', '', weg ? img : Object.assign(knop('fotoknop', () => toonFoto(fotos.map((x, i) => ({ id: x.id ?? i, naam: `Foto ${i + 1}.jpg`, titel: `Foto ${i + 1}`, src: async () => x.data })), f.id ?? fotos.indexOf(f), img), img), { ariaLabel: 'Foto groot bekijken' }), weg ? Object.assign(knop('pen', () => weg(f), '✕'), { ariaLabel: 'Foto verwijderen' }) : null); }));
 function bekijkNotitie(vak, n) {
   const d = $('venster'), kop = el('h3', '', n.titel || 'Zonder titel'); kop.id = 'vtitel';
   const vink = (nr, ja) => doe(async () => {

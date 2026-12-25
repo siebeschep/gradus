@@ -67,7 +67,14 @@ async function grUrl(b, download) {
   if (error) throw new Error(error.message);
   grUrls[k] = { url: data.signedUrl, tot: nu + 3000e3 }; return data.signedUrl;
 }
+// Alle foto's van de groep op volgorde, zodat je kan doorvegen.
+function grToonFoto(b, klein) {
+  const g = gr.lijst.find(x => x.id === b.groep_id) || {}, l = (gr.bst || []).filter(grIsFoto).sort((p, q) => new Date(p.aangemaakt) - new Date(q.aangemaakt));
+  toonFoto((l.some(x => x.id === b.id) ? l : [b]).map(x => ({ id: x.id, naam: x.naam, titel: x.door === gr.ik ? 'Jij' : gr.namen[x.door] || 'Iemand', sub: `${chatDag(x.aangemaakt)} om ${uurVan(x.aangemaakt)}`, src: () => grUrl(x),
+    acties: () => [x.door !== gr.ik && ['Melden', () => melden('bestand', x.id)], kanWeg(g, x) && ['Verwijderen', () => grBestandWeg(g, x), true]].filter(Boolean) })), b.id, klein);
+}
 function grOpen(b) {
+  if (grIsFoto(b)) return grToonFoto(b, document.querySelector(`[data-foto="${CSS.escape(String(b.id))}"] img`));
   doe(async () => { const a = Object.assign(document.createElement('a'), { href: await grUrl(b, !grIsFoto(b)), target: '_blank', rel: 'noopener noreferrer' }); document.body.append(a); a.click(); a.remove(); });
 }
 const grBestandWeg = async (g, b, na) => {
@@ -205,6 +212,6 @@ function bewerkGedeeld(g, n) {
 }
 function grFoto(b, klein) {
   const i = el('img', ''); i.alt = b.naam; i.loading = 'lazy'; i.onload = () => { k.classList.remove('laadt_'); const v = gr.vak; if (v?.onder && v.lijst.contains(i)) v.lijst.scrollTop = v.lijst.scrollHeight; };
-  const k = knop('fotostuk laadt_' + (klein ? ' klein_' : ''), () => grOpen(b), i), mis = () => { k.classList.remove('laadt_'); k.replaceChildren(el('span', '', b.naam)); }; i.onerror = mis; k.setAttribute('aria-label', 'Open foto ' + b.naam);
+  const k = knop('fotostuk laadt_' + (klein ? ' klein_' : ''), () => grToonFoto(b, i), i), mis = () => { k.classList.remove('laadt_'); k.replaceChildren(el('span', '', b.naam)); }; i.onerror = mis; k.setAttribute('aria-label', 'Open foto ' + b.naam); k.dataset.foto = b.id;
   grUrl(b).then(u => { i.src = u; }, mis); return k;
 }
