@@ -4,8 +4,12 @@
 // ---------- de dag ----------
 // Lessen van één dag. Twee uur na elkaar hetzelfde vak is één blok.
 function dagLijst(d) {
-  const items = zichtbareAgenda().filter(e => opDag(e, d) && !(isVrijItem(e) && (e.heleDag || !metDuur(e)))), uit = [];
-  for (const b of dagBlokken(items)) {
+  const items = zichtbareAgenda().filter(e => opDag(e, d) && !(isVrijItem(e) && (e.heleDag || !metDuur(e))));
+  return voegSamen(dagBlokken(items));
+}
+function voegSamen(blokken) {
+  const uit = [];
+  for (const b of blokken) {
     if (!b.les) continue;
     const v = uit.at(-1);
     if (v && b.les.vak && v.les.vak === b.les.vak && !v.examen && !b.examen && b.van >= v.tot - 1 && b.van - v.tot <= 5) { v.tot = b.tot; v.uren++; v.taken.push(...b.taken); v.alle.push(...b.alle); if (!v.les.naam && b.les.naam) v.les = b.les; }
@@ -27,7 +31,7 @@ const naamBlok = b => b.examen ? examenTitel(b.les) : vakKaal(b.les.vak) || b.le
 const plaats = t => t ? (/^\d/.test(t) ? 'Lokaal ' + t : t) : '';
 const infoBlok = b => [plaats(b.les.lokaal), b.les.vak && b.les.naam].filter(Boolean).join(', ');
 const isToetsBlok = b => b.examen || b.taken.some(t => soortTaak(t) === 'Toets');
-const nogTijd = m => m < 60 ? `nog ${m} min` : `nog ${Math.floor(m / 60)} u ${String(m % 60).padStart(2, '0')}`;
+const nogTijd = m => m < 60 ? `nog ${m} min` : `nog ${Math.floor(m / 60)} u${m % 60 ? ' ' + String(m % 60).padStart(2, '0') : ''}`;
 
 // Wat moet er klaar zijn voor de volgende schooldag: taken en de boekentas.
 function voorMorgen(volg) {
@@ -83,7 +87,7 @@ function taakRij(t) {
   }, teken_('vink'));
   v.setAttribute('role', 'checkbox'); v.setAttribute('aria-checked', !!t.klaar); v.setAttribute('aria-label', titelTaak(t) + ' afvinken'); v.disabled = !!BEKIJK;
   const d = new Date(t.van), wanneer_ = [dagTekst(d), !t.heleDag && uur(t.van)].filter(Boolean).join(' '); // de dag eerst: die mag nooit wegvallen
-  const rij = el('div', 'taakrij' + (t.klaar ? ' af' : ''), v, knop('groei rijtekst', () => detailItem(t), el('b', '', titelTaak(t)), el('span', 'knip', hoofd([wanneer_, vakKaal(t.vak)].filter(Boolean).join(', ')))), soort === 'Taak' || soort === 'To-do' ? null : el('span', 'merkje ' + soort.toLowerCase(), soort));
+  const rij = el('div', 'taakrij' + (t.klaar ? ' af' : ''), v, knop('groei rijtekst', () => detailItem(t), el('b', '', titelTaak(t)), el('span', 'knip', hoofd([wanneer_, vakKaal(t.vak)].filter(Boolean).join(', ')))), soort === 'Taak' || soort === 'To-do' ? null : el('span', 'merkje s-' + soort.toLowerCase(), soort));
   if (t.rij?.id !== undefined) rij.dataset.flip = 'k' + t.rij.id;
   return metOpen(metMenu(vakKleur(rij, t.vak), () => taakActies(t)), 'a' + t.id, () => detailItem(t));
 }
@@ -92,7 +96,7 @@ const dagenTekst = n => n === 0 ? 'vandaag' : n === 1 ? 'morgen' : n + ' dagen';
 
 // De dag als één strook: hoe langer de les, hoe breder.
 function dagStrook(l, d) {
-  const naar = () => { week = Math.round((maandagVan(d) - maandagVan(new Date())) / 6048e5); dagNr = Math.min(4, (d.getDay() + 6) % 7); gaNaar('agenda'); };
+  const naar = () => { week = Math.round((maandagVan(d) - maandagVan(new Date())) / 6048e5); dagNr = (d.getDay() + 6) % 7; agBeeld = 'week'; gaNaar('agenda'); };
   const k = knop('dagstrook', naar, ...l.map(b => { const s = el('span', isToetsBlok(b) ? 'toets_' : '', b.les.vak ? vakTegel(b.les.vak, false) : icoonTegel('kalender')); s.style.flexGrow = Math.max(1, Math.round((b.tot - b.van) / 45)); return vakKleur(s, b.les.vak || ''); }));
   k.setAttribute('aria-label', `${hoofd(dagNaam(d))}: ` + l.map(b => `${naamBlok(b)} om ${klok(b.van)}`).join(', ') + '. Open in je agenda'); return k;
 }
@@ -123,10 +127,11 @@ const VDELEN = {
     const nieuw_ = BEKIJK ? '' : deelKnop('+ Taak', () => bewerk('agenda', null, { soort: 'taak' })), uit = [];
     if (nu_.length) uit.push(deel('Vandaag nog', nieuw_, ...nu_.map(taakRij)));
     if (bijna.length) uit.push(deel('Tegen ' + (volg ? dagNaam(volg.d) : 'morgen'), uit.length ? '' : nieuw_, ...bijna.map(taakRij)));
-    if (later.length) uit.push(deel(uit.length ? 'Later' : 'Binnenkort', uit.length ? '' : nieuw_, ...later.slice(0, uit.length ? 3 : 5).map(taakRij), later.length > 5 ? deelKnop(`Nog ${later.length - (uit.length ? 3 : 5)} in je agenda`, () => { toonTodo = true; gaNaar('agenda'); }) : null));
+    if (later.length) uit.push(deel(uit.length ? 'Later' : 'Binnenkort', uit.length ? '' : nieuw_, ...later.slice(0, uit.length ? 3 : 5).map(taakRij), later.length > 5 ? deelKnop(`Nog ${later.length - (uit.length ? 3 : 5)} in je agenda`, () => { agBeeld = 'lijst'; gaNaar('agenda'); }) : null));
     if (!uit.length) uit.push(deel('Te doen', nieuw_, el('p', 'stil_', 'Niets te doen. Geniet ervan.')));
     const doos = el('div', 'deelgroep', ...uit); return doos;
   },
+  leren: () => leerVandaag(),
   boekentas: () => {
     if (!aan('agenda') || !aan('boekentas')) return null;
     const kaart_ = boekentasKaart(); if (!kaart_) return null;
@@ -181,8 +186,8 @@ function puntRij(p, nieuw_) {
 }
 
 // ---------- volgorde en tonen ----------
-const VSTANDAARD = ['les', 'binnenkort', 'nieuwepunten', 'alarm', 'boekentas', 'examens', 'punten', 'berichten', 'aftellen', 'vakantie', 'streak', 'kpis'];
-const VNAAM = () => ({ les: 'Je lessen', binnenkort: 'Te doen', nieuwepunten: 'Nieuwe punten', alarm: 'Let op', boekentas: 'Boekentas', examens: 'Examens', punten: isHoger() ? '2e zit' : 'Laatste punten', berichten: 'Nieuwe berichten', aftellen: 'Aftellen', vakantie: 'Vrije dagen', streak: 'Studeren', kpis: 'Overzicht' });
+const VSTANDAARD = ['les', 'binnenkort', 'leren', 'nieuwepunten', 'alarm', 'boekentas', 'examens', 'punten', 'berichten', 'aftellen', 'vakantie', 'streak', 'kpis'];
+const VNAAM = () => ({ les: 'Je lessen', binnenkort: 'Te doen', leren: 'Leren', nieuwepunten: 'Nieuwe punten', alarm: 'Let op', boekentas: 'Boekentas', examens: 'Examens', punten: isHoger() ? '2e zit' : 'Laatste punten', berichten: 'Nieuwe berichten', aftellen: 'Aftellen', vakantie: 'Vrije dagen', streak: 'Studeren', kpis: 'Overzicht' });
 const vandaagWeg = () => new Set([...(inst.vandaag?.uit || []), ...(inst.vandaag?.aan ? [] : ['kpis'])]); // het overzicht staat al bij Vakken: enkel als je het zelf aanzet
 function vandaagVolgorde() {
   const eigen = (inst.vandaag?.volgorde || []).filter(k => VDELEN[k]), uit = [...eigen];

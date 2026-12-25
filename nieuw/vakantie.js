@@ -45,18 +45,5 @@ function valtWeg(e, periodes) {
   const d = dagSleutel(dag0(e.van));
   return periodes.some(p => d >= p.van && d <= p.tot && (!p.uren || (!!e.tot && minuten(e.tot) > p.uren[0] && minuten(e.van) < p.uren[1])));
 }
-const vrijePil = p => p.item ? knop('vakpil', () => detailItem(p.item), p.naam) : el('span', 'vakpil', p.naam);
 
 // ---------- blok op het Vandaag-scherm ----------
-function vakantieKaart() {
-  const periodes = vrijPeriodes().filter(p => !p.uren), vandaag = dag0(new Date()), k = dagSleutel(vandaag);
-  const nu = vrijOp(vandaag, periodes), dagen = d => Math.round((dag0(d + 'T00:00') - vandaag) / 864e5);
-  const p = nu || periodes.find(x => x.van > k);
-  if (!p) return null;
-  const n = nu ? dagen(p.tot) : dagen(p.van);
-  const bereik = p.van === p.tot ? volDatum(p.van + 'T00:00') : `${volDatum(p.van + 'T00:00')} t.e.m. ${volDatum(p.tot + 'T00:00')}`;
-  const rij = el('div', 'examenregel',
-    el('div', 'examentel', el('b', '', nu && !n ? '!' : String(n)), el('span', '', nu ? (n ? `${n === 1 ? 'dag' : 'dagen'} nog` : 'vandaag') : n === 1 ? 'dag' : 'dagen')),
-    el('div', 'groei', el('b', '', p.naam), el('small', 'mut', bereik), nu ? el('small', '', 'Geen lessen. Geniet ervan.') : null));
-  return kaart(nu ? 'Vakantie' : 'Volgende vakantie', p.item ? klikbaar(rij, () => detailItem(p.item)) : rij);
-}

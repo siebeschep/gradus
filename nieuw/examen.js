@@ -138,18 +138,6 @@ function examenInstelKaart() {
 }
 
 // ---------- volgende les ----------
-function volgendeLesKaart() {
-  const nu = new Date(), alle = zichtbareAgenda(), lessen = alle.filter(e => e.soort === 'les' && !e.heleDag && e.tot && new Date(e.tot) > nu);
-  const eerste = lessen[0];
-  // Dubbele regels van hetzelfde lesuur: die met een onderwerp wint.
-  const les = eerste && (lessen.find(e => e.van === eerste.van && e.vak === eerste.vak && e.naam) || eerste);
-  const ook = alle.filter(e => e.soort === 'andere' && e.type !== 'Algemeen' && !(e.heleDag && isVrijItem(e)) && +laatsteDag(e) === +dag0(e.van) && +dag0(e.van) === +dag0(nu) && (e.heleDag || new Date(e.tot || e.van) > nu));
-  const vrij = vrijOp(nu);
-  return kaart('Volgende les',
-    vrij ? el('p', '', `${vrij.naam} · vandaag geen lessen`) : null,
-    ...(les ? [el('p', 'mut', new Date(les.van) <= nu ? 'Nu bezig' : +dag0(les.van) === +dag0(nu) ? 'Vandaag' : volDatum(les.van)), lesBlok(les)] : [leeg('Geen lessen gepland.')]),
-    ...(ook.length ? [el('h4', '', 'Vandaag ook'), ...ook.map(lesBlok)] : []));
-}
 
 // ---------- volgorde van het Vandaag-scherm ----------
 const blokNamen = () => ({ alarm: 'Let op', kpis: 'Overzichtcijfers', nieuwepunten: 'Nieuwe punten', examens: 'Examens', vakantie: 'Vakantie', boekentas: 'Boekentas', les: 'Volgende les', binnenkort: isHoger() ? 'Deadlines' : 'Binnenkort', aftellen: 'Aftellers', streak: 'Streak', punten: isHoger() ? '2e zit' : 'Laatste punten' });
@@ -157,24 +145,6 @@ const BREED = ['alarm', 'kpis'];
 function blokVolgorde() {
   const alle = Object.keys(blokNamen()), uit = (inst.vandaag?.volgorde || []).filter(k => alle.includes(k));
   alle.forEach((k, i) => { if (!uit.includes(k)) uit.splice(i, 0, k); });
-  return uit;
-}
-// Op de laptop om en om in twee kolommen; op de gsm onder elkaar, in precies jouw volgorde.
-function vandaagBlokken(maak) {
-  const weg = new Set(inst.vandaag?.uit || []), uit = [];
-  let rij = [];
-  const sluit = () => {
-    if (!rij.length) return;
-    const kol = [el('div'), el('div')];
-    rij.forEach((n, i) => { n.style.order = i; kol[i % 2].append(n); });
-    uit.push(el('div', 'kolommen vblokken', ...kol)); rij = [];
-  };
-  for (const k of blokVolgorde()) {
-    const n = !weg.has(k) && maak[k]?.();
-    if (!n) continue;
-    if (BREED.includes(k)) { sluit(); uit.push(n); } else rij.push(n);
-  }
-  sluit();
   return uit;
 }
 function vandaagInstelKaart() {

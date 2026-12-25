@@ -57,7 +57,7 @@ document.addEventListener('contextmenu', e => {
 const itemWeg = r => async () => { if (await bevestig('Dit item verwijderen?')) doe(() => verwijderItem(r)); };
 const wijzigActie = (soort, x) => x.rij?.bron && !BEKIJK ? ['Fout melden', () => bewerk(soort, x)] : ['Aanpassen', () => bewerk(soort, x)];
 const taakActies = t => [[t.klaar ? 'Toch niet af' : 'Afvinken', () => zetKlaar(t)], ['Details', () => detailItem(t)],
-  !t.klaar && !BEKIJK && !t.groepTaak && aan('focus') && !timer() && ['Focus hierop', () => { zetKeuze({ voor: 't:' + t.id }); scherm = 'focus'; teken(); naarHoogte(0); }],
+  !t.klaar && !BEKIJK && !t.groepTaak && aan('focus') && !timer() && ['Focus hierop', () => leerNu(t)], !t.klaar && kanLeren() && !t.groepTaak && isToets(t) && new Date(t.van) > new Date() && ['Leren inplannen', () => inplanVenster(t)],
   !t.groepTaak && wijzigActie('agenda', t), t.rij && !t.rij.bron && !t.groepTaak && ['Verwijderen', itemWeg(t.rij), true]];
 const puntActies = p => [['Details', () => detailPunt(p)], [isFormatief(p) ? 'Toch laten meetellen' : 'Formatief maken', () => zetFormatief(p)], wijzigActie('punt', p), p.rij && !p.rij.bron && ['Verwijderen', itemWeg(p.rij), true]];
 
@@ -306,7 +306,7 @@ const snelPunt = () => isHoger() ? ['Vak toevoegen', () => nieuwVak()] : ['Punt 
 function navSnel(n) {
   const open = [NAAM(n) + ' openen', () => gaNaar(n)];
   return { vandaag: [open, snelTaak, ['Zoeken', openPalet]], punten: [open, snelPunt(), lijst('rapport').length && ['Rapport bekijken', () => { weergave = 'rapport'; gaNaar('punten'); }]],
-    agenda: [open, snelTaak, ['Naar deze week', () => { week = 0; dagNr = null; toonTodo = false; gaNaar('agenda'); }], smal() && ['To-do', () => { toonTodo = true; gaNaar('agenda'); }]],
+    agenda: [open, snelTaak, ['Naar deze week', () => { week = 0; dagNr = null; agBeeld = 'week'; gaNaar('agenda'); }], ['Maand', () => { agBeeld = 'maand'; gaNaar('agenda'); }], ['Lijst', () => { agBeeld = 'lijst'; gaNaar('agenda'); }], !smal() && ['Studieplanner', () => { agBeeld = 'planner'; gaNaar('agenda'); }]],
     groepen: [open, ['Nieuwe groep', () => { gaNaar('groepen'); nieuweGroep(); }], ['Toetreden met code', () => { gaNaar('groepen'); toetreden(); }]],
     profiel: [open, ['Meldingen instellen', () => { gaNaar('profiel'); profielPagina = 'meldingen'; teken(); }], ['Thema en beweging', () => { gaNaar('profiel'); profielPagina = 'account'; teken(); }]] }[n] || [open];
 }
@@ -400,7 +400,3 @@ document.addEventListener('keydown', e => {
   if (e.key.toLowerCase() !== 'n' || e.metaKey || e.ctrlKey || e.altKey || !geladen || smal() || pop || document.querySelector('dialog[open]') || e.target.closest?.('input,textarea,select,[contenteditable]')) return;
   e.preventDefault(); $('voegtoe').focus(); openToevoegen($('voegtoe'));
 });
-function plusKnop() {
-  const k = knop('knop pluskeuze naarplus', () => { if (pop?.van === k) return sluitPop(); openMenu(k.getBoundingClientRect(), Object.entries({ taak: 'Taak', toets: 'Toets', examen: 'Examen', meebrengen: 'Meebrengen', afspraak: 'Afspraak', vrij: 'Vrije dag' }).map(([s, naam]) => [naam, () => { const [soort, type] = AGENDASOORT[s]; bewerk('agenda', null, { soort, type, heleDag: s === 'vrij' }); }]), k); }, '+ Toevoegen');
-  k.setAttribute('aria-haspopup', 'menu'); return k;
-}

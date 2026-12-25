@@ -81,8 +81,11 @@ let kopPlek = null;
 function tekenKop() {
   const s = SCHERMEN[scherm], k = geladen && s.kop ? s.kop() : {}, plek = plekVan(scherm);
   $('titel').textContent = k.titel || s.titel; $('kopsub').textContent = k.sub || ''; $('kopsub').hidden = !k.sub;
+  $('kopsub').querySelector('.nupil')?.remove(); if (k.subknop) $('kopsub').append(k.subknop);
+  document.querySelectorAll('.kopknoppen .kopextra').forEach(n => n.remove()); $('zoekknop').before(...(k.knoppen || []).filter(Boolean).map(n => { n.classList.add('kopextra'); return n; }));
   const delen = PLEKKEN[plek]?.in.filter(x => DEELNAAM[x] && zichtbaar(x)) || [], onder = [];
   if (delen.length > 1) { const seg = el('div', 'seg delen', ...delen.map(x => { const b = knop('', () => gaNaar(x), DEELNAAM[x]); b.setAttribute('aria-pressed', x === scherm); return b; })); onder.push(seg); }
+  if (k.delen) onder.push(k.delen);
   if (k.onder) onder.push(k.onder);
   $('koponder').replaceChildren(...onder); $('koponder').hidden = !onder.length;
   const kop = $('kop'); kop.dataset.scherm = scherm;
