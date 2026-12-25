@@ -654,4 +654,4 @@ dialog.dockijk{touch-action:auto;-webkit-user-select:auto;user-select:auto;backg
 /* ---------- een schuifbalk krijgt altijd een eigen strook van 14 px: hij ligt nooit over tekst of een foto ---------- */
 .chatlijst{margin-right:calc(-1*var(--rand-x));padding-right:var(--rand-x)}
 @media (min-width:821px){.chatkader .chatlijst{margin-right:-14px;padding-right:14px}.samenkolommen>.gesprekken{margin-right:-6px;padding-right:16px}.samenkolommen>.gpaneel{margin-right:-10px;padding-right:16px}}
-@media (min-width:821px){.vakkolommen>.vakpaneel_{margin-right:-4px;padding-right:16px}}
+@media (min-width:821px){.vakkolommen>.vakpaneel_{margin-right:-4px;padding-right:24px}}
