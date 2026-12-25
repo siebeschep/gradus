@@ -469,7 +469,7 @@ const SCHERMEN = {
     return ({ grafiek: grafiekScherm, tabel: tabelScherm, watals: watAlsScherm, rapport: rapportScherm }[vakBeeldNu()] || vakkenOverzicht)();
   } },
   agenda: { titel: 'Agenda', kop: () => agendaKop(), teken: () => agendaTeken(), zij: () => agendaZij() },
-  focus: { titel: 'Focus', teken: () => focusScherm() },
+  focus: { titel: 'Focus', kop: () => focusKop(), teken: () => focusScherm() },
   groepen: { titel: 'Samen', kop: () => samenKop(), zij: () => samenZij(), teken: () => samenScherm() },
   berichten: { titel: 'Samen', kop: () => samenKop(), zij: () => samenZij(), teken: () => samenScherm() },
   bestanden: { titel: 'Bestanden', kop: () => bestandenKop(), zij: () => vakkenZij(), teken: () => bestandenScherm() },
@@ -1050,7 +1050,7 @@ function teken() {
   // Knoppen die zichzelf hertekenen (pijlen, + en −) houden de aandacht.
   if (blijf && !document.querySelector('dialog[open]')) document.querySelector(`[data-blijf="${CSS.escape(blijf)}"]`)?.focus({ preventScroll: true });
 }
-$('timerpil').onclick = () => { scherm = 'focus'; detail = false; teken(); naarHoogte(0); };
+$('timerpil').onclick = () => focusOpen();
 $('onderhoudafmelden').onclick = () => db.auth.signOut({ scope: 'local' });
 $('onderhoudopnieuw').onclick = () => ververs();
 $('wwmelding').onclick = naarWachtwoord;

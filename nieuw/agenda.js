@@ -261,7 +261,10 @@ const detailVenster = (titel, kleur, onder, gegevens, extra, knoppen, sleutel, v
 const sluitDetail = () => { if ($('venster').open) $('venster').close(); };
 const wijzigKnop = e => { const fout_ = e.rij?.bron && !BEKIJK; return knop(fout_ ? 'meldklein' : 'knop stil', () => { sluitDetail(); bewerk('agenda', e); }, fout_ ? 'Klopt er iets niet?' : 'Aanpassen'); };
 const kanLeren = () => aan('focus') && !BEKIJK;
-function leerNu(t, min) { sluitDetail(); if (timer()) { scherm = 'focus'; teken(); naarHoogte(0); return toast('Er loopt al een timer.'); } zetKeuze({ voor: 't:' + t.id, ...(min ? { modus: 'vrij', minuten: min } : {}) }); gaNaar('focus'); }
+function leerNu(t, min) {
+  sluitDetail(); if (timer()) { focusOpen(); return toast('Er loopt al een timer.'); }
+  zetKeuze({ voor: 't:' + t.id, ...(min ? { modus: 'vrij', minuten: min } : {}) }); if (min) startTimer(); else gaNaar('focus'); // een ingepland leerblok start meteen
+}
 const detailDeel = (naam, rechts, ...x) => el('section', '', el('div', 'detailkop_', el('h4', '', naam), rechts ? el('span', '', rechts) : null), ...x);
 const dagUur = b => `${hoofd(dagNaam(b.les.van))} ${klok(b.van)}`;
 function lesInfo(b) {

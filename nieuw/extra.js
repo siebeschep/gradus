@@ -65,7 +65,6 @@ function tekenOnderhoud() {
 }
 
 // ---------- focustimer ----------
-const MODI = { vrij: 'Eigen tijd', pomodoro: 'Pomodoro', stopwatch: 'Stopwatch' };
 const TIMER = 'gradus-timer', WACHTRIJ = 'gradus-sessies';
 const bewaard = sleutel => { try { return JSON.parse(localStorage.getItem(sleutel)); } catch (_) { return null; } };
 const zetBewaard = (sleutel, w) => { try { w === null ? localStorage.removeItem(sleutel) : localStorage.setItem(sleutel, JSON.stringify(w)); } catch (_) {} };
@@ -76,7 +75,6 @@ const keuzeFocus = () => ({ modus: 'vrij', minuten: 25, voor: '', ...bewaard('gr
 const zetKeuze = w => zetBewaard('gradus-focuskeuze', { ...keuzeFocus(), ...w });
 const verstreken = t => t.verzameld + (t.sinds ? (Date.now() - t.sinds) / 1000 : 0);
 const stopklok = s => { s = Math.max(0, Math.round(s)); const u = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return (u ? u + ':' + String(m).padStart(2, '0') : String(m).padStart(2, '0')) + ':' + String(s % 60).padStart(2, '0'); };
-const duurTekst = s => { const m = Math.round(s / 60); return m >= 60 ? `${Math.floor(m / 60)} u ${m % 60 ? m % 60 + ' min' : ''}`.trim() : `${m} min`; };
 const dagSleutel = d => { const x = new Date(d); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
 
 // Waarvoor leer je: een open taak of toets, of gewoon een vak.
@@ -100,37 +98,31 @@ function piep() {
 }
 
 function startTimer(fase = 'werk') {
-  const k = keuzeFocus(), voor = voorKeuzes().find(x => x.sleutel === k.voor);
+  const k = keuzeFocus(), voor = focusVoor();
   const duur = k.modus === 'stopwatch' ? 0 : fase === 'pauze' ? 5 * 60 : (k.modus === 'pomodoro' ? 25 : k.minuten) * 60;
   geluidKlaar();
   zetTimer({ id: crypto.randomUUID(), wie: gebruiker.id, modus: k.modus, fase, duur, verzameld: 0, sinds: Date.now(), begon: new Date().toISOString(), voor: voor ? { vak: voor.vak, titel: voor.titel, item_id: voor.item_id } : { vak: '', titel: '', item_id: '' } });
-  loopTimer(); teken();
+  focusOpen(); loopTimer(); teken();
 }
 function pauzeer() {
   const t = timer(); if (!t) return;
   geluidKlaar();
   zetTimer(t.sinds ? { ...t, verzameld: verstreken(t), sinds: null } : { ...t, sinds: Date.now() });
-  loopTimer(); teken();
+  focusVers(); loopTimer(); teken();
 }
 async function stopTimer(vanzelf = false) {
   const t = timer(); if (!t) return;
-  zetTimer(null); clearInterval(timerTik);
+  zetTimer(null); clearInterval(timerTik); loopTimer();
   // Een vergeten stopwatch telt hoogstens 6 uur.
   const sec = Math.round(Math.min(verstreken(t), t.duur || 6 * 3600));
   if (t.fase === 'werk' && sec >= 60 && t.wie === gebruiker?.id) {
     const rij = { id: t.id, soort: 'focus', begon: t.begon, dag: dagSleutel(t.begon), seconden: sec, ...t.voor };
     activiteit.unshift(rij);
     zetBewaard(WACHTRIJ, [...(bewaard(WACHTRIJ) || []), { ...rij, user_id: t.wie }]);
-    await bewaarWachtrij();
-  } else if (t.fase === 'werk' && !vanzelf) toast('Korter dan 1 minuut: niet bewaard.');
+    if (vanzelf) piep(); focusKlaar(t, sec); teken(); await bewaarWachtrij(); return;
+  }
+  if (vanzelf) { piep(); focusKlaar(t, sec); } else { focusDicht(); if (t.fase === 'werk') toast('Korter dan 1 minuut: niet bewaard.'); }
   teken();
-  if (vanzelf) { piep(); klaarVenster(t, sec); }
-}
-function klaarVenster(t, sec) {
-  const d = $('venster'), pauze = t.fase === 'pauze';
-  const kop = el('h3', '', pauze ? 'Pauze voorbij' : 'Goed gewerkt!'); kop.id = 'vtitel';
-  venster(kop, el('p', '', pauze ? 'Klaar voor de volgende ronde?' : `${duurTekst(sec)}${t.voor.vak ? ' voor ' + [t.voor.vak, t.voor.titel].filter(Boolean).join(' · ') : ''}.`),
-    el('div', 'knoppen', knop('knop', () => { d.close(); startTimer(pauze ? 'werk' : 'pauze'); }, pauze ? 'Volgende ronde' : 'Start 5 min pauze'), knop('knop stil', () => d.close(), 'Sluiten')));
 }
 // Wat niet bewaard raakte (geen internet), gaat later alsnog mee.
 async function bewaarWachtrij() {
@@ -147,58 +139,16 @@ function loopTimer() {
   clearInterval(timerTik);
   const tik = () => {
     const t = timer(), pil = $('timerpil');
-    if (!t || !gebruiker || t.wie !== gebruiker.id || BEKIJK || !aan('focus')) { pil.hidden = true; return; }
+    if (!t || !gebruiker || t.wie !== gebruiker.id || BEKIJK || !aan('focus')) { pil.hidden = true; focusTitel(''); return; }
     const nu = verstreken(t);
     if (t.duur ? nu >= t.duur : nu >= 6 * 3600) return stopTimer(true);
     const tekst = stopklok(t.duur ? t.duur - nu : nu);
-    pil.hidden = scherm === 'focus';
+    pil.hidden = scherm === 'focus'; pil.setAttribute('aria-label', `Focustimer openen, ${tekst}`); focusTik(t, nu, tekst);
     if (!pil.lastElementChild || pil.dataset.loopt !== String(!!t.sinds)) { pil.dataset.loopt = !!t.sinds; pil.replaceChildren(ikoon(t.sinds ? 'M12 7a7 7 0 100 14 7 7 0 000-14M12 10v4l2 2M10 3h4' : 'M9 6v12M15 6v12'), el('span')); }
     pil.lastElementChild.textContent = tekst;
-    const k = document.querySelector('.timerklok');
-    if (k) { k.querySelector('b').textContent = tekst; k.style.setProperty('--p', t.duur ? nu / t.duur * 100 : (nu % 60) / 60 * 100); }
   };
   tik();
   if (timer()?.sinds) timerTik = setInterval(tik, 500);
-}
-
-function timerKaart() {
-  const t = timer()?.wie === gebruiker?.id ? timer() : null, k = keuzeFocus(), modus = t?.modus || k.modus;
-  const seg = el('div', 'seg modi', ...Object.entries(MODI).map(([m, naam]) => { const b = knop('', () => { zetKeuze({ modus: m }); teken(); }, naam); b.setAttribute('aria-pressed', m === modus); b.disabled = !!t; return b; }));
-  const duur = t ? t.duur : modus === 'stopwatch' ? 0 : (modus === 'pomodoro' ? 25 : k.minuten) * 60;
-  const nu = t ? verstreken(t) : 0;
-  const ring = el('div', 'timerklok', el('div', '', el('b', '', stopklok(duur ? duur - nu : nu)), el('small', 'mut', t ? (t.fase === 'pauze' ? 'Pauze' : [t.voor.vak, t.voor.titel].filter(Boolean).join(' · ') || 'Focus') : modus === 'pomodoro' ? '25 min werken, 5 min pauze' : modus === 'stopwatch' ? 'Telt op tot je stopt' : 'Met 5 min pauze erna')));
-  ring.style.setProperty('--p', t && t.duur ? nu / t.duur * 100 : 0);
-  let tijden = null, voor = null;
-  if (!t && modus === 'vrij') {
-    const eigen = el('input'); Object.assign(eigen, { type: 'number', min: 1, max: 240, value: k.minuten, inputMode: 'numeric', ariaLabel: 'Aantal minuten' });
-    // Niet hertekenen: dan verdwijnt de knop onder je vinger en gaat de volgende klik verloren.
-    const minuten = () => keuzeFocus().minuten;
-    const zet = (m, veld = true) => {
-      m = Math.min(240, Math.max(1, Math.round(m || 25)));
-      zetKeuze({ minuten: m }); if (veld) eigen.value = m;
-      ring.querySelector('b').textContent = stopklok(m * 60);
-      snel.forEach(([w, b]) => b.setAttribute('aria-pressed', w === m));
-    };
-    eigen.oninput = () => { if (Number(eigen.value) >= 1) zet(Number(eigen.value), false); };
-    eigen.onchange = () => zet(Number(eigen.value));
-    const snel = [15, 25, 50].map(m => { const b = knop('minuut', () => zet(m), m + ' min'); b.setAttribute('aria-pressed', m === k.minuten); return [m, b]; });
-    const stap = (d, teken_, naam) => { const b = knop('stap', () => zet(minuten() + d), teken_); b.setAttribute('aria-label', naam); return b; };
-    tijden = el('div', 'tijden', ...snel.map(x => x[1]), el('div', 'eigentijd', stap(-1, '−', 'Een minuut minder'), eigen, stap(1, '+', 'Een minuut meer'), el('span', '', 'min')));
-  }
-  if (!t) {
-    const s = el('select'); s.append(new Option('Niets gekozen', ''));
-    let groep = null;
-    for (const x of voorKeuzes()) { if (groep?.label !== x.groep) s.append(groep = Object.assign(el('optgroup'), { label: x.groep })); groep.append(new Option(x.naam, x.sleutel)); }
-    s.value = k.voor; if (s.value !== k.voor) s.value = '';
-    s.onchange = () => zetKeuze({ voor: s.value });
-    voor = el('label', '', 'Waarvoor leer je?', s);
-  }
-  const stil = el('input'); Object.assign(stil, { type: 'checkbox', checked: !bewaard('gradus-stil') });
-  stil.onchange = () => { zetBewaard('gradus-stil', stil.checked ? null : true); geluidKlaar(); };
-  return el('section', 'kaart timerkaart', seg, ring, tijden, voor,
-    el('div', 'knoppen midden', ...(t ? [knop('knop', pauzeer, t.sinds ? 'Pauze' : 'Verder'), knop('knop stil', () => stopTimer(), t.fase === 'pauze' ? 'Pauze overslaan' : 'Stop en bewaar')]
-      : [knop('knop groteknop', () => startTimer(), 'Start')])),
-    modus === 'stopwatch' ? null : el('label', 'keuze', stil, ' Geluid als de tijd om is'));
 }
 
 // ---------- streak en studietijd ----------
@@ -208,29 +158,7 @@ const actieveDagen = () => {
   for (const [d, s] of sec) if (s >= 15 * 60) dagen.add(d);
   return dagen;
 };
-function streakKaart() {
-  const dagen = actieveDagen(), vandaag = dag0(new Date()), n = streak(dagen, dagSleutel(vandaag));
-  const maandag = new Date(vandaag); maandag.setDate(maandag.getDate() - (maandag.getDay() + 6) % 7);
-  const week = [...'MDWDVZZ'].map((l, i) => { const d = new Date(maandag); d.setDate(d.getDate() + i); const aanwezig = dagen.has(dagSleutel(d));
-    const b = el('span', 'sdag' + (aanwezig ? ' vol' : '') + (+d === +vandaag ? ' nu' : ''), el('i', '', aanwezig ? '✓' : ''), l); b.title = lang(d) + (aanwezig ? ': telt mee' : ''); return b; });
-  return el('section', 'kaart streak', el('h3', '', 'Streak'), el('div', 'sgetal', el('b', '', n), el('span', 'mut', n === 1 ? ' dag' : ' dagen')), el('div', 'sweek', ...week),
-    el('p', 'mut', dagen.has(dagSleutel(vandaag)) ? 'Vandaag telt al mee.' : 'Vandaag nog 15 min focus of een taak afvinken.', ' 1 vrije dag per week breekt je streak niet.'));
-}
-function studietijdKaart() {
-  const vandaag = dag0(new Date()), maandag = new Date(vandaag); maandag.setDate(maandag.getDate() - (maandag.getDay() + 6) % 7);
-  const vanaf = dagSleutel(maandag), week = activiteit.filter(a => a.soort === 'focus' && a.dag >= vanaf);
-  const tel = (l, sleutel) => [...l.reduce((m, a) => m.set(sleutel(a), (m.get(sleutel(a)) || 0) + a.seconden), new Map())].sort((a, b) => b[1] - a[1]);
-  const perVak = tel(week, a => a.vak || 'Zonder vak'), voor = tel(activiteit.filter(a => a.soort === 'focus' && a.item_id), a => [a.vak, a.titel].filter(Boolean).join(' · ')).slice(0, 8);
-  const totaal = week.reduce((a, x) => a + x.seconden, 0), meest = perVak[0]?.[1] || 1;
-  return el('section', 'kaart', el('h3', '', 'Studietijd deze week'),
-    perVak.length ? el('div', '', el('div', 'sgetal', el('b', '', duurTekst(totaal))), ...perVak.map(([v, s]) => { const vul = el('i', 'vul'); vul.style.width = s / meest * 100 + '%'; vul.style.background = v === 'Zonder vak' ? '#64748b' : kleurVan(v);
-      return el('div', 'tijdrij', el('div', 'rij', el('span', 'naam', v), el('b', '', duurTekst(s))), el('div', 'hbalk', vul)); })) : el('p', 'mut', 'Nog niets deze week. Start de timer.'),
-    voor.length ? el('h3', 'tussen', 'Geleerd voor') : null, ...voor.map(([n, s]) => el('div', 'rij tijdrij', el('span', 'naam', n), el('b', '', duurTekst(s)))));
-}
 const geleerdVoor = id => activiteit.filter(a => a.soort === 'focus' && a.item_id === id).reduce((a, x) => a + x.seconden, 0);
-function focusScherm() {
-  return [el('div', 'kolommen', el('div', '', timerKaart()), el('div', '', onderdeel('streak', streakKaart), studietijdKaart()))];
-}
 // Een afgevinkte taak telt mee voor je streak.
 async function noteerTaak(t, klaar) {
   if (BEKIJK || !gebruiker) return;
