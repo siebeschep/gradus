@@ -157,7 +157,7 @@ const VDELEN = {
     const over = !(inst.vandaag?.uit || []).includes('nieuwepunten') && nieuwePunten().length ? null : opDatum(cijfers().punten).slice(0, 3);
     return over?.length ? deel('Laatste punten', deelKnop('Alles', () => gaNaar('punten')), ...over.map(p => puntRij(p))) : null;
   },
-  berichten: () => { const l = ongelezenBerichten().sort((a, b) => (b.datum || '').localeCompare(a.datum || '')); return l.length ? deel('Nieuwe berichten', l.length > 3 ? `${l.length} nieuw` : '', ...l.slice(0, 3).map(b => rij_(rondje(b.van), b.van || 'Smartschool', b.onderwerp || '(geen onderwerp)', el('small', '', kort(b.datum)), () => { gekozenBericht = b.id; detail = true; scherm = 'berichten'; zoek = ''; teken(); naarHoogte(0); }))) : null; },
+  berichten: () => { const l = ongelezenBerichten().sort((a, b) => (b.datum || '').localeCompare(a.datum || '')); return l.length ? deel('Nieuwe berichten', l.length > 3 ? `${l.length} nieuw` : '', ...l.slice(0, 3).map(b => rij_(rondje(b.van), b.van || 'Smartschool', b.onderwerp || '(geen onderwerp)', el('small', '', kort(b.datum)), () => openBericht(b.id)))) : null; },
   // Eigen datums en de volgende vrije dagen samen. Toetsen staan al bij je taken.
   aftellen: () => {
     if (!aan('aftellen')) return null;

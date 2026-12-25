@@ -469,21 +469,12 @@ const SCHERMEN = {
   } },
   agenda: { titel: 'Agenda', kop: () => agendaKop(), teken: () => agendaTeken(), zij: () => agendaZij() },
   focus: { titel: 'Focus', teken: () => focusScherm() },
-  groepen: { titel: 'Groepen', teken: () => groepenScherm() },
-  berichten: { titel: 'Smartschool', acties: () => [zoekveld('Zoek in berichten'), ...(BEKIJK ? [] : [knop('knop', () => bewerk('bericht', null, { van: 'Ik', datum: new Date().toISOString() }), '+ Eigen bericht')])], teken() {
-    const q = zoek.toLowerCase();
-    const l = lijst('bericht').filter(b => !q || `${b.van} ${b.onderwerp} ${b.tekst}`.toLowerCase().includes(q)).sort((a, b) => (b.datum || '').localeCompare(a.datum || ''));
-    if (!l.some(b => b.id === gekozenBericht)) gekozenBericht = l[0]?.id || '';
-    const b = l.find(x => x.id === gekozenBericht);
-    return [el('div', 'twee' + (detail && b ? ' open' : ''), el('div', 'kaart lijst', ...(l.length ? l.map(x => { const rond = el('span', 'rond', (x.van || '?').trim()[0]?.toUpperCase() || '?'); rond.style.background = kleurVan(x.van);
-      return knop('item' + (x.id === gekozenBericht ? ' gekozen' : '') + (x.ongelezen ? ' nieuw' : ''), () => { gekozenBericht = x.id; toonDetail(); }, rond, el('span', 'groei', el(x.ongelezen ? 'b' : 'span', 'knip', x.van || ''), el('span', 'knip mut', x.onderwerp || '(geen onderwerp)')), el('small', 'mut', kort(x.datum))); }) : [leeg('Geen berichten. Wat je school via Smartschool stuurt, komt hier vanzelf bij.')])),
-      el('article', 'kaart', terugKnop('Berichten'), ...(b ? [el('div', 'rij', el('h3', 'naam', b.onderwerp || '(geen onderwerp)'), pen('bericht', b)), el('p', 'mut', `${b.van || ''} · ${kort(b.datum)}`), el('div', 'tekst', b.tekst || (b.ongelezen ? 'Nog ongelezen in Smartschool. Gradus opent het niet, zodat het ongelezen blijft.' : 'Geen tekst opgehaald.')), ligtVast(b) ? el('div', 'knoppen', meldKnop('bericht', b)) : null] : [leeg('Kies een bericht.')])))];
-  } },
+  groepen: { titel: 'Samen', kop: () => samenKop(), zij: () => samenZij(), teken: () => samenScherm() },
+  berichten: { titel: 'Samen', kop: () => samenKop(), zij: () => samenZij(), teken: () => samenScherm() },
   bestanden: { titel: 'Bestanden', kop: () => bestandenKop(), zij: () => vakkenZij(), teken: () => bestandenScherm() },
   profiel: { titel: 'Profiel', teken: () => profiel() }
 };
 function toonDetail() { if (smal()) lijstStand = schuiver().scrollTop; detail = true; teken(); if (smal()) naarHoogte(0); }
-const terugKnop = naam => knop('terug', () => { detail = false; teken(); naarHoogte(lijstStand); }, ikoon(CHEVRON), naam);
 function zoekveld(t) { const i = el('input'); Object.assign(i, { type: 'search', placeholder: t, value: zoek, id: 'zoek', ariaLabel: t }); i.oninput = () => { zoek = i.value; tekenInhoud(); }; return i; }
 
 // ---------- venster met voortgang ----------
@@ -955,22 +946,23 @@ addEventListener('resize', () => { balkStand.delete('nav'); requestAnimationFram
 // Opnieuw tekenen op hetzelfde scherm mag de lijsten niet terug naar boven laten springen.
 let getekend = '';
 function tekenInhoud() {
-  const stand = getekend === scherm ? [...$('scherm').querySelectorAll('.lijst,.blijfstaan')].map(l => l.scrollTop) : [];
-  const taakStand = getekend === scherm ? $('scherm').querySelector('.takenlijst')?.scrollTop : 0;
-  const oud = getekend === scherm && $('scherm').querySelector('.rooster-kader');
+  const plaats = scherm === 'berichten' ? 'groepen' : scherm; // Samen is één scherm
+  const stand = getekend === plaats ? [...$('scherm').querySelectorAll('.lijst,.blijfstaan')].map(l => l.scrollTop) : [];
+  const taakStand = getekend === plaats ? $('scherm').querySelector('.takenlijst')?.scrollTop : 0;
+  const oud = getekend === plaats && $('scherm').querySelector('.rooster-kader');
   const links = oud && oud.dataset.week === String(week) ? oud.scrollLeft : null;
-  const getypt = getekend === scherm && $('wachtwoordkaart');
-  const flipOud = getekend === scherm ? new Map([...$('scherm').querySelectorAll('[data-flip]')].map(n => [n.dataset.flip, n.getBoundingClientRect()])) : null;
-  const functie = SCHERMFUNCTIE[scherm];
+  const getypt = getekend === plaats && $('wachtwoordkaart');
+  const flipOud = getekend === plaats ? new Map([...$('scherm').querySelectorAll('[data-flip]')].map(n => [n.dataset.flip, n.getBoundingClientRect()])) : null;
+  const functie = plaats === 'groepen' ? null : SCHERMFUNCTIE[scherm];
   $('scherm').replaceChildren(...(functie && !aan(functie) ? [binnenkort(functie)] : SCHERMEN[scherm].teken()).filter(Boolean));
   if (getypt && [...getypt.querySelectorAll('input[type=password]')].some(i => i.value)) $('wachtwoordkaart').replaceWith(getypt);
   $('scherm').querySelectorAll('.lijst,.blijfstaan').forEach((l, i) => { l.scrollTop = stand[i] || 0; });
   if (taakStand && $('scherm').querySelector('.takenlijst')) $('scherm').querySelector('.takenlijst').scrollTop = taakStand;
   if (links !== null) requestAnimationFrame(() => { const k = $('scherm').querySelector('.rooster-kader'); if (k) k.scrollLeft = links; });
-  const sl = scherm + (scherm === 'agenda' ? '|' + beeld() : '') + (scherm === 'punten' ? '|' + weergave + (vakIsOpen() ? gekozenVak : '') : '') + (scherm === 'bestanden' ? '|' + (smal() && detail) + pad.join() : '') + (scherm === 'groepen' && typeof gr !== 'undefined' ? '|' + (gr.open || '') + '|' + (gr.tab || '') : '');
-  if (getekend !== scherm || getekendSl !== sl) speelBinnen(getekend !== scherm);
+  const sl = plaats + (scherm === 'agenda' ? '|' + beeld() : '') + (scherm === 'punten' ? '|' + weergave + (vakIsOpen() ? gekozenVak : '') : '') + (scherm === 'bestanden' ? '|' + (smal() && detail) + pad.join() : '') + (plaats === 'groepen' && smal() ? '|' + (gr.open || (detail ? gekozenBericht : '')) + '|' + (gr.tab || '') : '');
+  if (getekend !== plaats || getekendSl !== sl) speelBinnen(getekend !== plaats);
   const kwamVanSkelet = !flipOud && !getekend;
-  getekend = scherm; getekendSl = sl;
+  getekend = plaats; getekendSl = sl;
   balken();
   if (kwamVanSkelet) $('scherm').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, easing: 'ease-out' });
   if (flipOud?.size) glijdNaar(flipOud);
@@ -1164,7 +1156,7 @@ $('later').onclick = () => { genegeerd = gevonden; $('update').hidden = true; };
 $('vernieuw').onclick = async () => {
   $('vernieuw').disabled = true; $('vernieuw').textContent = 'Bezig…';
   // Eerst alles vers ophalen, anders geeft de browser nog even de oude bestanden.
-  await Promise.all(['./', 'index.html', 'oud.css', 'stijl.css', '../supabase.js', '../config.js', '../reken.js', '../vaknaam.js', '../data.js', 'app.js', 'vorm.js', 'vandaag.js', 'beweging.js', 'bediening.js', 'patronen.js', 'boekentas.js', 'keuzelijst.js', 'extra.js', 'meldingen.js', 'examen.js', 'vakantie.js', 'groepen.js'].map(f => fetch(f, { cache: 'reload' }).catch(() => {})));
+  await Promise.all(['./', 'index.html', 'oud.css', 'stijl.css', '../supabase.js', '../config.js', '../reken.js', '../vaknaam.js', '../data.js', 'app.js', 'vorm.js', 'vandaag.js', 'beweging.js', 'bediening.js', 'patronen.js', 'boekentas.js', 'keuzelijst.js', 'extra.js', 'meldingen.js', 'examen.js', 'vakantie.js', 'groepen.js', 'samen.js'].map(f => fetch(f, { cache: 'reload' }).catch(() => {})));
   location.reload();
 };
 setInterval(() => { if (!document.hidden) kijkVersie(); }, 60000);

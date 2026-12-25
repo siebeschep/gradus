@@ -46,11 +46,11 @@ const plekVan = s => Object.keys(PLEKKEN).find(p => PLEKKEN[p].in.includes(s)) |
 const laatstIn = {}; // per plek het deel waar je het laatst was
 const deelVan = p => { const l = PLEKKEN[p].in.filter(zichtbaar).filter(s => p !== 'vandaag' || s === 'vandaag'); return l.includes(laatstIn[p]) ? laatstIn[p] : l[0]; };
 const plekken = () => Object.keys(PLEKKEN).filter(p => deelVan(p));
-const DEELNAAM = { groepen: 'Groepen', berichten: 'Smartschool' }, DEELICOON = { groepen: 'groep', berichten: 'bericht' };
+const DEELNAAM = {}, DEELICOON = {};
 const ongelezenBerichten = () => geladen && !BEKIJK && zichtbaar('berichten') ? lijst('bericht').filter(b => b.ongelezen) : [];
 
 function menu() {
-  const nav = $('menu'), hier = plekVan(scherm), nieuw = ongelezenBerichten().length;
+  const nav = $('menu'), hier = plekVan(scherm), nieuw = nieuwSamen();
   if (PLEKKEN[hier]) laatstIn[hier] = scherm === 'examens' || scherm === 'focus' ? 'vandaag' : scherm;
   nav.querySelectorAll(':scope > button').forEach(x => x.remove());
   nav.append(...plekken().map(p => {
@@ -91,7 +91,7 @@ function tekenKop() {
   $('koponder').replaceChildren(...onder); $('koponder').hidden = !onder.length;
   const kop = $('kop'), sleutel = k.kleur || plek, kleur_ = k.kleur || KOPKLEUR[plek]; kop.dataset.scherm = scherm;
   // Een vak open op gsm: de kop krijgt de kleur van het vak, met een knop terug.
-  kop.classList.toggle('vakkop', !!k.terug); document.querySelector('.koprij .kopterug')?.remove(); document.querySelector('.koprij .kopgetal')?.remove();
+  kop.classList.toggle('vakkop', !!k.terug); kop.classList.toggle('eenregel', !!k.eenregel); document.querySelector('.koprij .kopterug')?.remove(); document.querySelectorAll('.koprij>:is(.kopgetal,.kopmeer)').forEach(n => n.remove());
   if (k.terug) { const t = ronderug(k.terug); t.classList.add('kopterug'); document.querySelector('.koprij').prepend(t); if (k.rechts) document.querySelector('.koprij').append(k.rechts); }
   document.body.dataset.plek = plek;
   if (kopPlek !== sleutel) {

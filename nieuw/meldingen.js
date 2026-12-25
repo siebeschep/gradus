@@ -26,7 +26,7 @@ async function markeer(lijst_) {
 // Naar het scherm dat bij de melding hoort.
 function openScherm(naam, id) {
   scherm = SCHERMEN[naam] && zichtbaar(naam) ? naam : 'vandaag';
-  detail = false; zoek = '';
+  detail = false; zoek = ''; gr.open = null;
   if ($('venster').open) $('venster').close();
   teken(); naarHoogte(0);
   const n = notis.find(x => x.id === Number(id));
