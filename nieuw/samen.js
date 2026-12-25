@@ -151,7 +151,10 @@ function gesprekRij(rond, naam, sub, tijd, n, open, gekozen, stil) {
   const k = knop('gesprek' + (n && !stil ? ' nieuw_' : ''), open, rond, el('span', 'groei', el('b', '', naam), el('span', 'knip', sub)), el('span', 'gesprekrechts', el('small', '', tijd), n ? telBol(n, stil) : stil ? ikoon('M6 16V11a6 6 0 019-5.200M18 11v5l1.500 2h-13M10 20a2 2 0 004 0M4 4l16 16') : null));
   k.setAttribute('aria-label', [naam, sub, tijd, n ? `${n} nieuw` : '', stil ? 'meldingen uit' : ''].filter(Boolean).join(', ')); if (gekozen) k.setAttribute('aria-current', 'true'); return k;
 }
-const voorproef = (b, prive) => b ? `${b.user_id === gr.ik ? 'Jij: ' : prive ? '' : (gr.namen[b.user_id] || 'Iemand') + ': '}${b.tekst === '📎' ? 'stuurde een bestand' : b.tekst.replace(/\s+/g, ' ')}` : 'Nog geen berichten';
+const voorproef = (b, prive) => {
+  if (!b) return 'Nog geen berichten'; const ik = b.user_id === gr.ik, wie = ik ? 'Jij' : gr.namen[b.user_id] || 'Iemand';
+  return b.tekst === '📎' ? `${wie} stuurde een bestand` : (ik || !prive ? wie + ': ' : '') + b.tekst.replace(/\s+/g, ' ');
+};
 function gesprekken() {
   const o = samenOpen(), q = zoek.trim().toLowerCase(), uit = [], G = metGroepen() && samenToon !== 'school', S = metSchool() && samenToon !== 'groepen', nieuw = samenToon === 'nieuw';
   const gl = G && gr.geladen ? groepenOpTijd().filter(g => (!nieuw || nieuwIn(g) || o?.g === g) && (!q || `${grNaam(g)} ${(gr.leden[g.id] || []).map(x => gr.namen[x.user_id]).join(' ')}`.toLowerCase().includes(q))) : [];

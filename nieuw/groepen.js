@@ -204,7 +204,7 @@ function bewerkGedeeld(g, n) {
   });
 }
 function grFoto(b, klein) {
-  const i = el('img', ''); i.alt = b.naam; i.loading = 'lazy'; i.onload = () => { const v = gr.vak; if (v?.onder && v.lijst.contains(i)) v.lijst.scrollTop = v.lijst.scrollHeight; };
-  const k = knop('fotostuk' + (klein ? ' klein_' : ''), () => grOpen(b), i); k.setAttribute('aria-label', 'Open foto ' + b.naam);
-  grUrl(b).then(u => { i.src = u; }, () => { k.replaceChildren(el('span', '', b.naam)); }); return k;
+  const i = el('img', ''); i.alt = b.naam; i.loading = 'lazy'; i.onload = () => { k.classList.remove('laadt_'); const v = gr.vak; if (v?.onder && v.lijst.contains(i)) v.lijst.scrollTop = v.lijst.scrollHeight; };
+  const k = knop('fotostuk laadt_' + (klein ? ' klein_' : ''), () => grOpen(b), i), mis = () => { k.classList.remove('laadt_'); k.replaceChildren(el('span', '', b.naam)); }; i.onerror = mis; k.setAttribute('aria-label', 'Open foto ' + b.naam);
+  grUrl(b).then(u => { i.src = u; }, mis); return k;
 }
