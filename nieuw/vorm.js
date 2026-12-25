@@ -117,7 +117,15 @@ function tekenKop() {
 let kopEcht = '#FFC629';
 // Is de app zelf niet te zien (aanmelden, eerste instelling), dan is er geen gekleurde kop en neemt de balk de achtergrond over.
 const zonderKop = () => document.getElementById('app').hidden || !document.getElementById('aanmelden').hidden;
-function balkKleur() { const z = zonderKop(), vol = z && typeof pod !== 'undefined' && (smal() || pod.vorm !== 'stap'); const k = vol ? pod.balk : smal() && !z ? nfRand || kopEcht : getComputedStyle(document.documentElement).getPropertyValue('--grond').trim(); document.querySelectorAll('meta[name=theme-color]').forEach(m => { if (m.content !== k) m.content = k; }); randKleur(k); }
+// Ligt er een waas over de app (een blad van onderaan), dan ligt ze ook over de balk bij de klok.
+function metWaas(k) {
+  const d = [...document.querySelectorAll('dialog[open]:not(.rondleiding,.fotokijk,.focusvol),.ksblad:not(.weg_)')].filter(n => n.matches('.ksblad') || n.matches(':modal')).length; if (!d) return k;
+  const lees = t => { t = String(t).trim(); if (t[0] === '#') { const h = t.length < 6 ? [...t.slice(1)].map(c => c + c).join('') : t.slice(1); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); } return (t.match(/[\d.]+/g) || []).map(Number); };
+  let c = lees(k); const [r, g, b, a = 1] = lees(getComputedStyle(document.documentElement).getPropertyValue('--waas')); if (c.length < 3) return k;
+  for (let i = 0; i < d; i++) c = c.slice(0, 3).map((v, j) => v * (1 - a) + [r, g, b][j] * a); return `rgb(${c.map(Math.round).join(', ')})`;
+}
+new MutationObserver(() => { if (smal()) balkKleur(); }).observe(document.documentElement, { attributes: true, subtree: true, attributeFilter: ['open'] });
+function balkKleur() { const z = zonderKop(), vol = z && typeof pod !== 'undefined' && (smal() || pod.vorm !== 'stap'); const k = vol ? metWaas(pod.balk) : smal() && !z ? nfRand || metWaas(kopEcht) : getComputedStyle(document.documentElement).getPropertyValue('--grond').trim(); document.querySelectorAll('meta[name=theme-color]').forEach(m => { if (m.content !== k) m.content = k; }); randKleur(k); }
 new MutationObserver(balkKleur).observe(document.documentElement, { attributes: true, attributeFilter: ['data-thema'] });
 for (const [id, wat] of [['app', 'hidden'], ['aanmelden', 'hidden']]) new MutationObserver(balkKleur).observe(document.getElementById(id), { attributes: true, attributeFilter: [wat] });
 for (const q of ['(prefers-color-scheme:dark)', '(max-width:820px)']) matchMedia(q).addEventListener('change', balkKleur);
