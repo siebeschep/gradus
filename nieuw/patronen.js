@@ -89,25 +89,6 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('snelplu
 matchMedia('(max-width:820px)').addEventListener('change', () => { if (typeof geladen !== 'undefined' && geladen) tekenPlus(); });
 
 // ---------- kaartenrij: opzij vegen, met bolletjes; op de laptop ook met pijlen ----------
-const rijStand = new Map();
-function kaartenRij(naam, kaarten) {
-  const rij = el('div', 'snaprij', ...kaarten), stippen = el('div', 'snapstippen', ...kaarten.map((_, i) => { const k = knop('snapstip', () => naar(i)); k.setAttribute('aria-label', `Kaart ${i + 1} van ${kaarten.length}`); return k; }));
-  const pijl = (t, stap, wat) => { const k = knop('snappijl', () => naar(nu() + stap), ikoon(t)); k.setAttribute('aria-label', wat); return k; };
-  const vorige = pijl('M15 5l-7 7 7 7', -1, 'Vorige kaart'), volgende = pijl('M9 5l7 7-7 7', 1, 'Volgende kaart');
-  const plek = k => k.offsetLeft - rij.firstChild.offsetLeft, max = () => rij.scrollWidth - rij.clientWidth;
-  const nu = () => { const x = rij.scrollLeft; if (x >= max() - 2 && max() > 0) return kaarten.length - 1; let b = 0; kaarten.forEach((k, i) => { if (Math.abs(plek(k) - x) < Math.abs(plek(kaarten[b]) - x)) b = i; }); return b; };
-  const naar = i => rij.scrollTo({ left: plek(kaarten[Math.max(0, Math.min(kaarten.length - 1, i))]), behavior: rustig() ? 'auto' : 'smooth' });
-  const merk = () => { const i = nu(); [...stippen.children].forEach((k, j) => k.classList.toggle('aan', j === i)); vorige.disabled = rij.scrollLeft < 2; volgende.disabled = rij.scrollLeft >= max() - 2; vak.classList.toggle('past', max() < 2); };
-  rij.addEventListener('scroll', () => { rijStand.set(naam, rij.scrollLeft); merk(); }, { passive: true });
-  rij.setAttribute('role', 'group'); rij.setAttribute('aria-label', naam);
-  const vak = el('div', 'snapvak', rij, el('div', 'snapvoet', vorige, stippen, volgende));
-  new ResizeObserver((_, o) => { if (!rij.isConnected) return o.disconnect(); if (!rij._terug) { rij._terug = true; rij.scrollLeft = rijStand.get(naam) || 0; } merk(); }).observe(rij);
-  return vak;
-}
-const puntKaart = p => {
-  const k = el('div', 'snapkaart puntkaart ' + scoreNiveau(p), el('div', 'snapkop', el('small', 'knip', p.vak || ''), isNieuw(p) ? el('span', 'label nieuwlabel', 'Nieuw') : null), el('b', 'snapgetal', p.score || '–'), el('b', 'snapnaam', p.titel || 'Toets'), el('small', 'mut', [kort(p.datum), p.onderdeel, isFormatief(p) && 'formatief'].filter(Boolean).join(' · ')));
-  return klikbaar(metMenu(metOpen(k, 'p' + p.id, () => detailPunt(p)), () => puntActies(p)), () => detailPunt(p));
-};
 
 // ---------- een punt naar links vegen: de acties komen tevoorschijn ----------
 (() => {

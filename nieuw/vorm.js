@@ -45,7 +45,7 @@ const plekVan = s => Object.keys(PLEKKEN).find(p => PLEKKEN[p].in.includes(s)) |
 const laatstIn = {}; // per plek het deel waar je het laatst was
 const deelVan = p => { const l = PLEKKEN[p].in.filter(zichtbaar).filter(s => p !== 'vandaag' || s === 'vandaag'); return l.includes(laatstIn[p]) ? laatstIn[p] : l[0]; };
 const plekken = () => Object.keys(PLEKKEN).filter(p => deelVan(p));
-const DEELNAAM = { punten: 'Punten', bestanden: 'Bestanden', groepen: 'Groepen', berichten: 'Smartschool' }, DEELICOON = { punten: 'punt', bestanden: 'bestand', groepen: 'groep', berichten: 'bericht' };
+const DEELNAAM = { groepen: 'Groepen', berichten: 'Smartschool' }, DEELICOON = { groepen: 'groep', berichten: 'bericht' };
 const ongelezenBerichten = () => geladen && !BEKIJK && zichtbaar('berichten') ? lijst('bericht').filter(b => b.ongelezen) : [];
 
 function menu() {
@@ -53,7 +53,7 @@ function menu() {
   if (PLEKKEN[hier]) laatstIn[hier] = scherm === 'examens' || scherm === 'focus' ? 'vandaag' : scherm;
   nav.querySelectorAll(':scope > button').forEach(x => x.remove());
   nav.append(...plekken().map(p => {
-    const k = knop('', () => { if (naIngedrukt()) return; gaNaar(deelVan(p)); }, teken_(PLEKKEN[p].ic), el('span', '', PLEKKEN[p].naam));
+    const k = knop('', () => { if (naIngedrukt()) return; if (p === 'vakken') weergave = 'overzicht'; gaNaar(p === 'vakken' && hier === p && zichtbaar('punten') ? 'punten' : deelVan(p)); }, teken_(PLEKKEN[p].ic), el('span', '', PLEKKEN[p].naam));
     k.dataset.plek = p; k.dataset.scherm = deelVan(p); metMenu(k, () => navSnel(deelVan(p)));
     if (p === hier) k.setAttribute('aria-current', 'page');
     if (p === 'samen' && nieuw) { k.append(el('i', 'teller', nieuw > 9 ? '9+' : nieuw)); k.setAttribute('aria-label', `Samen, ${nieuw} nieuw`); }
@@ -88,19 +88,26 @@ function tekenKop() {
   if (k.delen) onder.push(k.delen);
   if (k.onder) onder.push(k.onder);
   $('koponder').replaceChildren(...onder); $('koponder').hidden = !onder.length;
-  const kop = $('kop'); kop.dataset.scherm = scherm;
-  if (kopPlek !== plek) {
-    const eerst = kopPlek === null, was = $('kopwas'); document.body.dataset.plek = plek;
+  const kop = $('kop'), sleutel = k.kleur || plek, kleur_ = k.kleur || KOPKLEUR[plek]; kop.dataset.scherm = scherm;
+  // Een vak open op gsm: de kop krijgt de kleur van het vak, met een knop terug.
+  kop.classList.toggle('vakkop', !!k.terug); document.querySelector('.koprij .kopterug')?.remove(); document.querySelector('.koprij .kopgetal')?.remove();
+  if (k.terug) { const t = ronderug(k.terug); t.classList.add('kopterug'); document.querySelector('.koprij').prepend(t); if (k.rechts) document.querySelector('.koprij').append(k.rechts); }
+  document.body.dataset.plek = plek;
+  if (kopPlek !== sleutel) {
+    const eerst = kopPlek === null, was = $('kopwas'), oud = kopWas;
+    for (const n of [kop, $('minititel')]) { if (k.kleur) { n.style.setProperty('--plek', k.kleur); n.style.color = k.op; } else { n.style.removeProperty('--plek'); n.style.color = ''; } }
     if (!eerst && !rustig()) {
       // De nieuwe kleur vloeit open vanaf de plek die je aantikte. Kleuren mengen nooit.
       const r = kop.getBoundingClientRect(), t = laatsteTik && performance.now() - laatsteTik.t < 900 ? laatsteTik : { x: r.left + r.width / 2, y: r.bottom }, x = Math.max(0, Math.min(r.width, t.x - r.left)), y = Math.max(0, Math.min(r.height, t.y - r.top));
-      kop.style.setProperty('--plekoud', KOPKLEUR[kopPlek]); was.getAnimations().forEach(a => a.cancel());
+      kop.style.setProperty('--plekoud', oud); was.getAnimations().forEach(a => a.cancel());
       was.animate([{ clipPath: `circle(0px at ${x}px ${y}px)` }, { clipPath: `circle(${Math.hypot(r.width, r.height)}px at ${x}px ${y}px)` }], { duration: 520, easing: 'cubic-bezier(.4,0,.2,1)' }).onfinish = () => kop.style.removeProperty('--plekoud');
     }
-    kopPlek = plek;
+    kopPlek = sleutel; kopWas = kleur_;
   }
-  document.querySelectorAll('meta[name=theme-color]').forEach(m => m.content = KOPKLEUR[plek]);
+  const echt = kleur_.startsWith('var') ? getComputedStyle($('kopwas')).backgroundColor : kleur_;
+  document.querySelectorAll('meta[name=theme-color]').forEach(m => m.content = echt);
 }
+let kopWas = '#FFC629';
 const KOPKLEUR = { vandaag: '#FFC629', agenda: '#8FD3FF', vakken: '#5BE08A', samen: '#FF9E8A', profiel: '#16181D' };
 let laatsteTik = null;
 document.addEventListener('pointerdown', e => { laatsteTik = { x: e.clientX, y: e.clientY, t: performance.now() }; }, true);

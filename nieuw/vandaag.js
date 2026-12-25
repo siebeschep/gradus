@@ -172,9 +172,9 @@ const VDELEN = {
   },
   kpis: () => {
     if (!aan('punten')) return null;
-    if (isHoger()) return hKpis();
+    if (isHoger()) { const o = hogerOverzicht(hVakken()); return o.gemiddelde === null ? null : deel('Overzicht', '', rij_(icoonTegel('punt'), 'Gemiddelde', `${getal(o.spBehaald)} van ${getal(o.spTotaal)} studiepunten`, el('b', 'score', `${getal(o.gemiddelde)}/20`), () => gaNaar('punten'))); }
     const c = cijfers(); if (c.totaal === null) return null; const a = c.rang[0], z = c.rang.at(-1);
-    return deel('Overzicht', '', rij_(icoonTegel('punt'), 'Totaal', `Gemiddelde van ${c.vakken.filter(v => v.totaal !== null).length} vakken`, el('b', 'score', pct(c.totaal)), () => gaNaar('punten')), ...(a && z && a !== z ? [[a, 'Je sterkste vak'], [z, 'Je zwakste vak']].map(([v, t]) => rij_(vakTegel(v.naam), vakKaal(v.naam), t, el('b', 'score', pct(v.totaal)), () => { gekozenVak = v.naam; gaNaar('punten'); })) : []));
+    return deel('Overzicht', '', rij_(icoonTegel('punt'), 'Totaal', `Gemiddelde van ${c.vakken.filter(v => v.totaal !== null).length} vakken`, el('b', 'score', pct(c.totaal)), () => gaNaar('punten')), ...(a && z && a !== z ? [[a, 'Je sterkste vak'], [z, 'Je zwakste vak']].map(([v, t]) => rij_(vakTegel(v.naam), vakKaal(v.naam), t, el('b', 'score', pct(v.totaal)), () => openVak(v.naam))) : []));
   }
 };
 function vrijRij() {
