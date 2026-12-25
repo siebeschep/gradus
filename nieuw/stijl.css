@@ -651,3 +651,7 @@ dialog.dockijk{touch-action:auto;-webkit-user-select:auto;user-select:auto;backg
 .nflijf{padding:18px 20px 12px}.nfonder{padding:10px 20px calc(max(env(safe-area-inset-bottom),var(--gat,0px)) + 14px)}:root.klavier .nfonder{padding-bottom:10px}.nfknoppen .knop{min-height:58px}.nfkaldagen button{height:44px}}
 @media (min-width:821px){#venster.nieuwform.nieuwform.nieuwform:has(.zondertabs){height:min(560px,calc(100dvh - 32px))}}
 @media (max-width:360px){.nftabs button{font-size:14px}.nftitel h3{font-size:28px}}
+/* ---------- een schuifbalk krijgt altijd een eigen strook van 14 px: hij ligt nooit over tekst of een foto ---------- */
+.chatlijst{margin-right:calc(-1*var(--rand-x));padding-right:var(--rand-x)}
+@media (min-width:821px){.chatkader .chatlijst{margin-right:-14px;padding-right:14px}.samenkolommen>.gesprekken{margin-right:-6px;padding-right:16px}.samenkolommen>.gpaneel{margin-right:-10px;padding-right:16px}}
+@media (min-width:821px){.vakkolommen>.vakpaneel_{margin-right:-4px;padding-right:16px}}
