@@ -78,7 +78,10 @@ function lesTegel(b) {
     el('span', 'groei', el('b', '', naamBlok(b)), infoBlok(b) ? el('span', 'knip', infoBlok(b)) : null), toets ? el('span', 'merkje', b.examen ? 'Examen' : 'Toets') : null, el('span', 'tijden', el('b', '', klok(b.van)), klok(b.tot)));
   return metOpen(vakKleur(k, b.les.vak || ''), 'l' + b.les.id, () => detailLes(b));
 }
-function taakRij(t) {
+// kort = de titel erboven zegt al welke dag het is.
+const taakRijKort = t => taakRij(t, true);
+function taakRij(t, kort) {
+  kort = kort === true;
   const soort = soortTaak(t), v = knop('vinkje' + (t.klaar ? ' aan' : ''), async () => {
     if (v._bezig) return; v._bezig = true;
     const wordt = !v.classList.contains('aan'); v.classList.toggle('aan', wordt); v.setAttribute('aria-checked', wordt); rij.classList.toggle('af', wordt);
@@ -86,7 +89,7 @@ function taakRij(t) {
     v._bezig = false; zetKlaar(t, wordt);
   }, teken_('vink'));
   v.setAttribute('role', 'checkbox'); v.setAttribute('aria-checked', !!t.klaar); v.setAttribute('aria-label', titelTaak(t) + ' afvinken'); v.disabled = !!BEKIJK;
-  const d = new Date(t.van), wanneer_ = [dagTekst(d), !t.heleDag && uur(t.van)].filter(Boolean).join(' '); // de dag eerst: die mag nooit wegvallen
+  const d = new Date(t.van), laat = !t.klaar && !t.heleDag && d < new Date() && inDagen(d) === 0, wanneer_ = laat ? `was voor ${uur(t.van)}` : [(!kort || t.heleDag && inDagen(d) !== 0) && dagTekst(d), !t.heleDag && uur(t.van)].filter(Boolean).join(' '); // de dag eerst: die mag nooit wegvallen
   const rij = el('div', 'taakrij' + (t.klaar ? ' af' : ''), v, knop('groei rijtekst', () => detailItem(t), el('b', '', titelTaak(t)), el('span', 'knip', hoofd([wanneer_, vakKaal(t.vak)].filter(Boolean).join(', ')))), soort === 'Taak' || soort === 'To-do' ? null : el('span', 'merkje s-' + soort.toLowerCase(), soort));
   if (t.rij?.id !== undefined) rij.dataset.flip = 'k' + t.rij.id;
   return metOpen(metMenu(vakKleur(rij, t.vak), () => taakActies(t)), 'a' + t.id, () => detailItem(t));
@@ -125,8 +128,8 @@ const VDELEN = {
     const p = examenNu(), bij = new Set(p ? examenLijst(p).flatMap(e => e.leden) : []), alle = takenOpen().filter(e => !e.klaar && !bij.has(e.id) && !alGeweest(e)), volg = volgendeSchooldag(), grens = volg ? +volg.d : +dag0(Date.now() + 864e5);
     const nu_ = alle.filter(e => +dag0(e.van) === +dag0(new Date())), bijna = alle.filter(e => +dag0(e.van) > +dag0(new Date()) && +dag0(e.van) <= grens), later = alle.filter(e => +dag0(e.van) > grens);
     const nieuw_ = BEKIJK ? '' : deelKnop('+ Taak', () => bewerk('agenda', null, { soort: 'taak' })), uit = [];
-    if (nu_.length) uit.push(deel('Vandaag nog', nieuw_, ...nu_.map(taakRij)));
-    if (bijna.length) uit.push(deel('Tegen ' + (volg ? dagNaam(volg.d) : 'morgen'), uit.length ? '' : nieuw_, ...bijna.map(taakRij)));
+    if (nu_.length) uit.push(deel('Vandaag nog', nieuw_, ...nu_.map(taakRijKort)));
+    if (bijna.length) uit.push(deel('Tegen ' + (volg ? dagNaam(volg.d) : 'morgen'), uit.length ? '' : nieuw_, ...bijna.map(volg ? taakRijKort : taakRij)));
     if (later.length) uit.push(deel(uit.length ? 'Later' : 'Binnenkort', uit.length ? '' : nieuw_, ...later.slice(0, uit.length ? 3 : 5).map(taakRij), later.length > 5 ? deelKnop(`Nog ${later.length - (uit.length ? 3 : 5)} in je agenda`, () => { agBeeld = 'lijst'; gaNaar('agenda'); }) : null));
     if (!uit.length) uit.push(deel('Te doen', nieuw_, el('p', 'stil_', 'Niets te doen. Geniet ervan.')));
     const doos = el('div', 'deelgroep', ...uit); return doos;
@@ -210,7 +213,7 @@ function legeStart() {
     isHoger() ? el('p', '', 'Voeg je vakken en je deadlines toe. Dan zie je hier elke dag wat er telt.') : el('ol', '', stap(1, 'Open Gradus op je laptop, in Chrome.'), stap(2, 'Zet de Gradus-extensie aan.'), stap(3, 'Meld je aan bij Smartschool. Je punten, rooster en taken komen vanzelf.')),
     el('div', 'knoppen', isHoger() ? knop('knop', nieuwVak, '+ Vak') : knop('knop', () => extensie ? koppel() : toonUitleg(), extensie ? 'Koppel extensie' : 'Toon de uitleg'), knop('knop stil', () => bewerk('agenda', null, { soort: 'taak' }), '+ Taak')));
 }
-const vandaagZij = () => [['Op je Vandaag', ...vandaagVolgorde().filter(k => k !== 'examens' || examenNu()).map(k => zijVink(VNAAM()[k], !vandaagWeg().has(k), w => zetDeel(k, w)))]];
+const vandaagZij = () => [['Op je Vandaag', ...vandaagVolgorde().filter(k => k !== 'examens' || examenNu()).map(k => zijVink(VNAAM()[k], !vandaagWeg().has(k), w => zetDeel(k, w), 'rustig_'))]];
 
 // De kop loopt mee met de klok. Begint of eindigt er een les, dan tekent heel het scherm opnieuw.
 let vandaagStand = '';

@@ -74,7 +74,7 @@ function zijbalk(hier) {
   if (geladen) uit.push(...(SCHERMEN[scherm]?.zij?.() || []).map(([naam, ...l]) => groep(naam, ...l)));
   z.replaceChildren(...uit); z.hidden = !uit.length;
 }
-const zijVink = (naam, aan_, zet) => { const k = knop('zijkeus zijvink', () => zet(k.getAttribute('aria-checked') !== 'true'), el('i', '', teken_('vink')), naam); k.setAttribute('role', 'switch'); k.setAttribute('aria-checked', aan_); return k; };
+const zijVink = (naam, aan_, zet, klas = '') => { const k = knop('zijkeus zijvink ' + klas, () => zet(k.getAttribute('aria-checked') !== 'true'), el('i', '', teken_('vink')), naam); k.setAttribute('role', 'switch'); k.setAttribute('aria-checked', aan_); return k; };
 
 // ---------- de kop: kleur van de plek, titel, en eronder wat er nu telt ----------
 let kopPlek = null;

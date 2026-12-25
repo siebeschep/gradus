@@ -44,7 +44,7 @@ function openMenu(rect, acties, van) {
 // Dezelfde acties achter ⋯ en onder de rechtermuisknop.
 function metMenu(node, acties) { node._menu = acties; return node; }
 function meerKnop(acties, naam) {
-  const k = knop('meerknop', e => { e.stopPropagation(); if (pop?.van === k) return sluitPop(); openMenu(k.getBoundingClientRect(), acties(), k); }, '⋯');
+  const k = knop('meerknop', e => { e.stopPropagation(); if (pop?.van === k) return sluitPop(); openMenu(k.getBoundingClientRect(), acties(), k); }, ikoon('M5.500 12h.1M12 12h.1M18.500 12h.1'));
   k.setAttribute('aria-label', 'Meer acties' + (naam ? ' voor ' + naam : '')); k.dataset.tip = 'Meer acties'; k.setAttribute('aria-haspopup', 'menu');
   return k;
 }

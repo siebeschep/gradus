@@ -103,7 +103,7 @@ function stapper(waarde, stap, { min = 10, max = 240, naam = 'Hoelang', blijf = 
   const n = el('span', 'stapper', k(-1, '−', 'korter'), toon, k(1, '+', 'langer')); n.zet = v => { w = v; toon.textContent = duurKort(v); }; return n;
 }
 const blokTijd = l => `${uur(l.van)} tot ${uur(new Date(eindBlok(l)))}`;
-const leerZin = t => { const n = nogPlannen(t); return n >= 5 ? `Nog ${duurKort(n)} in te plannen` : geleerdMin(t) >= leerDoel(t) ? 'Klaar met leren' : 'Alles staat in je week'; };
+const leerZin = t => { if (dag0(t.van) <= dag0(new Date())) return t.soort === 'taak' ? 'De toets is vandaag' : 'Het examen is vandaag'; const n = nogPlannen(t); return n >= 5 ? `Nog ${duurKort(n)} in te plannen` : geleerdMin(t) >= leerDoel(t) ? 'Klaar met leren' : 'Alles staat in je week'; };
 const leerBalk = t => { const d = leerDoel(t), g = geleerdMin(t), p = geplandVoor(t.id), i = (k, w) => { const n = el('i', k); n.style.width = Math.min(100, w / d * 100) + '%'; return n; }; return el('span', 'leerbalk', i('plan', g + p), i('', g)); };
 const leerTelling = t => `${duurKort(geleerdMin(t))} geleerd, ${duurKort(geplandVoor(t.id))} ingepland`;
 // Hoeveel leren: één tijd, of delen met elk hun tijd.
@@ -127,8 +127,8 @@ function deelVenster(t, x) {
 function leerDeel(t) {
   const komt = leerBlokken().filter(l => l.t === t.id && blokStaat(l) !== 'gedaan' && (blokStaat(l) === 'komt' || new Date(t.van) > new Date()));
   const n = detailDeel('Leren', '', el('div', 'leervak', el('b', 'leerzin', leerZin(t)), leerBalk(t), el('span', 'leertel', leerTelling(t)), ...leerKeuze(t, false)),
-    ...komt.slice(0, 5).map(l => { const m = blokStaat(l) === 'gemist'; return rij_(icoonTegel(m ? 'alarm' : 'klok'), `${hoofd(dagTekst(l.van))} ${blokTijd(l)}`, m ? 'Niet gedaan' : deelNaam(l) || duurKort(l.min), meerKnop(() => leerActies(l), 'dit leerblok')); }),
-    el('div', 'knoppen', knop('knop stil', () => inplanVenster(t), 'Inplannen'), knop('knop stil', () => leerNu(t), 'Nu leren')));
+    ...komt.slice(0, 5).map(l => { const m = blokStaat(l) === 'gemist'; return rij_(icoonTegel(m ? 'alarm' : 'klok'), `${hoofd(dagTekst(l.van))} ${blokTijd(l)}`, m ? 'Niet gedaan' : deelNaam(l) || 'Ingepland', meerKnop(() => leerActies(l), 'dit leerblok')); }),
+    el('div', 'knoppen', knop('knop', () => inplanVenster(t), 'Inplannen'), knop('knop stil', () => leerNu(t), 'Nu leren')));
   leerVers = () => { if (n.isConnected && n.closest('dialog')) n.replaceWith(leerDeel(t)); }; return n;
 }
 
@@ -179,6 +179,13 @@ function leerKaart(t) {
   if (open) k.append(el('div', 'leermeer', el('span', 'leertel', leerTelling(t)), ...leerKeuze(t, true), knop('leerin', () => inplanVenster(t), 'Kies een dag en uur')));
   return vakKleur(k, t.vak || t.naam);
 }
+// Wat je met heel de planner kan doen, staat in de kop. Zo blijft de week eronder vrij.
+function plannerKnoppen() {
+  const teDoen = leerTaken().filter(t => dag0(t.van) > dag0(new Date())), nog = teDoen.reduce((a, t) => a + nogPlannen(t), 0), komend = leerBlokken().filter(l => blokStaat(l) === 'komt').length;
+  const wis = () => zetBlokken(inst.leerblokken.filter(l => !leerBlokken().some(q => q.id === l.id && blokStaat(q) === 'komt')), 'Alles gewist.');
+  const meer = knop('rondknop planmeer', () => { if (pop?.van === meer) return sluitPop(); openMenu(meer.getBoundingClientRect(), [['Hoe werkt dit?', () => rondleiding(true)], komend && ['Alles wissen wat nog komt', wis, true]], meer); }, ikoon('M5.500 12h.1M12 12h.1M18.500 12h.1')); meer.setAttribute('aria-label', 'Meer over de planner'); meer.setAttribute('aria-haspopup', 'menu');
+  return { nog, komend, knoppen: [nog >= 5 ? knop('nupil planauto', () => planLeren(teDoen), 'Plan voor mij') : null, meer] };
+}
 function plannerBeeld() {
   const taken = leerTaken(), start = weekStart(), p = leerPlan(), dagen = Array.from({ length: 7 }, (_, i) => plusDagen(start, i)).filter(d => p.weekend || d.getDay() % 6 || leerBlokken().some(l => +dag0(l.van) === +d)), mijn = leerBlokken(), eindWeek = plusDagen(start, 7), hier = mijn.filter(l => new Date(l.van) >= start && new Date(l.van) < eindWeek);
   if (leerOpen === undefined || leerOpen && !taken.some(t => t.id === leerOpen)) leerOpen = (taken.find(t => nogPlannen(t) >= 5 && dag0(t.van) > dag0(new Date())) || taken[0])?.id;
@@ -199,13 +206,11 @@ function plannerBeeld() {
     if (isVandaag(x.d) && nuMin() > van && nuMin() < tot) { const l = el('i', 'plannu'); l.style.top = y(nuMin()) + 'px'; kol.append(l); }
     veld.append(kol);
   });
-  const koppen = el('div', 'plankoppen', ...dagen.map(d => el('b', isVandaag(d) ? 'nu' : '', `${d.toLocaleDateString('nl-BE', { weekday: 'short' })} ${d.getDate()}`))), teDoen = taken.filter(t => dag0(t.van) > dag0(new Date())), nog = teDoen.reduce((a, t) => a + nogPlannen(t), 0), komend = mijn.filter(l => blokStaat(l) === 'komt').length, gemist = gemisteBlokken();
-  const balk = el('div', 'planbalk', el('div', 'groei', el('b', '', komend ? telTekst(komend, 'leerblok staat', 'leerblokken staan') + ' in je week' : 'Nog niets ingepland'), el('span', '', nog >= 5 ? `Nog ${duurKort(nog)} te plannen. Sleep een toets naar een vrij moment.` : 'Sleep een blok om het te verplaatsen, of trek onderaan om het langer te maken.')),
-    knop('stil', () => rondleiding(true), 'Uitleg'), komend ? knop('stil', () => zetBlokken(inst.leerblokken.filter(l => !leerBlokken().some(q => q.id === l.id && blokStaat(q) === 'komt')), 'Alles gewist.'), 'Alles wissen') : null, nog >= 5 ? knop('', () => planLeren(teDoen), 'Plan voor mij') : null);
+  const koppen = el('div', 'plankoppen', ...dagen.map(d => el('b', isVandaag(d) ? 'nu' : '', `${d.toLocaleDateString('nl-BE', { weekday: 'short' })} ${d.getDate()}`))), gemist = gemisteBlokken();
   const links = el('div', 'planlinks', ...(gemist.length ? [el('div', 'gemistkaart', el('b', '', gemist.length === 1 ? 'Eén blok overgeslagen' : `${gemist.length} blokken overgeslagen`), ...gemist.slice(0, 3).map(l => el('div', 'gemistrij', vakTegel(l.taak.vak || l.taak.naam), el('span', 'groei', el('b', '', deelNaam(l) || vakKaal(l.taak.vak) || titelTaak(l.taak)), `${dagTekst(l.van)}, ${duurKort(l.min)}`), knop('gemistknop', () => herplan(l), 'Ander moment'), meerKnop(() => leerActies(l), 'dit blok'))))] : []),
     el('div', 'deelkop', el('h3', '', 'Te leren'), taken.length ? el('span', '', 'sleep naar je week') : null), ...(taken.length ? taken.map(leerKaart) : [el('p', 'stil_', 'Zodra er een toets in je agenda staat, kan je hier het leren plannen.'), knop('knop stil', () => bewerk('agenda', null, { soort: 'taak', type: 'Toets' }), '+ Toets')]));
   if (taken.length && !BEKIJK && !inst.plannergezien) setTimeout(() => rondleiding(), rustig() ? 0 : 700);
-  const uit = el('div', 'planner', links, el('div', 'planrechts', el('span'), koppen, as, veld, el('span'), balk)); uit.style.setProperty('--dagen', dagen.length); return uit;
+  const uit = el('div', 'planner', links, el('div', 'planrechts', el('span'), koppen, as, veld)); uit.style.setProperty('--dagen', dagen.length); return uit;
 }
 // Een blok toont het vak en van wanneer tot wanneer. Onderaan trek je het langer of korter.
 function planBlok(l, hoog, H) {
@@ -258,7 +263,7 @@ function rondleiding(opnieuw) {
     { bij: () => kaart_ || zoekt('.planlinks'), titel: 'Je toetsen', tekst: 'Hier staat elke toets die eraan komt, met hoeveel je nog moet inplannen. Klik op een toets om te kiezen hoelang je wil leren, of om ze te splitsen in delen.' },
     { bij: () => veld, mee: kaart_, hoek: true, titel: 'Sleep een toets naar je week', tekst: 'Laat ze los op een vrij moment. Grijs is bezet: school of een afspraak.', demo: 'sleep' },
     { bij: () => doelKol, titel: 'Kies zelf hoelang', tekst: 'Trek onderaan aan een blok om het langer of korter te maken. Klik erop om het uur te veranderen of het weg te halen.', demo: 'rek' },
-    { bij: () => zoekt('.planbalk'), titel: 'En dan?', tekst: 'Op het moment zelf staat het blok op Vandaag, met een startknop. Sla je het over, dan zoekt Gradus met één klik een ander moment. Geen zin om te slepen? Kies dan Plan voor mij.' }];
+    { bij: () => document.querySelector('.planauto') || document.querySelector('.planmeer'), titel: 'En dan?', tekst: 'Op het moment zelf staat het blok op Vandaag, met een startknop. Sla je het over, dan zoekt Gradus met één klik een ander moment. Geen zin om te slepen? Kies dan Plan voor mij, bovenaan.' }];
   const d = el('dialog', 'rondleiding'), gat = el('div', 'rondgat'), tegel_ = el('div', 'rondkaart'), spook = el('div', 'ronddemo'); let nr = 0, anim = [];
   d.setAttribute('aria-labelledby', 'rondtitel'); spook.style.background = kleur; spook.style.color = op; spook.setAttribute('aria-hidden', 'true');
   const klaar = () => { anim.forEach(a => a.cancel()); d.close(); d.remove(); removeEventListener('resize', toon); if (!inst.plannergezien) bewaarInst({ plannergezien: true }).catch(() => {}); };
@@ -267,7 +272,7 @@ function rondleiding(opnieuw) {
     const verder = knop('knop', () => { if (nr === stappen.length - 1) return klaar(); nr++; toon(); }, nr === stappen.length - 1 ? 'Aan de slag' : 'Volgende'), titel = el('h3', '', s.titel); titel.id = 'rondtitel';
     tegel_.replaceChildren(titel, el('p', '', s.tekst), el('div', 'rondonder', el('span', 'rondstip', ...stappen.map((_, i) => el('i', i === nr ? 'aan' : ''))), nr < stappen.length - 1 ? knop('knop stil', klaar, 'Overslaan') : knop('knop stil', () => { nr = 0; toon(); }, 'Opnieuw'), verder)); verder.focus({ preventScroll: true });
     const b = tegel_.offsetWidth, h = tegel_.offsetHeight, past = r.right + m + 16 + b < innerWidth, links_ = past ? r.right + m + 16 : r.left - m - 16 - b, zijkant = past || links_ > 12;
-    Object.assign(tegel_.style, s.hoek ? { left: Math.min(innerWidth - b - 28, a.right - b - 12) + 'px', top: innerHeight - h - 28 + 'px' } : zijkant ? { left: links_ + 'px', top: Math.max(12, Math.min(innerHeight - h - 12, r.top + 20)) + 'px' } : { left: Math.max(12, Math.min(innerWidth - b - 12, r.left)) + 'px', top: Math.max(12, r.top - m - 16 - h) + 'px' });
+    Object.assign(tegel_.style, s.hoek ? { left: Math.min(innerWidth - b - 28, a.right - b - 12) + 'px', top: innerHeight - h - 28 + 'px' } : r.height < 90 ? { left: Math.max(12, Math.min(innerWidth - b - 28, r.left - 100)) + 'px', top: r.bottom + m + 16 + 'px' } : zijkant ? { left: links_ + 'px', top: Math.max(12, Math.min(innerHeight - h - 12, r.top + 20)) + 'px' } : { left: Math.max(12, Math.min(innerWidth - b - 12, r.left)) + 'px', top: Math.max(12, r.top - m - 16 - h) + 'px' });
     anim.forEach(a => a.cancel()); anim = []; spook.hidden = !s.demo; if (!s.demo) return;
     const k = doelKol.getBoundingClientRect(), uit = +doelKol.dataset.uit, y0 = k.top + (Math.max(uit + 60, +veld.dataset.van + 60) - veld.dataset.van) / 60 * H, c = (kaart_ || zoekt('.planlinks')).getBoundingClientRect(), opt = { duration: 2600, iterations: 3, fill: 'both', easing: 'cubic-bezier(.4,0,.2,1)' };
     spook.replaceChildren(el('b', '', s.demo === 'sleep' ? '40 min' : ''), el('i')); Object.assign(spook.style, { width: k.width + 'px', height: 40 / 60 * H + 'px', left: k.left + 'px', top: y0 + 'px' }); if (rustig()) return;
