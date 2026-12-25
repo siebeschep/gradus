@@ -332,7 +332,8 @@ function bestandRij(f, waar) {
   const laad = veilig(f.download) ? buiten('', f.download, 'meerknop') : null; if (laad) { laad.append(ikoon('M12 4v11M7.500 11l4.500 4.500 4.500-4.500M5 20h14')); laad.setAttribute('aria-label', 'Download ' + naam); laad.dataset.tip = 'Downloaden'; }
   return el('div', 'bestandrij', a, laad, ligtVast(f) ? null : meerKnop(() => [['Aanpassen', () => bewerk('bestand', f)], f.rij && !f.rij.bron && ['Verwijderen', itemWeg(f.rij), true]], naam));
 }
-const alleBestanden = () => { const v = mijnVakken(); return lijst('bestand').filter(f => !typeWeg.has(soortBestand(f)) && (!isHoger() || v.some(x => x.id === f.vak))).sort((a, b) => a.naam.localeCompare(b.naam, 'nl', { numeric: true })); };
+const alleBestanden = () => { const v = mijnVakken(); return lijst('bestand').filter(f => !typeWeg.has(soortBestand(f)) && (!isHoger() || v.some(x => x.id === f.vak))).sort((a, b) => opNaam.compare(a.naam, b.naam)); };
+const opNaam = new Intl.Collator('nl', { numeric: true });
 const mapVakken = () => { koppels = vakKoppels(); return mijnVakken().sort((a, b) => koppels.has(b.id) - koppels.has(a.id) || mapNaam(a).localeCompare(mapNaam(b), 'nl')); };
 const bestandPlus = () => mijnVakken().length ? bewerk('bestand', null, { vak: gekozenMap, pad }) : toast('Maak eerst een vak aan.');
 const nieuwMapVak = () => isHoger() ? nieuwVak() : bewerk('vak', null);

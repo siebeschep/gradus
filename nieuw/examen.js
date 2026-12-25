@@ -5,14 +5,15 @@
 const PROEF = /proefwerk|examen/i;
 const EXAMENLES = /^\s*(proefwerk|examen)(en)?\b/i;
 const VOORAF = 14; // zoveel dagen vooraf komt het rooster naar voren
-const laatsteDag = e => { const b = dag0(e.van), t = e.tot ? dag0(new Date(new Date(e.tot) - 1)) : b; return t > b ? t : b; };
+const laatsteDag = e => new Date(tijdVan(e).eind);
 const dagNa = n => { const d = dag0(new Date()); d.setDate(d.getDate() + n); return dagSleutel(d); };
 
 // Uit Smartschool herkend (bv. "Proefwerk" over meerdere dagen), aangevuld met wat je zelf instelde.
-function examenPeriodes(alle = agenda(), ookUit = false) {
+const examenPeriodes = (alle, ookUit = false) => alle || ookUit ? examenPeriodesVers(alle, ookUit) : perTik('ep', () => examenPeriodesVers()).slice();
+function examenPeriodesVers(alle = agenda(), ookUit = false) {
   const eigen = inst.examen?.periodes || [];
   const auto = alle.filter(e => e.soort === 'andere' && PROEF.test(e.naam || '') && laatsteDag(e) > dag0(e.van))
-    .map(e => ({ sleutel: e.id, naam: e.naam, van: dagSleutel(dag0(e.van)), tot: dagSleutel(laatsteDag(e)), auto: true }));
+    .map(e => ({ sleutel: e.id, naam: e.naam, van: tijdVan(e).sleutel, tot: dagSleutel(laatsteDag(e)), auto: true }));
   const beheer = examenperiodesBeheer.filter(voorMij).map(b => ({ sleutel: 'beheer-' + b.id, naam: b.naam, van: b.van, tot: b.tot, auto: true, beheer: true }));
   return [...[...auto, ...beheer].map(p => ({ ...p, ...eigen.find(x => x.sleutel === p.sleutel) })), ...eigen.filter(x => String(x.sleutel).startsWith('eigen-'))]
     .filter(p => ookUit || !p.uit).sort((a, b) => a.van.localeCompare(b.van));
@@ -21,14 +22,14 @@ function examenPeriodes(alle = agenda(), ookUit = false) {
 const echtExamen = e => e.soort === 'andere' && /^examen$/i.test(e.type || '');
 const inBereik = (d, periodes) => periodes.some(p => d >= p.van && d <= p.tot);
 // Wat in de agenda als examen getekend wordt. Een toets buiten de examens blijft gewoon een toets.
-const alsExamen = (e, periodes) => echtExamen(e) || (isExamenItem(e) && inBereik(dagSleutel(dag0(e.van)), periodes));
+const alsExamen = (e, periodes) => echtExamen(e) || (isExamenItem(e) && inBereik(tijdVan(e).sleutel, periodes));
 const examenTitel = e => 'Examen ' + (e.vak || e.naam || '');
 const isExamenItem = e => echtExamen(e) || (e.soort === 'taak' ? soortTaak(e) === 'Toets' : e.soort === 'les' && !!e.vak && EXAMENLES.test(e.naam || ''));
 // Twee lesuren voor hetzelfde vak op één dag zijn samen één examen.
 function examenLijst(p, alle = agenda()) {
   const weg = new Set(inst.examen?.verberg || []), per = new Map();
   for (const e of alle) {
-    const d = dagSleutel(dag0(e.van));
+    const d = tijdVan(e).sleutel;
     const binnen = (!p.virtueel && d >= p.van && d <= p.tot) || !!p.los?.includes(d) && echtExamen(e);
     if (!binnen || weg.has(e.id) || !isExamenItem(e)) continue;
     const k = `${d}|${e.vak || e.naam}`, al = per.get(k);
@@ -41,7 +42,7 @@ function examenLijst(p, alle = agenda()) {
 function examenNu() {
   if (!aan('examens')) return null;
   const alle = agenda(), periodes = examenPeriodes(alle), p = periodes.find(x => x.tot >= dagNa(0) && x.van <= dagNa(VOORAF));
-  const los = alle.filter(echtExamen).map(e => dagSleutel(dag0(e.van))).filter(d => d >= dagNa(0) && d <= dagNa(VOORAF) && !inBereik(d, periodes)).sort();
+  const los = alle.filter(echtExamen).map(e => tijdVan(e).sleutel).filter(d => d >= dagNa(0) && d <= dagNa(VOORAF) && !inBereik(d, periodes)).sort();
   if (p) return { ...p, los };
   return los.length ? { naam: 'Examens', van: los[0], tot: los.at(-1), los, virtueel: true } : null;
 }
@@ -52,11 +53,12 @@ function verborgenBereiken(alle = agenda()) {
   return examenPeriodes(alle).map(p => { const l = examenLijst(p, alle).sort((a, b) => new Date(a.van) - new Date(b.van)), eerste = l[0], laatste = l.at(-1);
     return { van: eerste ? dagSleutel(dag0(eerste.van)) : p.van, tot: laatste ? dagSleutel(laatsteDag(laatste)) : p.tot }; });
 }
-function zichtbareAgenda() {
+const zichtbareAgenda = () => perTik('za', zichtbareAgendaVers).slice();
+function zichtbareAgendaVers() {
   const vrij = vrijPeriodes(), alle = agenda().filter(e => !valtWeg(e, vrij)), weg = verborgenBereiken();
   if (!weg.length) return alle;
   // Wat je zelf toevoegde, blijft altijd staan.
-  return alle.filter(e => { if ((e.soort !== 'les' && e.soort !== 'taak') || !e.rij?.bron) return true; const d = dagSleutel(dag0(e.van)); return !weg.some(w => d >= w.van && d <= w.tot) || isExamenItem(e); });
+  return alle.filter(e => { if ((e.soort !== 'les' && e.soort !== 'taak') || !e.rij?.bron) return true; const d = tijdVan(e).sleutel; return !weg.some(w => d >= w.van && d <= w.tot) || isExamenItem(e); });
 }
 const dagKort = s => new Date(s + 'T00:00').toLocaleDateString('nl-BE', { day: 'numeric', month: 'short' });
 function examenNotitie(start) {

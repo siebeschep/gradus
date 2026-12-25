@@ -16,7 +16,8 @@ function leerBlokken() {
   leerCache = { bron: inst.leerblokken, rijen, t: Date.now(), uit }; return uit;
 }
 // Toetsen en examens die nog komen, eerst wat het dichtst is.
-function leerTaken() {
+const leerTaken = () => perTik('lt', leerTakenVers).slice();
+function leerTakenVers() {
   const nu = new Date(), exp = aan('examens') ? examenPeriodes() : [], gezien = new Set();
   return zichtbareAgenda().filter(e => { const x = alsExamen(e, exp); if (!(x || e.soort === 'taak' && soortTaak(e) === 'Toets') || e.klaar || e.groepTaak || new Date(e.van) <= nu || new Date(e.van) - nu > 45 * 864e5) return false; const s = x ? 'x' + e.vak : e.id; if (gezien.has(s)) return false; gezien.add(s); return true; });
 }

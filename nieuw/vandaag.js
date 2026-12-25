@@ -4,7 +4,7 @@
 // ---------- de dag ----------
 // Lessen van één dag. Twee uur na elkaar hetzelfde vak is één blok.
 function dagLijst(d) {
-  const items = zichtbareAgenda().filter(e => opDag(e, d) && !(isVrijItem(e) && (e.heleDag || !metDuur(e))));
+  const items = vanDag(+dag0(d)).filter(e => !(isVrijItem(e) && (e.heleDag || !metDuur(e))));
   return voegSamen(dagBlokken(items));
 }
 function voegSamen(blokken) {
@@ -36,7 +36,7 @@ const nogTijd = m => m < 60 ? `nog ${m} min` : `nog ${Math.floor(m / 60)} u${m %
 // Wat moet er klaar zijn voor de volgende schooldag: taken en de boekentas.
 function voorMorgen(volg) {
   const d = volg?.d || (() => { const x = dag0(new Date()); x.setDate(x.getDate() + 1); return x; })();
-  const taken = zichtbareAgenda().filter(e => e.soort === 'taak' && +dag0(e.van) === +d), dag = dagSleutel(d);
+  const taken = zichtbareAgenda().filter(e => e.soort === 'taak' && tijdVan(e).dag === +d), dag = dagSleutel(d);
   const vakken = !BEKIJK && aan('agenda') && aan('boekentas') && tasDag() === dag ? tasVakken(dag) : [], tasAf = vakken.length ? tasVan().af?.dag === dag && !!tasVan().af.klaar : null;
   return { d, taken, n: taken.length + (tasAf === null ? 0 : 1), af: taken.filter(t => t.klaar).length + (tasAf ? 1 : 0) };
 }
@@ -126,7 +126,7 @@ const VDELEN = {
   binnenkort: () => {
     if (!aan('agenda')) return null;
     const p = examenNu(), bij = new Set(p ? examenLijst(p).flatMap(e => e.leden) : []), alle = takenOpen().filter(e => !e.klaar && !bij.has(e.id) && !alGeweest(e)), volg = volgendeSchooldag(), grens = volg ? +volg.d : +dag0(Date.now() + 864e5);
-    const nu_ = alle.filter(e => +dag0(e.van) === +dag0(new Date())), bijna = alle.filter(e => +dag0(e.van) > +dag0(new Date()) && +dag0(e.van) <= grens), later = alle.filter(e => +dag0(e.van) > grens);
+    const nu_ = alle.filter(e => tijdVan(e).dag === +dag0(new Date())), bijna = alle.filter(e => +dag0(e.van) > +dag0(new Date()) && +dag0(e.van) <= grens), later = alle.filter(e => +dag0(e.van) > grens);
     const nieuw_ = BEKIJK ? '' : deelKnop('+ Taak', () => bewerk('agenda', null, { soort: 'taak' })), uit = [];
     if (nu_.length) uit.push(deel('Vandaag nog', nieuw_, ...nu_.map(taakRijKort)));
     if (bijna.length) uit.push(deel('Tegen ' + (volg ? dagNaam(volg.d) : 'morgen'), uit.length ? '' : nieuw_, ...bijna.map(volg ? taakRijKort : taakRij)));

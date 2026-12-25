@@ -1,3 +1,4 @@
+globalThis.SNEL = true; // gegevens maar één keer opbouwen per tekening, zie data.js
 // Beweging: shared element, rollende cijfers en de opslaan-knop die van vorm verandert.
 // Wordt vóór app.js geladen: hier staan enkel functies en luisteraars.
 const rustig = () => document.documentElement.dataset.beweging === 'rustig';

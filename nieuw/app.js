@@ -54,7 +54,7 @@ const doe = async actie => { try { await actie(); teken(); } catch (e) { meldFou
 
 // ---------- soort onderwijs ----------
 const isHoger = () => inst.niveau === 'hogeschool' || inst.niveau === 'universiteit';
-const mijnVakken = () => lijst('vak').filter(v => !!v.hoger === isHoger());
+const mijnVakken = () => perTik('mv', () => lijst('vak').filter(v => !!v.hoger === isHoger())).slice();
 
 // ---------- formulier voor alles ----------
 // Wat je kiest als soort, en hoe het bewaard wordt.
@@ -238,7 +238,8 @@ const meldKaart = () => !aan('melden') ? null : kaart('Mijn meldingen', el('p', 
 
 // ---------- punten ----------
 const opDatum = l => [...l].sort((a, b) => (b.datum || '').localeCompare(a.datum || ''));
-function cijfers() {
+const cijfers = () => perTik('c|' + periode + '|' + inst.aandeel, cijfersVers);
+function cijfersVers() {
   const punten = lijst('punt').filter(p => !periode || semesterVan(p) === Number(periode));
   const vakken = [...new Set(punten.map(p => p.vak || 'Zonder vak'))].sort((a, b) => a.localeCompare(b, 'nl')).map(naam => {
     const eigen = punten.filter(p => (p.vak || 'Zonder vak') === naam);
@@ -265,7 +266,8 @@ function markeerGezien(p) {
   $('venster').addEventListener('close', () => teken(), { once: true });
 }
 let gezienGemigreerd = false;
-function nieuwePunten() {
+const nieuwePunten = () => perTik('np', nieuwePuntenVers).slice();
+function nieuwePuntenVers() {
   const gezien = gezienPunten();
   // Wat enkel op dit toestel als gezien stond, gaat eenmalig naar je instellingen zodat je andere toestellen het ook weten.
   if (!gezienGemigreerd && gebruiker && !BEKIJK && inst && gezienLokaal().some(id => !(inst.gezien || []).includes(id))) { gezienGemigreerd = true; bewaarInst({ gezien: [...gezien].slice(-300) }).catch(() => {}); }
@@ -275,7 +277,7 @@ function nieuwePunten() {
   return lijst('punt').filter(p => p.toegevoegd && leesScore(p.score) && Date.parse(p.toegevoegd) > start + 6 * 36e5 && Date.parse(p.toegevoegd) > grens && !gezien.has(p.id))
     .sort((x, y) => Date.parse(y.toegevoegd) - Date.parse(x.toegevoegd));
 }
-const isNieuw = p => nieuwePunten().some(x => x.id === p.id);
+const isNieuw = p => perTik('npid', () => new Set(nieuwePunten().map(x => x.id))).has(p.id);
 const zetFormatief = p => doe(async () => {
   const wil = !isFormatief(p), waarde_ = wil === herkendFormatief(p) ? '' : wil ? 'ja' : 'nee';
   await bewaarItem('punt', p.rij, p.rij.bron ? { formatief: waarde_ } : { ...p.rij.eigen, formatief: waarde_ });
@@ -370,9 +372,14 @@ function hEvolutie(vakken, doel) {
 const nieuwVak = () => bewerk('hvak', null, { hoger: true, semester: periode || '1' });
 
 // ---------- schermen ----------
-const agenda = () => lijst('agenda').filter(e => e.van).sort((a, b) => new Date(a.van) - new Date(b.van));
+// Begin en dagen van een item één keer uitrekenen: datums lezen is het traagste wat de app doet.
+const tijdGeheugen = new WeakMap();
+function tijdVan(e) { let t = tijdGeheugen.get(e); if (!t || t.van !== e.van || t.tot !== e.tot) { const b = +dag0(e.van), n = e.tot ? +dag0(new Date(new Date(e.tot) - 1)) : b; t = { van: e.van, tot: e.tot, t: +new Date(e.van), dag: b, eind: Math.max(b, n), sleutel: dagSleutel(b) }; tijdGeheugen.set(e, t); } return t; }
+const agenda = () => perTik('agenda', () => lijst('agenda').filter(e => e.van).sort((a, b) => tijdVan(a).t - tijdVan(b).t)).slice();
 // Loopt een item over meerdere dagen (bv. een vakantie), dan hoort het bij elke dag.
-const opDag = (e, d) => { const begin = dag0(e.van), eind = e.tot ? dag0(new Date(new Date(e.tot) - 1)) : begin; return d >= begin && d <= (eind > begin ? eind : begin); };
+// Alles van één dag, zonder telkens de hele agenda te doorlopen.
+const vanDag = d => perTik('dagen', () => { const m = new Map(); for (const e of zichtbareAgenda()) { const t = tijdVan(e), x = new Date(t.dag); for (let i = 0; +x <= t.eind && i < 400; i++) { const l = m.get(+x); l ? l.push(e) : m.set(+x, [e]); x.setDate(x.getDate() + 1); } } return m; }).get(+d) || [];
+const opDag = (e, d) => { const t = tijdVan(e); return +d >= t.dag && +d <= t.eind; };
 const takenOpen = () => zichtbareAgenda().filter(e => e.soort === 'taak' && dag0(e.van) >= dag0(new Date()));
 
 // ---------- agenda: zelfde indeling als Krijt (weekrooster op laptop, dag per dag op gsm) ----------
@@ -401,13 +408,14 @@ function dagBlokken(items) {
   return blokken.sort((a, b) => a.van - b.van || (a.les?.vak || '').localeCompare(b.les?.vak || ''));
 }
 const dagenVan = start => {
-  const alles = zichtbareAgenda(), periodes = vrijPeriodes();
+  const periodes = vrijPeriodes();
   // Een hele vrije dag komt als label boven de dag, niet als los blokje.
-  return [0, 1, 2, 3, 4, 5, 6].map(i => { const d = new Date(start); d.setDate(d.getDate() + i); return { d, i, vrij: vrijOp(d, periodes), items: alles.filter(e => opDag(e, d) && !(isVrijItem(e) && (e.heleDag || !metDuur(e)))) }; })
-    .filter(x => x.i < 5 || x.items.some(e => +dag0(e.van) === +x.d)).map(x => ({ ...x, blokken: dagBlokken(x.items) }));
+  return [0, 1, 2, 3, 4, 5, 6].map(i => { const d = new Date(start); d.setDate(d.getDate() + i); return { d, i, vrij: vrijOp(d, periodes), items: vanDag(d).filter(e => !(isVrijItem(e) && (e.heleDag || !metDuur(e)))) }; })
+    .filter(x => x.i < 5 || x.items.some(e => tijdVan(e).dag === +x.d)).map(x => ({ ...x, blokken: dagBlokken(x.items) }));
 };
 // De lesuren van de school: de begin- en eindtijden die het vaakst voorkomen.
-function lesuren() {
+const lesuren = () => perTik('uren', lesurenVers);
+function lesurenVers() {
   const tel = new Map();
   for (const e of agenda()) if (e.soort !== 'taak' && metDuur(e)) {
     const van = minuten(e.van), tot = minuten(e.tot);
@@ -446,7 +454,7 @@ setInterval(() => { if (['agenda', 'examens'].includes(scherm) && gebruiker && g
 
 // Enkel wat verandert gaat naar de server, die het samenvoegt. Zo overschrijft je gsm nooit wat je op je laptop zette.
 async function bewaarInst(w) {
-  Object.assign(inst, w);
+  Object.assign(inst, w); vergeet();
   if (BEKIJK) return viaBeheer('beheer_pas_gebruiker', { p_id: BEKIJK, p_velden: w });
   const { error } = await db.rpc('bewaar_instellingen', { p_velden: JSON.parse(JSON.stringify(w, (_, v) => v === undefined ? null : v)) });
   fout(error);
@@ -982,7 +990,7 @@ let binnenTijd, getekendSl;
 function speelBinnen(nieuwScherm = true) {
   const s = $('scherm');
   clearTimeout(binnenTijd);
-  s.classList.remove('binnen'); void s.offsetWidth; // opnieuw starten
+  if (s.classList.contains('binnen')) { s.classList.remove('binnen'); void s.offsetWidth; } // opnieuw starten
   s.querySelectorAll('.deel,.kaart,.agenda-vlak,.vakrij_,.alsrij,.nodigkaart,.mapvak').forEach((e, i) => e.style.setProperty('--i', Math.min(i, 9)));
   s.classList.toggle('eerste', geladen && nieuwScherm && eersteKeer(scherm));
   s.classList.add('binnen');
@@ -1003,6 +1011,7 @@ const schuiver = () => getComputedStyle(document.querySelector('main')).position
 const naarHoogte = y => schuiver().scrollTo(0, y);
 const skelet = () => skeletVan(scherm);
 function teken() {
+  vergeet();
   if (!geladen) { // nog niets binnen: geen lege cijfers tonen
     menu(); tekenKop(); $('acties').replaceChildren(); $('wwmelding').hidden = true; $('koponder').hidden = false; $('koponder').replaceChildren(el('div', 'laadpaneel'));
     $('scherm').replaceChildren(skelet()); getekend = null; $('bel').hidden = true; return;
@@ -1115,9 +1124,12 @@ async function kijk() {
   kijkt = false;
 }
 setInterval(kijk, 15000);
-addEventListener('focus', ververs);
+// Terug in de app: eerst vragen of er iets nieuws is, enkel dan alles ophalen. Alles opnieuw laden deed de app haperen.
+let volLaad = Date.now();
+const weerHier = () => { if (!geladen || !gezienStand || Date.now() - volLaad > 6e5) { volLaad = Date.now(); return ververs(); } return kijk(); };
+addEventListener('focus', weerHier);
 addEventListener('online', ververs);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { ververs(); kijkVersie(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { weerHier(); kijkVersie(); } });
 
 // ---------- nieuwe versie van de app ----------
 const VERSIE = document.querySelector('meta[name=versie]')?.content;

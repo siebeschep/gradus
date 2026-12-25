@@ -31,8 +31,9 @@ const voorMij = v => v.bereik === 'iedereen' || (v.bereik === 'niveau' && v.doel
 const isVrijItem = e => e.soort === 'andere' && (e.pe === 'planned-lesson-free-days' || /^vrije dag$/i.test(e.type || ''));
 
 // Alle vrije periodes, van Smartschool, de beheerder en jezelf. "uren" enkel bij een halve vrije dag.
-function vrijPeriodes(alle = agenda()) {
-  const uit = alle.filter(isVrijItem).map(e => ({ naam: e.naam || 'Vrije dag', van: dagSleutel(dag0(e.van)), tot: dagSleutel(laatsteDag(e)), item: e,
+const vrijPeriodes = alle => alle ? vrijPeriodesVers(alle) : perTik('vp', () => vrijPeriodesVers()).slice();
+function vrijPeriodesVers(alle = agenda()) {
+  const uit = alle.filter(isVrijItem).map(e => ({ naam: e.naam || 'Vrije dag', van: tijdVan(e).sleutel, tot: dagSleutel(laatsteDag(e)), item: e,
     uren: !e.heleDag && e.tot && +laatsteDag(e) === +dag0(e.van) ? [minuten(e.van), minuten(e.tot)] : null }));
   for (const v of vakanties.filter(voorMij)) if (!uit.some(p => !p.uren && p.van <= v.van && p.tot >= v.tot)) uit.push({ naam: v.naam, van: v.van, tot: v.tot, uren: null });
   return uit.sort((a, b) => a.van.localeCompare(b.van));
@@ -42,7 +43,7 @@ const vrijOp = (d, periodes = vrijPeriodes()) => { const k = dagSleutel(d); retu
 // Lessen, en taken uit Smartschool, vallen weg op een vrije dag. Wat je zelf toevoegde, blijft.
 function valtWeg(e, periodes) {
   if (e.groepTaak || (e.soort !== 'les' && !(e.soort === 'taak' && e.rij?.bron))) return false;
-  const d = dagSleutel(dag0(e.van));
+  const d = tijdVan(e).sleutel;
   return periodes.some(p => d >= p.van && d <= p.tot && (!p.uren || (!!e.tot && minuten(e.tot) > p.uren[0] && minuten(e.van) < p.uren[1])));
 }
 
