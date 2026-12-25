@@ -234,7 +234,7 @@ function maakChat(g) {
       n.classList.add('bstuk'); if (b.wacht) n.classList.add('wacht_'); if (v.bekend && !v.bekend.has(b.id) && !b.stil_) n.classList.add('vers_');
       if (b.wacht) continue;
       metMenu(n, () => chatActies(b, g));
-      if (n.matches('.bubbel')) { n.tabIndex = 0; n.setAttribute('role', 'button'); n.setAttribute('aria-label', `${eigen ? 'Jij' : gr.namen[b.user_id] || 'Iemand'} om ${uurVan(b.aangemaakt)}: ${b.tekst}`); const open = () => openMenu(n.getBoundingClientRect(), chatActies(b, g), n); n.onclick = e => { if (!e.target.closest('a') && !String(getSelection())) open(); }; n.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === n) { e.preventDefault(); open(); } }; }
+      if (n.matches('.bubbel')) { n.tabIndex = 0; n.setAttribute('role', 'button'); n.setAttribute('aria-label', `${eigen ? 'Jij' : gr.namen[b.user_id] || 'Iemand'} om ${uurVan(b.aangemaakt)}: ${b.tekst}`); const menu_ = () => n.isConnected && openMenu(n.getBoundingClientRect(), chatActies(b, g), n), open = () => { if (!document.documentElement.classList.contains('chattypt')) return menu_(); v.tekst.blur(); setTimeout(menu_, 620); }; n.onclick = e => { if (!e.target.closest('a') && !String(getSelection())) open(); }; n.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === n) { e.preventDefault(); open(); } }; }
     }
     return uit;
   };
@@ -284,7 +284,7 @@ function maakChat(g) {
   tekst.onfocus = () => setTimeout(() => { if (v.onder) lijst.scrollTop = lijst.scrollHeight; }, 320);
   const vak = el('div', 'chatlijf', lijst, naarOnder);
   vak.ondragover = e => { e.preventDefault(); vak.classList.add('sleept'); }; vak.ondragleave = e => { if (!vak.contains(e.relatedTarget)) vak.classList.remove('sleept'); }; vak.ondrop = e => { e.preventDefault(); vak.classList.remove('sleept'); voegWacht([...e.dataTransfer.files]); };
-  stuur.onpointerdown = e => e.preventDefault(); // het toetsenbord blijft open
+  stuur.onmousedown = e => e.preventDefault(); houdKlavier(stuur, () => form.requestSubmit()); houdKlavier(klem, () => klem.click()); // het toetsenbord blijft open
   form.onsubmit = async e => {
     e.preventDefault(); const t = tekst.value.trim(), mee = wacht.splice(0); if (!t && !mee.length) return;
     const nep = { id: 'w' + Date.now(), user_id: gr.ik, tekst: t || `${mee.length === 1 ? mee[0].name : telTekst(mee.length, 'bestand', 'bestanden')} versturen...`, aangemaakt: new Date().toISOString(), wacht: true };
@@ -449,7 +449,13 @@ function zetKb(h) {
 function volgKb() {
   const vv = visualViewport, kb = kbNu(), typt = chatTypt(); document.documentElement.style.setProperty('--vvt', (typt ? Math.max(0, Math.round(vv.offsetTop)) : 0) + 'px');
   if (kb > 120 && typt) { if (kb !== kbHoogte) { kbHoogte = kb; try { localStorage.setItem('gradus-kb', kb); } catch (_) {} } zetKb(kb); if (scrollY > 0) scrollTo(0, 0); }
-  else if (!typt && document.documentElement.classList.contains('chattypt')) zetKb(0);
+  else if (!typt && kb < 120 && document.documentElement.classList.contains('chattypt')) zetKb(0);
+}
+// Een knop naast het tekstvak: op gsm neemt een tik de focus niet over, want dan sluit het toetsenbord en verschuift alles.
+function houdKlavier(k, doe_) {
+  k.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); k.classList.add('in_'); }, { passive: false });
+  k.addEventListener('touchcancel', () => k.classList.remove('in_'));
+  k.addEventListener('touchend', e => { k.classList.remove('in_'); const t = e.changedTouches[0], b = k.getBoundingClientRect(); if (e.cancelable) e.preventDefault(); if (t.clientX > b.left - 12 && t.clientX < b.right + 12 && t.clientY > b.top - 12 && t.clientY < b.bottom + 12) doe_(); });
 }
 function opentKlavier(tekst) {
   if (!smal() || !matchMedia('(pointer:coarse)').matches) return;
@@ -463,6 +469,7 @@ function opentKlavier(tekst) {
     requestAnimationFrame(() => { tekst.style.transform = tekst.style.opacity = ''; });
     setTimeout(() => { if (chatTypt() && kbNu() < 120) zetKb(0); }, 900); // een los toetsenbord: niets krimpen
   });
-  tekst.addEventListener('blur', () => { zetKb(0); document.documentElement.style.setProperty('--vvt', '0px'); });
+  // Even wachten: tik je op iets anders, dan mag dat niet onder je vinger wegschuiven voor je tik telt.
+  tekst.addEventListener('blur', () => setTimeout(() => { if (chatTypt()) return; zetKb(0); document.documentElement.style.setProperty('--vvt', '0px'); }, 160));
 }
 if (window.visualViewport) for (const t of ['resize', 'scroll']) visualViewport.addEventListener(t, volgKb);

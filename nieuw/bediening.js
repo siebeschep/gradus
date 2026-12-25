@@ -372,7 +372,7 @@ if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) {
     const p = e.changedTouches[0], tik = begin && e.changedTouches.length === 1 && Math.hypot(p.clientX - begin.x, p.clientY - begin.y) < 10, t = performance.now();
     if (!tik) { vorig.t = 0; return; }
     const dubbel = t - vorig.t < 400 && Math.hypot(p.clientX - vorig.x, p.clientY - vorig.y) < 45; vorig = { t, x: p.clientX, y: p.clientY };
-    if (!dubbel || !e.cancelable || e.target.closest('input:not([type=checkbox]),textarea,select,[contenteditable]')) return;
+    if (!dubbel || !e.cancelable || e.defaultPrevented || e.target.closest('input:not([type=checkbox]),textarea,select,[contenteditable]')) return;
     e.preventDefault(); (e.target.closest('button,a,label,summary,[role=button],[role=option]') || e.target).click();
   }, { passive: false });
   // Is er toch ingezoomd, dan zet dit het beeld meteen terug.
