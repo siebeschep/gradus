@@ -110,12 +110,11 @@ function tekenKop() {
   randKleur(echt);
 }
 // De strook waar iOS de kleur van de statusbalk van overneemt. iOS onthoudt de kleur van een element, dus bij een andere kleur komt er een nieuw.
-let randWas = '', randTijd = 0;
+// Meteen, niet na de animatie van de kop: iOS mengt zelf nog een tiende seconde.
+let randWas = '';
 function randKleur(kleur) {
   if (kleur === randWas) return;
-  const eerst = !randWas; randWas = kleur; clearTimeout(randTijd);
-  const zet = () => { const oud = $('bovenrand'), n = oud.cloneNode(false); n.style.backgroundColor = randWas; oud.replaceWith(n); };
-  if (eerst || rustig()) zet(); else { $('bovenrand').style.backgroundColor ||= randWas; randTijd = setTimeout(zet, 420); }
+  randWas = kleur; const oud = $('bovenrand'), n = oud.cloneNode(false); n.style.backgroundColor = kleur; oud.replaceWith(n);
 }
 let kopWas = '#FFC629';
 const KOPKLEUR = { vandaag: '#FFC629', agenda: '#8FD3FF', vakken: '#5BE08A', samen: '#FF9E8A', profiel: '#16181D' };
