@@ -35,7 +35,7 @@ function telItems(l) {
 // blokken = met een uur (lessen, examens, afspraken, leerblokken); los = de rest van die dag.
 function dagInhoud(d) {
   const items = zichtbareAgenda().filter(e => opDag(e, d) && !(isVrijItem(e) && (e.heleDag || !metDuur(e)))), ruw = dagBlokken(items), blokken = voegSamen(ruw), in_ = new Set(blokken.flatMap(b => [...b.alle, ...b.taken]));
-  const leer = leerBlokken().filter(l => +dag0(l.van) === +dag0(d)).map(l => { const van = minuten(l.van); return { van, tot: van + l.min, leer: l, les: { id: l.id, vak: l.taak.vak, naam: titelTaak(l.taak) }, alle: [], taken: [] }; });
+  const leer = leerBlokken().filter(l => +dag0(l.van) === +dag0(d)).map(l => { const van = minuten(l.van); return { van, tot: van + l.min, leer: l, les: { id: l.id, vak: l.taak.vak, naam: deelNaam(l) || titelTaak(l.taak) }, alle: [], taken: [] }; });
   const los = items.filter(e => !in_.has(e));
   return { d, vrij: vrijOp(d), blokken: [...blokken, ...leer].sort((a, b) => a.van - b.van), los, alles: items, taken: items.filter(e => e.soort === 'taak') };
 }
@@ -270,10 +270,8 @@ function itemInfo(e) {
   const examen = isExamenNu(e), taak = e.soort === 'taak' && !examen, toets = isToets(e), soort = examen ? 'Examen' : taak ? soortTaak(e) : ['Afspraak', 'Algemeen', 'Activiteit', 'Vrije dag'].includes(e.type) ? e.type : 'Activiteit';
   // Loopt het over meerdere dagen (vakantie, proefwerken), toon dan van wanneer tot wanneer.
   const laatste = e.tot && dag0(new Date(new Date(e.tot) - 1)), wanneer_ = laatste > dag0(e.van) ? `${hoofd(volDatum(e.van))} tot en met ${volDatum(laatste)}` : `${hoofd(volDatum(e.van))}, ${e.heleDag ? 'hele dag' : uur(e.van) + (metDuur(e) ? ' tot ' + uur(e.tot) : '')}`;
-  const komt = new Date(e.tot || e.van) > new Date(), geleerd = Math.round(geleerdVoor(e.id) / 60), doel = leerDoel(e), klaarKnop = taak ? knop(e.klaar ? 'knop stil' : 'knop', () => { sluitDetail(); zetKlaar(e); }, e.klaar ? 'Toch niet af' : 'Klaar') : null;
-  const leer = toets && komt && !e.klaar && !e.groepTaak && kanLeren() ? detailDeel('Leren', `${duurKort(geleerd)} van ${duurKort(doel)}`, el('span', 'leerbalk', Object.assign(el('i'), { style: `width:${Math.min(100, geleerd / doel * 100)}%` })),
-    ...leerBlokken().filter(l => l.t === e.id && new Date(l.van) > new Date()).slice(0, 4).map(l => rij_(icoonTegel('klok'), `${hoofd(dagTekst(l.van))} ${uur(l.van)}`, `${l.min} minuten`, meerKnop(() => leerActies(l), 'dit leerblok'))),
-    el('div', 'knoppen', knop('knop stil', () => inplanVenster(e), 'Inplannen'), knop('knop stil', () => leerNu(e), 'Nu leren'))) : null;
+  const komt = new Date(e.tot || e.van) > new Date(), klaarKnop = taak ? knop(e.klaar ? 'knop stil' : 'knop', () => { sluitDetail(); zetKlaar(e); }, e.klaar ? 'Toch niet af' : 'Klaar') : null;
+  const leer = toets && komt && !e.klaar && !e.groepTaak && kanLeren() ? leerDeel(e) : null;
   return { titel: examen ? examenTitel(e) : taak ? titelTaak(e) : e.naam || e.vak || soort, kleur: e.vak ? vakStijl(e.vak).kleur : '#555A66', vak: e.vak, teken: taak ? 'vink' : 'kalender', onder: [soort, taak && vakKaal(e.vak)].filter(Boolean).join(', '), sleutel: 'a' + e.id,
     gegevens: [['Wanneer', wanneer_], ['Leerkracht', e.leerkracht], ['Lokaal', e.lokaal], ['Omschrijving', e.beschrijving && String(e.beschrijving).slice(0, 1500)], ['Over', examen && e.vak && e.naam]], extra: [leer],
     knoppen: [klaarKnop, taak && !toets && !e.klaar && !e.groepTaak && kanLeren() ? knop('knop stil', () => leerNu(e), 'Focus') : null, wijzigKnop(e)] };
@@ -392,132 +390,4 @@ function verplaatsVenster(l) {
   d.replaceChildren(f); toonDialoog(d);
 }
 
-// ---------- leren inplannen ----------
-// Leerblokken staan in je instellingen: { id, t: taak, van, min }.
-const leerPlan = () => ({ weekend: true, laat: true, pauze: true, ...inst.leerplan });
-const duurKort = m => m < 60 ? `${m} min` : `${Math.floor(m / 60)} u${m % 60 ? ' ' + String(m % 60).padStart(2, '0') : ''}`;
-const leerDoel = t => inst.leerdoel?.[t.id] || (t.soort === 'taak' ? 60 : 180);
-let leerCache = null;
-function leerBlokken() {
-  if (!Array.isArray(inst.leerblokken) || !inst.leerblokken.length || !kanLeren()) return [];
-  if (leerCache?.bron === inst.leerblokken && leerCache.rijen === rijen && Date.now() - leerCache.t < 200) return leerCache.uit;
-  const per = new Map(zichtbareAgenda().map(e => [e.id, e])), uit = inst.leerblokken.map(l => ({ ...l, taak: per.get(l.t) })).filter(l => l.taak && !l.taak.klaar).sort((a, b) => a.van.localeCompare(b.van));
-  leerCache = { bron: inst.leerblokken, rijen, t: Date.now(), uit }; return uit;
-}
-// Toetsen en examens die nog komen, eerst wat het dichtst is.
-function leerTaken() {
-  const nu = new Date(), exp = aan('examens') ? examenPeriodes() : [], gezien = new Set();
-  return zichtbareAgenda().filter(e => { const x = alsExamen(e, exp); if (!(x || e.soort === 'taak' && soortTaak(e) === 'Toets') || e.klaar || e.groepTaak || new Date(e.van) <= nu || new Date(e.van) - nu > 45 * 864e5) return false; const s = x ? 'x' + e.vak : e.id; if (gezien.has(s)) return false; gezien.add(s); return true; });
-}
-const geplandVoor = id => leerBlokken().filter(l => l.t === id && new Date(l.van) > new Date()).reduce((a, l) => a + l.min, 0);
-function bewaarLeer(l, tekst, terug) {
-  const grens = plusDagen(new Date(), -30).toISOString(), was = inst.leerblokken || [];
-  inst.leerblokken = l.filter(b => b.van > grens).map(({ id, t, van, min }) => ({ id, t, van, min })); teken();
-  bewaarInst({ leerblokken: inst.leerblokken }).then(() => { if (tekst) toast(tekst, terug === false ? null : () => bewaarLeer(was)); }, e => { inst.leerblokken = was; teken(); meldFout('Niet bewaard: ' + e.message); });
-}
-const bezetOp = (d, zonder) => { const x = dagInhoud(d); return [...x.blokken.filter(b => !(b.leer && b.leer.id === zonder)).map(b => ({ van: b.van, tot: b.tot, b }))]; };
-// Wanneer is de school uit op die dag? 0 = geen lessen.
-const schoolUit = blokken => Math.max(0, ...blokken.filter(schoolBlok_).map(b => b.tot));
-// Eerste vrije moment op een dag: drie kwartier na je laatste les, en 's middags pas na het eten.
-function vrijMoment(d, min, extra = [], zonder = null) {
-  const p = leerPlan(), dag = new Date(d).getDay(), we = dag === 0 || dag === 6; if (we && !p.weekend) return null;
-  const vrij = we || !!vrijOp(d), marge = p.pauze ? 10 : 0, bezet = [...bezetOp(d, zonder), ...extra], uitles = schoolUit(bezet.filter(x => x.b).map(x => x.b)), eind = p.laat ? 21 * 60 : 22 * 60;
-  let m = uitles ? Math.max(13 * 60, Math.ceil((uitles + 45) / 15) * 15) : vrij ? 14 * 60 : 16 * 60; if (isVandaag(d)) m = Math.max(m, Math.ceil((nuMin() + 10) / 15) * 15);
-  for (; m + min <= eind; m += 15) if (!bezet.some(x => m < x.tot + marge && m + min > x.van - marge)) return m;
-  return null;
-}
-const opDagTekst = d => (inDagen(d) < 2 ? '' : 'op ') + dagTekst(d);
-const opUur = (d, m) => { const x = dag0(d); x.setHours(0, m, 0, 0); return x.toISOString(); };
-// Verdeelt het leren over de dagen ervoor: korte blokken, gespreid, nooit over iets anders heen.
-function maakPlan(taken) {
-  const nieuw_ = [], last = new Map(), nu = dag0(new Date()); let tekort = 0;
-  for (const l of leerBlokken()) { const k = dagSleutel(l.van); last.set(k, (last.get(k) || 0) + l.min); }
-  for (const t of taken) {
-    let rest = leerDoel(t) - Math.round(geleerdVoor(t.id) / 60) - geplandVoor(t.id); if (rest < 10) continue;
-    const dagen = [], eigen = new Set(leerBlokken().filter(l => l.t === t.id).map(l => dagSleutel(l.van))); for (let d = new Date(nu); d < dag0(t.van) && dagen.length < 14; d = plusDagen(d, 1)) dagen.push(new Date(d));
-    if (dagen.length > 7) dagen.splice(0, dagen.length - 7); // niet te vroeg beginnen
-    while (rest >= 10) {
-      const min = rest <= 55 ? Math.max(15, Math.ceil(rest / 5) * 5) : 40;
-      const kies = dagen.map(d => { const k = dagSleutel(d), m = vrijMoment(d, min, nieuw_.filter(l => dagSleutel(l.van) === k).map(l => ({ van: minuten(l.van), tot: minuten(l.van) + l.min }))); return m === null ? null : { d, k, m, w: (eigen.has(k) ? 1000 : 0) + (last.get(k) || 0) }; }).filter(Boolean).sort((a, b) => a.w - b.w || a.d - b.d)[0];
-      if (!kies || (last.get(kies.k) || 0) >= 180) { tekort += rest; break; }
-      nieuw_.push({ id: crypto.randomUUID(), t: t.id, van: opUur(kies.d, kies.m), min }); eigen.add(kies.k); last.set(kies.k, (last.get(kies.k) || 0) + min); rest -= min;
-    }
-  }
-  return { nieuw: nieuw_, tekort };
-}
-function planLeren(taken) {
-  const { nieuw: n, tekort } = maakPlan(taken); if (!n.length) { teken(); return toast(tekort ? 'Geen vrije plaats gevonden. Verplaats iets of laat het weekend toe.' : 'Hiervoor staat al genoeg gepland.'); }
-  bewaarLeer([...(inst.leerblokken || []), ...n], telTekst(n.length, 'leerblok', 'leerblokken') + ' gezet' + (tekort ? ', niet alles paste.' : '.'));
-}
-const leerActies = l => [kanLeren() && !timer() && ['Nu leren', () => leerNu(l.taak, l.min)], ['Verplaatsen', () => inplanVenster(l.taak, l)], ['De toets bekijken', () => detailItem(l.taak)], ['Weghalen', () => bewaarLeer(inst.leerblokken.filter(x => x.id !== l.id), 'Leerblok weggehaald.'), true]];
-function leerMenu(l) { const n = [...document.querySelectorAll('#scherm [data-open]')].find(x => x.dataset.open === 'a' + l.id); openMenu((n || $('kop')).getBoundingClientRect(), leerActies(l).filter(Boolean), n); }
-// Eén blok zetten of verplaatsen, op gsm en laptop.
-function inplanVenster(t, blok) {
-  const d = $('venster'), nu = dag0(new Date()), dagen = []; for (let x = new Date(nu); x <= dag0(t.van) && dagen.length < 10; x = plusDagen(x, 1)) dagen.push(new Date(x));
-  let min = blok?.min || Math.min(40, Math.max(15, leerDoel(t) - geplandVoor(t.id))), dag = blok ? dag0(blok.van) : dagen.find(x => vrijMoment(x, min) !== null) || dagen[0], zelf = !!blok;
-  const tijd = el('input'); tijd.type = 'time'; tijd.required = true; tijd.step = 300; tijd.oninput = () => { zelf = true; stel(); };
-  const stelTijd = () => { if (!zelf) tijd.value = klok(vrijMoment(dag, min) ?? 17 * 60); }; tijd.value = blok ? klok(minuten(blok.van)) : ''; stelTijd();
-  const dagRij = el('div', 'kiesrij'), minRij = el('div', 'seg'), zegt = el('p', 'mut'); zegt.setAttribute('role', 'status');
-  const m0 = () => { const [u, m] = tijd.value.split(':').map(Number); return u * 60 + m; };
-  function stel() {
-    dagRij.replaceChildren(...dagen.map(x => { const k = knop('dagkies' + (+x === +dag ? ' aan' : ''), () => { dag = x; stelTijd(); stel(); }, el('span', '', x.toLocaleDateString('nl-BE', { weekday: 'short' })), el('b', '', x.getDate())); k.setAttribute('aria-pressed', +x === +dag); k.setAttribute('aria-label', volDatum(x)); return k; }));
-    minRij.replaceChildren(...[...new Set([25, 40, 60, 90, min])].sort((a, b) => a - b).map(n => { const k = knop('', () => { min = n; stelTijd(); stel(); }, n + ' min'); k.setAttribute('aria-pressed', n === min); return k; }));
-    const b = tijd.value ? bezetOp(dag, blok?.id).find(x => m0() < x.tot && m0() + min > x.van) : null; zegt.textContent = b ? `Dan heb je al iets: ${blokNaam(b.b)}.` : '';
-  }
-  stel();
-  const f = el('form', 'inplan', el('h3', '', blok ? 'Leerblok verplaatsen' : 'Leren inplannen'), el('p', 'mut', [vakKaal(t.vak), titelTaak(t), dagTekst(t.van)].filter(Boolean).join(', ')), el('div', 'veldgroep', el('b', '', 'Dag'), dagRij), el('div', 'veldgroep', el('b', '', 'Hoelang'), minRij), el('label', '', 'Om hoe laat', tijd), zegt, el('div', 'knoppen', Object.assign(knop('knop', null, blok ? 'Verplaats' : 'Zet in mijn week'), { type: 'submit' }), knop('knop stil', () => d.close(), 'Annuleer')));
-  f.querySelector('h3').id = 'vtitel';
-  f.onsubmit = e => { e.preventDefault(); const van = opUur(dag, m0()); if (new Date(van) < new Date() && !blok) { zegt.textContent = 'Dat uur is al voorbij. Kies een later moment.'; return schud(tijd); } d.close(); bewaarLeer([...(inst.leerblokken || []).filter(x => x.id !== blok?.id), { id: blok?.id || crypto.randomUUID(), t: t.id, van, min }], `Leren ${opDagTekst(van)} om ${uur(van)}.`); };
-  d.replaceChildren(f); toonDialoog(d);
-}
-function plannerBeeld() {
-  const taken = leerTaken(), start = weekStart(), dagen = Array.from({ length: 7 }, (_, i) => plusDagen(start, i)), p = leerPlan(), mijn = leerBlokken(), eindWeek = plusDagen(start, 7), hier = mijn.filter(l => new Date(l.van) >= start && new Date(l.van) < eindWeek);
-  const inhoud = dagen.map(d => ({ d, ...dagInhoud(d) })), avond = inhoud.flatMap(x => x.blokken.filter(b => b.leer)), begin = inhoud.map(x => { const uit = schoolUit(x.blokken), we = x.d.getDay() % 6 === 0; return uit ? Math.floor(uit / 60) * 60 : we && !p.weekend ? 16 * 60 : we || x.vrij ? 10 * 60 : 16 * 60; });
-  const van = Math.min(16 * 60, ...begin, ...hier.map(l => Math.floor(minuten(l.van) / 60) * 60)), tot = Math.max(p.laat ? 21 * 60 : 22 * 60, ...avond.filter(b => b.leer).map(b => Math.ceil(b.tot / 60) * 60)), ruimte = innerHeight - 32 - ($('kop').offsetHeight || 112) - 22 - 56 - 100, H = Math.max(48, Math.min(104, ruimte / ((tot - van) / 60))), y = m => (Math.max(van, Math.min(tot, m)) - van) / 60 * H;
-  const kaarten = taken.map(t => {
-    const g = Math.round(geleerdVoor(t.id) / 60), doel = leerDoel(t), gepland = geplandVoor(t.id), stap = n => { const w = Math.max(15, Math.min(1200, doel + n)); inst.leerdoel = { ...inst.leerdoel, [t.id]: w }; teken(); clearTimeout(stap.t); leerDoelBewaar(); };
-    const st = (n, naam, teken_n) => { const k = knop('stapje', () => stap(n), teken_n); k.setAttribute('aria-label', naam); k.dataset.blijf = 'd' + n + t.id; return k; };
-    const k = el('div', 'leerkaart', el('button', 'leergreep', vakTegel(t.vak || t.naam, false), el('span', 'groei', el('b', '', vakKaal(t.vak) || titelTaak(t)), el('span', '', [t.vak && (t.soort === 'taak' ? titelTaak(t) : 'Examen'), dagTekst(t.van)].filter(Boolean).join(', '))), ikoon('M9 6h.1M15 6h.1M9 12h.1M15 12h.1M9 18h.1M15 18h.1')), el('span', 'leerbalk', Object.assign(el('i', 'plan'), { style: `width:${Math.min(100, (g + gepland) / doel * 100)}%` }), Object.assign(el('i'), { style: `width:${Math.min(100, g / doel * 100)}%` })), el('div', 'leerdoel', el('span', 'groei', g ? `${duurKort(g)} van ${duurKort(doel)}` : `Nog niets van ${duurKort(doel)}`), st(-15, 'Kwartier minder', '−'), st(15, 'Kwartier meer', '+')));
-    const greep = k.querySelector('.leergreep'); greep.type = 'button'; greep.setAttribute('aria-label', `Leren voor ${vakKaal(t.vak) || titelTaak(t)} inplannen`); sleepLeer(greep, () => ({ t: t.id, taak: t, min: Math.min(60, Math.max(20, Math.min(40, doel - g - gepland > 0 ? doel - g - gepland : 40))) }), () => inplanVenster(t)); return vakKleur(k, t.vak || t.naam);
-  });
-  const veld = el('div', 'planveld'); veld.style.height = y(tot) + 'px'; Object.assign(veld.dataset, { van, uur: H });
-  const as = el('div', 'planas'); for (let m = van; m <= tot; m += 60) { const s = el('span', '', klok(m)); s.style.top = y(m) + 'px'; as.append(s); }
-  inhoud.forEach((x, i) => {
-    const kol = el('div', 'plankol' + (isVandaag(x.d) ? ' nu' : '') + (x.d < dag0(new Date()) ? ' weg' : '')); kol.dataset.dag = +x.d;
-    const uit = schoolUit(x.blokken), vak = x.blokken.filter(b => !schoolBlok_(b) && b.tot > van && b.van < tot), plek = banen(vak);
-    if (uit > van) { const q = el('span', 'planbezet planschool', el('b', '', 'School'), el('span', '', 'tot ' + klok(uit))); Object.assign(q.style, { top: 0, left: 0, width: '100%', height: y(uit) + 'px' }); q.classList.toggle('kort', y(uit) < 44); kol.append(q); }
-    kol.dataset.uit = uit;
-    for (const b of vak) {
-      const { baan, n } = plek.get(b), top = y(b.van), hoog = Math.max(26, y(b.tot) - top - 3); let q;
-      if (b.leer) { q = el('button', 'planblok' + (new Date(b.leer.van) < new Date() ? ' weg' : '') + (hoog < 40 ? ' laag' : ''), vakTegel(b.les.vak || b.les.naam, false), el('b', '', b.leer.min, el('span', '', ' min'))); q.type = 'button'; vakKleur(q, b.les.vak || b.les.naam); q.setAttribute('aria-label', `${blokNaam(b)}, ${hoofd(dagTekst(b.leer.van))} ${klok(b.van)}, ${b.leer.min} minuten`); q.dataset.tip = `${blokNaam(b)}, ${klok(b.van)}`; q.dataset.flip = 'L' + b.leer.id; metMenu(q, () => leerActies(b.leer)); metOpen(q, 'a' + b.leer.id, () => leerMenu(b.leer)); sleepLeer(q, () => b.leer, () => openMenu(q.getBoundingClientRect(), leerActies(b.leer).filter(Boolean), q)); }
-      else { q = el('span', 'planbezet', el('b', '', naamBlok(b))); q.dataset.tip = `${naamBlok(b)}, ${klok(b.van)} tot ${klok(b.tot)}`; }
-      Object.assign(q.style, { top: top + 'px', height: hoog + 'px', left: baan / n * 100 + '%', width: 100 / n + '%' }); kol.append(q);
-    }
-    if (isVandaag(x.d) && nuMin() > van && nuMin() < tot) { const l = el('i', 'plannu'); l.style.top = y(nuMin()) + 'px'; kol.append(l); }
-    veld.append(kol);
-  });
-  const koppen = el('div', 'plankoppen', ...dagen.map(d => el('b', isVandaag(d) ? 'nu' : '', `${d.toLocaleDateString('nl-BE', { weekday: 'short' })} ${d.getDate()}`))), nogTeZetten = taken.filter(t => dag0(t.van) > dag0(new Date())).reduce((a, t) => a + Math.max(0, leerDoel(t) - Math.round(geleerdVoor(t.id) / 60) - geplandVoor(t.id)), 0), komend = mijn.filter(l => new Date(l.van) > new Date()).length;
-  const balk = el('div', 'planbalk', el('div', 'groei', el('b', '', komend ? telTekst(komend, 'leerblok staat', 'leerblokken staan') + ' klaar' : taken.length ? 'Nog niets gepland' : 'Geen toetsen op komst'), el('span', '', nogTeZetten >= 10 ? `Nog ${duurKort(nogTeZetten)} te plannen. Grijs is bezet, daar plant Gradus niets.` : 'Sleep een blok om het te verplaatsen.')),
-    komend ? knop('stil', () => { const nu = new Date().toISOString(); bewaarLeer(inst.leerblokken.filter(l => l.van <= nu), 'Alles gewist.'); }, 'Alles wissen') : null, nogTeZetten >= 10 ? knop('', () => planLeren(taken.filter(t => dag0(t.van) > dag0(new Date()))), 'Plan voor mij') : null);
-  return el('div', 'planner', el('div', 'planlinks', el('div', 'deelkop', el('h3', '', 'Te leren'), taken.length ? el('span', '', 'sleep naar je week') : null), ...(kaarten.length ? kaarten : [el('p', 'stil_', 'Zodra er een toets in je agenda staat, kan je hier het leren plannen.'), knop('knop stil', () => bewerk('agenda', null, { soort: 'taak', type: 'Toets' }), '+ Toets')])), el('div', 'planrechts', el('span'), koppen, as, veld, el('span'), balk));
-}
-let leerDoelTijd; const leerDoelBewaar = () => { clearTimeout(leerDoelTijd); leerDoelTijd = setTimeout(() => bewaarInst({ leerdoel: inst.leerdoel }).catch(e => meldFout('Niet bewaard: ' + e.message)), 700); };
-// Slepen naar een dag en uur, op het kwartier. Zonder slepen is het een gewone klik.
-function sleepLeer(n, wat, klik) {
-  n.addEventListener('pointerdown', e => {
-    if (e.button) return; const x0 = e.clientX, y0 = e.clientY, r = n.getBoundingClientRect(); let s = null;
-    const beweeg = ev => {
-      if (!s) { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 6) return; const w = wat(), veld = $('scherm').querySelector('.planveld'), H = +veld.dataset.uur, spook = el('div', 'planspook', vakTegel(w.taak.vak || w.taak.naam, false), el('b', '', w.min + ' min')); vakKleur(spook, w.taak.vak || w.taak.naam); spook.style.width = veld.querySelector('.plankol').offsetWidth + 'px'; spook.style.height = Math.max(26, w.min / 60 * H - 3) + 'px'; document.body.append(spook); s = { w, veld, H, spook, dy: w.id ? e.clientY - r.top : 18, dx: w.id ? e.clientX - r.left : spook.offsetWidth / 2, plek: null }; document.documentElement.classList.add('sleept'); n.classList.add('gepakt'); tipWeg(); }
-      ev.preventDefault(); const kol = [...s.veld.children].find(k => { const q = k.getBoundingClientRect(); return ev.clientX >= q.left && ev.clientX <= q.right && ev.clientY >= q.top - 40 && ev.clientY <= q.bottom + 30; }); s.plek = null;
-      if (kol && !kol.classList.contains('weg')) { const q = kol.getBoundingClientRect(), m = Math.max(+s.veld.dataset.van, +kol.dataset.uit, Math.round((+s.veld.dataset.van + (ev.clientY - s.dy - q.top) / s.H * 60) / 15) * 15), van = opUur(new Date(+kol.dataset.dag), m); if (new Date(van) > new Date()) { s.plek = van; s.spook.style.transform = `translate(${q.left}px,${q.top + (m - s.veld.dataset.van) / 60 * s.H}px)`; s.spook.querySelector('b').textContent = klok(m); } }
-      s.spook.classList.toggle('kan', !!s.plek); if (!s.plek) { s.spook.style.transform = `translate(${ev.clientX - s.dx}px,${ev.clientY - s.dy}px)`; s.spook.querySelector('b').textContent = s.w.min + ' min'; }
-    };
-    const los = ev => { removeEventListener('pointermove', beweeg); removeEventListener('pointerup', los); removeEventListener('pointercancel', los); removeEventListener('keydown', esc, true); if (!s) return; document.documentElement.classList.remove('sleept'); n.classList.remove('gepakt'); s.spook.remove(); n._sleep = performance.now(); if (ev.type === 'pointerup' && s.plek) { const { w, plek } = s; bewaarLeer([...(inst.leerblokken || []).filter(x => x.id !== w.id), { id: w.id || crypto.randomUUID(), t: w.t, van: plek, min: w.min }], w.id ? 'Verplaatst.' : `Leren ${opDagTekst(plek)} om ${uur(plek)}.`); } };
-    const esc = ev => { if (ev.key === 'Escape' && s) { ev.stopPropagation(); los({ type: 'weg' }); } };
-    addEventListener('pointermove', beweeg, { passive: false }); addEventListener('pointerup', los); addEventListener('pointercancel', los); addEventListener('keydown', esc, true);
-  });
-  n.onclick = () => { if (performance.now() - (n._sleep || -999) > 250) klik(); };
-}
-// Vandaag: wat je vandaag nog wou leren.
-const leerVandaag = () => { const l = leerBlokken().filter(b => +dag0(b.van) === +dag0(new Date()) && +new Date(b.van) + b.min * 6e4 > Date.now()); return l.length ? deel('Leren', duurKort(l.reduce((a, b) => a + b.min, 0)), ...l.map(b => rij_(vakTegel(b.taak.vak || b.taak.naam), vakKaal(b.taak.vak) || titelTaak(b.taak), `${uur(b.van)}, ${b.min} minuten`, knop('knop stil klein', () => leerNu(b.taak, b.min), 'Start')))) : null; };
 addEventListener('resize', (() => { let t; return () => { clearTimeout(t); t = setTimeout(() => { if (typeof geladen !== 'undefined' && geladen && scherm === 'agenda' && !smal() && !document.querySelector('dialog[open]') && !$('scherm').contains(document.activeElement?.matches?.('textarea,input') ? document.activeElement : null)) tekenInhoud(); }, 150); }; })());

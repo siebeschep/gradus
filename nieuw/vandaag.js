@@ -186,7 +186,7 @@ function puntRij(p, nieuw_) {
 }
 
 // ---------- volgorde en tonen ----------
-const VSTANDAARD = ['les', 'binnenkort', 'leren', 'nieuwepunten', 'alarm', 'boekentas', 'examens', 'punten', 'berichten', 'aftellen', 'vakantie', 'streak', 'kpis'];
+const VSTANDAARD = ['les', 'leren', 'binnenkort', 'nieuwepunten', 'alarm', 'boekentas', 'examens', 'punten', 'berichten', 'aftellen', 'vakantie', 'streak', 'kpis'];
 const VNAAM = () => ({ les: 'Je lessen', binnenkort: 'Te doen', leren: 'Leren', nieuwepunten: 'Nieuwe punten', alarm: 'Let op', boekentas: 'Boekentas', examens: 'Examens', punten: isHoger() ? '2e zit' : 'Laatste punten', berichten: 'Nieuwe berichten', aftellen: 'Aftellen', vakantie: 'Vrije dagen', streak: 'Studeren', kpis: 'Overzicht' });
 const vandaagWeg = () => new Set([...(inst.vandaag?.uit || []), ...(inst.vandaag?.aan ? [] : ['kpis'])]); // het overzicht staat al bij Vakken: enkel als je het zelf aanzet
 function vandaagVolgorde() {
