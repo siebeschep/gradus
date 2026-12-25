@@ -1,24 +1,23 @@
-<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Gradus Beheer</title><meta name="versie" content="efb310741108"><meta name="robots" content="noindex">
+<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Gradus Beheer</title><meta name="versie" content="7ed6bfbaf802"><meta name="robots" content="noindex">
 <link rel="icon" href="icoon180.png"><link rel="apple-touch-icon" href="icoon180.png"><link rel="manifest" href="manifest.webmanifest">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Beheer">
-<meta name="theme-color" content="#dde0f0" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0a0b14" media="(prefers-color-scheme: dark)"><link rel="stylesheet" href="../stijl.css?v=efb310741108"><link rel="stylesheet" href="beheer.css?v=efb310741108"></head>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Beheer">
+<meta name="theme-color" content="#16181D" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#262B38" media="(prefers-color-scheme: dark)"><link rel="preload" href="../nieuw/letter.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="beheer.css?v=7ed6bfbaf802"></head>
 <body>
-<div class="sfeer" aria-hidden="true"><i></i><i></i><i></i></div>
-<section id="aanmelden" class="kaart" hidden>
-<div class="merk"><img src="icoon180.png" alt="" width="34" height="34"><h1>Gradus Beheer</h1></div>
-<form id="login"><label>E-mailadres<input id="email" type="email" required autocomplete="username" autocapitalize="off"></label>
-<label>Wachtwoord<input id="wachtwoord" type="password" required autocomplete="current-password"></label>
-<button class="knop">Meld aan</button></form>
-<p id="loginstatus" class="mut" role="status"></p>
-<p><a href="../">‹ Terug naar Gradus</a></p>
+<div id="bovenrand" aria-hidden="true"></div>
+<section id="aanmelden" hidden>
+<form id="login"><div class="staafjes" aria-hidden="true"><i></i><i></i><i></i></div><h1>Gradus Beheer</h1>
+<label class="v"><span>E-mailadres</span><input id="email" class="vi" type="email" required autocomplete="username" autocapitalize="off"></label>
+<label class="v"><span>Wachtwoord</span><input id="wachtwoord" class="vi" type="password" required autocomplete="current-password"></label>
+<p id="loginstatus" role="status"></p><button class="kn vol" id="loginknop">Aanmelden</button><p style="text-align:center"><a href="../nieuw/">Naar Gradus</a></p></form>
 </section>
-<div class="app" id="app" hidden>
-<aside><div class="merk"><img src="icoon180.png" alt="" width="30" height="30"><h1>Beheer</h1></div><nav aria-label="Beheermenu"></nav></aside>
-<main><header><h2 id="titel"></h2><div id="acties" class="knoppen"></div><button id="bel" type="button" aria-label="Meldingen"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0"/></svg><i hidden></i></button></header><div id="scherm"></div></main>
+<div id="app" hidden>
+<aside class="zij" id="zij"></aside>
+<main><header class="kop" id="kop"></header><div class="in" id="scherm"></div></main>
+<nav class="men" id="menu" aria-label="Beheermenu"></nav><button class="pl" id="plus" type="button" aria-label="Toevoegen" aria-expanded="false"></button>
 </div>
-<dialog id="venster" aria-labelledby="vtitel"></dialog>
 <div id="bekijk" hidden></div>
-<div id="update" role="status" hidden><span><b>Nieuwe versie beschikbaar</b><small>Vernieuw om ze te gebruiken.</small></span><button id="vernieuw" class="knop">Vernieuwen</button><button id="later" class="pen" aria-label="Later">✕</button></div>
+<dialog id="venster" class="blad" aria-labelledby="vtitel"></dialog><dialog id="kies" class="blad" aria-labelledby="ktitel"></dialog>
+<div id="update" class="nieuwv" role="status" hidden></div>
 <div id="toast" role="status" hidden></div>
-<script src="../supabase.js?v=efb310741108"></script><script src="../config.js?v=efb310741108"></script><script src="../keuzelijst.js?v=efb310741108"></script><script src="../vaknaam.js?v=efb310741108"></script><script src="beheer.js?v=efb310741108"></script>
+<script src="../supabase.js?v=7ed6bfbaf802"></script><script src="../config.js?v=7ed6bfbaf802"></script><script src="../vaknaam.js?v=7ed6bfbaf802"></script><script src="tekens.js?v=7ed6bfbaf802"></script><script src="basis.js?v=7ed6bfbaf802"></script><script src="schermen.js?v=7ed6bfbaf802"></script><script src="beheer.js?v=7ed6bfbaf802"></script>
 </body></html>

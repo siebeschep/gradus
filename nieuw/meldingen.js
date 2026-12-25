@@ -86,6 +86,7 @@ async function zetPushUit() {
 }
 // Na het aanmelden: nagaan of dit toestel al meldingen krijgt. Afgemeld of ander account: stoppen.
 async function volgPush() {
+  if (DEMO) return;
   if (!kanPush() || BEKIJK) return;
   try {
     const reg = await navigator.serviceWorker.getRegistration(), sub = await reg?.pushManager.getSubscription();

@@ -33,6 +33,7 @@ const isVrijItem = e => e.soort === 'andere' && (e.pe === 'planned-lesson-free-d
 // Alle vrije periodes, van Smartschool, de beheerder en jezelf. "uren" enkel bij een halve vrije dag.
 const vrijPeriodes = alle => alle ? vrijPeriodesVers(alle) : perTik('vp', () => vrijPeriodesVers()).slice();
 function vrijPeriodesVers(alle = agenda()) {
+  if (inst.demo) return []; // een demo toont altijd een gewone schooldag
   const uit = alle.filter(isVrijItem).map(e => ({ naam: e.naam || 'Vrije dag', van: tijdVan(e).sleutel, tot: dagSleutel(laatsteDag(e)), item: e,
     uren: !e.heleDag && e.tot && +laatsteDag(e) === +dag0(e.van) ? [minuten(e.van), minuten(e.tot)] : null }));
   for (const v of vakanties.filter(voorMij)) if (!uit.some(p => !p.uren && p.van <= v.van && p.tot >= v.tot)) uit.push({ naam: v.naam, van: v.van, tot: v.tot, uren: null });

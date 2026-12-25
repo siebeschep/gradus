@@ -859,12 +859,28 @@ function wwSterkte(w, m) {
 $('login').noValidate = true;
 $('login').addEventListener('input', () => { loginKnop(); if (!wizard && loginStap === 4) wwSterkte($('nieuwww').value, $('wwmeter')); });
 $('login').onsubmit = e => { e.preventDefault(); if (wizard ? wizard.geldig && !wizard.geldig() : !loginGeldig()) return; return metSlot($('lvolg'), () => wizard ? wizard.verder() : meldAan(e)).then(() => { const s = $('loginstatus'); if (/klopt niet|niet gelijk|niet gelukt|ongeldig|verlopen|fout|verbinding/i.test(s.textContent)) { s.classList.add('rood'); schud($('lvolg')); } }); };
+// ---------- demo-accounts: een vast adres en een vaste code, nooit een mail ----------
+const demoMail = () => /@gradus\.test$/i.test($('email').value.trim());
+async function demoAanmelden() {
+  try {
+    const r = await fetch(GRADUS.url + '/functions/v1/demo', { method: 'POST', headers: { apikey: GRADUS.sleutel, 'content-type': 'application/json' }, body: JSON.stringify({ doe: 'aanmelden', email: $('email').value.trim(), code: $('code').value.trim() }) }), j = await r.json();
+    return j.token_hash ? await db.auth.verifyOtp({ token_hash: j.token_hash, type: 'email' }) : { error: { message: j.fout || 'Niet gelukt.' } };
+  } catch (_) { return { error: { message: 'Failed to fetch' } }; }
+}
+let demoStart = DEMO ? new URLSearchParams(location.hash.slice(1)) : null;
+// Vanuit de beheerapp staan het adres en de code al klaar. Een gevuld account gaat meteen open.
+async function demoKlaar() {
+  const d = demoStart; if (!d) return; demoStart = null; history.replaceState(null, '', location.pathname + location.search); $('email').value = d.get('e') || ''; $('code').value = d.get('c') || '';
+  if (d.get('open')) { const { error } = await demoAanmelden(); if (error) podStatus(vertaal(error.message), true); }
+}
 const meldAan = async e => {
   if (loginStap === 0) { toonLoginStap(1, true); return; }
   if (loginStap === 1) {
     if (!$('email').reportValidity()) return;
     // Nieuw e-mailadres: meteen een code sturen. Bestaand (of onzeker): wachtwoord vragen.
     $('lvolg').disabled = true; $('loginstatus').textContent = 'Even kijken…';
+    if (demoMail() && !DEMO) $('code').value = '';
+    if (demoMail()) { stuurCode(); loginKnop(); return; } // demo-accounts melden aan met hun vaste code
     const { data, error } = await db.rpc('email_bestaat', { p_email: $('email').value.trim() });
     if (!error && data === false) stuurCode();
     else { $('maillink').textContent = (data === true ? 'Wachtwoord vergeten?' : 'Nieuw, of wachtwoord vergeten?') + ' Stuur me een code'; toonLoginStap(2, true); } // niet zeker of het adres al bestaat: dan kan het ook iemand nieuw zijn
@@ -883,7 +899,7 @@ const meldAan = async e => {
   }
   if (loginStap === 3) {
     $('loginstatus').textContent = 'Controleren…';
-    const { error } = await db.auth.verifyOtp({ email: $('email').value.trim(), token: $('code').value.trim(), type: 'email' });
+    const { error } = demoMail() ? await demoAanmelden() : await db.auth.verifyOtp({ email: $('email').value.trim(), token: $('code').value.trim(), type: 'email' });
     $('loginstatus').textContent = error ? (/expired|invalid/i.test(error.message) ? 'Die code klopt niet of is verlopen. Vraag een nieuwe aan.' : vertaal(error.message)) : '';
     if (!error) $('code').value = '';
     return;
@@ -903,7 +919,7 @@ const meldAan = async e => {
 async function stuurCode() {
   if (!$('email').reportValidity()) return;
   // De mail versturen duurt enkele seconden: het volgende scherm staat er intussen al.
-  const van = loginStap; if (van !== 3) toonLoginStap(3, true); podStatus('Code versturen…');
+  const van = loginStap; if (van !== 3) toonLoginStap(3, true); if (demoMail()) return; podStatus('Code versturen…');
   const { error } = await db.auth.signInWithOtp({ email: $('email').value.trim(), options: { emailRedirectTo: location.origin + location.pathname, shouldCreateUser: true } });
   if (loginStap !== 3 || wizard) return;
   if (error) { if (van !== 3) toonLoginStap(van, true); return podStatus(vertaal(error.message), true); }
@@ -914,14 +930,14 @@ $('maillink').onclick = stuurCode; $('codeopnieuw').onclick = stuurCode;
 if (new URLSearchParams(location.hash.slice(1)).get('error_description')) $('loginstatus').textContent = 'Deze aanmeldlink werkt niet meer. Vraag een nieuwe aan.';
 let hadWachtwoord = false;
 // Al aangemeld geweest op dit toestel: meteen het skelet tonen in plaats van een leeg scherm.
-if (Object.keys(localStorage).some(k => /^sb-.*-auth-token$/.test(k))) { $('app').hidden = false; menu(); $('scherm').replaceChildren(skelet()); }
+if (!DEMO && Object.keys(localStorage).some(k => /^sb-.*-auth-token$/.test(k))) { $('app').hidden = false; menu(); $('scherm').replaceChildren(skelet()); }
 db.auth.onAuthStateChange((_, sessie) => setTimeout(async () => {
   const vorige = gebruiker?.id;
   gebruiker = sessie?.user || null;
   toonUpdate();
   // Een account heeft altijd een wachtwoord: eerst dat kiezen, dan pas de app.
   if (gebruiker && !BEKIJK && !viaWachtwoord && !heeftWachtwoord()) { wachtOpWw = true; $('app').hidden = true; toonLoginStap(4, true); return; }
-  const vanAanmelden = podAan(); $('app').hidden = !gebruiker; if (!gebruiker) { wizard = null; toonLoginStap(0); }
+  const vanAanmelden = podAan(); $('app').hidden = !gebruiker; if (!gebruiker) { wizard = null; toonLoginStap(0); demoKlaar(); }
   if (!gebruiker) { viaWachtwoord = wachtOpWw = false; notis = []; volgPush(); $('bel').hidden = true; activiteit = []; notities = []; schakel = []; onderhoud = { aan: false, tekst: '' }; timerGeheugen = undefined; $('timerpil').hidden = $('onderhoud').hidden = true; meldingen = []; beheerder = false; scholen = null; geladen = false; rijen = []; inst = { methode: 'punten', aandeel: 40, pw: {}, thema: '' }; gekoppeld = null; laatstOpgehaald = null; $('venster').close(); return; }
   if (gebruiker.id === vorige && !wachtOpWw) { if (hadWachtwoord !== heeftWachtwoord()) { hadWachtwoord = heeftWachtwoord(); teken(); } return; }
   hadWachtwoord = heeftWachtwoord(); wachtOpWw = false;
@@ -939,7 +955,7 @@ db.auth.onAuthStateChange((_, sessie) => setTimeout(async () => {
 // ---------- op het beginscherm zetten (enkel in de browser van een gsm of tablet) ----------
 // null als dit geen gsm-browser is (of Gradus al als app openstaat).
 function installStappen() {
-  const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), android = /Android/.test(ua);
+  if (DEMO) return null; const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), android = /Android/.test(ua);
   if ((!ios && !android) || navigator.standalone || matchMedia('(display-mode: standalone)').matches) return null;
   return android
     ? ['Tik rechtsboven op ⋮ (het menu van je browser).', 'Kies "App installeren" of "Toevoegen aan startscherm".', 'Open Gradus via het nieuwe icoon.']

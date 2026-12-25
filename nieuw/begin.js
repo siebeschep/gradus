@@ -122,7 +122,7 @@ const LSTAP = [
   () => ({ vorm: 'start', kleur: PKLEUR.geel, titel: 'Gradus', sub: 'Je punten, je rooster en je taken op één plek.' }),
   () => ({ kleur: PKLEUR.blauw, titel: 'Wat is je e-mailadres?', sub: 'Nieuw of al een account, begin gewoon hier.', deel: .1 }),
   () => ({ kleur: PKLEUR.blauw, titel: 'Vul je wachtwoord in', sub: $('email').value.trim(), deel: .2 }),
-  () => ({ kleur: PKLEUR.blauw, titel: 'Vul de code in', sub: `Ze staat in de mail naar ${$('email').value.trim()}.`, deel: .2 }),
+  () => ({ kleur: PKLEUR.blauw, titel: 'Vul de code in', sub: demoMail() ? 'Je demo-code staat in de beheerapp.' : `Ze staat in de mail naar ${$('email').value.trim()}.`, deel: .2 }),
   () => ({ kleur: PKLEUR.blauw, titel: 'Kies een wachtwoord', sub: 'Daarmee meld je je de volgende keer aan.', deel: .3 }),
 ];
 function loginGeldig() { return loginStap === 0 || (loginStap === 1 ? $('email').validity.valid && !!$('email').value.trim() : loginStap === 3 ? /^\d{6,10}$/.test($('code').value.trim()) : loginStap === 4 ? $('nieuwww').value.length >= 8 && $('nieuwww').value === $('herhaalww').value : !!$('wachtwoord').value); }

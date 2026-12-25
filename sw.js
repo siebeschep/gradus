@@ -18,7 +18,7 @@ self.addEventListener('notificationclick', e => {
       return b.focus();
     }
     const open = (await self.clients.matchAll({ type: 'window', includeUncontrolled: true }))
-      .find(c => c.url.startsWith(self.registration.scope) && !/\/beheer\/|privacy\.html|[?&]bekijk=/.test(c.url));
+      .find(c => c.url.startsWith(self.registration.scope) && !/\/beheer\/|privacy\.html|[?&](bekijk=|demo)/.test(c.url));
     if (!open) return self.clients.openWindow(`./?scherm=${encodeURIComponent(scherm || 'vandaag')}&melding=${Number(id) || 0}`);
     open.postMessage({ gradus: 'open', scherm, id });
     return open.focus();

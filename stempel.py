@@ -15,7 +15,7 @@ beheer = map_ / 'beheer'
 if beheer.exists():
     bh = re.sub(r'\?v=[0-9a-f]+', '', (beheer / 'index.html').read_text())
     bh = re.sub(r'(<meta name="versie" content=")[^"]*', r'\1', bh)
-    bron = bh.encode() + b''.join((beheer / f).read_bytes() for f in ('beheer.js', 'beheer.css')) + b''.join((map_ / f).read_bytes() for f in ('stijl.css', 'supabase.js', 'config.js', 'keuzelijst.js', 'vaknaam.js'))
+    bron = bh.encode() + b''.join((beheer / f).read_bytes() for f in re.findall(r'(?:src|href)="((?:\.\./)?[a-z]+\.(?:js|css))"', bh))
     bv = hashlib.sha256(bron).hexdigest()[:12]
     bh = bh.replace('<meta name="versie" content="', '<meta name="versie" content="' + bv)
     (beheer / 'index.html').write_text(re.sub(r'(src|href)="((?:\.\./)?[a-z]+\.(?:js|css))"', lambda m: f'{m[1]}="{m[2]}?v={bv}"', bh))
