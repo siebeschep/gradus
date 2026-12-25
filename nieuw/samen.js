@@ -197,7 +197,9 @@ function samenScherm() {
   return [el('div', 'samenkolommen' + (o?.g ? '' : ' twee_'), ...delen)];
 }
 // Ververst zonder je tekst of je plaats te storen: enkel de lijst en de berichten worden vervangen.
+let verversStraks;
 function verversSamen() {
+  if (pop) { clearTimeout(verversStraks); verversStraks = setTimeout(() => isSamen() && verversSamen(), 300); return; } // wacht tot je menu dicht is
   vergeet(); menu();
   const typt = gr.vak?.tekst.isConnected && document.activeElement === gr.vak.tekst;
   if (!typt) return teken();

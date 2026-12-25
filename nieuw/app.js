@@ -1098,7 +1098,7 @@ async function peil() {
   return a.error || b.error || c.error ? null : vast([a.count, a.data?.[0]?.bijgewerkt, b.data?.data, !!c.data, c.data?.laatst, d.data, e.data, f.data]);
 }
 // Niet hertekenen onder je vingers: wacht tot het venster dicht is en je niet typt.
-const magTekenen = () => !keuzelijstOpen() && !document.querySelector('.rijacties,.veegt,#snelplus.open') && (!$('venster').open || $('venster').dataset.ophalen) && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName);
+const magTekenen = () => !pop && (!keuzelijstOpen() && !document.querySelector('.rijacties,.veegt,#snelplus.open') && (!$('venster').open || $('venster').dataset.ophalen) && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName));
 async function ververs() {
   if (!gebruiker) return;
   try {
