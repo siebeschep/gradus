@@ -1,7 +1,8 @@
 /* Gemaakt uit stijl.css: geldt enkel waar het nieuwe ontwerp nog niets zegt. */
 @layer oud{
 @media (prefers-color-scheme:dark){:root:not([data-thema=licht]){--ink:#f2f2fb;--mut:#b4b5cf;--bg:#0a0b14;--venster:#1b1d30;--kaart:#1b1d30;--binnen:#262941;--lijn:rgba(255,255,255,.13);--schaduw:0 1px 2px rgba(0,0,0,.5),0 10px 28px rgba(0,0,0,.35);--zacht:rgba(255,255,255,.09);--acct:#b4b0ff}}
-*{box-sizing:border-box}[hidden]{display:none}
+/* Geen dubbeltik-zoom: twee snelle tikken op het menu vergrootten de hele app. */
+*{box-sizing:border-box;touch-action:manipulation}[hidden]{display:none}
 h1{margin:0;font-size:22px;letter-spacing:-.03em}h2{margin:0;font-size:24px;letter-spacing:-.02em}h3{margin:0 0 8px;font-size:15px}
 .merk{display:flex;align-items:center;gap:8px}.popup{width:280px;min-height:0;padding:16px}
 .teller{margin-left:auto;min-width:20px;padding:0 6px;border-radius:9px;background:var(--zacht);font-size:11px;text-align:center}.teller:empty{display:none}

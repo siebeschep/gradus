@@ -128,7 +128,7 @@ function vakkenOverzicht() {
   if (!c.vakken.length && !zonder.length) return [vakChips(), geenPunten()];
   const v = vakNu(c) || { naam: zonder[0].naam, eigen: [], totaal: null }; if (!smal()) gekozenVak = v.naam;
   if (vakIsOpen()) return vakDelen(v);
-  const lijst_ = el('div', 'vaklijst vasthoud', ...(c.vakken.length ? vakVolgorde(c).map(vakRij) : [geenPunten()]),
+  const lijst_ = el('div', 'vaklijst blijfstaan', ...(c.vakken.length ? vakVolgorde(c).map(vakRij) : [geenPunten()]),
     zonder.length ? el('section', 'deel', el('div', 'deelkop', el('h3', '', c.vakken.length ? 'Nog zonder punten' : 'Je vakken')), el('div', 'vakkenklein', ...zonder.map(x => knop('kleinvak' + (!smal() && x.naam === v.naam ? ' gekozen' : ''), () => { gekozenVak = x.naam; if (smal()) openVak(x.naam); else teken(); }, vakTegel(x.naam), el('b', '', vakKaal(x.naam)))))) : null);
   return smal() ? [vakChips(), lijst_] : [el('div', 'vakkolommen', lijst_, el('div', 'vakpaneel_', vakBand(v), ...vakDelen(v)))];
 }
@@ -365,7 +365,7 @@ function bestandenScherm() {
   const eigen = vakken.filter(x => koppels.has(x.id)), ander = vakken.filter(x => !koppels.has(x.id)), lijst_ = eigen.length && ander.length ? [...eigen.map(rij), el('h3', 'mapkop', 'Andere vakken op Smartschool'), ...ander.map(rij)] : vakken.map(rij);
   if (smal()) return [vakChips(), vakDeel('Per vak', BEKIJK ? '' : knop('deelknop', nieuwMapVak, '+ Vak'), el('div', 'mapvakken', ...lijst_))];
   const kruimels = pad.length ? el('nav', 'kruimels_', ...[mapNaam(v), ...pad].map((n, i, a) => i === a.length - 1 ? el('b', '', n) : knop('', () => { pad = pad.slice(0, i); teken(); }, n, ikoon(TEKEN.pijl)))) : null;
-  return [el('div', 'mapkolommen', el('div', 'mapvakken vasthoud', ...lijst_), el('div', 'vakpaneel_', vakKleur(el('div', 'vakband', vakTegel(mapNaam(v), false, 'groot'), el('div', 'groei', el('b', '', mapNaam(v)), el('span', '', v.leerkracht || koppels.has(v.id) && v.naam !== mapNaam(v) && v.naam || telTekst(bestanden.filter(f => f.vak === v.id).length, 'bestand', 'bestanden')))) , mapNaam(v)), kruimels, ...mapInhoud(v, bestanden)))];
+  return [el('div', 'mapkolommen', el('div', 'mapvakken blijfstaan', ...lijst_), el('div', 'vakpaneel_', vakKleur(el('div', 'vakband', vakTegel(mapNaam(v), false, 'groot'), el('div', 'groei', el('b', '', mapNaam(v)), el('span', '', v.leerkracht || koppels.has(v.id) && v.naam !== mapNaam(v) && v.naam || telTekst(bestanden.filter(f => f.vak === v.id).length, 'bestand', 'bestanden')))) , mapNaam(v)), kruimels, ...mapInhoud(v, bestanden)))];
 }
 
 // ---------- hoger onderwijs: op 20, met studiepunten ----------

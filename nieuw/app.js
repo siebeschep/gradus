@@ -947,7 +947,7 @@ addEventListener('resize', () => { balkStand.delete('nav'); requestAnimationFram
 // Opnieuw tekenen op hetzelfde scherm mag de lijsten niet terug naar boven laten springen.
 let getekend = '';
 function tekenInhoud() {
-  const stand = getekend === scherm ? [...$('scherm').querySelectorAll('.lijst,.vasthoud')].map(l => l.scrollTop) : [];
+  const stand = getekend === scherm ? [...$('scherm').querySelectorAll('.lijst,.blijfstaan')].map(l => l.scrollTop) : [];
   const taakStand = getekend === scherm ? $('scherm').querySelector('.takenlijst')?.scrollTop : 0;
   const oud = getekend === scherm && $('scherm').querySelector('.rooster-kader');
   const links = oud && oud.dataset.week === String(week) ? oud.scrollLeft : null;
@@ -956,7 +956,7 @@ function tekenInhoud() {
   const functie = SCHERMFUNCTIE[scherm];
   $('scherm').replaceChildren(...(functie && !aan(functie) ? [binnenkort(functie)] : SCHERMEN[scherm].teken()).filter(Boolean));
   if (getypt && [...getypt.querySelectorAll('input[type=password]')].some(i => i.value)) $('wachtwoordkaart').replaceWith(getypt);
-  $('scherm').querySelectorAll('.lijst,.vasthoud').forEach((l, i) => { l.scrollTop = stand[i] || 0; });
+  $('scherm').querySelectorAll('.lijst,.blijfstaan').forEach((l, i) => { l.scrollTop = stand[i] || 0; });
   if (taakStand && $('scherm').querySelector('.takenlijst')) $('scherm').querySelector('.takenlijst').scrollTop = taakStand;
   if (links !== null) requestAnimationFrame(() => { const k = $('scherm').querySelector('.rooster-kader'); if (k) k.scrollLeft = links; });
   const sl = scherm + (scherm === 'agenda' ? '|' + beeld() : '') + (scherm === 'punten' ? '|' + weergave + (vakIsOpen() ? gekozenVak : '') : '') + (scherm === 'bestanden' ? '|' + (smal() && detail) + pad.join() : '') + (scherm === 'groepen' && typeof gr !== 'undefined' ? '|' + (gr.open || '') + '|' + (gr.tab || '') : '');

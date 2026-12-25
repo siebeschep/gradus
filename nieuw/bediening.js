@@ -362,6 +362,9 @@ const n_open = () => !!document.querySelector('.rijacties'); // een punt staat o
   document.addEventListener('touchend', los); document.addEventListener('touchcancel', () => { if (s) s.naar = null; los(); });
 })();
 
+// In de app op je beginscherm hoort het scherm vast te staan, zoals bij elke app.
+if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) for (const g of ['gesturestart', 'gesturechange']) document.addEventListener(g, e => e.preventDefault(), { passive: false });
+
 // ---------- knoppen die iets terugzeggen ----------
 // Schudden bij een fout: je ziet waar het misgaat zonder de tekst te lezen.
 function schud(n) {

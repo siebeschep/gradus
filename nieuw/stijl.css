@@ -493,3 +493,7 @@ body:has(#venster.lade[open]) .puntrij.isopen{outline:none;border-radius:14px;ba
 .lgstreep.doel_{z-index:2}.lgstreep.doel_ span{padding:0 6px;border-radius:6px;background:var(--grond)}.deelkop>.deelknoppen{color:var(--tekst)}.deelkop>.deelknoppen .zachtknop{color:var(--zachttekst)}
 .lgstreep.doel_.midden_ span{right:auto;left:56%}
 :root[data-thema=donker] .lgstip{background:color-mix(in srgb,var(--lk) 72%,#fff)}@media (prefers-color-scheme:dark){:root:not([data-thema=licht]) .lgstip{background:color-mix(in srgb,var(--lk) 72%,#fff)}}
+/* ruimte tussen blokken: altijd, wat er ook boven staat */
+#scherm>:is(.punttabel,.puntlijst,.vaklijst,.lijstbalk,.bestandlijst)+:is(.deel,.notities,.vakvoet){margin-top:32px}
+#scherm>.deel~.knop{margin-top:22px}
+@media (max-width:820px){body[data-plek=agenda] #kopsub{margin-top:9px}}
