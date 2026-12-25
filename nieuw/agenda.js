@@ -295,7 +295,7 @@ function itemInfo(e) {
   const leer = toets && komt && !e.klaar && !e.groepTaak && kanLeren() ? leerDeel(e) : null;
   return { titel: examen ? examenTitel(e) : taak ? titelTaak(e) : e.naam || e.vak || soort, kleur: e.vak ? vakStijl(e.vak).kleur : '#555A66', vak: e.vak, teken: taak ? 'vink' : 'kalender', onder: [soort, taak && vakKaal(e.vak)].filter(Boolean).join(', '), sleutel: 'a' + e.id,
     gegevens: [['Wanneer', wanneer_], ['Leerkracht', e.leerkracht], ['Lokaal', e.lokaal], ['Omschrijving', e.beschrijving && String(e.beschrijving).slice(0, 1500)], ['Over', examen && e.vak && e.naam]], extra: [leer],
-    knoppen: [klaarKnop, taak && !toets && !e.klaar && !e.groepTaak && kanLeren() ? knop('knop stil', () => leerNu(e), 'Focus') : null, wijzigKnop(e)] };
+    knoppen: [examen && e.rij?.bron && !BEKIJK && !examenVoorbij(e) ? knop('knop stil', () => { sluitDetail(); verbergExamen(e); }, 'Geen examen') : null, klaarKnop, taak && !toets && !e.klaar && !e.groepTaak && kanLeren() ? knop('knop stil', () => leerNu(e), 'Focus') : null, wijzigKnop(e)] };
 }
 const detailLes = b => toonInfo(lesInfo(b));
 const detailItem = e => toonInfo(itemInfo(e));

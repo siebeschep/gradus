@@ -6,7 +6,7 @@
 const leerPlan = () => ({ weekend: true, laat: true, pauze: true, ...inst.leerplan });
 const duurKort = m => m < 60 ? `${m} min` : `${Math.floor(m / 60)} u${m % 60 ? ' ' + String(m % 60).padStart(2, '0') : ''}`;
 const leerDelen = t => inst.leerdelen?.[t.id] || [];
-const leerDoel = t => leerDelen(t).length ? leerDelen(t).reduce((a, d) => a + d.min, 0) : inst.leerdoel?.[t.id] || (t.soort === 'taak' ? 60 : 180);
+const leerDoel = t => leerDelen(t).length ? leerDelen(t).reduce((a, d) => a + d.min, 0) : inst.leerdoel?.[t.id] || (t.soort === 'taak' && !isExamenNu(t) ? 60 : 180);
 // Op een leerblok staat waarvoor je leert, niet het vak: het vak zie je al aan de kleur en het teken.
 const leerNaam = l => [titelTaak(l.taak), deelNaam(l)].filter(Boolean).join(', ');
 const deelNaam = l => l.d ? leerDelen(l.taak).find(d => d.id === l.d)?.naam || '' : '';
