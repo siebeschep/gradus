@@ -222,9 +222,24 @@ function maakBlad(d) {
   };
   d.addEventListener('touchend', los); d.addEventListener('touchcancel', los);
 }
+// Aanmelden en eerste instelling: verandert de plaats van iets (toetsenbord open of dicht, volgende stap), dan glijdt het mee in plaats van te springen.
+// Een beweging die nog bezig is, gaat verder waar ze was. De curve is die van het toetsenbord op iPhone.
+const vloeiLoopt = new WeakMap();
+function vloeiMee(doe, wat = '.lknoppen,.lstap:not(.wegstap,[hidden])>*,.instelstap>*') {
+  const vak = $('instel')?.open ? $('instel') : $('aanmelden')?.hidden === false ? $('aanmelden') : null; if (!vak || !smal() || rustig()) return doe();
+  const voor = [...vak.querySelectorAll(wat)].map(n => [n, n.getBoundingClientRect()]).filter(([, r]) => r.height); doe();
+  for (const [n, r] of voor) {
+    vloeiLoopt.get(n)?.cancel(); vloeiLoopt.delete(n); if (!n.isConnected) continue;
+    const na = n.getBoundingClientRect(), dy = r.top - na.top; if (!na.height || Math.abs(dy) < 1.5) continue;
+    const a = n.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.38,.7,.125,1)' }); vloeiLoopt.set(n, a);
+  }
+}
 (() => {
-  const vv = window.visualViewport; if (!vv) return;
-  const zet = () => { const kb = innerHeight - vv.height - vv.offsetTop; document.documentElement.classList.toggle('klavier', kb > 80); const s = document.documentElement.style; s.setProperty('--kb', (kb > 80 ? Math.round(kb) : 0) + 'px'); if (vv.scale < 1.02) { s.setProperty('--lh', Math.round(vv.height) + 'px'); s.setProperty('--lt', Math.max(0, Math.round(vv.offsetTop)) + 'px'); } };
+  const vv = window.visualViewport; if (!vv) return; let vorige = '';
+  const zet = () => {
+    const kb = innerHeight - vv.height - vv.offsetTop, maat = [Math.round(kb), Math.round(vv.height), Math.round(vv.offsetTop), vv.scale < 1.02].join(); if (maat === vorige) return; vorige = maat;
+    vloeiMee(() => { document.documentElement.classList.toggle('klavier', kb > 80); const s = document.documentElement.style; s.setProperty('--kb', (kb > 80 ? Math.round(kb) : 0) + 'px'); if (vv.scale < 1.02) { s.setProperty('--lh', Math.round(vv.height) + 'px'); s.setProperty('--lt', Math.max(0, Math.round(vv.offsetTop)) + 'px'); } });
+  };
   vv.addEventListener('resize', zet); vv.addEventListener('scroll', zet);
 })();
 

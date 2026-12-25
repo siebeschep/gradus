@@ -1022,12 +1022,25 @@ function vertaal(t) {
 let loginStap = 0, wachtOpWw = false, viaWachtwoord = false;
 function loginGeldig() { return loginStap === 0 || (loginStap === 1 ? $('email').validity.valid && !!$('email').value.trim() : loginStap === 3 ? /^\d{6,10}$/.test($('code').value.trim()) : loginStap === 4 ? $('nieuwww').value.length >= 8 && $('nieuwww').value === $('herhaalww').value : !!$('wachtwoord').value); }
 function toonLoginStap(n, focus) {
-  loginStap = n;
-  // Eerst het nieuwe veld kiezen en dan pas het oude verbergen: zo blijft het toetsenbord op je gsm open staan.
-  const nieuw = document.querySelector(`.lstap[data-s="${n}"]`); nieuw.hidden = false; if (focus && n) $(n === 1 ? 'email' : n === 3 ? 'code' : n === 4 ? 'nieuwww' : 'wachtwoord').focus({ preventScroll: true });
-  document.querySelectorAll('.lstap').forEach(d => { if (d !== nieuw) d.hidden = true; }); nieuw.classList.remove('van-rechts'); void nieuw.offsetWidth; nieuw.classList.add('van-rechts'); $('aanmelden').scrollTop = 0;
-  $('lmerk').hidden = n === 0 || n === 4; 
-  $('loginstatus').textContent = ''; loginKnop();
+  const vorige = loginStap, oud = document.querySelector(`.lstap[data-s="${vorige}"]`), nieuw = document.querySelector(`.lstap[data-s="${n}"]`), terug = n < vorige;
+  document.querySelectorAll('.wegstap').forEach(d => d.remove()); if (n !== vorige && oud && !oud.hidden && !$('aanmelden').hidden) stapWeg(oud, terug);
+  vloeiMee(() => {
+    loginStap = n;
+    // Eerst het nieuwe veld kiezen en dan pas het oude verbergen: zo blijft het toetsenbord op je gsm open staan.
+    nieuw.hidden = false; if (focus && n) $(n === 1 ? 'email' : n === 3 ? 'code' : n === 4 ? 'nieuwww' : 'wachtwoord').focus({ preventScroll: true });
+    document.querySelectorAll('.lstap:not(.wegstap)').forEach(d => { if (d !== nieuw) d.hidden = true; });
+    $('aanmelden').classList.toggle('opstart', n === 0); $('aanmelden').scrollTop = 0; $('lmerk').hidden = n === 0 || n === 4; $('loginstatus').textContent = ''; loginKnop();
+  }, '.lknoppen');
+  nieuw.classList.remove('van-rechts', 'van-links'); void nieuw.offsetWidth; nieuw.classList.add(terug ? 'van-links' : 'van-rechts');
+}
+// De vorige stap vervaagt terwijl de volgende binnenkomt, zodat het scherm nooit even leeg is. Dat is een dode kopie: ze doet niet mee aan het formulier.
+function stapWeg(oud, terug) {
+  if (rustig()) return; const r = oud.getBoundingClientRect(), k = oud.cloneNode(true), velden = oud.querySelectorAll('input');
+  k.classList.remove('van-rechts', 'van-links'); k.classList.add('wegstap'); k.removeAttribute('data-s'); k.inert = true; k.setAttribute('aria-hidden', 'true');
+  k.querySelectorAll('input').forEach((v, i) => { if (v.type === 'password') v.placeholder = ''; else v.value = velden[i].value; v.removeAttribute('name'); v.autocomplete = 'off'; });
+  k.querySelectorAll('[id]').forEach(x => x.removeAttribute('id'));
+  Object.assign(k.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' }); $('aanmelden').append(k);
+  const klaar = () => k.remove(), a = k.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateX(${terug ? 26 : -26}px)` }], { duration: 200, easing: 'ease-out', fill: 'forwards' }); a.onfinish = a.oncancel = klaar; setTimeout(klaar, 600);
 }
 $('lterug').onclick = () => toonLoginStap(loginStap === 3 ? 1 : loginStap - 1, true);
 // Een grijze knop zegt zelf wat er nog ontbreekt.
