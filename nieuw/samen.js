@@ -408,17 +408,17 @@ function ledenDelen(g) {
 // ---------- een bericht van Smartschool lezen ----------
 const berichtActies_ = b => [['Kopieer tekst', () => kopieer(`${b.onderwerp || ''}\n\n${b.tekst || ''}`.trim(), 'Gekopieerd.')], aan('agenda') && !BEKIJK && ['Maak er een taak van', () => bewerk('agenda', null, { soort: 'taak', naam: (b.onderwerp || '').slice(0, 120) })],
   !BEKIJK && !ligtVast(b) && ['Aanpassen', () => bewerk('bericht', b)], !BEKIJK && ligtVast(b) && aan('melden') && ['Klopt er iets niet?', () => meldVenster('bericht', b)]];
-// Bijlagen staan bij Smartschool zelf; Gradus kent enkel naam, grootte en link.
+// Bijlagen van Smartschool: openen gebeurt in Gradus zelf (school.js).
 const bijlagenVan = b => (Array.isArray(b.bijlagen) ? b.bijlagen : []).filter(f => f?.naam && veilig(f.url));
 const KLIP = 'M19 11.500l-7.500 7.500a4.600 4.600 0 01-6.500-6.500L13 4.500a3.100 3.100 0 014.400 4.400l-7.700 7.700a1.500 1.500 0 01-2.200-2.200L14.500 7.500';
-function bijlageRij(f) {
+function bijlageRij(f, b) {
   const s = extVan(f), a = buiten('', f.url, 'bestandopen');
-  a.append(gbTegel(f), el('span', 'groei', el('b', '', f.naam), el('span', '', [EXTNAAM[s] || (s === 'link' ? f.soort : s.toUpperCase()), f.kb && grGrootte(f.kb * 1024)].filter(Boolean).join(', '))), ikoon('M12 4v11M7.500 11l4.500 4.500 4.500-4.500M5 20h14'));
-  a.setAttribute('aria-label', `${f.naam} openen via Smartschool`); return el('div', 'bestandrij', a);
+  a.append(gbTegel(f), el('span', 'groei', el('b', '', f.naam), el('span', '', [EXTNAAM[s] || (s === 'link' ? f.soort : s.toUpperCase()), f.kb && grGrootte(f.kb * 1024)].filter(Boolean).join(', '))), ikoon('M9.500 5l7 7-7 7'));
+  if (isSchoolBestand(f)) schoolLink(a, schoolVanBijlage(f, b)); a.setAttribute('aria-label', `${f.naam} openen`); return el('div', 'bestandrij', a);
 }
 function bijlagenBlok(b) {
   const l = bijlagenVan(b), n = l.length || +b.bijlageAantal || 0; if (!n) return null;
-  return l.length ? deel(n === 1 ? 'Bijlage' : 'Bijlagen', n > 1 ? String(n) : '', ...l.map(bijlageRij), el('p', 'bijlagenoot', 'Opent via Smartschool. Ben je daar niet aangemeld, dan vraagt het dat eerst.'))
+  return l.length ? deel(n === 1 ? 'Bijlage' : 'Bijlagen', n > 1 ? String(n) : '', ...l.map(f => bijlageRij(f, b)))
     : el('p', 'bijlagenoot', `Bij dit bericht ${n === 1 ? 'zit 1 bijlage' : `zitten ${n} bijlagen`}. ${b.ongelezen ? 'Je ziet ze hier zodra je het bericht in Smartschool gelezen hebt.' : 'Je ziet ze hier na de volgende keer ophalen.'}`);
 }
 function berichtDelen(b) {

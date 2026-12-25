@@ -88,7 +88,7 @@ function vakkenKop() {
   if (b === 'grafiek') return { titel: 'Je evolutie', sub: hoofd(semNaam()), ...deel_ };
   if (b === 'tabel') { const n = tabPunten(c).length; return { titel: 'Alle punten', sub: telTekst(n, 'punt', 'punten') + ' van ' + semNaam(), delen: deel_.delen, knoppen: gsm ? [] : [n ? knop('nupil csvknop', naarExcel, ikoon('M12 4v11M7.500 11l4.500 4.500 4.500-4.500M5 20h14'), 'Naar Excel') : null, periodeSeg()] }; }
   if (b === 'watals') return { titel: 'Wat als', sub: 'Probeer punten, er wordt niets bewaard', delen: null, knoppen: alsStand.size && !gsm ? [knop('nupil', () => { alsStand.clear(); teken(); }, 'Opnieuw')] : [] };
-  if (b === 'rapport') { const r = rapportNu(); return { titel: r.naam || r.titel || 'Rapport', sub: [r.klas, r.schooljaar, r.datum && dagMaand(r.datum)].filter(Boolean).join(', '), knoppen: r.link && !gsm ? [Object.assign(buiten('Origineel rapport', r.link, 'nupil'), {})] : [], delen: null }; }
+  if (b === 'rapport') { const r = rapportNu(); return { titel: r.naam || r.titel || 'Rapport', sub: [r.klas, r.schooljaar, r.datum && dagMaand(r.datum)].filter(Boolean).join(', '), knoppen: r.link && !gsm ? [isSchoolBestand({ url: r.link }) ? schoolLink(buiten('Origineel rapport', r.link, 'nupil'), schoolVanRapport(r)) : buiten('Origineel rapport', r.link, 'nupil')] : [], delen: null }; }
   if (!met.length) return { titel: 'Vakken', sub: 'Nog geen punten van ' + semNaam(), ...deel_ };
   const d = verandering(totaalVerloop(c.punten)), doel = doelVan('totaal'), metDoel = met.filter(v => doelVak(v.naam)), gehaald = metDoel.filter(v => v.totaal >= doelVak(v.naam) - 1e-9).length;
   const zinnen = [d && (d.n ? `${Math.abs(d.n)}% ${d.n > 0 ? 'hoger' : 'lager'} dan in ${d.maand}` : `Gelijk met ${d.maand}`), doel ? `doel ${getal(doel)}%` : metDoel.length ? `${gehaald} van je ${metDoel.length} ${metDoel.length === 1 ? 'doel' : 'doelen'} gehaald` : !d && telTekst(met.length, 'vak', 'vakken')].filter(Boolean);
@@ -354,7 +354,7 @@ function rapportScherm() {
   const opm = r.vakken.filter(v => v.opmerking), tekst = (titel, t) => t ? vakDeel(titel, '', el('p', 'rapporttekst', t)) : null;
   return [vakChips(), kiezer, tabel, opm.length ? vakDeel('Opmerkingen per vak', '', ...opm.map(v => el('div', 'rapopm_', vakTegel(v.naam), el('div', 'groei', el('b', '', vakKaal(v.naam)), el('p', 'rapporttekst', v.opmerking))))) : null,
     tekst('Titulariscommentaar', r.titularis), tekst('Klassenraad', r.klassenraad), r.afwezig?.length ? vakDeel('Afwezigheden', '', el('div', 'dwpw', ...r.afwezig.map(x => el('span', '', x.naam, ' ', el('b', '', String(x.aantal)))))) : null,
-    r.link && smal() ? buiten('Origineel rapport', r.link, 'knop stil') : null].filter(Boolean);
+    r.link && smal() ? (isSchoolBestand({ url: r.link }) ? schoolLink(buiten('Origineel rapport', r.link, 'knop stil'), schoolVanRapport(r)) : buiten('Origineel rapport', r.link, 'knop stil')) : null].filter(Boolean);
 }
 
 // ---------- bestanden ----------
@@ -366,7 +366,7 @@ const BESTANDTEKEN = { pdf: 'M6 3h9l4 4v14H6zM14.500 3.500V8H19M9 13h7M9 17h5', 
 function bestandRij(f, waar) {
   const s = extVan(f), t = el('span', 'vt bestandvt b-' + soortBestand(f), ikoon(BESTANDTEKEN[s === 'link' ? 'link' : soortBestand(f)])); t.setAttribute('aria-hidden', 'true');
   const naam = s !== 'link' && f.naam.toLowerCase().endsWith('.' + s) ? f.naam.slice(0, -s.length - 1) : f.naam;
-  const a = buiten('', f.url, 'bestandopen'); a.append(t, el('span', 'groei', el('b', '', naam), el('span', '', [EXTNAAM[s] || s.toUpperCase(), waar, f.datum && dagMaand(f.datum)].filter(Boolean).join(', '))));
+  const a = buiten('', f.url, 'bestandopen'); if (isSchoolBestand(f)) schoolLink(a, schoolVanBestand(f, waar)); a.append(t, el('span', 'groei', el('b', '', naam), el('span', '', [EXTNAAM[s] || s.toUpperCase(), waar, f.datum && dagMaand(f.datum)].filter(Boolean).join(', '))));
   const laad = veilig(f.download) ? buiten('', f.download, 'meerknop') : null; if (laad) { laad.append(ikoon('M12 4v11M7.500 11l4.500 4.500 4.500-4.500M5 20h14')); laad.setAttribute('aria-label', 'Download ' + naam); laad.dataset.tip = 'Downloaden'; }
   return el('div', 'bestandrij', a, laad, ligtVast(f) ? null : meerKnop(() => [['Aanpassen', () => bewerk('bestand', f)], f.rij && !f.rij.bron && ['Verwijderen', itemWeg(f.rij), true]], naam));
 }

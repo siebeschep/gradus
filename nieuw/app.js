@@ -550,9 +550,9 @@ async function exporteer() {
 
 // ---------- account instellen (eerste keer) ----------
 // Verander deze datum enkel als de verklaring wezenlijk wijzigt: iedereen geeft dan opnieuw akkoord.
-const PRIVACY = '2026-12-25.1';
+const PRIVACY = '2026-12-25.2';
 // Wat er bij de laatste wijziging veranderde, in één zin. Samen met PRIVACY aanpassen.
-const PRIVACY_NIEUW = 'Nieuw: in de chat zien de leden van je groep of een bericht bij jou is aangekomen en of je het gezien hebt. Wil je dat laatste niet, dan zet je het uit in Samen, bij de leden en opties van een groep.';
+const PRIVACY_NIEUW = 'Nieuw: je bestanden van Smartschool openen nu in Gradus zelf. Daarvoor bewaart Gradus kopieën van bijlagen, rapporten en kleinere cursusbestanden in een afgeschermde opslag die enkel jij kan openen. Verwijder je je account, dan verdwijnen ze mee.';
 const privacyLink = () => Object.assign(el('a', '', 'privacyverklaring'), { href: '../privacy.html', target: '_blank' });
 const NIVEAUS = { secundair: ['Secundair', 'Punten uit Smartschool, rooster en taken'], hogeschool: ['Hogeschool', 'Studiepunten, punten op 20, 2e zit'], universiteit: ['Universiteit', 'Studiepunten, punten op 20, 2e zit'] };
 const hogerUitleg = () => [el('p', '', el('b', '', 'Gemiddelde: '), 'op 20, elk vak weegt volgens zijn studiepunten. Een 2e zit vervangt de 1e.'),
