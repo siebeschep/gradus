@@ -393,19 +393,6 @@ function knopZegt(k, tekst) {
   k.replaceChildren(ikoon('M5 12.5l4.5 4.5L19 7'), ' ' + tekst); k.classList.add('zegtok');
   setTimeout(() => { k.replaceChildren(...oud); k.classList.remove('zegtok'); k.style.minWidth = ''; k._zegt = false; }, 1800);
 }
-// Schuif om te bevestigen. Met toetsenbord of schermlezer volstaat Enter.
-function schuifKnop(naam, ja) {
-  const duim = el('button', 'schuifduim', ikoon('M5 12h14M13 6l6 6-6 6')), baan = el('div', 'schuifbaan', el('span', 'schuiftekst', 'Schuif: ' + naam.toLowerCase()), duim);
-  duim.type = 'button'; duim.setAttribute('aria-label', naam);
-  let x0 = null, x = 0; const max = () => baan.clientWidth - duim.offsetWidth - 8;
-  const zet = v => { x = v; duim.style.transform = `translateX(${v}px)`; baan.style.setProperty('--ver', v / Math.max(1, max())); };
-  duim.onpointerdown = e => { x0 = e.clientX; duim.setPointerCapture(e.pointerId); baan.classList.add('sleept'); };
-  duim.onpointermove = e => { if (x0 !== null) zet(Math.max(0, Math.min(max(), e.clientX - x0))); };
-  duim.onpointerup = duim.onpointercancel = e => { if (x0 === null) return; x0 = null; baan.classList.remove('sleept'); if (e.type === 'pointerup' && x > max() * .85) { zet(max()); navigator.vibrate?.(10); setTimeout(ja, 120); } else zet(0); };
-  duim.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ja(); } };
-  duim.onclick = e => { if (e.detail === 0 && e.pointerType !== 'touch') ja(); };
-  return baan;
-}
 // + in de agenda: meteen kiezen wat je toevoegt.
 // + Toevoegen in de zijbalk op de laptop.
 function openToevoegen(k) {

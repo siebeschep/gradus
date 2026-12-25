@@ -89,6 +89,7 @@ async function hernoemVak(van, naar, bereik) {
 function bewerk(soort, item, start = {}) {
   if (item?.rij?.bron && !BEKIJK) return meldVenster(soort === 'hvak' ? 'vak' : soort, item);
   if (!BEKIJK && ['agenda', 'punt'].includes(soort)) return toevoegen(soort, item, start);
+  if (!BEKIJK) return eigenVenster(soort, item, start);
   const r = item?.rij, d = $('venster'), invoer = {};
   let huidig = item || start;
   if (soort === 'agenda' && huidig.soort) huidig = { ...huidig, keuze: keuzeVan(huidig) };
@@ -205,33 +206,6 @@ function toonDialoog(d, lade) {
 // ---------- fout melden ----------
 const toonWaarde = v => /^\d{4}-\d\d-\d\dT/.test(v) ? new Date(v).toLocaleString('nl-BE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : v === true ? 'ja' : v === false ? 'nee' : Array.isArray(v) ? v.join(' / ') : String(v ?? '').slice(0, 300);
 const itemTitel = w => [w.vak, w.titel || w.onderwerp || w.naam].filter(Boolean).join(' · ').slice(0, 200) || 'Item';
-function meldVenster(soort, item) {
-  const d = $('venster'), al = item && meldingen.find(m => m.status === 'open' && m.soort === soort && m.item_id === item.id);
-  const kop = el('h3', '', 'Fout melden'); kop.id = 'vtitel';
-  const tekst = el('textarea'); Object.assign(tekst, { rows: 4, maxLength: 1000, required: true, placeholder: item ? 'Bv. het punt moet 14/20 zijn' : 'Bv. de toets van wiskunde ontbreekt' });
-  const velden = item ? (VELDEN[soort] || []).filter(([k]) => k !== 'klaar' && k !== 'formatief' && k !== 'url' && toonWaarde(item[k]) !== '') : [];
-  const form = el('form', '', kop,
-    item && el('p', 'mut', 'Dit komt uit Smartschool en kan je niet zelf aanpassen. Meld wat er fout is, dan past de beheerder het aan.'),
-    item && el('dl', 'gegevens', ...velden.flatMap(([k, n]) => [el('dt', '', n.split(' (')[0]), el('dd', '', toonWaarde(item[k]))])),
-    al ? el('p', 'klaarregel', `Je meldde dit al: "${al.tekst}"`) : el('label', '', 'Wat klopt er niet?', tekst),
-    soort === 'bericht' && !al && el('p', 'mut', 'Meld je dit bericht, dan kan de beheerder het lezen tot de melding afgehandeld is.'),
-    el('div', 'knoppen', !al && el('button', 'knop', 'Verstuur'), knop('knop stil', () => d.close(), al ? 'Sluiten' : 'Annuleer')));
-  let bezig_ = false;
-  form.onsubmit = async e => {
-    e.preventDefault();
-    if (bezig_ || tekst.value.trim().length < 3) return;
-    bezig_ = true;
-    const { error } = await db.from('meldingen').insert({ soort: item ? soort : '', item_id: item?.id || '', titel: item ? itemTitel(item) : 'Iets ontbreekt of klopt niet', tekst: tekst.value.trim() });
-    bezig_ = false;
-    if (error) return meldFout(/row-level security/i.test(error.message) ? 'Je hebt al veel open meldingen. Wacht tot er afgehandeld zijn.' : 'Niet gelukt: ' + error.message);
-    d.close(); toast('Gemeld. De beheerder kijkt ernaar.');
-    await laad(); teken();
-  };
-  delete d.dataset.uitleg;
-  delete d.dataset.haal;
-  d.replaceChildren(form);
-  toonDialoog(d);
-}
 // ---------- punten ----------
 const opDatum = l => [...l].sort((a, b) => (b.datum || '').localeCompare(a.datum || ''));
 const cijfers = () => perTik('c|' + periode + '|' + inst.aandeel, cijfersVers);
@@ -306,16 +280,6 @@ function venster(...inhoud) {
   toonDialoog(d);
 }
 // Een doel instellen: op het totaal (naam leeg) of op een vak.
-function doelVenster(titel, huidig, max, bewaar) {
-  const d = $('venster'), i = getalVeld(huidig, max, 'Doel');
-  i.placeholder = max === 100 ? 'bv. 70' : 'bv. 14';
-  const zet = w => doe(async () => { await bewaar(w); d.close(); teken(); });
-  const kop = el('h3', '', titel); kop.id = 'vtitel';
-  const form = el('form', '', kop, el('label', '', max === 100 ? 'Doel in %' : 'Doel op 20', i),
-    el('div', 'knoppen', el('button', 'knop', 'Opslaan'), knop('knop stil', () => d.close(), 'Annuleer'), huidig && knop('knop stil', () => zet(null), 'Doel wissen')));
-  form.onsubmit = e => { e.preventDefault(); zet(Number(i.value) || null); };
-  venster(form);
-}
 const zetDoelVak = naam => w => { const vak = { ...doelen().vak }; const oud = doelSleutel(naam); if (oud !== naam) delete vak[oud]; if (w) vak[naam] = w; else delete vak[naam]; return bewaarInst({ doelen: { ...doelen(), vak } }); };
 const zetDoelTotaal = sleutel => w => bewaarInst({ doelen: { ...doelen(), [sleutel]: w } });
 // Klein en weggewerkt: in de beheerweergave is er niets in te stellen.
@@ -486,7 +450,7 @@ function vensterOphalen(pct, titel, uitleg, staat = 'bezig', ...knoppen) {
   n.dataset.staat = staat; n.dataset.pct = staat === 'klaar' ? 100 : pct; if (!d.open) toonDialoog(d); if (mee) vul(n); else requestAnimationFrame(() => requestAnimationFrame(() => vul(n)));
 }
 $('venster').addEventListener('close', () => {
-  delete $('venster').dataset.haal;
+  delete $('venster').dataset.haal; delete $('venster').dataset.vanzelf;
 });
 function begin() {
   ophaalStart = Date.now();
@@ -781,30 +745,7 @@ async function leesKoppeling() {
 }
 async function toonUitleg() {
   await leesKoppeling();
-  if (!$('venster').open && !$('installeer').open && !$('instel').open && !isHoger()) { tekenUitleg(); toonDialoog($('venster')); }
-}
-function tekenUitleg() {
-  const d = $('venster');
-  delete d.dataset.haal;
-  const niet = el('input'); Object.assign(niet, { type: 'checkbox', checked: uitlegWeg() });
-  niet.onchange = () => { try { localStorage.setItem(WEG, niet.checked ? '1' : '0'); } catch (_) {} };
-  const sluit = () => d.close();
-  const stappen = extensie
-    ? [gekoppeld ? 'De extensie is gekoppeld. Ze haalt vanzelf op zolang Chrome openstaat.' : 'De extensie staat klaar. Klik op "Koppel extensie".', 'Zorg dat je in Chrome bij Smartschool aangemeld bent.']
-    : ['Open Gradus op je laptop in Chrome, met de Gradus-extensie aan.', 'Meld je in Chrome aan bij Smartschool.', 'Klik hier of bij Profiel op "Koppel extensie".'];
-  d.replaceChildren(...[
-    el('h3', '', 'Haal je gegevens uit Smartschool'),
-    el('p', '', 'De Gradus-extensie zet je punten, rooster, taken, berichten en bestanden vanzelf in deze app.'),
-    el('ol', '', ...stappen.map(t => el('li', '', t))),
-    laatstOpgehaald && el('p', 'mut', 'Laatst opgehaald: ' + new Date(laatstOpgehaald).toLocaleString('nl-BE', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })),
-    el('div', 'knoppen',
-      extensie && !gekoppeld && knop('knop', koppel, 'Koppel extensie'),
-      extensie && gekoppeld && knop('knop', haalNu, 'Nu ophalen'),
-      extensie && gekoppeld && knop('knop stil', koppel, 'Opnieuw koppelen'),
-      !extensie && !gekoppeld && knop('knop', () => { sluit(); scherm = 'profiel'; teken(); }, 'Naar Profiel'),
-      knop('knop stil', sluit, 'Sluiten')),
-    el('label', 'keuze', niet, ' Niet meer tonen')].filter(Boolean));
-  d.dataset.uitleg = '1';
+  if (!$('venster').open && !$('installeer').open && !$('instel').open && !isHoger()) { $('venster').dataset.vanzelf = '1'; tekenUitleg(); }
 }
 
 // ---------- tekenen ----------

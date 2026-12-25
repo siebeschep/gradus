@@ -117,15 +117,6 @@ function leerKeuze(t, sleepbaar) {
     k.type = 'button'; k.setAttribute('aria-label', `${x.naam}, ${duurKort(x.min)}, ${rest < 5 ? 'ingepland' : 'nog ' + duurKort(rest) + ' in te plannen'}. Klik om aan te passen`);
     if (sleepbaar) sleepLeer(k, () => ({ t: t.id, taak: t, d: x.id, min: rest >= 5 ? rest : x.min }), () => deelVenster(t, x)); else k.onclick = () => deelVenster(t, x); return k; })), knop('leersplits', () => deelVenster(t), '+ Deel')];
 }
-function deelVenster(t, x) {
-  const d = $('venster'), was = d.open, naam = el('input'), l = leerDelen(t); let min = x?.min || 30; Object.assign(naam, { type: 'text', required: true, maxLength: 60, value: x?.naam || '', placeholder: 'Bv. hoofdstuk 1' });
-  const terug = () => { d.close(); if (was && !(scherm === 'agenda' && beeld() === 'planner')) detailItem(t); }, tips = x ? [] : ['Hoofdstuk ' + (l.length + 1), 'Theorie', 'Oefeningen', 'Woordjes', 'Herhalen'].filter(n => !l.some(q => q.naam === n));
-  const f = el('form', 'inplan', el('h3', '', x ? 'Deel aanpassen' : 'Nieuw deel'), el('p', 'mut', [vakKaal(t.vak), titelTaak(t)].filter(Boolean).join(', ')), el('label', '', 'Wat ga je leren?', naam), tips.length ? el('div', 'tipjes', ...tips.map(n => knop('', () => { naam.value = n; }, n))) : null, el('div', 'veldgroep rij_', el('b', '', 'Hoelang?'), stapper(min, 5, { min: 10, max: 300 }, m => { min = m; })),
-    el('div', 'knoppen', Object.assign(knop('knop', null, x ? 'Bewaar' : 'Voeg toe'), { type: 'submit' }), knop('knop stil', terug, 'Annuleer'), x ? knop('knop stil rood', () => { zetDelen(t, l.filter(q => q.id !== x.id)); terug(); }, 'Verwijder') : null));
-  f.querySelector('h3').id = 'vtitel';
-  f.onsubmit = e => { e.preventDefault(); const n = naam.value.trim(); if (!n) return; zetDelen(t, x ? l.map(q => q.id === x.id ? { ...q, naam: n, min } : q) : [...l, { id: crypto.randomUUID().slice(0, 8), naam: n, min }]); terug(); };
-  d.replaceChildren(f); toonDialoog(d);
-}
 // Leren bij de details van een toets, op gsm en laptop.
 function leerDeel(t) {
   const komt = leerBlokken().filter(l => l.t === t.id && blokStaat(l) !== 'gedaan' && (blokStaat(l) === 'komt' || new Date(t.van) > new Date()));
@@ -136,25 +127,6 @@ function leerDeel(t) {
 }
 
 // ---------- één blok zetten of verplaatsen met een venster ----------
-function inplanVenster(t, blok) {
-  sluitPop(); const d = $('venster'), nu = dag0(new Date()), dagen = []; for (let x = new Date(nu); x <= dag0(t.van) && dagen.length < 10; x = plusDagen(x, 1)) dagen.push(new Date(x));
-  const stuk = nogStukken(t)[0], delen = leerDelen(t); let deel_ = blok ? blok.d : stuk?.d || delen[0]?.id, min = blok?.min || Math.min(60, Math.max(15, stuk?.rest || 40)), dag = blok && new Date(blok.van) >= nu ? dag0(blok.van) : dagen.find(x => vrijMoment(x, min) !== null) || dagen[0], zelf = !!blok && blokStaat(blok) !== 'gemist';
-  const tijd = el('input'); tijd.type = 'time'; tijd.required = true; tijd.step = 300; tijd.oninput = () => { zelf = true; stel(); };
-  const stelTijd = () => { if (!zelf) tijd.value = klok(vrijMoment(dag, min, [], blok?.id) ?? 17 * 60); }; tijd.value = blok ? klok(minuten(blok.van)) : ''; stelTijd();
-  const dagRij = el('div', 'kiesrij'), deelRij = el('div', 'tipjes'), zegt = el('p', 'inplanzin'), snel = el('div', 'tipjes'), st = stapper(min, 5, { naam: 'Lengte' }, m => { min = m; stelTijd(); stel(); }); zegt.setAttribute('role', 'status');
-  const m0 = () => { const [u, m] = tijd.value.split(':').map(Number); return u * 60 + m; }, chip = (naam, aan_, f) => { const k = knop('', f, naam); k.setAttribute('aria-pressed', aan_); return k; };
-  function stel() {
-    dagRij.replaceChildren(...dagen.map(x => { const k = knop('dagkies' + (+x === +dag ? ' aan' : ''), () => { dag = x; stelTijd(); stel(); }, el('span', '', x.toLocaleDateString('nl-BE', { weekday: 'short' })), el('b', '', x.getDate())); k.setAttribute('aria-pressed', +x === +dag); k.setAttribute('aria-label', volDatum(x)); return k; }));
-    snel.replaceChildren(...[25, 40, 60, 90].map(n => chip(duurKort(n), n === min, () => { min = n; st.zet(n); stelTijd(); stel(); })));
-    deelRij.replaceChildren(...delen.map(x => chip(x.naam, x.id === deel_, () => { deel_ = x.id; stel(); })));
-    const b = tijd.value ? bezetOp(dag, blok?.id).find(x => m0() < x.tot && m0() + min > x.van) : null; zegt.classList.toggle('let', !!b); zegt.textContent = !tijd.value ? '' : b ? `Dan heb je al iets: ${blokNaam(b.b)}.` : `${hoofd(dagTekst(dag))} van ${tijd.value} tot ${klok((m0() + min) % 1440)}. Op dat moment staat het klaar op Vandaag, met een startknop.`;
-  }
-  stel();
-  const f = el('form', 'inplan', el('h3', '', blok ? 'Leerblok aanpassen' : 'Leren inplannen'), el('p', 'mut', [vakKaal(t.vak), titelTaak(t), dagTekst(t.van)].filter(Boolean).join(', ')), delen.length ? el('div', 'veldgroep', el('b', '', 'Welk deel?'), deelRij) : null, el('div', 'veldgroep', el('b', '', 'Welke dag?'), dagRij), el('div', 'veldgroep', el('div', 'rij_', el('b', '', 'Hoelang?'), st), snel), el('label', '', 'Om hoe laat?', tijd), zegt, el('div', 'knoppen', Object.assign(knop('knop', null, blok ? 'Bewaar' : 'Zet in mijn week'), { type: 'submit' }), knop('knop stil', () => d.close(), 'Annuleer')));
-  f.querySelector('h3').id = 'vtitel';
-  f.onsubmit = e => { e.preventDefault(); const van = opUur(dag, m0()); if (+new Date(van) + min * 6e4 < Date.now()) { zegt.classList.add('let'); zegt.textContent = 'Dat uur is al voorbij. Kies een later moment.'; return schud(tijd); } d.close(); zetBlokken([...(inst.leerblokken || []).filter(x => x.id !== blok?.id), { id: blok?.id || crypto.randomUUID(), t: t.id, van, min, d: deel_ }], `Leren ${opDagTekst(van)} om ${uur(van)}.`); };
-  d.replaceChildren(f); toonDialoog(d);
-}
 
 // ---------- blok aantikken: alles over dit blok op één plek ----------
 function openBlokPop(l, n) {

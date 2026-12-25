@@ -56,7 +56,7 @@ function standTekst(g, b, laatste) {
 function standVenster(g, b) {
   const s = berichtStand(g, b.id), op = l => l.slice().sort((x, y) => (gr.namen[x.user_id] || '').localeCompare(gr.namen[y.user_id] || '', 'nl'));
   const groep = (t, l) => l.length ? el('section', 'deel', el('div', 'deelkop', el('h3', '', t), el('span', '', String(l.length))), ...op(l).map(x => el('div', 'glid', persoon(x.user_id), el('b', 'groei', gr.namen[x.user_id] || 'Iemand')))) : null;
-  venster(el('div', 'gvenster', vensterKop('Je bericht', b.tekst === '📎' ? 'Bestand' : b.tekst.slice(0, 90) + (b.tekst.length > 90 ? '...' : '')), groep('Gezien', s.gezien), groep('Afgeleverd', s.aan), groep('Nog niet afgeleverd', s.niet), el('p', 'glegetekst', 'Iemand kan “gezien” uitzetten. Dan blijft het op afgeleverd staan.')));
+  vormVenster({ klein: true, kleur: '#FF9E8A', titel: 'Je bericht', sub: b.tekst === '📎' ? 'Bestand' : b.tekst.slice(0, 60) + (b.tekst.length > 60 ? '...' : ''), inhoud: [groep('Gezien', s.gezien), groep('Afgeleverd', s.aan), groep('Nog niet afgeleverd', s.niet), nfUitleg('Iemand kan "gezien" uitzetten. Dan blijft het op afgeleverd staan.')].filter(Boolean), sluitTekst: 'Sluiten' });
 }
 async function laadStand() {
   const { data } = await db.from('groep_leden').select('groep_id,user_id,ontvangen_tot,gelezen_tot,gelezen_op'); if (!data) return;
@@ -384,12 +384,6 @@ function bestandDelen(g) {
   return [deel('Bestanden', plusKnop('Bestand', () => kiesBestanden(x => grVoegToe(g, x, {}))), ...(rest.length ? rest.map(b => gbRij(g, b)) : [el('p', 'glegetekst', foto.length ? 'Nog geen documenten.' : 'Pdf, foto of document, tot 25 MB per bestand. Wat je in de chat stuurt, komt hier ook.')])),
     foto.length ? deel(foto.some(grIsVideo) ? (foto.some(grIsFoto) ? 'Foto’s en video’s' : 'Video’s') : 'Foto’s', String(foto.length), el('div', 'gfotos', ...foto.map(b => metMenu(grFoto(b, true), () => [['Openen', () => grOpen(b)], b.door !== gr.ik && ['Melden', () => melden('bestand', b.id)], kanWeg(g, b) && ['Verwijderen', () => grBestandWeg(g, b), true]])))) : null].filter(Boolean);
 }
-function taakBestanden(g, t) {
-  const kop = el('h3', '', t.titel); kop.id = 'vtitel';
-  const v = el('div', 'gvenster'), toon = () => { const l = (gr.bst || []).filter(b => b.taak_id === t.id); v.replaceChildren(kop, l.length ? el('div', '', ...l.map(b => gbRij(g, b))) : el('p', 'glegetekst', 'Nog geen bestanden bij deze taak.'),
-    el('div', 'knoppen', knop('knop', () => kiesBestanden(async f => { await grVoegToe2(g, f, { taak_id: t.id }); toon(); }), '+ Bestand'), knop('knop stil', () => $('venster').close(), 'Klaar'))); };
-  toon(); venster(v);
-}
 
 // ---------- leden en opties ----------
 const toonCode = c => c.length === 8 ? c.slice(0, 4) + ' ' + c.slice(4) : c;
@@ -422,32 +416,6 @@ function berichtDelen(b) {
 }
 
 // ---------- vensters: nieuwe groep, code, toetreden ----------
-const vensterKop = (t, sub) => { const h = el('h3', '', t); h.id = 'vtitel'; return el('div', 'gvkop_', el('div', 'groei', h, sub ? el('p', '', sub) : null), Object.assign(knop('sluitrond', () => $('venster').close(), ikoon('M6 6l12 12M18 6L6 18')), { ariaLabel: 'Sluiten' })); };
-function nieuweGroep() {
-  let soort = 'groep'; const naam = el('input'); Object.assign(naam, { maxLength: 60, placeholder: 'bv. Groepswerk fysica', required: true, autocomplete: 'off' });
-  const label = el('label', '', 'Naam', naam), maak = el('button', 'knop', 'Aanmaken');
-  const keuze = el('div', 'gkeuzes', ...[['klas', 'Klas', 'Voor je hele klas'], ['groep', 'Groepje', 'Voor groepswerk of om samen te leren'], ['prive', 'Privéchat', 'Met één persoon']].map(([k, t, u]) => {
-    const b = knop('gkeus', () => { soort = k; keuze.querySelectorAll('.gkeus').forEach(x => x.setAttribute('aria-checked', x === b)); label.hidden = k === 'prive'; naam.required = k !== 'prive'; naam.placeholder = k === 'klas' ? 'bv. 5BTCSW1' : 'bv. Groepswerk fysica'; }, el('span', 'groei', el('b', '', t), el('span', '', u)), teken_('vink')); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', k === soort); return b; })); keuze.setAttribute('role', 'radiogroup'); keuze.setAttribute('aria-label', 'Soort');
-  const form = el('form', 'gvenster', vensterKop('Nieuwe groep'), keuze, label, el('p', 'glegetekst', 'Je krijgt een code. Enkel wie die invult, komt erin.'), el('div', 'knoppen', maak));
-  form.onsubmit = e => { e.preventDefault(); maak.disabled = true; doe(async () => {
-    try { const { data, error } = await db.rpc('groep_maak', { p_naam: soort === 'prive' ? 'Privéchat' : naam.value, p_soort: soort }); if (error) throw error;
-      await laadGroepen(); await laadRecent(); const g = gr.lijst.find(x => x.id === data.id) || data; openGroep(g.id); codeVenster(g, true); } finally { maak.disabled = false; }
-  }); };
-  venster(form);
-}
-function codeVenster(g, nieuw) {
-  const k = knop('knop', e => kopieer(g.code, 'Code gekopieerd.', e.currentTarget), 'Kopieer de code');
-  const tekst = `Kom bij "${g.soort === 'prive' ? 'mijn privéchat' : g.naam}" in Gradus met de code ${g.code}.`;
-  const deel_ = navigator.share ? knop('knop stil', () => navigator.share({ text: tekst }).catch(() => {}), 'Delen') : null;
-  venster(el('div', 'gvenster', vensterKop(nieuw ? 'Je groep staat klaar' : 'Deel deze code', nieuw ? 'Deel deze code' : g.soort === 'prive' ? '' : g.naam), el('div', 'codegroot', toonCode(g.code)), el('p', 'glegetekst', 'Je klasgenoten vullen die in bij Samen, Ik heb een code.'), el('div', 'knoppen', k, deel_, nieuw ? knop('knop stil', () => $('venster').close(), 'Naar de groep') : null)));
-}
-function toetreden() {
-  const i = el('input', 'codeveld'); Object.assign(i, { maxLength: 9, placeholder: '3F9A 12BC', required: true, autocapitalize: 'characters', autocomplete: 'off', spellcheck: false }); const ok = el('button', 'knop', 'Toetreden');
-  i.oninput = () => { const v = i.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8); i.value = v.length > 4 ? v.slice(0, 4) + ' ' + v.slice(4) : v; };
-  const form = el('form', 'gvenster', vensterKop('Ik heb een code'), el('label', '', 'Code', i), el('p', 'glegetekst', 'Je krijgt de code van wie de groep maakte.'), el('div', 'knoppen', ok));
-  form.onsubmit = e => { e.preventDefault(); ok.disabled = true; doe(async () => { try { const { data, error } = await db.rpc('groep_toetreden', { p_code: i.value.replace(/\s/g, '') }); if (error) throw error; await laadGroepen(); await laadRecent(); $('venster').close(); openGroep(data.id); } finally { ok.disabled = false; } }); };
-  venster(form); i.focus();
-}
 // ---------- het toetsenbord op gsm ----------
 // iOS duwt anders de hele pagina omhoog: de kop verdwijnt en er blijft een gat. Daarom krimpt het gesprek zelf, op het moment dat je
 // tikt, met de hoogte van de vorige keer. Zo staat het veld al boven het toetsenbord en hoeft iOS niets te verschuiven.

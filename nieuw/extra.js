@@ -5,30 +5,6 @@
 const FUNCTIES = { punten: 'Punten', agenda: 'Agenda', berichten: 'Berichten', groepen: 'Groepen en chat', vakken: 'Vakken en bestanden', focus: 'Focustimer', streak: 'Streak', aftellen: 'Aftellers', notities: 'Notities', grafieken: 'Grafieken', doelen: 'Doelen en waarschuwingen', halen: 'Wat moet ik halen', melden: 'Fout melden', meldingen: 'Meldingen', examens: 'Examenmodus', boekentas: 'Boekentas' };
 
 // Eigen bevestigingsvenster in plaats van het venster van de browser.
-function bevestig(tekst, label, vasthouden) {
-  return new Promise(klaar => {
-    const slecht = /verwijder|blokkeer|definitief/i.test(tekst), ja = label || (/verlaten/i.test(tekst) ? 'Verlaten' : /blokkeer/i.test(tekst) ? 'Blokkeren' : /verwijder/i.test(tekst) ? 'Verwijderen' : 'Ja');
-    const d = el('dialog', 'bevestig'); d.setAttribute('aria-label', 'Bevestigen');
-    const sluit = r => { d.close(); d.remove(); klaar(r); };
-    const nee = knop('knop stil', () => sluit(false), 'Annuleer'); nee.autofocus = true;
-    let ja_ = knop(slecht ? 'knop stil rood' : 'knop', () => sluit(true), ja);
-    if (vasthouden) {
-      // Houd ingedrukt om te bevestigen: een balk loopt vol, loslaten zet alles terug.
-      ja_ = el('button', 'knop stil rood vasthoud', el('span', 'vul'), el('span', 'tek', 'Houd ingedrukt: ' + ja.toLowerCase())); ja_.type = 'button';
-      let t = null;
-      const stop = () => { clearTimeout(t); ja_.classList.remove('bezig'); };
-      ja_.onpointerdown = e => { e.preventDefault(); ja_.classList.add('bezig'); t = setTimeout(() => { ja_.classList.remove('bezig'); sluit(true); }, 1200); };
-      ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => ja_.addEventListener(ev, stop));
-      ja_.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { ja_.classList.add('bezig'); t = setTimeout(() => sluit(true), 1200); } };
-      ja_.onkeyup = stop; ja_.onclick = e => e.preventDefault();
-    }
-    // Op een aanraakscherm: schuif om te bevestigen, zodat een losse tik nooit genoeg is.
-    if (!vasthouden && /afmelden|verlaten|blokkeren/i.test(tekst + ja) && matchMedia('(pointer:coarse)').matches) ja_ = schuifKnop(ja, () => sluit(true));
-    d.append(el('p', 'tekst', tekst), el('div', 'knoppen', ja_, nee));
-    d.addEventListener('cancel', e => { e.preventDefault(); sluit(false); });
-    document.body.append(d); d.showModal(); nee.focus();
-  });
-}
 var schakel = [], onderhoud = { aan: false, tekst: '' }, activiteit = [], notities = [];
 
 // Het meest persoonlijke wint: gebruiker, dan niveau, dan iedereen.
@@ -183,15 +159,6 @@ function aftelLijst() {
   const eigen = (inst.aftellers || []).filter(a => dag0(a.datum + 'T00:00') >= vandaag).map(a => ({ naam: a.naam, datum: a.datum + 'T00:00', id: a.id }));
   return [...vakantie.slice(0, 2), ...toetsen, ...eigen].sort((a, b) => new Date(a.datum) - new Date(b.datum));
 }
-function aftelVenster() {
-  const d = $('venster'), naam = el('input'), datum = el('input');
-  Object.assign(naam, { required: true, maxLength: 60, placeholder: 'bv. Uitstap' });
-  Object.assign(datum, { type: 'date', required: true, min: dagSleutel(new Date()) });
-  const kop = el('h3', '', 'Eigen datum'); kop.id = 'vtitel';
-  const form = el('form', '', kop, el('label', '', 'Naam', naam), el('label', '', 'Datum', datum), el('div', 'knoppen', el('button', 'knop', 'Opslaan'), knop('knop stil', () => d.close(), 'Annuleer')));
-  form.onsubmit = e => { e.preventDefault(); doe(async () => { await bewaarInst({ aftellers: [...(inst.aftellers || []).filter(a => a.datum >= dagSleutel(new Date())), { id: crypto.randomUUID(), naam: naam.value.trim(), datum: datum.value }].slice(-30) }); d.close(); teken(); }); };
-  venster(form);
-}
 
 // ---------- notities ----------
 let katexKlaar;
@@ -244,10 +211,8 @@ const notitiesVan = vakId => notities.filter(n => n.vak_id === vakId);
 function notitieBlok(vak) {
   if (BEKIJK) return null;
   return onderdeel('notities', () => {
-    const l = notitiesVan(vak.id);
-    return el('div', 'notities', el('div', 'rij', el('h3', '', 'Notities'), knop('doelknop', () => bewerkNotitie(vak, null), '+ Notitie')),
-      ...l.map(n => knop('item notitie', () => bekijkNotitie(vak, n), el('span', 'type t-not', '✎'), el('span', 'groei', el('b', 'naam', n.titel || 'Zonder titel'), el('small', 'mut knip', n.tekst.replace(/\$|\[[ x]?\]/gi, '').slice(0, 80) || '—')))),
-      l.length ? null : el('p', 'mut', 'Nog geen notities bij dit vak.'));
+    const l = notitiesVan(vak.id).sort((a, b) => new Date(b.bijgewerkt) - new Date(a.bijgewerkt)), kaal = t => t.replace(/\$|\[[ x]?\]|^\s*[-•]\s+/gim, '').replace(/\\(cdot|geq|leq|Delta|frac|sqrt)\b/g, ' ').replace(/[{}]/g, '').split('\n').map(x => x.trim()).filter(Boolean).join(', ').slice(0, 90);
+    const n_ = deel('Notities', knop('deelknop', () => bewerkNotitie(vak, null), '+ Notitie'), ...(l.length ? l.map(n => rij_(icoonTegel('potlood', 'zacht'), n.titel || kaal(n.tekst) || 'Zonder titel', n.titel && kaal(n.tekst) || dagMaand(n.bijgewerkt), null, () => bekijkNotitie(vak, n))) : [el('p', 'glegetekst', 'Schrijf hier je samenvatting, formules of wat je moet onthouden.')])); n_.classList.add('notities'); return n_;
   });
 }
 async function fotosVan(id) {
@@ -255,75 +220,9 @@ async function fotosVan(id) {
   if (error) throw new Error(error.message);
   return Array.isArray(data) ? data : [];
 }
-const fotoRij = (fotos, weg) => el('div', 'fotos', ...fotos.map(f => { const img = Object.assign(el('img'), { src: f.data, alt: 'Foto bij notitie' });
-  return el('figure', '', weg ? img : Object.assign(knop('fotoknop', () => toonFoto(fotos.map((x, i) => ({ id: x.id ?? i, naam: `Foto ${i + 1}.jpg`, titel: `Foto ${i + 1}`, src: async () => x.data })), f.id ?? fotos.indexOf(f), img), img), { ariaLabel: 'Foto groot bekijken' }), weg ? Object.assign(knop('pen', () => weg(f), '✕'), { ariaLabel: 'Foto verwijderen' }) : null); }));
-function bekijkNotitie(vak, n) {
-  const d = $('venster'), kop = el('h3', '', n.titel || 'Zonder titel'); kop.id = 'vtitel';
-  const vink = (nr, ja) => doe(async () => {
-    const regels = n.tekst.split('\n'); regels[nr] = regels[nr].replace(/\[( |x|X)?\]/, ja ? '[x]' : '[ ]');
-    await schrijfNotitie({ ...n, tekst: regels.join('\n') }, false);
-    n.tekst = regels.join('\n'); bekijkNotitie(vak, n); teken();
-  });
-  const plek = el('div', '', el('p', 'mut', 'Foto’s laden…'));
-  venster(kop, el('p', 'mut', `${vak.naam} · ${kort(n.bijgewerkt)}`), toonTekst(n.tekst, vink), plek,
-    el('div', 'knoppen', knop('knop', () => bewerkNotitie(vak, n), 'Aanpassen'), knop('knop stil', () => d.close(), 'Sluiten')));
-  d.classList.add('ruim');
-  fotosVan(n.id).then(f => plek.replaceChildren(f.length ? fotoRij(f) : '')).catch(() => plek.replaceChildren(el('p', 'mut', 'Foto’s konden niet laden.')));
-}
 async function schrijfNotitie(n, nieuw) {
   const rij = { vak_id: n.vak_id, titel: n.titel, tekst: n.tekst, bijgewerkt: new Date().toISOString() };
   const { error } = nieuw ? await db.from('notities').insert({ id: n.id, ...rij }) : await db.from('notities').update(rij).eq('id', n.id);
   if (error) throw new Error(error.message);
   notities = [{ id: n.id, ...rij }, ...notities.filter(x => x.id !== n.id)];
-}
-function bewerkNotitie(vak, n) {
-  const d = $('venster'), titel = el('input'), tekst = el('textarea');
-  Object.assign(titel, { value: n?.titel || '', maxLength: 200, placeholder: 'Titel' });
-  Object.assign(tekst, { value: n?.tekst || '', rows: 8, maxLength: 20000, placeholder: 'Typ hier. "- " maakt een opsomming.' });
-  const voorbeeld = el('div', 'voorbeeld'), plek = el('div');
-  let oud = [], nieuw = [], weg = [], wacht;
-  const ververs_ = () => { voorbeeld.replaceChildren(el('small', 'mut', 'Voorbeeld'), toonTekst(tekst.value)); voorbeeld.hidden = !/\$|^\s*(\[|[-•] )/m.test(tekst.value); };
-  tekst.oninput = () => { clearTimeout(wacht); wacht = setTimeout(ververs_, 200); };
-  // Zet tekst op de plaats van de cursor; wat geselecteerd was, komt waar ▢ staat.
-  const invoeg = (sjabloon, formule) => {
-    const a = tekst.selectionStart, b = tekst.selectionEnd, keuze = tekst.value.slice(a, b), voor = tekst.value.slice(0, a);
-    const regel = voor.slice(voor.lastIndexOf('\n') + 1);
-    const binnen = (regel.match(/\$/g) || []).length % 2 === 1;
-    let stuk = sjabloon.replace('▢', keuze || (formule ? 'a' : ''));
-    if (formule && !binnen) stuk = `$${stuk}$`;
-    if (!formule && regel) stuk = '\n' + stuk;
-    tekst.setRangeText(stuk, a, b, 'end'); tekst.focus(); ververs_();
-  };
-  const tekenFotos = () => plek.replaceChildren(fotoRij([...oud.filter(f => !weg.includes(f.id)), ...nieuw], f => { if (f.id) weg.push(f.id); else nieuw = nieuw.filter(x => x !== f); tekenFotos(); }));
-  const kies = el('input'); Object.assign(kies, { type: 'file', accept: 'image/*', multiple: true, hidden: true });
-  kies.onchange = () => doe(async () => {
-    for (const b of kies.files) { if (oud.length - weg.length + nieuw.length >= 10) { toast('Hoogstens 10 foto’s per notitie.'); break; } nieuw.push({ data: await kleineFoto(b) }); tekenFotos(); }
-    kies.value = '';
-  });
-  const balk = el('div', 'opmaak', ...[['• Lijst', '- ▢'], ['☐ Vakje', '[ ] ▢']].map(([t, s]) => knop('opmaakknop', () => invoeg(s), t)),
-    ...[['Breuk', '\\frac{▢}{b}'], ['√', '\\sqrt{▢}'], ['xⁿ', '▢^{2}'], ['xₙ', '▢_{1}'], ['×', '\\cdot '], ['Δ', '\\Delta ']].map(([t, s]) => knop('opmaakknop', () => invoeg(s, true), t)),
-    knop('opmaakknop', () => kies.click(), '📷 Foto'));
-  const kop = el('h3', '', n ? 'Notitie aanpassen' : 'Nieuwe notitie'); kop.id = 'vtitel';
-  let bezig_ = false;
-  const form = el('form', '', kop, el('label', '', `${vak.naam}`, titel), balk, kies, tekst, voorbeeld, plek,
-    el('div', 'knoppen', el('button', 'knop', 'Opslaan'), knop('knop stil', () => d.close(), 'Annuleer'),
-      n && knop('knop stil rood', async () => { if (await bevestig('Deze notitie verwijderen?')) doe(async () => { const { error } = await db.from('notities').delete().eq('id', n.id); if (error) throw new Error(error.message); notities = notities.filter(x => x.id !== n.id); d.close(); teken(); }); }, 'Verwijder')));
-  form.onsubmit = e => {
-    e.preventDefault();
-    if (bezig_) return;
-    if (!titel.value.trim() && !tekst.value.trim() && !nieuw.length && !oud.length) return meldFout('Deze notitie is nog leeg.');
-    bezig_ = true;
-    const rij = { id: n?.id || crypto.randomUUID(), vak_id: vak.id, titel: titel.value.trim(), tekst: tekst.value };
-    let bestaat = !!n;
-    doe(async () => {
-      await schrijfNotitie(rij, !bestaat); bestaat = true; n = rij;
-      if (weg.length) { const { error } = await db.from('notitie_fotos').delete().in('id', weg); if (error) throw new Error(error.message); weg = []; }
-      while (nieuw.length) { const { error } = await db.from('notitie_fotos').insert({ notitie_id: rij.id, data: nieuw[0].data }); if (error) throw new Error(error.message); nieuw.shift(); }
-      d.close(); teken();
-    }).finally(() => bezig_ = false);
-  };
-  venster(form);
-  d.classList.add('ruim');
-  ververs_();
-  if (n) fotosVan(n.id).then(f => { oud = f; tekenFotos(); }).catch(() => toast('Foto’s konden niet laden.'));
 }

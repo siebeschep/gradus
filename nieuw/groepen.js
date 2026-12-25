@@ -110,13 +110,6 @@ async function laadBerichten(id) {
   const onbekend = [...new Set(gr.berichten.map(b => b.user_id))].filter(u => !gr.namen[u]);
   if (onbekend.length) { const { data: p } = await db.from('profielen').select('user_id,naam').in('user_id', onbekend); for (const x of p || []) gr.namen[x.user_id] = x.naam; }
 }
-function melden(soort, doel) {
-  const r = el('textarea'); Object.assign(r, { rows: 3, maxLength: 500, required: true, placeholder: 'Wat is er mis?' });
-  const kop = el('h3', '', 'Melden aan de beheerder'); kop.id = 'vtitel';
-  const form = el('form', '', kop, el('label', '', 'Reden', r), el('div', 'knoppen', el('button', 'knop', 'Melden'), knop('knop stil', () => $('venster').close(), 'Annuleer')));
-  form.onsubmit = e => { e.preventDefault(); doe(async () => { const { error } = await db.rpc('rapporteer', { p_soort: soort, p_doel: doel, p_reden: r.value }); if (error) throw error; $('venster').close(); toast('Gemeld. De beheerder bekijkt het.'); }); };
-  venster(form);
-}
 async function blokkeer(u) {
   if (!await bevestig((gr.namen[u] || 'Deze persoon') + ' blokkeren? Jullie zien elkaars berichten niet meer.')) return;
   doe(async () => { const { error } = await db.from('blokkades').upsert({ user_id: gr.ik, geblokkeerd: u }); if (error) throw error; toast('Geblokkeerd'); if (gr.open) await laadBerichten(gr.open); });
@@ -160,42 +153,8 @@ async function laadPlan(id) {
 const grWeg = async (tabel, id) => { if (!await bevestig('Verwijderen?')) return; doe(async () => { const { error } = await db.from(tabel).delete().eq('id', id); if (error) throw error; await laadPlan(gr.open); await laadGroepAgenda(); }); };
 const kanWeg = (g, x) => x.door === gr.ik || g.eigenaar === gr.ik;
 
-function planVenster(titel, velden, opslaan) {
-  const kop = el('h3', '', titel); kop.id = 'vtitel';
-  const form = el('form', '', kop, ...velden, el('div', 'knoppen', el('button', 'knop', 'Opslaan'), knop('knop stil', () => $('venster').close(), 'Annuleer')));
-  form.onsubmit = e => { e.preventDefault(); doe(async () => { await opslaan(); $('venster').close(); await laadPlan(gr.open); await laadGroepAgenda(); }); };
-  venster(form);
-}
 const invoer = (type, extra = {}) => Object.assign(el('input'), { type, ...extra });
 // ---------- samenvattingen delen (een kopie van je notitie, enkel lezen of samen bewerken) ----------
-function deelNotitie(g) {
-  const bron = notities.slice().sort((a, b) => new Date(b.bijgewerkt) - new Date(a.bijgewerkt)), vakNaam = id => (mijnVakken().find(v => v.id === id) || {}).naam || '';
-  if (!bron.length) return venster(el('h3', '', 'Geen notities'), el('p', 'mut', 'Schrijf eerst een notitie bij een vak, dan kun je ze hier delen.'), el('div', 'knoppen', knop('knop stil', () => $('venster').close(), 'Sluiten')));
-  const k = el('select', '', ...bron.map((n, i) => Object.assign(el('option', '', `${vakNaam(n.vak_id) ? vakNaam(n.vak_id) + ' · ' : ''}${n.titel || 'Zonder titel'}`), { value: i })));
-  const m = el('select', '', Object.assign(el('option', '', 'Enkel lezen'), { value: 'lezen' }), Object.assign(el('option', '', 'Samen bewerken'), { value: 'bewerken' }));
-  planVenster('Samenvatting delen', [el('p', 'mut', 'De groep krijgt een kopie. Je eigen notitie blijft privé. Foto’s worden niet gedeeld.'), el('label', '', 'Notitie', k), el('label', '', 'De groep kan', m)],
-    async () => { const n = bron[Number(k.value)]; const { error } = await db.from('gedeelde_notities').insert({ groep_id: g.id, door: gr.ik, vak: vakNaam(n.vak_id), titel: n.titel || 'Zonder titel', tekst: n.tekst, modus: m.value }); if (error) throw error; });
-}
-function toonGedeeld(g, n) {
-  const kop = el('h3', '', n.titel || 'Zonder titel'); kop.id = 'vtitel';
-  const sluit = () => $('venster').close(), mag = n.door === gr.ik || n.modus === 'bewerken';
-  venster(kop, el('p', 'mut', `${[n.vak, gr.namen[n.door] || 'Iemand'].filter(Boolean).join(' · ')} · ${n.modus === 'bewerken' ? 'samen bewerken' : 'enkel lezen'} · ${new Date(n.bijgewerkt).toLocaleString('nl-BE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`), toonTekst(n.tekst),
-    el('div', 'knoppen', mag && knop('knop', () => bewerkGedeeld(g, n), 'Aanpassen'),
-      n.door === gr.ik && knop('knop stil', () => doe(async () => { const { error } = await db.from('gedeelde_notities').update({ modus: n.modus === 'bewerken' ? 'lezen' : 'bewerken' }).eq('id', n.id); if (error) throw error; sluit(); await laadPlan(g.id); }), n.modus === 'bewerken' ? 'Enkel lezen maken' : 'Samen bewerken toestaan'),
-      kanWeg(g, n) && knop('knop stil rood', () => { sluit(); grWeg('gedeelde_notities', n.id); }, 'Verwijderen'),
-      n.door !== gr.ik && knop('knop stil', () => { sluit(); melden('notitie', n.id); }, 'Melden'),
-      knop('knop stil', sluit, 'Sluiten')));
-  $('venster').classList.add('ruim');
-}
-function bewerkGedeeld(g, n) {
-  const t = invoer('text', { value: n.titel, maxLength: 200 }), x = el('textarea'); Object.assign(x, { value: n.tekst, rows: 10, maxLength: 20000 });
-  planVenster('Gedeelde samenvatting aanpassen', [el('label', '', 'Titel', t), el('label', '', 'Tekst', x)], async () => {
-    // Heeft iemand anders ondertussen iets aangepast? Dan niet blindelings overschrijven.
-    const { data, error } = await db.from('gedeelde_notities').update({ titel: t.value.trim() || 'Zonder titel', tekst: x.value }).eq('id', n.id).eq('bijgewerkt', n.bijgewerkt).select('id');
-    if (error) throw error;
-    if (!data?.length) throw new Error('Iemand anders paste deze samenvatting net aan. Open ze opnieuw en kopieer je wijziging.');
-  });
-}
 function grFoto(b, klein) {
   const sl = b.id + (klein ? 'k' : ''), oud = grBeelden.get(sl), film = grIsVideo(b), klaar = oud && (film ? oud.readyState > 0 && !oud.error : oud.complete && oud.naturalWidth); // hetzelfde beeld opnieuw gebruiken: dan flikkert het niet
   const i = klaar ? oud : el(film ? 'video' : 'img', ''); i.alt = b.naam; if (!klaar) { if (film) Object.assign(i, { muted: true, playsInline: true, preload: 'metadata', crossOrigin: 'anonymous', tabIndex: -1 }); else i.loading = 'lazy'; grBeelden.set(sl, i); } i.onload = i.onloadedmetadata = () => { k.classList.remove('laadt_'); if (film) duur(); const v = gr.vak; if (v?.onder && v.lijst.contains(i)) v.lijst.scrollTop = v.lijst.scrollHeight; };

@@ -405,11 +405,5 @@ function kiesBalk(l) {
     kanLeren() ? k('blauw', TEKEN.klok, 'Inplannen', leer.length, () => { stop(); planLeren(leer); }) : null,
     k('wit', TEKEN.kalender, 'Verplaats', eigen, () => verplaatsVenster(w)));
 }
-function verplaatsVenster(l) {
-  const d = $('venster'), i = el('input'); i.type = 'date'; i.required = true; i.value = dagSleutel(plusDagen(new Date(l[0].van), 1));
-  const f = el('form', '', el('h3', '', l.length === 1 ? 'Verplaatsen' : `${l.length} samen verplaatsen`), el('label', '', 'Naar welke dag?', i), el('div', 'knoppen', Object.assign(knop('knop', null, 'Verplaats'), { type: 'submit' }), knop('knop stil', () => d.close(), 'Annuleer'))); f.querySelector('h3').id = 'vtitel';
-  f.onsubmit = e => { e.preventDefault(); d.close(); kiesAan = null; doe(async () => { for (const t of l) { const o = new Date(t.van), n = new Date(i.value + 'T12:00'); n.setHours(o.getHours(), o.getMinutes(), 0, 0); const v = n - o; await bewaarItem('agenda', t.rij, { ...t.rij.eigen, van: n.toISOString(), ...(t.tot ? { tot: new Date(+new Date(t.tot) + v).toISOString() } : {}) }); } teken(); toast('Verplaatst.'); }); };
-  d.replaceChildren(f); toonDialoog(d);
-}
 
 addEventListener('resize', (() => { let t; return () => { clearTimeout(t); t = setTimeout(() => { if (typeof geladen !== 'undefined' && geladen && scherm === 'agenda' && !smal() && !document.querySelector('dialog[open]') && !$('scherm').contains(document.activeElement?.matches?.('textarea,input') ? document.activeElement : null)) tekenInhoud(); }, 150); }; })());
