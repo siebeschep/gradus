@@ -122,6 +122,7 @@ new MutationObserver(balkKleur).observe(document.documentElement, { attributes: 
 for (const [id, wat] of [['app', 'hidden'], ['aanmelden', 'hidden']]) new MutationObserver(balkKleur).observe(document.getElementById(id), { attributes: true, attributeFilter: [wat] });
 for (const q of ['(prefers-color-scheme:dark)', '(max-width:820px)']) matchMedia(q).addEventListener('change', balkKleur);
 // De strook waar iOS de kleur van de statusbalk van overneemt. iOS onthoudt de kleur van een element, dus bij een andere kleur komt er een nieuw.
+// Ze staat los van #app en boven het aanmeldscherm: anders is ze daar verborgen en neemt iOS de donkere achtergrond.
 // Meteen, niet na de animatie van de kop: iOS mengt zelf nog een tiende seconde.
 let randWas = '';
 function randKleur(kleur) {
