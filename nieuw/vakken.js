@@ -92,7 +92,7 @@ function vakkenKop() {
   if (!met.length) return { titel: 'Vakken', sub: 'Nog geen punten van ' + semNaam(), ...deel_ };
   const d = verandering(totaalVerloop(c.punten)), doel = doelVan('totaal'), metDoel = met.filter(v => doelVak(v.naam)), gehaald = metDoel.filter(v => v.totaal >= doelVak(v.naam) - 1e-9).length;
   const zinnen = [d && (d.n ? `${Math.abs(d.n)}% ${d.n > 0 ? 'hoger' : 'lager'} dan in ${d.maand}` : `Gelijk met ${d.maand}`), doel ? `doel ${getal(doel)}%` : metDoel.length ? `${gehaald} van je ${metDoel.length} ${metDoel.length === 1 ? 'doel' : 'doelen'} gehaald` : !d && telTekst(met.length, 'vak', 'vakken')].filter(Boolean);
-  return gsm ? { titel: pct(c.totaal), sub: ['Gemiddeld', ...zinnen].join(', ').replace('Gelijk', 'gelijk'), ...deel_ } : { titel: pct(c.totaal) + ' gemiddeld', sub: hoofd(zinnen.join(', ')), ...deel_ };
+  return gsm ? { titel: pct(c.totaal), sub: ['Gemiddeld', ...zinnen.slice(-1)].join(', ').replace('Gelijk', 'gelijk'), ...deel_ } : { titel: pct(c.totaal) + ' gemiddeld', sub: hoofd(zinnen.join(', ')), ...deel_ };
 }
 
 // ---------- overzicht: een balk per vak ----------

@@ -22,7 +22,7 @@ function focusBlokjes(w) {
 }
 
 // ---------- het beginscherm ----------
-const focusKop = () => { const w = focusWeek(); return { sub: hoofd(focusZin(w)) || 'Kies waarvoor je leert en begin' }; };
+const focusKop = () => { const w = focusWeek(); return { sub: hoofd(focusZin(w)) || 'Deze week 0 min' }; };
 function focusScherm() { return [el('div', 'fkolommen', focusBegin(), focusCijfers())]; }
 function focusBegin() {
   const t = timer()?.wie === gebruiker?.id ? timer() : null; if (t) return focusLoopt(t);
@@ -42,7 +42,7 @@ function focusBegin() {
   const eigen = nfKlap(modus === 'vrij', el('div', 'ftijdvak', el('div', 'ftijd', stapK(-1, '−', 'Vijf minuten minder'), el('label', 'fgroot', veld, el('span', '', 'min')), stapK(1, '+', 'Vijf minuten meer')), snel));
   const seg = el('div', 'seg', ...[['vrij', 'Timer'], ['pomodoro', 'Pomodoro'], ['stopwatch', 'Stopwatch']].map(([m, naam]) => { const b = knop('', () => { modus = m; zetKeuze({ modus }); seg.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); eigen.zet(m === 'vrij'); geluid.hidden = m === 'stopwatch'; zeg(); }, naam); b.setAttribute('aria-pressed', m === modus); return b; }));
   const geluid = nfSchakel('Geluid als de tijd om is', '', !bewaard('gradus-stil'), v => { zetBewaard('gradus-stil', v ? null : true); geluidKlaar(); }); geluid.hidden = modus === 'stopwatch'; zet(min);
-  return el('div', 'fbegin', el('div', 'fblok', vakken, taken), el('div', 'nfveld', el('span', 'nfnaam', 'Hoelang'), seg, eigen, zin), knop('knop fstart', () => startTimer(), ikoon('M8 5l11 7-11 7z'), 'Start'), geluid);
+  return el('div', 'fbegin', el('div', 'fblok', vakken, taken), el('div', 'nfveld', el('span', 'nfnaam', 'Hoelang'), seg, eigen), el('div', 'fstartvak', knop('knop fstart', () => startTimer(), ikoon('M8 5l11 7-11 7z'), 'Start'), zin), geluid);
 }
 // Loopt er al een timer, dan staat die hier klaar om terug te openen.
 function focusLoopt(t) {

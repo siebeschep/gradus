@@ -828,7 +828,7 @@ const zichtbaar = n => (n !== 'examens' || !!examenNu()) && (n !== 'berichten' |
 const balkStand = new Map();
 function zetBalk(doos, sleutel, actief) {
   let b = doos.querySelector(':scope > .schuifbalk');
-  if (!actief || !actief.offsetWidth) { b?.remove(); doos.classList.remove('met-balk'); return; }
+  if (!actief || !actief.offsetWidth) { b?.remove(); balkStand.delete(sleutel); doos.classList.remove('met-balk'); return; }
   const vers = !b;
   if (!b) { b = el('i', 'schuifbalk'); b.setAttribute('aria-hidden', 'true'); }
   if (doos.firstChild !== b) doos.prepend(b);
@@ -850,6 +850,8 @@ function balken() {
   document.querySelectorAll('main .seg').forEach((s, i) => zetBalk(s, `${s.classList.contains('delen') ? 'delen' + plekVan(scherm) : scherm + '#' + i}`, s.querySelector('button[aria-pressed=true]')));
 }
 addEventListener('resize', () => { balkStand.delete('nav'); requestAnimationFrame(balken); });
+// Komt de plusknop erbij of gaat hij weg, dan worden de knoppen smaller of breder: de markering volgt.
+if (window.ResizeObserver && $('menu')) new ResizeObserver(() => { const n = $('menu'); if (n.offsetWidth) zetBalk(n, 'nav', n.querySelector('button[aria-current]')); }).observe($('menu'));
 // Opnieuw tekenen op hetzelfde scherm mag de lijsten niet terug naar boven laten springen.
 let getekend = '';
 function tekenInhoud() {

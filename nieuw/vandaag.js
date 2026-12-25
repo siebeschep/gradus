@@ -198,14 +198,16 @@ function vandaagVolgorde() {
   return uit;
 }
 const zetDeel = (k, wel) => { const weg = vandaagWeg(); wel ? weg.delete(k) : weg.add(k); const w = { ...inst.vandaag, uit: [...weg], aan: true }; inst.vandaag = w; teken(); bewaarInst({ vandaag: w }).catch(e => meldFout('Niet gelukt: ' + e.message)); };
+const vandaagDelen = () => { const weg = vandaagWeg(); return vandaagVolgorde().filter(k => !weg.has(k)).map(k => { const n = VDELEN[k](); if (n) n.dataset.deel = k; return n; }).filter(Boolean); };
+const vandaagHoog = d => 1.3 + d.querySelectorAll('.lestegel,.taakrij,.regelrij,.dagstrook,.examenregel,p').length;
+const vandaagVerdeel = (delen, n) => { const kol = Array.from({ length: n }, () => []), h = Array(n).fill(0); for (const d of delen) { const i = h.indexOf(Math.min(...h)); kol[i].push(d); h[i] += vandaagHoog(d); } return kol; };
 function vandaagTeken() {
   if (!agenda().length && !lijst('punt').length && !BEKIJK) return [legeStart()];
-  const weg = vandaagWeg(), delen = vandaagVolgorde().filter(k => !weg.has(k)).map(k => { const n = VDELEN[k](); if (n) n.dataset.deel = k; return n; }).filter(Boolean);
+  const delen = vandaagDelen();
   if (smal()) return [el('div', 'vandaagrij', ...delen)];
   // Laptop: elk deel komt in de kortste kolom, zo sluiten ze mooi aan.
-  const breed_ = $('scherm').clientWidth || innerWidth - 280, n = breed_ > 900 ? 3 : breed_ > 560 ? 2 : 1, kol = Array.from({ length: n }, () => el('div')), h = Array(n).fill(0);
-  delen.forEach(d => { const i = h.indexOf(Math.min(...h)); kol[i].append(d); h[i] += 1.3 + d.querySelectorAll('.lestegel,.taakrij,.regelrij,.dagstrook,.examenregel,p').length; });
-  return [el('div', 'vandaagkol k' + n, ...kol)];
+  const breed_ = $('scherm').clientWidth || innerWidth - 280, n = breed_ > 900 ? 3 : breed_ > 560 ? 2 : 1;
+  return [el('div', 'vandaagkol k' + n, ...vandaagVerdeel(delen, n).map(k => el('div', '', ...k)))];
 }
 function legeStart() {
   const stap = (n, t) => el('li', '', el('b', '', n), el('span', '', t));
