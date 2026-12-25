@@ -787,3 +787,4 @@ dialog.bevestig{width:min(400px,calc(100vw - 32px));max-width:none;padding:26px 
 .bijlagenoot{margin:10px 0 0;color:var(--zachttekst);font-size:var(--t1);max-width:60ch}.leestekst+.deel{margin-top:26px;max-width:68ch}.gesprek .metklip .ikoon{display:inline-block;width:15px;height:15px;margin-right:5px;vertical-align:-2px}.bestandopen>.ikoon{width:20px;height:20px;flex:none;color:var(--zachttekst)}
 .vakkop.leeskop_ #titel{font-size:22px;line-height:1.12;letter-spacing:-.025em;overflow-wrap:break-word;-webkit-hyphens:auto;hyphens:auto;hyphenate-limit-chars:12 5 5}
 .wegstap{position:fixed;z-index:1;margin:0;pointer-events:none}#aanmelden .lstap.van-links{animation:stapL .34s cubic-bezier(.2,.8,.3,1)}#aanmelden>.merk:not([hidden]) .terugrond{animation:terugop .26s ease-out}@keyframes terugop{from{opacity:0;transform:scale(.7)}}
+:root.kaal #bovenrand{background-color:var(--grond)!important}
