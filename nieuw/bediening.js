@@ -237,7 +237,7 @@ function paletBron() {
   if (aan('punten')) zet('Doen', isHoger() ? 'Vak toevoegen' : 'Punt toevoegen', () => isHoger() ? nieuwVak() : bewerk('punt', null, { vak: gekozenVak, datum: new Date().toISOString().slice(0, 10) }));
   zet('Doen', 'Meldingen bekijken', () => $('bel').onclick());
   zet('Doen', 'App vernieuwen', () => $('vernieuw').onclick());
-  for (const [t, p] of [['Mijn gegevens', 'gegevens'], ['Semesters', 'semesters'], ['Examenmodus', 'examens'], ['Meldingen instellen', 'meldingen'], ['Thema en beweging', 'account'], ['Wachtwoord', 'wachtwoord'], ['Verwijderde items', 'verwijderd']]) zet('Instellingen', t, naar('profiel', () => { profielPagina = p; }));
+  for (const [t, p] of [['Mijn gegevens', 'gegevens'], ['Kleuren en iconen', 'kleuren'], ['Semesters', 'semesters'], ['Examenmodus', 'examens'], ['Meldingen instellen', 'meldingen'], ['Thema en beweging', 'uitzicht'], ['Boekentas instellen', 'boekentas'], ['Smartschool', 'extensie'], ['Account en wachtwoord', 'account'], ['Verwijderde items', 'verwijderd']]) zet('Instellingen', t, naar('profiel', () => { profielPagina = p; }));
   if (aan('punten') && !isHoger()) for (const v of cijfers().vakken) zet('Vakken', vakKaal(v.naam), () => openVak(v.naam), pct(v.totaal));
   if (aan('agenda')) for (const t of agenda().filter(e => e.soort === 'taak').sort((a, b) => Math.abs(new Date(a.van) - Date.now()) - Math.abs(new Date(b.van) - Date.now()))) zet('Taken en toetsen', titelTaak(t), () => detailItem(t), [soortTaak(t), vakKaal(t.vak), kort(t.van)].filter(Boolean).join(', '));
   if (aan('punten')) for (const p of lijst('punt')) zet('Punten', p.titel || 'Toets', () => detailPunt(p), [vakKaal(p.vak), p.score].filter(Boolean).join(', '));
@@ -292,12 +292,11 @@ document.addEventListener('keydown', e => {
 });
 
 // ---------- navigatie op gsm: vier hoofdtabs, de rest groeit uit de balk ----------
-const LIJN = { boekentas: 'M6 9a6 6 0 0 1 12 0v12H6zM9 9h6M9 15h6M9 15v2', gegevens: 'M12 4a4 4 0 100 8 4 4 0 000-8M4 21c1-5 15-5 16 0', semesters: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', berekening: 'M6 3h12v18H6zM9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01', vandaag: 'M12 3v2M12 19v2M3 12h2M19 12h2M12 8a4 4 0 100 8 4 4 0 000-8', examens: 'M9 4h6v3H9zM8 5H6v16h12V5h-2M9 14l2 2 4-4', meldingen: 'M6 16V11a6 6 0 0112 0v5l1.5 2h-15zM10 20.5a2 2 0 004 0', extensie: 'M10 14a4 4 0 005.7 0l3-3A4 4 0 0013 5.3l-1 1M14 10a4 4 0 00-5.7 0l-3 3A4 4 0 0011 18.7l1-1', account: 'M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6zM9 12l2 2 4-4', wachtwoord: 'M6 11h12v9H6zM9 11V8a3 3 0 016 0v3', verwijderd: 'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5', afmelden: 'M10 4H5v16h5M14 8l4 4-4 4M18 12H9', plus: 'M12 5v14M5 12h14', meer: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z' };
 const NAAM = n => ['groepen', 'berichten'].includes(n) ? 'Samen' : n === 'bestanden' ? 'Vakken' : SCHERMEN[n].titel;
 // Vegen gaat van plek naar plek: Vandaag, Agenda, Vakken, Samen.
 const alleTabs = () => plekken().map(p => plekVan(scherm) === p ? scherm : deelVan(p));
 function gaNaar(n, kant = 0) {
-  sluitPop(); scherm = n; zoek = ''; detail = false; profielPagina = null; gr.open = null; gr.tab = 'chat'; teken(); naarHoogte(0);
+  sluitPop(); if (n === 'profiel' && scherm !== 'profiel') profielVan = scherm; scherm = n; zoek = ''; detail = false; profielPagina = null; gr.open = null; gr.tab = 'chat'; teken(); naarHoogte(0);
   if (kant && !rustig()) $('scherm').animate([{ opacity: .3, transform: `translateX(${kant * 60}px)` }, { opacity: 1, transform: 'none' }], { duration: 240, easing: GLAD });
 }
 const snelTaak = ['Taak toevoegen', () => bewerk('agenda', null, { soort: 'taak' })];
@@ -308,7 +307,7 @@ function navSnel(n) {
   return { vandaag: [open, snelTaak, ['Zoeken', openPalet]], punten: [open, snelPunt(), lijst('rapport').length && ['Rapport bekijken', () => { weergave = 'rapport'; gaNaar('punten'); }]],
     agenda: [open, snelTaak, ['Naar deze week', () => { week = 0; dagNr = null; agBeeld = 'week'; gaNaar('agenda'); }], ['Maand', () => { agBeeld = 'maand'; gaNaar('agenda'); }], ['Lijst', () => { agBeeld = 'lijst'; gaNaar('agenda'); }], !smal() && ['Studieplanner', () => { agBeeld = 'planner'; gaNaar('agenda'); }]],
     groepen: [open, metGroepen() && ['Nieuwe groep', nieuweGroep], metGroepen() && ['Ik heb een code', toetreden]],
-    profiel: [open, ['Meldingen instellen', () => { gaNaar('profiel'); profielPagina = 'meldingen'; teken(); }], ['Thema en beweging', () => { gaNaar('profiel'); profielPagina = 'account'; teken(); }]] }[n] || [open];
+    profiel: [open, ['Meldingen instellen', () => { gaNaar('profiel'); profielPagina = 'meldingen'; teken(); }], ['Kleuren en iconen', () => { gaNaar('profiel'); instelOpen('kleuren'); }], ['Thema en beweging', () => { gaNaar('profiel'); profielPagina = 'uitzicht'; teken(); }]] }[n] || [open];
 }
 let ingedrukt = 0; const naIngedrukt = () => Date.now() - ingedrukt < 700;
 (() => {

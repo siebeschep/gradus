@@ -62,39 +62,22 @@ function boekentasKaart() {
 // Ideeën die bij het vak passen; de rest typ je zelf.
 const TASIDEE = [[/lichamelijke|\blo\b|sport|zwem/i, ['Turnzak', 'Sportschoenen', 'Drinkfles']], [/wiskunde/i, ['Rekenmachine', 'Geodriehoek', 'Passer']], [/fysica|chemie|biolog|labo|stem|btcsw|wetenschap/i, ['Labojas', 'Rekenmachine', 'Labobundel']], [/aardrijk/i, ['Atlas']], [/frans|engels|duits|nederlands|spaans|latijn|grieks/i, ['Woordenboek', 'Leesboek']]];
 function tasVenster(naam, oud) {
-  const r = tasRegel(naam, oud), l = [...(r.l || [])], d = $('venster'), form = el('form');
-  const lijst_ = el('div', 'tasding-lijst'), ideeen = el('div', 'tasidee'), veld = el('input'); Object.assign(veld, { type: 'text', maxLength: 40, placeholder: 'Bv. turnzak', enterKeyHint: 'done', autocomplete: 'off' });
+  const r = tasRegel(naam, oud), l = [...(r.l || [])], d = $('venster'), lijst_ = el('div', 'tasdingen'), ideeen = el('div', 'tipjes'); let geen = !!r.geen;
   const erbij = t => { t = t.trim(); if (!t) return; if (l.length >= 12) return toast('Meer dan 12 spullen gaat niet.'); if (!l.some(x => x.toLowerCase() === t.toLowerCase())) l.push(t); toon(); };
   const toon = () => {
-    lijst_.replaceChildren(...(l.length ? l.map((x, i) => { const w = knop('pen', () => { l.splice(i, 1); toon(); }, '✕'); w.setAttribute('aria-label', 'Verwijder ' + x); return el('div', 'regel', el('span', 'groei', x), w); }) : [el('p', 'mut', 'Nog niets.')]));
-    const over = [...(TASIDEE.find(([re]) => re.test(naam))?.[1] || []), 'Handboek', 'Map', 'Laptop'].filter(x => !l.some(y => y.toLowerCase() === x.toLowerCase())).slice(0, 5);
-    ideeen.replaceChildren(...over.map(x => knop('filterchip', () => erbij(x), '+ ' + x)));
+    lijst_.hidden = !l.length; lijst_.replaceChildren(...l.map((x, i) => { const w = knop('tasding', () => { l.splice(i, 1); toon(); }, x, ikoon('M6 6l12 12M18 6L6 18')); w.setAttribute('aria-label', x + ' weghalen'); return w; }));
+    ideeen.replaceChildren(...[...(TASIDEE.find(([re]) => re.test(naam))?.[1] || []), 'Handboek', 'Map', 'Laptop'].filter(x => !l.some(y => y.toLowerCase() === x.toLowerCase())).slice(0, 5).map(x => knop('', () => erbij(x), '+ ' + x)));
   };
-  veld.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); erbij(veld.value); veld.value = ''; } };
-  const geen = el('input'); Object.assign(geen, { type: 'checkbox', checked: !!r.geen });
-  form.append(el('h3', '', naam), el('p', 'mut', 'Wat moet er altijd mee als je dit vak hebt?'), lijst_,
-    el('div', 'tasveld', veld, knop('knop stil', () => { erbij(veld.value); veld.value = ''; veld.focus(); }, 'Toevoegen')), ideeen,
-    el('label', 'keuze heledag', geen, 'Niet tonen in mijn boekentas'),
-    el('div', 'knoppen', el('button', 'knop', 'Opslaan'), knop('knop stil', () => d.close(), 'Annuleer')));
-  veld.ariaLabel = 'Nieuw ding'; form.querySelector('h3').id = 'vtitel';
-  form.onsubmit = e => {
-    e.preventDefault(); erbij(veld.value); veld.value = '';
-    const spullen = { ...tasVan().spullen }; if (oud) delete spullen[vakSleutel(oud)]; delete spullen[vakSleutel(naam)];
-    if (l.length || geen.checked) spullen[vakSleutel(naam)] = { vak: naam, ...(l.length ? { l } : {}), ...(geen.checked ? { geen: true } : {}) };
+  const veld = nfTekst('', { maxLength: 40, placeholder: 'Bv. turnzak', enterKeyHint: 'done' }, () => {}), voeg = () => { erbij(veld.value); veld.value = ''; }; veld.setAttribute('aria-label', 'Nieuw ding'); veld.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); voeg(); } }; toon();
+  const st = vakStijl(naam).kleur;
+  vormVenster({ kleur: st.startsWith('var') ? '#8FD3FF' : tekstOp(st) === INKT ? st : '#8FD3FF', titel: kortVak(naam), sub: 'Wat moet er altijd mee?', inhoud: [lijst_, nfVeld('Nog iets', el('div', 'tasnieuw', veld, knop('knop stil', () => { voeg(); veld.focus(); }, 'Voeg toe')), ideeen), nfSchakel('Niet in mijn boekentas', 'Voor een vak waar je nooit iets voor nodig hebt', geen, v => { geen = v; })], opslaan: () => {
+    voeg(); const spullen = { ...tasVan().spullen }; if (oud) delete spullen[vakSleutel(oud)]; delete spullen[vakSleutel(naam)];
+    if (l.length || geen) spullen[vakSleutel(naam)] = { vak: naam, ...(l.length ? { l } : {}), ...(geen ? { geen: true } : {}) };
     clearTimeout(tasBewaar); tasBewaar = null;
     const nieuw_ = inst.boekentas = { ...tasVan(), spullen };
     // Kwam er iets bij of viel er iets weg: is de tas dan nog (of nu net) klaar?
     if (nieuw_.af) { const nodig = tasPunten(tasVakken(nieuw_.af.dag)); nieuw_.af = { ...nieuw_.af, klaar: nodig.length > 0 && nodig.every(x => nieuw_.af.l.includes(x)) }; }
-    d.close(); doe(async () => { await bewaarInst({ boekentas: nieuw_ }); teken(); });
-  };
-  toon(); delete d.dataset.uitleg; delete d.dataset.ophalen; d.replaceChildren(form); toonDialoog(d);
+    delete d.dataset.vuil; d.close(); return doe(async () => { await bewaarInst({ boekentas: nieuw_ }); });
+  } });
 }
 // Bij Profiel: al je vakken op één plek.
-function tasInstelKaart() {
-  if (BEKIJK || !aan('boekentas') || !aan('agenda')) return null;
-  const per = new Map();
-  for (const e of agenda()) if (lesVak(e) && !per.has(vakSleutel(e.vak))) per.set(vakSleutel(e.vak), { naam: vakKaal(e.vak), oud: e.rij?.bron?.vak });
-  const l = [...per.values()].sort((a, b) => a.naam.localeCompare(b.naam, 'nl'));
-  return kaart('Vaste spullen per vak', el('p', 'mut', 'Na je laatste les staat op Vandaag wat er de volgende schooldag in je tas moet.'),
-    ...(l.length ? l.map(v => { const r = tasRegel(v.naam, v.oud), k = knop('tasvakrij', () => tasVenster(v.naam, v.oud), stip(v.naam), el('span', 'groei', el('b', '', v.naam), el('small', 'mut', r.geen ? 'Niet in je boekentas' : r.l?.join(', ') || 'Niets extra')), el('span', 'menupijl', ikoon('M9 5l7 7-7 7'))); return k; }) : [leeg('Zodra je rooster er is, staan je vakken hier.')]));
-}

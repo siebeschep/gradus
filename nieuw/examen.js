@@ -105,67 +105,8 @@ function examenScherm() {
     el('div', 'knoppen', knop('knop', () => nieuwExamen(p), '+ Examen'),
       verborgen ? knop('knop stil', () => doe(() => bewaarExamen({ verberg: [] })), `Toon verborgen (${verborgen})`) : null))];
 }
-function periodeVenster(p) {
-  const d = $('venster'), naam = el('input'), van = el('input'), tot = el('input'), mee = el('input');
-  Object.assign(naam, { type: 'text', required: true, maxLength: 60, value: p?.naam || 'Examens' });
-  Object.assign(van, { type: 'date', required: true, value: p?.van || dagNa(0) });
-  Object.assign(tot, { type: 'date', required: true, value: p?.tot || dagNa(10) });
-  Object.assign(mee, { type: 'checkbox', checked: !p?.uit });
-  const kop = el('h3', '', p ? 'Examenperiode aanpassen' : 'Nieuwe examenperiode'); kop.id = 'vtitel';
-  const zet = nieuw => doe(async () => {
-    const rest = (inst.examen?.periodes || []).filter(x => x.sleutel !== (p?.sleutel ?? nieuw?.sleutel));
-    await bewaarExamen({ periodes: nieuw ? [...rest, nieuw] : rest });
-    d.close();
-  });
-  const form = el('form', '', kop, el('label', '', 'Naam', naam), el('label', '', 'Van', van), el('label', '', 'Tot en met', tot), el('label', 'keuze heledag', mee, 'Gebruik deze periode'),
-    el('div', 'knoppen', el('button', 'knop', 'Opslaan'), knop('knop stil', () => d.close(), 'Annuleer'),
-      p && !p.auto ? knop('knop stil rood', () => zet(null), 'Verwijder') : p && (inst.examen?.periodes || []).some(x => x.sleutel === p.sleutel) ? knop('knop stil', () => zet(null), 'Terug naar standaard') : null));
-  form.onsubmit = e => {
-    e.preventDefault();
-    if (tot.value < van.value) return meldFout('Het einde ligt voor het begin.');
-    zet({ sleutel: p?.sleutel || 'eigen-' + crypto.randomUUID(), naam: naam.value.trim(), van: van.value, tot: tot.value, uit: !mee.checked, auto: !!p?.auto, beheer: !!p?.beheer });
-  };
-  delete d.dataset.uitleg; delete d.dataset.ophalen;
-  d.replaceChildren(form);
-  toonDialoog(d);
-}
-function examenInstelKaart() {
-  if (BEKIJK || !aan('examens')) return null;
-  const kort = s => new Date(s + 'T00:00').toLocaleDateString('nl-BE', { day: 'numeric', month: 'short' });
-  const l = examenPeriodes(agenda(), true).filter(p => p.tot >= dagNa(0));
-  return kaart('Examenmodus', el('p', 'mut', 'Twee weken vooraf komt je examenrooster naar voren. Vanaf het eerste examen verdwijnen de lessen en taken uit Smartschool.'),
-    ...l.map(p => el('div', 'regel', el('div', 'groei', el('b', '', p.naam || 'Examens'), el('small', 'mut', `${kort(p.van)} – ${kort(p.tot)}${p.beheer ? ' · van je school' : p.auto ? ' · uit Smartschool' : ''}${p.uit ? ' · uit' : ''}`)), knop('knop stil klein', () => periodeVenster(p), 'Aanpassen'))),
-    l.length ? null : leeg('Geen examenperiode gepland.'),
-    el('div', 'knoppen', knop('knop stil', () => periodeVenster(), '+ Examenperiode')));
-}
 
 // ---------- volgende les ----------
 
 // ---------- volgorde van het Vandaag-scherm ----------
-const blokNamen = () => ({ alarm: 'Let op', kpis: 'Overzichtcijfers', nieuwepunten: 'Nieuwe punten', examens: 'Examens', vakantie: 'Vakantie', boekentas: 'Boekentas', les: 'Volgende les', binnenkort: isHoger() ? 'Deadlines' : 'Binnenkort', aftellen: 'Aftellers', streak: 'Streak', punten: isHoger() ? '2e zit' : 'Laatste punten' });
 const BREED = ['alarm', 'kpis'];
-function blokVolgorde() {
-  const alle = Object.keys(blokNamen()), uit = (inst.vandaag?.volgorde || []).filter(k => alle.includes(k));
-  alle.forEach((k, i) => { if (!uit.includes(k)) uit.splice(i, 0, k); });
-  return uit;
-}
-function vandaagInstelKaart() {
-  if (BEKIJK) return null;
-  const namen = blokNamen(), volg = blokVolgorde(), weg = new Set(inst.vandaag?.uit || []);
-  const bewaar = (volgorde, uit) => {
-    const klaar = bewaarInst({ vandaag: { volgorde, uit: [...uit] } });
-    $('vandaaginstel')?.replaceWith(vandaagInstelKaart());
-    klaar.catch(e => meldFout('Niet gelukt: ' + e.message));
-  };
-  const schuif = (i, stap) => { const v = [...volg]; [v[i], v[i + stap]] = [v[i + stap], v[i]]; bewaar(v, weg); };
-  const pijl = (tekst, naam, i, stap) => { const k = knop('pijlknop', () => schuif(i, stap), tekst); k.setAttribute('aria-label', `${namen[volg[i]]} ${naam}`); k.disabled = i + stap < 0 || i + stap >= volg.length; return k; };
-  const kaart_ = kaart('Vandaag-scherm', el('p', 'mut', 'Kies de volgorde en wat je wil zien.'),
-    ...volg.map((k, i) => {
-      const v = el('input'); Object.assign(v, { type: 'checkbox', checked: !weg.has(k) });
-      v.onchange = () => { v.checked ? weg.delete(k) : weg.add(k); bewaar(volg, weg); };
-      return el('div', 'vblok', el('label', 'keuze heledag', v, namen[k]), pijl('↑', 'omhoog', i, -1), pijl('↓', 'omlaag', i, 1));
-    }),
-    el('div', 'knoppen', knop('knop stil', () => bewaar([], []), 'Standaard herstellen')));
-  kaart_.id = 'vandaaginstel';
-  return kaart_;
-}

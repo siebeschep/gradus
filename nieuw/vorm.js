@@ -18,11 +18,12 @@ const VAKSTIJL = [[/accent/i, '#ADE4F7', 'potlood'], [/stemwet|biotechno/i, '#5F
 const RESTKLEUR = ['#2264DC', '#D6006F', '#2B8315', '#C2440C', '#7440E0', '#00798F', '#8A6A00', '#B0327A'];
 const INKT = '#16181D';
 // Eigen keuze van de leerling (Kleuren en iconen) gaat voor.
-function vakStijl(naam) {
-  const n = String(naam || ''), eigen = inst?.vakstijl?.[vakSleutel(n)], s = VAKSTIJL.find(([r]) => r.test(n));
+function vakBasis(naam) {
+  const n = String(naam || ''), s = VAKSTIJL.find(([r]) => r.test(n));
   const letters = n.replace(/[^\p{L}\p{N} ]/gu, '').trim();
-  return { kleur: eigen?.k || s?.[1] || RESTKLEUR[[...(n || '?')].reduce((a, c) => a + c.charCodeAt(0), 0) % RESTKLEUR.length], teken: eigen?.i || s?.[2] || (letters.slice(0, 1).toUpperCase() + letters.slice(1, 2).toLowerCase()) || '?' };
+  return { kleur: s?.[1] || RESTKLEUR[[...(n || '?')].reduce((a, c) => a + c.charCodeAt(0), 0) % RESTKLEUR.length], teken: s?.[2] || (letters.slice(0, 1).toUpperCase() + letters.slice(1, 2).toLowerCase()) || '?' };
 }
+const vakStijl = naam => { const e = inst?.vakstijl?.[vakSleutel(String(naam || ''))], b = vakBasis(naam); return e ? { kleur: e.k ? (e.k === '#1B1D24' ? 'var(--frans)' : e.k) : b.kleur, teken: e.i || b.teken } : b; }; // zwart draait om in het donker
 const helder = k => { const [r, g, b] = [1, 3, 5].map(i => { const x = parseInt(k.slice(i, i + 2), 16) / 255; return x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
 // Wit zolang dat goed leesbaar is, anders inkt.
 const tekstOp = k => k.startsWith('var') ? 'var(--frans-op)' : 1.05 / (helder(k) + .05) >= 4.5 ? '#FFFFFF' : INKT;
@@ -70,7 +71,7 @@ function menu() {
 // De vrije ruimte in de zijbalk op de laptop: opties van de plek waar je bent.
 function zijbalk(hier) {
   const z = $('zij'), delen = PLEKKEN[hier]?.in.filter(s => DEELNAAM[s] && zichtbaar(s)) || [], uit = [];
-  const groep = (naam, ...l) => el('section', '', el('h2', '', naam), ...l);
+  const groep = (naam, ...l) => el('section', '', naam ? el('h2', '', naam) : null, ...l);
   if (delen.length > 1) uit.push(groep('Bekijken', ...delen.map(s => { const k = knop('zijkeus', () => gaNaar(s), teken_(DEELICOON[s]), DEELNAAM[s]); if (s === scherm) k.setAttribute('aria-current', 'page'); return k; })));
   if (geladen) uit.push(...(SCHERMEN[scherm]?.zij?.() || []).map(([naam, ...l]) => groep(naam, ...l)));
   z.replaceChildren(...uit); z.hidden = !uit.length;
@@ -91,7 +92,7 @@ function tekenKop() {
   $('koponder').replaceChildren(...onder); $('koponder').hidden = !onder.length;
   const kop = $('kop'), sleutel = k.kleur || plek, kleur_ = k.kleur || KOPKLEUR[plek]; kop.dataset.scherm = scherm;
   // Een vak open op gsm: de kop krijgt de kleur van het vak, met een knop terug.
-  kop.classList.toggle('vakkop', !!k.terug); kop.classList.toggle('eenregel', !!k.eenregel); document.querySelector('.koprij .kopterug')?.remove(); document.querySelectorAll('.koprij>:is(.kopgetal,.kopmeer)').forEach(n => n.remove());
+  kop.classList.toggle('vakkop', !!k.terug); kop.classList.toggle('eenregel', !!k.eenregel); document.querySelector('.koprij .kopterug')?.remove(); document.querySelectorAll('.koprij>:is(.kopgetal,.kopmeer,.ikoptegel)').forEach(n => n.remove());
   if (k.terug) { const t = ronderug(k.terug); t.classList.add('kopterug'); document.querySelector('.koprij').prepend(t); if (k.rechts) document.querySelector('.koprij').append(k.rechts); }
   document.body.dataset.plek = plek;
   if (kopPlek !== sleutel) {
