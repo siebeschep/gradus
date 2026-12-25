@@ -48,7 +48,7 @@ function meldFout(t) {
   knopTerug(); if (d.open) schud(d.querySelector('form .knop:not(.stil)'));
   if (!d.open) return toast(t, null, '', true); // een melding achter een open venster zie je niet
   d.querySelector('.fout-tekst')?.remove();
-  d.append(el('p', 'fout-tekst rood', t));
+  (d.querySelector('.nffout') || d).append(el('p', 'fout-tekst rood', t));
 }
 const doe = async actie => { try { await actie(); teken(); } catch (e) { meldFout('Niet gelukt: ' + e.message); teken(); } };
 
@@ -88,6 +88,7 @@ async function hernoemVak(van, naar, bereik) {
 }
 function bewerk(soort, item, start = {}) {
   if (item?.rij?.bron && !BEKIJK) return meldVenster(soort === 'hvak' ? 'vak' : soort, item);
+  if (!BEKIJK && ['agenda', 'punt'].includes(soort)) return toevoegen(soort, item, start);
   const r = item?.rij, d = $('venster'), invoer = {};
   let huidig = item || start;
   if (soort === 'agenda' && huidig.soort) huidig = { ...huidig, keuze: keuzeVan(huidig) };
@@ -192,7 +193,7 @@ const pen = (soort, item) => { if (ligtVast(item)) return null; const k = knop('
 // en op een Mac een (in Safari halve) blauwe rand. Daarom gaat de aandacht eerst naar de titel.
 function toonDialoog(d, lade) {
   sluitPop(); delete d.dataset.vuil;
-  d.classList.remove('ruim'); d.classList.toggle('lade', !!lade);
+  d.classList.remove('ruim'); d.classList.toggle('lade', !!lade); d.classList.toggle('nieuwform', !!d.querySelector('form.nf'));
   const titel = d.querySelector('h3');
   if (titel) { titel.tabIndex = -1; titel.autofocus = true; }
   if (d.open) { if (titel) titel.focus({ preventScroll: true }); return; } // de inhoud wisselde, het venster staat al open

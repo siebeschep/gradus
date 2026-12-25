@@ -206,7 +206,7 @@ function maakBlad(d) {
   d.addEventListener('pointerdown', e => { const r = d.getBoundingClientRect(); neer = e.target === d && !d.dataset.ophalen && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom); });
   d.addEventListener('click', e => { if (neer && e.target === d) sluitRustig(d); neer = null; });
   let s = null;
-  d.addEventListener('touchstart', e => { s = smal() && !d.dataset.ophalen && e.touches.length === 1 && d.scrollTop <= 0 && !e.target.closest('input,textarea,select,.uitlegstap,.zweefvak') ? { x: e.touches[0].clientX, y: e.touches[0].clientY, dy: 0 } : null; }, { passive: true });
+  d.addEventListener('touchstart', e => { s = smal() && !d.dataset.ophalen && e.touches.length === 1 && d.scrollTop <= 0 && !(e.target.closest('.nflijf')?.scrollTop > 0) && !e.target.closest('input,textarea,select,.uitlegstap,.zweefvak') ? { x: e.touches[0].clientX, y: e.touches[0].clientY, dy: 0 } : null; }, { passive: true });
   d.addEventListener('touchmove', e => {
     if (!s) return;
     const dy = e.touches[0].clientY - s.y, dx = Math.abs(e.touches[0].clientX - s.x);
@@ -410,6 +410,7 @@ function schuifKnop(naam, ja) {
 // + in de agenda: meteen kiezen wat je toevoegt.
 // + Toevoegen in de zijbalk op de laptop.
 function openToevoegen(k) {
+  if (!isHoger() && aan('agenda')) { let l = 'taak'; try { l = localStorage.getItem('gradus-laatstbij') || l; } catch (_) {} return kiesPlus(l === 'punt' && !aan('punten') ? 'taak' : l); } // één venster met tabbladen, zoals je het de vorige keer gebruikte
   if (pop?.van === k) return sluitPop();
   openMenu(k.getBoundingClientRect(), plusKeuzes().map(s => [s === 'punt' && isHoger() ? 'Vak' : PLUSJES[s][0], () => kiesPlus(s)]), k);
 }

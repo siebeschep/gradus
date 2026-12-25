@@ -167,26 +167,6 @@ function planVenster(titel, velden, opslaan) {
   venster(form);
 }
 const invoer = (type, extra = {}) => Object.assign(el('input'), { type, ...extra });
-function nieuweTaak(g) {
-  const t = invoer('text', { required: true, maxLength: 120, placeholder: 'Wat moet er gebeuren?' }), d = invoer('date'), u = invoer('time'), w = el('select', '', Object.assign(el('option', '', 'Iedereen'), { value: '' }), ...(gr.leden[g.id] || []).map(x => Object.assign(el('option', '', gr.namen[x.user_id] || 'Lid'), { value: x.user_id })));
-  planVenster('Nieuwe taak', [el('label', '', 'Taak', t), el('label', '', 'Voor wie', w), el('label', '', 'Deadline', d), el('label', '', 'Uur (niet verplicht)', u)],
-    async () => { const { error } = await db.from('groep_taken').insert({ groep_id: g.id, titel: t.value.trim(), wie: w.value || null, deadline: d.value || null, uur: d.value && u.value ? u.value : null, door: gr.ik }); if (error) throw error; });
-}
-function nieuwVoorstel(g) {
-  const t = invoer('text', { required: true, maxLength: 120, placeholder: 'Bv. Samen werken aan de presentatie' }), o = [], lijst = el('div', 'momenten');
-  const meer = knop('knop stil klein', () => { voeg()?.focus(); }, '+ Moment'); meer.type = 'button';
-  const voeg = () => { if (o.length >= 8) return; const i = invoer('datetime-local', { required: o.length === 0, ariaLabel: 'Moment ' + (o.length + 1) }); o.push(i); lijst.append(i); if (o.length >= 8) meer.hidden = true; return i; };
-  voeg(); voeg(); voeg();
-  planVenster('Afspraak voorstellen', [el('label', '', 'Waarvoor', t), el('label', '', 'Mogelijke momenten', lijst), meer],
-    async () => { const opties = [...new Set(o.map(x => x.value).filter(Boolean))]; const { error } = await db.from('groep_voorstellen').insert({ groep_id: g.id, titel: t.value.trim(), opties, door: gr.ik }); if (error) throw error; });
-}
-function nieuweLink(g) {
-  const t = invoer('text', { required: true, maxLength: 120, placeholder: 'Titel' }), u = invoer('url', { required: true, maxLength: 500, placeholder: 'https://…' });
-  planVenster('Link delen', [el('label', '', 'Titel', t), el('label', '', 'Link', u)],
-    async () => { const { error } = await db.from('groep_links').insert({ groep_id: g.id, titel: t.value.trim(), url: u.value.trim(), door: gr.ik }); if (error) throw error; });
-}
-
-
 // ---------- samenvattingen delen (een kopie van je notitie, enkel lezen of samen bewerken) ----------
 function deelNotitie(g) {
   const bron = notities.slice().sort((a, b) => new Date(b.bijgewerkt) - new Date(a.bijgewerkt)), vakNaam = id => (mijnVakken().find(v => v.id === id) || {}).naam || '';
