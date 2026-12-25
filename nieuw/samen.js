@@ -237,7 +237,7 @@ function maakChat(g) {
   const bubbel = b => {
     const eigen = b.user_id === gr.ik, bij = bijlagenVan(b), uit = [];
     if (b.tekst !== '📎') uit.push(el('div', 'bubbel', metLinks(b.tekst)));
-    for (const x of bij) uit.push(grIsFoto(x) ? grFoto(x) : grChip(x));
+    for (const x of bij) uit.push(grIsBeeld(x) ? grFoto(x) : grChip(x));
     if (b.tekst === '📎' && !bij.length) uit.push(el('div', 'bubbel zacht_', gr.bstG === g.id ? 'Bestand verwijderd' : 'Bestand laden...'));
     for (const n of uit) {
       n.classList.add('bstuk'); if (b.wacht) n.classList.add('wacht_'); if (v.bekend && !v.bekend.has(b.id) && !b.stil_) { n.classList.add('vers_'); n.addEventListener('animationend', e => { if (e.animationName === 'bvers') n.classList.remove('vers_'); }); }
@@ -380,9 +380,9 @@ function gbRij(g, b) {
 }
 function bestandDelen(g) {
   if (gr.bstG !== g.id) { if (gr.bstLaadt !== g.id) { gr.bstLaadt = g.id; laadBestanden(g.id).then(() => { gr.bstG = g.id; gr.bstLaadt = null; if (isSamen()) verversPaneel(); }, e => { gr.bstLaadt = null; meldFout('Bestanden laden mislukt: ' + e.message); }); } return [el('div', 'gskel', el('i'), el('i'), el('i'))]; }
-  const l = gr.bst || [], foto = l.filter(grIsFoto), rest = l.filter(b => !grIsFoto(b));
+  const l = gr.bst || [], foto = l.filter(grIsBeeld), rest = l.filter(b => !grIsBeeld(b));
   return [deel('Bestanden', plusKnop('Bestand', () => kiesBestanden(x => grVoegToe(g, x, {}))), ...(rest.length ? rest.map(b => gbRij(g, b)) : [el('p', 'glegetekst', foto.length ? 'Nog geen documenten.' : 'Pdf, foto of document, tot 25 MB per bestand. Wat je in de chat stuurt, komt hier ook.')])),
-    foto.length ? deel('Foto’s', String(foto.length), el('div', 'gfotos', ...foto.map(b => metMenu(grFoto(b, true), () => [['Openen', () => grOpen(b)], b.door !== gr.ik && ['Melden', () => melden('bestand', b.id)], kanWeg(g, b) && ['Verwijderen', () => grBestandWeg(g, b), true]])))) : null].filter(Boolean);
+    foto.length ? deel(foto.some(grIsVideo) ? (foto.some(grIsFoto) ? 'Foto’s en video’s' : 'Video’s') : 'Foto’s', String(foto.length), el('div', 'gfotos', ...foto.map(b => metMenu(grFoto(b, true), () => [['Openen', () => grOpen(b)], b.door !== gr.ik && ['Melden', () => melden('bestand', b.id)], kanWeg(g, b) && ['Verwijderen', () => grBestandWeg(g, b), true]])))) : null].filter(Boolean);
 }
 function taakBestanden(g, t) {
   const kop = el('h3', '', t.titel); kop.id = 'vtitel';

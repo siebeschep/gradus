@@ -22,6 +22,7 @@ const kopieer = async (t, ok, k) => { try { await navigator.clipboard.writeText(
 const GR_MAX = 25 * 1024 * 1024, GR_VERBODEN = /\.(exe|bat|cmd|com|msi|scr|pif|apk|ipa|app|dmg|jar|js|jse|vbs|vbe|wsf|ps1|sh|bin|dll|lnk|reg|hta|cpl|msc|gadget|deb|rpm|appimage|command)$/i;
 const grGrootte = b => b < 1024 * 1024 ? Math.max(1, Math.round(b / 1024)) + ' kB' : (b / 1048576).toFixed(1).replace('.', ',') + ' MB';
 const grIsFoto = f => /^image\/(jpeg|png|webp|gif|avif)$/.test(f.mime || f.type || '');
+const grIsVideo = f => /^video\/(mp4|quicktime|webm|x-m4v|ogg)$/.test(f.mime || f.type || '') || !(f.mime || f.type) && /\.(mp4|mov|m4v|webm)$/i.test(f.naam || ''), grIsBeeld = f => grIsFoto(f) || grIsVideo(f);
 var grUrls = {};
 // Grote foto's worden verkleind, zodat ze snel laden en weinig plaats innemen.
 async function grVerklein(f) {
@@ -67,14 +68,18 @@ async function grUrl(b, download) {
   if (error) throw new Error(error.message);
   grUrls[k] = { url: data.signedUrl, tot: nu + 3000e3 }; return data.signedUrl;
 }
-// Alle foto's van de groep op volgorde, zodat je kan doorvegen.
+const grVan = x => `${x.door === gr.ik ? 'Jij' : gr.namen[x.door] || 'Iemand'}`, grOm = x => `${chatDag(x.aangemaakt)} om ${uurVan(x.aangemaakt)}`, grKijkActies = (g, x) => [x.door !== gr.ik && ['Melden', () => melden('bestand', x.id)], kanWeg(g, x) && ['Verwijderen', () => grBestandWeg(g, x), true]].filter(Boolean);
+// Alle foto's en video's van de groep op volgorde, zodat je kan doorvegen.
 function grToonFoto(b, klein) {
-  const g = gr.lijst.find(x => x.id === b.groep_id) || {}, l = (gr.bst || []).filter(grIsFoto).sort((p, q) => new Date(p.aangemaakt) - new Date(q.aangemaakt));
-  toonFoto((l.some(x => x.id === b.id) ? l : [b]).map(x => ({ id: x.id, naam: x.naam, titel: x.door === gr.ik ? 'Jij' : gr.namen[x.door] || 'Iemand', sub: `${chatDag(x.aangemaakt)} om ${uurVan(x.aangemaakt)}`, src: () => grUrl(x),
-    acties: () => [x.door !== gr.ik && ['Melden', () => melden('bestand', x.id)], kanWeg(g, x) && ['Verwijderen', () => grBestandWeg(g, x), true]].filter(Boolean) })), b.id, klein);
+  const g = gr.lijst.find(x => x.id === b.groep_id) || {}, l = (gr.bst || []).filter(grIsBeeld).sort((p, q) => new Date(p.aangemaakt) - new Date(q.aangemaakt));
+  toonFoto((l.some(x => x.id === b.id) ? l : [b]).map(x => ({ id: x.id, naam: x.naam, video: grIsVideo(x), titel: grVan(x), sub: grOm(x), src: () => grUrl(x), acties: () => grKijkActies(g, x) })), b.id, klein);
 }
 function grOpen(b) {
-  if (grIsFoto(b)) return grToonFoto(b, document.querySelector(`[data-foto="${CSS.escape(String(b.id))}"] img`));
+  if (grIsBeeld(b)) return grToonFoto(b, document.querySelector(`[data-foto="${CSS.escape(String(b.id))}"] :is(img,video)`));
+  const g = gr.lijst.find(x => x.id === b.groep_id) || {};
+  toonDocument({ naam: b.naam, sub: `${grVan(b)}, ${grOm(b).toLowerCase()}`, soort: DOCSOORT(b), tegel: () => gbTegel(b), src: () => grUrl(b), acties: () => grKijkActies(g, b), extern: () => grExtern(b) });
+}
+function grExtern(b) {
   doe(async () => { const a = Object.assign(document.createElement('a'), { href: await grUrl(b, !grIsFoto(b)), target: '_blank', rel: 'noopener noreferrer' }); document.body.append(a); a.click(); a.remove(); });
 }
 const grBestandWeg = async (g, b, na) => {
@@ -212,8 +217,10 @@ function bewerkGedeeld(g, n) {
   });
 }
 function grFoto(b, klein) {
-  const sl = b.id + (klein ? 'k' : ''), oud = grBeelden.get(sl), klaar = oud?.complete && oud.naturalWidth; // hetzelfde beeld opnieuw gebruiken: dan flikkert het niet
-  const i = klaar ? oud : el('img', ''); i.alt = b.naam; if (!klaar) { i.loading = 'lazy'; grBeelden.set(sl, i); } i.onload = () => { k.classList.remove('laadt_'); const v = gr.vak; if (v?.onder && v.lijst.contains(i)) v.lijst.scrollTop = v.lijst.scrollHeight; };
-  const k = knop('fotostuk' + (klaar ? '' : ' laadt_') + (klein ? ' klein_' : ''), () => grToonFoto(b, i), i), mis = () => { k.classList.remove('laadt_'); k.replaceChildren(el('span', '', b.naam)); }; i.onerror = mis; k.setAttribute('aria-label', 'Open foto ' + b.naam); k.dataset.foto = b.id;
-  if (!klaar) grUrl(b).then(u => { i.src = u; }, mis); return k;
+  const sl = b.id + (klein ? 'k' : ''), oud = grBeelden.get(sl), film = grIsVideo(b), klaar = oud && (film ? oud.readyState > 0 && !oud.error : oud.complete && oud.naturalWidth); // hetzelfde beeld opnieuw gebruiken: dan flikkert het niet
+  const i = klaar ? oud : el(film ? 'video' : 'img', ''); i.alt = b.naam; if (!klaar) { if (film) Object.assign(i, { muted: true, playsInline: true, preload: 'metadata', crossOrigin: 'anonymous', tabIndex: -1 }); else i.loading = 'lazy'; grBeelden.set(sl, i); } i.onload = i.onloadedmetadata = () => { k.classList.remove('laadt_'); if (film) duur(); const v = gr.vak; if (v?.onder && v.lijst.contains(i)) v.lijst.scrollTop = v.lijst.scrollHeight; };
+  const k = knop('fotostuk' + (klaar ? '' : ' laadt_') + (klein ? ' klein_' : ''), () => grToonFoto(b, i), i), mis = () => { k.classList.remove('laadt_'); grBeelden.delete(sl); k.replaceChildren(el('span', 'fotomis', b.naam)); }; i.onerror = mis; k.setAttribute('aria-label', `Open ${film ? 'video' : 'foto'} ${b.naam}`);
+  const duur = () => { if (!k.querySelector('.filmduur') && isFinite(i.duration)) k.append(el('small', 'filmduur', `${Math.floor(i.duration / 60)}:${String(Math.floor(i.duration % 60)).padStart(2, '0')}`)); }; if (film) { k.classList.add('film_'); k.append(el('span', 'filmspeel', ikoon('M8 5l11 7-11 7z'))); if (klaar) duur(); }
+  k.dataset.foto = b.id;
+  if (!klaar) grUrl(b).then(u => { i.src = u + (film ? '#t=0.1' : ''); }, mis); return k;
 }
