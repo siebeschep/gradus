@@ -12,7 +12,21 @@ const losseSleutel = n => vakSleutel(vakKaal(n).replace(/\s+en\s+labo$/i, ''));
 const zelfdeVak = (a, b) => losseSleutel(a) === losseSleutel(b);
 const soortPunt = p => isPWpunt(p) ? 'Proefwerk' : 'Dagelijks werk';
 const semNaam = () => periode ? 'semester ' + periode : 'heel het jaar';
-const vakRecord = naam => mijnVakken().find(v => v.naam === naam) || mijnVakken().find(v => vakSleutel(v.naam) === vakSleutel(naam)) || mijnVakken().find(v => zelfdeVak(v.naam, naam));
+// Op Smartschool heet een vak vaak anders dan bij je punten ("LO - G1-G2-G3", "AARDR 5D"). Zoek de beste kandidaat:
+// eerst dezelfde naam, dan hetzelfde soort vak, met voorrang voor je eigen klas en jaar.
+const vakSoort = n => { const t = String(n || '').replace(/\bbio\b/i, 'biologie'); return VAKSTIJL.findIndex(([x]) => x.test(t)); };
+function vakRecord(naam) {
+  const l = mijnVakken(), zelf = l.find(v => v.naam === naam) || l.find(v => vakSleutel(v.naam) === vakSleutel(naam)) || l.find(v => zelfdeVak(v.naam, naam)); if (zelf) return zelf;
+  const s = vakSoort(naam); if (s < 0) return null;
+  const klas = String(inst.klas || '').toLowerCase().replace(/\s/g, ''), jaar = klas.match(/\d/)?.[0];
+  const score = v => { const n = v.naam.toLowerCase().replace(/\s/g, ''), c = v.naam.match(/\b[1-7](?=\D|$)/)?.[0]; return (klas && n.includes(klas) ? 4 : 0) + (jaar && c ? (c === jaar ? 1 : -2) : 0) - (/examen|\{|\|/i.test(v.naam) ? 3 : 0) - v.naam.length / 100; };
+  return l.filter(v => vakSoort(v.naam) === s).sort((a, b) => score(b) - score(a))[0] || null;
+}
+// De vakken uit je lessenrooster van de laatste en komende weken, plus wat je zelf toevoegde.
+function lesVakken() { const nu = Date.now(), uit = new Map(); for (const e of agenda()) if (e.soort === 'les' && e.vak && Math.abs(new Date(e.van) - nu) < 45 * 864e5 && !uit.has(losseSleutel(e.vak))) uit.set(losseSleutel(e.vak), e.vak); return [...uit.values()]; }
+function vakKoppels() { const m = new Map(); for (const n of [...new Set([...lijst('punt').map(p => p.vak).filter(Boolean), ...lesVakken()])]) { const r = vakRecord(n); if (r && !m.has(r.id)) m.set(r.id, n); } return m; }
+let koppels = new Map();
+const mapNaam = v => v ? koppels.has(v.id) ? vakKaal(koppels.get(v.id)) : v.naam.replace(/[{}|]/g, '').trim() || v.naam : '';
 const rond1 = x => Math.round(x);
 
 // ---------- verandering: vergeleken met het einde van de vorige maand waarin je punten kreeg ----------
@@ -82,7 +96,7 @@ function vakkenKop() {
 }
 
 // ---------- overzicht: een balk per vak ----------
-const vakNu = c => c.vakken.find(v => v.naam === gekozenVak) || (gekozenVak && vakRecord(gekozenVak) ? c.vakken.find(v => zelfdeVak(v.naam, gekozenVak)) || { naam: vakRecord(gekozenVak).naam, eigen: [], totaal: null, dw: null, pw: null } : null) || vakVolgorde(c)[0];
+const vakNu = c => c.vakken.find(v => v.naam === gekozenVak) || (gekozenVak ? c.vakken.find(v => zelfdeVak(v.naam, gekozenVak)) || { naam: gekozenVak, eigen: [], totaal: null, dw: null, pw: null } : null) || vakVolgorde(c)[0];
 const vakVolgorde = c => vakSorteer === 'az' ? c.vakken : [...c.vakken].sort((a, b) => (b.totaal ?? -1) - (a.totaal ?? -1) || a.naam.localeCompare(b.naam, 'nl'));
 const laatstePunt = v => opDatum(v.eigen).find(p => p.score);
 // De naam staat twee keer: gewoon op de lege baan, en in de vakkleur waar de balk loopt. Zo blijft hij altijd leesbaar.
@@ -96,7 +110,7 @@ function vakBalk(naam, procent, onder, doel) {
 function vakRij(v) {
   const p = laatstePunt(v), nieuw = v.eigen.filter(isNieuw).length, al = alarmVak(v), d = verandering(vakVerloop(v)), doel = doelVak(v.naam);
   const k = knop('vakrij_' + (!smal() && v.naam === gekozenVak ? ' gekozen' : ''), () => { v.eigen.length || smal() ? openVak(v.naam) : (gekozenVak = v.naam, teken()); },
-    vakBalk(v.naam, v.totaal, p ? `${nieuw ? 'Nieuw: ' : smal() ? 'Laatste: ' : ''}${p.score}${smal() || !p.titel ? '' : ' ' + p.titel.charAt(0).toLowerCase() + p.titel.slice(1)}` : 'Telt nog niet mee', doel),
+    vakBalk(v.naam, v.totaal, p ? `${nieuw ? 'Nieuw: ' : smal() ? 'Laatste: ' : ''}${p.score}${smal() || !p.titel ? '' : ' ' + (/^\p{Lu}\p{Ll}/u.test(p.titel) ? p.titel.charAt(0).toLowerCase() + p.titel.slice(1) : p.titel)}` : 'Telt nog niet mee', doel),
     el('span', 'vakgetal', el('b', al === 'tekort' ? 'rood_' : '', pct(v.totaal)), al === 'tekort' ? el('span', 'rood_', 'tekort') : d ? el('span', d.n > 0 ? 'groen_' : d.n < 0 ? 'rood_' : '', verschilTekst(d.n)) : null));
   k.dataset.flip = 'v' + v.naam; k.setAttribute('aria-label', [vakKaal(v.naam), pct(v.totaal), al && ALARM[al].toLowerCase(), d && `${verschilTekst(d.n)} sinds ${d.maand}`, doel && `doel ${getal(doel)}%`, nieuw && 'nieuw punt'].filter(Boolean).join(', '));
   if (d) k.dataset.tip = d.n ? `${verschilTekst(d.n)} sinds ${d.maand}` : `Gelijk met ${d.maand}`;
@@ -104,8 +118,9 @@ function vakRij(v) {
   return k;
 }
 function zonderPunten(c) {
-  const er = new Set(c.vakken.map(v => losseSleutel(v.naam))), l = [];
-  for (const v of mijnVakken()) { const s = losseSleutel(v.naam); if (!er.has(s)) { er.add(s); l.push(v); } }
+  const er = new Set(lijst('punt').filter(p => c.vakken.length || !p.vak).map(p => losseSleutel(p.vak))), les = lesVakken(), l = [];
+  if (!c.vakken.length) er.clear();
+  for (const naam of [...les, ...mijnVakken().filter(v => !v.rij?.bron || !les.length).map(v => v.naam)]) { const s = losseSleutel(naam); if (!er.has(s)) { er.add(s); l.push({ naam }); } }
   return l.sort((a, b) => a.naam.localeCompare(b.naam, 'nl'));
 }
 function vakkenOverzicht() {
@@ -318,13 +333,13 @@ function bestandRij(f, waar) {
   return el('div', 'bestandrij', a, laad, ligtVast(f) ? null : meerKnop(() => [['Aanpassen', () => bewerk('bestand', f)], f.rij && !f.rij.bron && ['Verwijderen', itemWeg(f.rij), true]], naam));
 }
 const alleBestanden = () => { const v = mijnVakken(); return lijst('bestand').filter(f => !typeWeg.has(soortBestand(f)) && (!isHoger() || v.some(x => x.id === f.vak))).sort((a, b) => a.naam.localeCompare(b.naam, 'nl', { numeric: true })); };
-const mapVakken = () => mijnVakken().sort((a, b) => a.naam.localeCompare(b.naam, 'nl'));
+const mapVakken = () => { koppels = vakKoppels(); return mijnVakken().sort((a, b) => koppels.has(b.id) - koppels.has(a.id) || mapNaam(a).localeCompare(mapNaam(b), 'nl')); };
 const bestandPlus = () => mijnVakken().length ? bewerk('bestand', null, { vak: gekozenMap, pad }) : toast('Maak eerst een vak aan.');
 const nieuwMapVak = () => isHoger() ? nieuwVak() : bewerk('vak', null);
 const mapOpen = () => smal() && detail && !zoek;
 function bestandenKop() {
-  const n = alleBestanden().length, v = mijnVakken().find(x => x.id === gekozenMap);
-  if (mapOpen() && v) return { titel: pad.at(-1) || vakKaal(v.naam), sub: pad.length ? [vakKaal(v.naam), ...pad.slice(0, -1)].join(', ') : v.leerkracht || 'Bestanden', kleur: kleurVan(v.naam), op: tekstOp(kleurVan(v.naam)), terug: () => { if (pad.length) { pad = pad.slice(0, -1); teken(); } else terugNaarVakken(); } };
+  const n = alleBestanden().length, v = mapVakken().find(x => x.id === gekozenMap);
+  if (mapOpen() && v) return { titel: pad.at(-1) || mapNaam(v), sub: pad.length ? [mapNaam(v), ...pad.slice(0, -1)].join(', ') : v.leerkracht || 'Bestanden', kleur: kleurVan(mapNaam(v)), op: tekstOp(kleurVan(mapNaam(v))), terug: () => { if (pad.length) { pad = pad.slice(0, -1); teken(); } else terugNaarVakken(); } };
   const z = $('zoek')?.closest('#koponder') ? $('zoek') : zoekveld('Zoek een bestand'); if (z.value !== zoek) z.value = zoek;
   return { titel: 'Bestanden', sub: n ? telTekst(n, 'bestand', 'bestanden') + ' en links' : 'Je bestanden, links en notities per vak', knoppen: smal() || BEKIJK ? [] : [knop('nupil', bestandPlus, '+ Link'), knop('nupil licht_', nieuwMapVak, '+ Vak')], onder: z };
 }
@@ -342,14 +357,15 @@ function bestandenScherm() {
   if (!vakken.some(v => v.id === gekozenMap)) { gekozenMap = vakken[0].id; pad = []; }
   const v = vakken.find(x => x.id === gekozenMap);
   if (q) {
-    const l = bestanden.filter(f => q.split(/\s+/).every(w => `${f.naam} ${(f.pad || []).join(' ')} ${vakken.find(x => x.id === f.vak)?.naam || ''}`.toLowerCase().includes(w))), toon_ = l.slice(0, 200);
-    return [vakDeel(l.length ? telTekst(l.length, 'resultaat', 'resultaten') : 'Niets gevonden', l.length > 200 ? 'eerste 200' : '', l.length ? el('div', 'bestandlijst', ...toon_.map(f => bestandRij(f, [vakKaal(vakken.find(x => x.id === f.vak)?.naam || ''), ...(f.pad || [])].filter(Boolean).join(', ')))) : el('p', 'stil_', `Geen bestand met "${zoek.trim()}".`))];
+    const l = bestanden.filter(f => q.split(/\s+/).every(w => `${f.naam} ${(f.pad || []).join(' ')} ${mapNaam(vakken.find(x => x.id === f.vak))} ${vakken.find(x => x.id === f.vak)?.naam || ''}`.toLowerCase().includes(w))), toon_ = l.slice(0, 200);
+    return [vakDeel(l.length ? telTekst(l.length, 'resultaat', 'resultaten') : 'Niets gevonden', l.length > 200 ? 'eerste 200' : '', l.length ? el('div', 'bestandlijst', ...toon_.map(f => bestandRij(f, [mapNaam(vakken.find(x => x.id === f.vak)), ...(f.pad || [])].filter(Boolean).join(', ')))) : el('p', 'stil_', `Geen bestand met "${zoek.trim()}".`))];
   }
   if (mapOpen()) { const [l, ...rest] = mapInhoud(v, bestanden); return [vakDeel(pad.length ? 'In deze map' : 'Bestanden', plusLink, l), ...rest]; }
-  const rij = x => { const n = bestanden.filter(f => f.vak === x.id).length, k = knop('mapvak' + (!smal() && x.id === v.id ? ' gekozen' : ''), () => { gekozenMap = x.id; pad = []; zoek = ''; if (smal()) toonDetail(); else { teken(); } }, vakTegel(x.naam), el('b', 'groei', vakKaal(x.naam)), el('small', '', n || ''), smal() ? ikoon(TEKEN.pijl) : null); if (!smal() && x.id === v.id) k.setAttribute('aria-current', 'true'); return k; };
-  if (smal()) return [vakChips(), vakDeel('Per vak', BEKIJK ? '' : knop('deelknop', nieuwMapVak, '+ Vak'), el('div', 'mapvakken', ...vakken.map(rij)))];
-  const kruimels = pad.length ? el('nav', 'kruimels_', ...[vakKaal(v.naam), ...pad].map((n, i, a) => i === a.length - 1 ? el('b', '', n) : knop('', () => { pad = pad.slice(0, i); teken(); }, n, ikoon(TEKEN.pijl)))) : null;
-  return [el('div', 'mapkolommen', el('div', 'mapvakken vasthoud', ...vakken.map(rij)), el('div', 'vakpaneel_', vakKleur(el('div', 'vakband', vakTegel(v.naam, false, 'groot'), el('div', 'groei', el('b', '', vakKaal(v.naam)), el('span', '', v.leerkracht || telTekst(bestanden.filter(f => f.vak === v.id).length, 'bestand', 'bestanden')))), v.naam), kruimels, ...mapInhoud(v, bestanden)))];
+  const rij = x => { const n = bestanden.filter(f => f.vak === x.id).length, k = knop('mapvak' + (!smal() && x.id === v.id ? ' gekozen' : ''), () => { gekozenMap = x.id; pad = []; zoek = ''; if (smal()) toonDetail(); else { teken(); } }, vakTegel(mapNaam(x)), el('b', 'groei', mapNaam(x)), el('small', '', n || ''), smal() ? ikoon(TEKEN.pijl) : null); if (!smal() && x.id === v.id) k.setAttribute('aria-current', 'true'); return k; };
+  const eigen = vakken.filter(x => koppels.has(x.id)), ander = vakken.filter(x => !koppels.has(x.id)), lijst_ = eigen.length && ander.length ? [...eigen.map(rij), el('h3', 'mapkop', 'Andere vakken op Smartschool'), ...ander.map(rij)] : vakken.map(rij);
+  if (smal()) return [vakChips(), vakDeel('Per vak', BEKIJK ? '' : knop('deelknop', nieuwMapVak, '+ Vak'), el('div', 'mapvakken', ...lijst_))];
+  const kruimels = pad.length ? el('nav', 'kruimels_', ...[mapNaam(v), ...pad].map((n, i, a) => i === a.length - 1 ? el('b', '', n) : knop('', () => { pad = pad.slice(0, i); teken(); }, n, ikoon(TEKEN.pijl)))) : null;
+  return [el('div', 'mapkolommen', el('div', 'mapvakken vasthoud', ...lijst_), el('div', 'vakpaneel_', vakKleur(el('div', 'vakband', vakTegel(mapNaam(v), false, 'groot'), el('div', 'groei', el('b', '', mapNaam(v)), el('span', '', v.leerkracht || koppels.has(v.id) && v.naam !== mapNaam(v) && v.naam || telTekst(bestanden.filter(f => f.vak === v.id).length, 'bestand', 'bestanden')))) , mapNaam(v)), kruimels, ...mapInhoud(v, bestanden)))];
 }
 
 // ---------- hoger onderwijs: op 20, met studiepunten ----------
