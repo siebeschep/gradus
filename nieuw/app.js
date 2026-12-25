@@ -1088,7 +1088,6 @@ const meldAan = async e => {
   }
 };
 // Een account maak je overal aan met een code uit je e-mail; een wachtwoord is niet nodig.
-$('nieuwhier').replaceChildren(el('b', '', 'Nieuw hier?'), el('span', '', 'Vul je e-mailadres in. Ben je nieuw, dan sturen we je een code en kies je daarna een wachtwoord.'));
 async function stuurCode() {
   if (!$('email').reportValidity()) return;
   $('loginstatus').textContent = 'Versturen…';

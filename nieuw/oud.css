@@ -379,9 +379,7 @@ label.heledag input:checked{background:var(--acc)}label.heledag input:checked::a
 .momenten{flex:none;width:46px;display:flex;flex-direction:column}.momenten .moment{flex:1;width:100%;min-height:70px}
 .momenten .moment.tussen{flex:none;min-height:26px;height:26px;flex-direction:row;align-items:center;gap:2px;font-size:11px;color:var(--mut)}
 .dagrij.lang .verder{align-self:center}
-.nieuwhier{display:grid;gap:3px;padding:11px 13px;margin:0 0 12px;border-radius:12px;border:1.5px solid var(--acc);background:color-mix(in srgb,var(--acc) 10%,transparent);font-size:14px}
 .dagrij.lang .pk .pinfo{justify-content:flex-start;padding-top:12px}
-.nieuwhier{margin-top:12px}
 .pk.afspraak .pvak,.pk.afspraak .pwaar{white-space:normal}
 /* Lessen en een activiteit op hetzelfde moment: naast elkaar, enkel de tegel onder de muis wordt groter. */
 .rooster .zij{display:grid;grid-template-rows:subgrid;column-gap:4px;min-width:0;padding:0 4px;border-left:1px solid var(--lijn);border-bottom:1px solid var(--lijn)}
@@ -628,7 +626,7 @@ dialog{border-radius:28px;background:color-mix(in srgb,var(--venster,var(--bg)) 
 /* ---- aanmelden: één vraag per scherm ---- */
 #aanmelden{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;max-width:none;margin:0;border:0;border-radius:0;background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;padding:calc(20px + env(safe-area-inset-top)) 22px calc(20px + env(safe-area-inset-bottom));overflow:auto}
 #aanmelden[hidden]{display:none}
-#aanmelden>.merk,#aanmelden>.nieuwhier,#aanmelden>form,#aanmelden>p{width:100%;max-width:460px;margin-left:auto;margin-right:auto}
+#aanmelden>.merk,#aanmelden>form,#aanmelden>p{width:100%;max-width:460px;margin-left:auto;margin-right:auto}
 #aanmelden>form{flex:1;display:flex;flex-direction:column}
 #aanmelden .lstap h2{margin:9vh 0 24px;font-size:32px;line-height:1.12;letter-spacing:-.035em;text-align:center;font-weight:750}
 #aanmelden .lstap input{width:100%;min-height:58px;padding:0 20px;font-size:19px;text-align:center;border-radius:20px;background:var(--binnen);border:1px solid var(--lijn);color:var(--ink)}
@@ -637,7 +635,6 @@ dialog{border-radius:28px;background:color-mix(in srgb,var(--venster,var(--bg)) 
 #aanmelden #loginstatus{text-align:center;min-height:22px;margin:16px auto 0}
 #aanmelden .lknoppen{margin-top:auto;padding-top:20px;display:flex;flex-direction:column;gap:8px}
 #aanmelden .lknoppen .knop{width:100%;min-height:56px;font-size:17px}
-#aanmelden .nieuwhier{font-size:13.5px;text-align:center;margin-top:10px;margin-bottom:0;padding:12px 14px;border-radius:16px}
 #aanmelden>p.mut{text-align:center;font-size:12.5px;margin-top:14px}
 
 /* ---- achtergrond via canvas (blijft bewegen, ook bij 'minder beweging') ---- */
@@ -660,7 +657,6 @@ dialog{border-radius:28px;background:color-mix(in srgb,var(--venster,var(--bg)) 
 @keyframes logozweef{from{transform:translateY(-6px) rotate(-1.5deg)}to{transform:translateY(8px) rotate(1.5deg)}}
 .startmidden h3,.startmidden h2{margin:14px 0 0;font-size:34px;letter-spacing:-.035em;font-weight:750}
 .startsub{margin:0;color:var(--mut);font-size:17px;max-width:30ch}
-#aanmelden .startmidden .nieuwhier{margin-top:26px;text-align:center}
 .kleinnoot{font-size:12.5px;text-align:center;margin:12px 0 0}
 .afsluit .startmidden h3{margin-top:22px}
 .draaier{position:relative;width:30px;height:30px;margin-top:26px}
