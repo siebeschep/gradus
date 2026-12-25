@@ -954,17 +954,17 @@ function tekenInhoud() {
   const getypt = getekend === plaats && $('wachtwoordkaart');
   const flipOud = getekend === plaats ? new Map([...$('scherm').querySelectorAll('[data-flip]')].map(n => [n.dataset.flip, n.getBoundingClientRect()])) : null;
   const functie = plaats === 'groepen' ? null : SCHERMFUNCTIE[scherm];
-  $('scherm').replaceChildren(...(functie && !aan(functie) ? [binnenkort(functie)] : SCHERMEN[scherm].teken()).filter(Boolean));
+  zetKinderen($('scherm'), (functie && !aan(functie) ? [binnenkort(functie)] : SCHERMEN[scherm].teken()).filter(Boolean));
   if (getypt && [...getypt.querySelectorAll('input[type=password]')].some(i => i.value)) $('wachtwoordkaart').replaceWith(getypt);
   $('scherm').querySelectorAll('.lijst,.blijfstaan').forEach((l, i) => { l.scrollTop = stand[i] || 0; });
   if (taakStand && $('scherm').querySelector('.takenlijst')) $('scherm').querySelector('.takenlijst').scrollTop = taakStand;
   if (links !== null) requestAnimationFrame(() => { const k = $('scherm').querySelector('.rooster-kader'); if (k) k.scrollLeft = links; });
   const sl = plaats + (scherm === 'agenda' ? '|' + beeld() : '') + (scherm === 'punten' ? '|' + weergave + (vakIsOpen() ? gekozenVak : '') : '') + (scherm === 'bestanden' ? '|' + (smal() && detail) + pad.join() : '') + (plaats === 'groepen' && smal() ? '|' + (gr.open || (detail ? gekozenBericht : '')) + '|' + (gr.tab || '') : '');
-  if (getekend !== plaats || getekendSl !== sl) speelBinnen(getekend !== plaats);
+  if (getekend !== plaats || getekendSl !== sl) speelBinnen(getekend !== plaats); else speelVerder();
   const kwamVanSkelet = !flipOud && !getekend;
   getekend = plaats; getekendSl = sl;
   balken();
-  if (kwamVanSkelet) $('scherm').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, easing: 'ease-out' });
+  if (kwamVanSkelet && !$('scherm').classList.contains('eerste')) $('scherm').animate([{ opacity: .3 }, { opacity: 1 }], { duration: 320, easing: 'ease-out' });
   if (flipOud?.size) glijdNaar(flipOud);
   rolCijfers(scherm);
 }
@@ -978,14 +978,21 @@ function glijdNaar(oud) {
     n.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: 250, easing: 'cubic-bezier(.2,.8,.3,1)' });
   });
 }
-let binnenTijd, getekendSl;
+let binnenTijd, getekendSl, binnenVan = 0;
+const volgorde = s => s.querySelectorAll('.deel,.kaart,.agenda-vlak,.vakrij_,.alsrij,.nodigkaart,.mapvak').forEach((e, i) => e.style.setProperty('--i', Math.min(i, 9)));
+// Komt er info binnen terwijl een scherm nog opent? Dan gaat de beweging gewoon verder waar ze was, in plaats van opnieuw te beginnen.
+function speelVerder() {
+  const s = $('scherm'); if (!s.classList.contains('binnen')) return;
+  volgorde(s); const al = performance.now() - binnenVan;
+  for (const a of s.getAnimations?.({ subtree: true }) || []) if (a.effect?.target !== s && ['binnen', 'balkvul'].includes(a.animationName)) a.currentTime = Math.max(a.currentTime || 0, al);
+}
 function speelBinnen(nieuwScherm = true) {
   const s = $('scherm');
   clearTimeout(binnenTijd);
   if (s.classList.contains('binnen')) { s.classList.remove('binnen'); void s.offsetWidth; } // opnieuw starten
-  s.querySelectorAll('.deel,.kaart,.agenda-vlak,.vakrij_,.alsrij,.nodigkaart,.mapvak').forEach((e, i) => e.style.setProperty('--i', Math.min(i, 9)));
+  volgorde(s);
   s.classList.toggle('eerste', geladen && nieuwScherm && eersteKeer(scherm));
-  s.classList.add('binnen');
+  s.classList.add('binnen'); binnenVan = performance.now();
   binnenTijd = setTimeout(() => s.classList.remove('binnen', 'eerste'), s.classList.contains('eerste') ? 2000 : 900);
   
 }
@@ -998,7 +1005,7 @@ const zetModus = () => {
   const onderKlok = p.offsetHeight > 0; p.remove(); if (smal() || matchMedia('(pointer:coarse)').matches ? !matchMedia('(orientation:portrait)').matches : false) return;
   document.documentElement.classList.toggle('app-modus', alsApp && onderKlok); document.documentElement.classList.toggle('app-strook', alsApp && !onderKlok);
 };
-zetModus(); addEventListener('load', zetModus); addEventListener('resize', zetModus);
+let modusTijd; zetModus(); addEventListener('load', zetModus); addEventListener('resize', () => { clearTimeout(modusTijd); modusTijd = setTimeout(() => document.hidden || zetModus(), 250); }); // terug uit een document meet iOS even fout
 // Mac-app van Safari: staat de pagina helemaal bovenaan, dan legt macOS een grijze laag over de vensterbalk.
 // Daarom rust de pagina daar altijd op 1 pixel: dan krijgt de balk exact de kleur van #bovenrand.
 if (alsApp) {

@@ -298,7 +298,7 @@ const NAAM = n => ['groepen', 'berichten'].includes(n) ? 'Samen' : n === 'bestan
 const alleTabs = () => plekken().map(p => plekVan(scherm) === p ? scherm : deelVan(p));
 function gaNaar(n, kant = 0) {
   sluitPop(); scherm = n; zoek = ''; detail = false; profielPagina = null; gr.open = null; gr.tab = 'chat'; teken(); naarHoogte(0);
-  if (kant && !rustig()) $('scherm').animate([{ opacity: 0, transform: `translateX(${kant * 60}px)` }, { opacity: 1, transform: 'none' }], { duration: 240, easing: GLAD });
+  if (kant && !rustig()) $('scherm').animate([{ opacity: .3, transform: `translateX(${kant * 60}px)` }, { opacity: 1, transform: 'none' }], { duration: 240, easing: GLAD });
 }
 const snelTaak = ['Taak toevoegen', () => bewerk('agenda', null, { soort: 'taak' })];
 const snelPunt = () => isHoger() ? ['Vak toevoegen', () => nieuwVak()] : ['Punt toevoegen', () => bewerk('punt', null, { vak: gekozenVak, datum: new Date().toISOString().slice(0, 10) })];

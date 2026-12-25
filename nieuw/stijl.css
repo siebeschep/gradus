@@ -337,12 +337,12 @@ dialog .seg button[aria-pressed=true]{background:var(--nadruk);color:var(--opnad
 @media (prefers-color-scheme:dark){:root:not([data-thema=licht]) .dagtegel .vt:not(.om,.grijs),:root:not([data-thema=licht]) .wtegel .vt:not(.om,.grijs){background:#fff}:root:not([data-thema=licht]) .wdag.nu .wdagkop{background:#434B5E}:root:not([data-thema=licht]) .weekas .weeknuuur{background:#F4F5F8;color:var(--inkt)}:root:not([data-thema=licht]) .weekpauze{background:var(--vlak2);color:#FFD35C}:root:not([data-thema=licht]) .maanddag.vrij{background:var(--vlak2);color:#FFD35C}:root:not([data-thema=licht]) .plankoppen .nu{background:#434B5E}}
 
 /* ---------- beweging ---------- */
-/* Bij het openen van een scherm schuift elk deel kort na het vorige binnen; de eerste keer iets rustiger. */
-#scherm.binnen :is(.deel,.kaart:not(.chat),.agenda-vlak){animation:binnen .5s var(--vloei) both;animation-delay:calc(var(--i,0)*28ms)}
+/* Enkel de allereerste keer bouwt een scherm zich rustig op. Daarna staat alles er meteen, met een korte zachte overgang: nooit een leeg beeld. */
+#scherm.binnen:not(.eerste){animation:zacht_ .18s ease-out}@keyframes zacht_{from{opacity:.45}}
 #scherm.binnen.eerste :is(.deel,.kaart:not(.chat),.agenda-vlak){animation:binnen .85s var(--vloei) both;animation-delay:calc(var(--i,0)*85ms + 120ms)}
-#scherm.binnen .deel .kaart{animation:none}
+#scherm.binnen.eerste .deel .kaart{animation:none}
 @keyframes binnen{from{opacity:0;transform:translateY(22px)}}
-#koponder.vers>*{animation:binnen .5s var(--vloei) both}
+#koponder.vers>*{animation:zacht_ .18s ease-out}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01s!important;animation-delay:0s!important;transition-duration:.01s!important;transition-delay:0s!important}}
 :root[data-beweging=rustig] :is(*,*::before,*::after){animation-duration:.01s!important;animation-delay:0s!important;transition-duration:.01s!important;transition-delay:0s!important}
 
@@ -427,7 +427,7 @@ body:has(#venster.lade[open]) .regelrij.isopen{outline:none;border-radius:16px;b
 .balklaag.vol_{background:var(--vk);color:var(--op);clip-path:inset(0 calc(100% - var(--w)) 0 0 round 20px);transition:clip-path .7s var(--vloei)}.balklaag[hidden]{display:none}
 .doelok{display:inline-flex;align-items:center;gap:3px}.doelok .ikoon{width:15px;height:15px;stroke-width:3.4}
 .vakgetal{flex:none;display:grid;justify-items:end;width:56px;font-variant-numeric:tabular-nums}.vakgetal b{font-size:19px;letter-spacing:-.02em;line-height:1.15}.vakgetal span{font-size:var(--t1);font-weight:700;color:var(--zachttekst)}
-.binnen .vakrij_ .vol_{animation:balkvul .8s var(--vloei) backwards;animation-delay:calc(var(--i,0)*40ms)}@keyframes balkvul{from{clip-path:inset(0 100% 0 0 round 20px)}}
+.binnen.eerste .vakrij_ .vol_{animation:balkvul .8s var(--vloei) backwards;animation-delay:calc(var(--i,0)*40ms)}@keyframes balkvul{from{clip-path:inset(0 100% 0 0 round 20px)}}
 .vakrij_.gekozen .vakbalk{box-shadow:0 0 0 3px var(--grond),0 0 0 6px var(--vk)}.vakrij_:active .vakbalk{transform:scale(.99)}.vakbalk{transition:transform var(--snel) var(--vloei),box-shadow var(--gewoon)}
 @media (hover:hover){.vakrij_:not(.gekozen):hover .vakbalk{box-shadow:0 0 0 2px var(--grond),0 0 0 4px color-mix(in srgb,var(--vk) 55%,transparent)}}
 .vakkenklein{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:4px 14px}.kleinvak{display:flex;align-items:center;gap:11px;min-height:50px;padding:5px 8px 5px 5px;border-radius:15px;background:none;text-align:left}.kleinvak .vt{--s:36px}.kleinvak b{min-width:0;font-size:var(--t2);overflow-wrap:anywhere;line-height:1.2}.kleinvak.gekozen{background:var(--vlak)}@media (hover:hover){.kleinvak:hover{background:var(--vlak)}}

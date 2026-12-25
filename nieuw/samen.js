@@ -84,9 +84,11 @@ function laadSamen(opnieuw) {
   return samenBezig ||= (async () => {
     // Eerst je instellingen binnen: daar staat tot waar je gelezen hebt.
     for (let i = 0; !geladen && i < 150; i++) await new Promise(r => setTimeout(r, 100));
+    const foto = () => JSON.stringify([gr.geladen, gr.recent, gr.lijst, gr.leden, gr.namen, gr.fout, inst.chatgelezen]), was = foto();
     try { if (!gr.geladen || opnieuw) await laadGroepen(); await laadRecent(); gr.fout = ''; luister(); }
     catch (e) { gr.fout = e.message || 'Geen verbinding.'; }
     finally { samenBezig = null; }
+    if (foto() === was && !opnieuw) return; // niets nieuws: dan blijft alles staan
     if (isSamen()) verversSamen(); else menu();
   })();
 }
@@ -101,14 +103,15 @@ function luister() {
     l.ontvangen_tot = x.ontvangen_tot; l.gelezen_tot = x.gelezen_tot; l.gelezen_op = x.gelezen_op; if (gr.open === x.groep_id) gr.vak?.stand();
   }).on('postgres_changes', { event: '*', schema: 'public', table: 'groep_bestanden' }, () => { if (gr.open) laadBestanden(gr.open).then(() => isSamen() && verversSamen(), () => {}); }).subscribe();
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden && geladen && gr.geladen) { laadStand().catch(() => {}); laadSamen(); if (gr.open && isSamen()) laadBerichten(gr.open).then(() => gr.vak?.vul(), () => {}); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && geladen && gr.geladen) { laadStand().then(() => gr.vak?.stand(), () => {}); laadSamen(); if (gr.open && isSamen()) laadBerichten(gr.open).then(() => gr.vak?.vul(), () => {}); } });
 
 // ---------- kiezen wat open staat ----------
+const bstUit = id => { const l = gr.bstBewaard?.[id]; gr.bst = l || []; gr.bstG = l ? id : null; };
 function samenOpen() {
   if (scherm === 'berichten' && (detail || !smal() && !gr.open)) { const b = schoolLijst().find(x => x.id === gekozenBericht) || (smal() ? null : schoolLijst()[0]); if (b) { gekozenBericht = b.id; return { b }; } }
   if (metGroepen() && gr.geladen) {
     const g = gr.lijst.find(x => x.id === gr.open); if (g) return { g };
-    if (!smal() && gr.lijst.length) { const k = gr.lijst.find(x => x.id === gr.laatst) || groepenOpTijd()[0]; gr.open = gr.laatst = k.id; gr.berichten = gr.bewaard?.[k.id] || []; gr.vanaf = nieuwIn(k) ? gelezenTot(k.id) : 0; return { g: k }; }
+    if (!smal() && gr.lijst.length) { const k = gr.lijst.find(x => x.id === gr.laatst) || groepenOpTijd()[0]; gr.open = gr.laatst = k.id; gr.berichten = gr.bewaard?.[k.id] || []; bstUit(k.id); gr.vanaf = nieuwIn(k) ? gelezenTot(k.id) : 0; return { g: k }; }
   }
   const b = !smal() && schoolLijst()[0]; if (b) { gekozenBericht = b.id; return { b }; }
   return null;
@@ -117,7 +120,7 @@ function openGroep(id) {
   if (smal() && !gr.open) lijstStand = schuiver().scrollTop;
   const g = gr.lijst.find(x => x.id === id); if (!g) return;
   const zelfde = gr.open === id && scherm === 'groepen'; scherm = 'groepen'; detail = false; gr.tab = 'chat';
-  if (!zelfde) { gr.open = gr.laatst = id; gr.berichten = gr.bewaard?.[id] || []; gr.bst = []; gr.bstG = null; gr.vak = null; gr.vanaf = nieuwIn(g) ? gelezenTot(id) : 0; grPlan.klaar = false; }
+  if (!zelfde) { gr.open = gr.laatst = id; gr.berichten = gr.bewaard?.[id] || []; bstUit(id); gr.vak = null; gr.vanaf = nieuwIn(g) ? gelezenTot(id) : 0; grPlan.klaar = false; }
   teken(); if (smal()) naarHoogte(0); else gr.vak?.tekst.focus({ preventScroll: true });
 }
 function openBericht(id) { if (smal()) lijstStand = schuiver().scrollTop; gr.open = null; gekozenBericht = id; scherm = 'berichten'; detail = true; teken(); if (smal()) naarHoogte(0); }
@@ -190,14 +193,15 @@ function samenScherm() {
   const sleutel = o?.g?.id || o?.b?.id || '', delen = [lijstVak()];
   if (o?.g) {
     const g = o.g, meer = meerKnop(() => groepActies(g), grNaam(g));
-    const midden = el('section', 'chatkader', el('header', 'chathoofd', groepRond(g), el('div', 'groei', el('h3', '', grNaam(g)), el('span', 'knip', ledenTekst(g, 6))), meer), ...chatVak(g));
+    const hoofd = el('header', 'chathoofd', groepRond(g), el('div', 'groei', el('h3', '', grNaam(g)), el('span', 'knip', ledenTekst(g, 6))), meer), vak = chatVak(g), midden = gr.vak.midden ||= el('section', 'chatkader'); zetKinderen(midden, [hoofd, ...vak]);
     const paneel = el('div', 'gpaneel blijfstaan', samenSeg([['plan', 'Organiseren'], ['bestanden', 'Bestanden'], ['leden', 'Leden']], samenPaneel, k => { samenPaneel = k; teken(); }), ...({ plan: planDelen, bestanden: bestandDelen, leden: ledenDelen }[samenPaneel](g)));
     delen.push(midden, paneel);
   } else if (o?.b) delen.push(el('section', 'chatkader leesvak blijfstaan', ...berichtDelen(o.b)));
   else delen.push(el('section', 'chatkader leegkader', leeg(metGroepen() && !gr.lijst.length && gr.geladen ? 'Nog geen gesprekken. Maak een groep of vul een code in.' : 'Kies een gesprek.', ...(metGroepen() && gr.geladen ? [knop('knop', nieuweGroep, '+ Nieuwe groep'), knop('knop stil', toetreden, 'Ik heb een code')] : []))));
   if (samenWas && samenWas !== sleutel && !rustig()) delen.slice(1).forEach(n => queueMicrotask(() => n.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.22,1,.36,1)' })));
   samenWas = sleutel;
-  return [el('div', 'samenkolommen' + (o?.g ? '' : ' twee_'), ...delen)];
+  if (o?.g) { const k = gr.vak.kolommen ||= el('div', 'samenkolommen'); zetKinderen(k, delen); return [k]; }
+  return [el('div', 'samenkolommen twee_', ...delen)];
 }
 // Ververst zonder je tekst of je plaats te storen: enkel de lijst en de berichten worden vervangen.
 let verversStraks;
@@ -236,7 +240,7 @@ function maakChat(g) {
     for (const x of bij) uit.push(grIsFoto(x) ? grFoto(x) : grChip(x));
     if (b.tekst === '📎' && !bij.length) uit.push(el('div', 'bubbel zacht_', gr.bstG === g.id ? 'Bestand verwijderd' : 'Bestand laden...'));
     for (const n of uit) {
-      n.classList.add('bstuk'); if (b.wacht) n.classList.add('wacht_'); if (v.bekend && !v.bekend.has(b.id) && !b.stil_) n.classList.add('vers_');
+      n.classList.add('bstuk'); if (b.wacht) n.classList.add('wacht_'); if (v.bekend && !v.bekend.has(b.id) && !b.stil_) { n.classList.add('vers_'); n.addEventListener('animationend', e => { if (e.animationName === 'bvers') n.classList.remove('vers_'); }); }
       if (b.wacht) continue;
       metMenu(n, () => chatActies(b, g));
       if (n.matches('.bubbel')) { n.tabIndex = 0; n.setAttribute('role', 'button'); n.setAttribute('aria-label', `${eigen ? 'Jij' : gr.namen[b.user_id] || 'Iemand'} om ${uurVan(b.aangemaakt)}: ${b.tekst}`); const menu_ = () => n.isConnected && openMenu(n.getBoundingClientRect(), chatActies(b, g), n), open = () => { if (!document.documentElement.classList.contains('chattypt')) return menu_(); v.tekst.blur(); setTimeout(menu_, 620); }; n.onclick = e => { if (!e.target.closest('a') && !String(getSelection())) open(); }; n.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === n) { e.preventDefault(); open(); } }; }
@@ -257,19 +261,24 @@ function maakChat(g) {
   };
   v.vul = () => {
     if (pop?.van && lijst.contains(pop.van)) { clearTimeout(v.straks); v.straks = setTimeout(v.vul, 300); return; } // niet verversen onder een open menu
-    const zicht = gr.berichten.filter(b => !b.verwijderd), uit = []; let vorige = null, stapel = null, dag = '', streep = false;
+    // Eerst de blokken bepalen, dan enkel maken wat nieuw is of veranderde. De rest van het gesprek blijft gewoon staan.
+    const zicht = gr.berichten.filter(b => !b.verwijderd), blokken = []; let vorige = null, blok = null, dag = '', streep = false;
+    const los = (sl, maak) => { blokken.push({ sl, maak }); vorige = null; };
     for (const b of zicht) {
-      const d = new Date(b.aangemaakt), dg = d.toDateString();
-      if (dg !== dag) { dag = dg; uit.push(el('div', 'chatdag', chatDag(d))); vorige = null; }
-      if (gr.vanaf && !streep && typeof b.id === 'number' && b.id > gr.vanaf && b.user_id !== gr.ik) { streep = true; uit.push(el('div', 'chatnieuw', el('span', '', 'Nieuw'))); vorige = null; }
+      const d = new Date(b.aangemaakt), dg = d.toDateString(), eigen = b.user_id === gr.ik;
+      if (dg !== dag) { dag = dg; const t = chatDag(d); los('dag' + t, () => el('div', 'chatdag', t)); }
+      if (gr.vanaf && !streep && typeof b.id === 'number' && b.id > gr.vanaf && !eigen) { streep = true; los('nieuw', () => el('div', 'chatnieuw', el('span', '', 'Nieuw'))); }
       if (!vorige || vorige.user_id !== b.user_id || d - new Date(vorige.aangemaakt) > 6e5) {
-        const eigen = b.user_id === gr.ik; stapel = el('div', 'bstapel', el('small', '', eigen ? uurVan(d) : `${gr.namen[b.user_id] || 'Iemand'} ${uurVan(d)}`));
-        uit.push(el('div', 'bgroep' + (eigen ? ' eigen' : ''), eigen ? null : persoon(b.user_id), stapel));
+        const l = [], kop = eigen ? uurVan(d) : `${gr.namen[b.user_id] || 'Iemand'} ${uurVan(d)}`; blok = { sl: kop, l };
+        blok.maak = () => { const stapel = el('div', 'bstapel', el('small', '', kop)); for (const x of l) { const st = bubbel(x); st.at(-1).dataset.laatste = x.id; stapel.append(...st); } return el('div', 'bgroep' + (eigen ? ' eigen' : ''), eigen ? null : persoon(b.user_id), stapel); };
+        blokken.push(blok);
       }
-      const stukken = bubbel(b); stukken.at(-1).dataset.laatste = b.id; stapel.append(...stukken); vorige = b;
+      blok.l.push(b); blok.sl += '|' + JSON.stringify([b.id, b.tekst, !!b.wacht, bijlagenVan(b).map(x => x.id), gr.bstG === g.id]); vorige = b;
     }
-    if (!uit.length) uit.push(gr.bewaard[g.id] ? el('div', 'chatleeg', groepRond(g, 'groot'), el('b', '', 'Nog geen berichten'), (gr.leden[g.id] || []).length < 2 ? el('p', '', 'Je zit hier nog alleen. Deel de code, dan kunnen anderen erbij.') : el('p', '', 'Zeg als eerste iets.'), (gr.leden[g.id] || []).length < 2 ? knop('knop', () => codeVenster(g), 'Deel de code') : null) : el('div', 'gskel chatskel', el('i'), el('i'), el('i')));
-    const was = lijst.scrollTop; lijst.replaceChildren(...uit); v.stand(); v.bekend = gr.bewaard[g.id] ? new Set(zicht.map(b => b.id)) : null;
+    const alleen = (gr.leden[g.id] || []).length < 2;
+    if (!blokken.length) los('leeg' + !!gr.bewaard[g.id] + alleen, () => gr.bewaard[g.id] ? el('div', 'chatleeg', groepRond(g, 'groot'), el('b', '', 'Nog geen berichten'), alleen ? el('p', '', 'Je zit hier nog alleen. Deel de code, dan kunnen anderen erbij.') : el('p', '', 'Zeg als eerste iets.'), alleen ? knop('knop', () => codeVenster(g), 'Deel de code') : null) : el('div', 'gskel chatskel', el('i'), el('i'), el('i')));
+    const er = new Map([...lijst.children].map(n => [n._sl, n])), uit = blokken.map(({ sl, maak }) => { const n = er.get(sl) || maak(); er.delete(sl); n._sl = sl; return n; });
+    const was = lijst.scrollTop; zetKinderen(lijst, uit); v.stand(); v.bekend = gr.bewaard[g.id] ? new Set(zicht.map(b => b.id)) : null;
     lijst.scrollTop = v.onder ? lijst.scrollHeight : was; if (v.onder) gelezen();
   };
   laadBerichten(g.id).then(() => { gr.bstG = g.id; v.bekend = null; gr.bewaard[g.id] = gr.berichten; v.vul(); }, e => { gr.bewaard[g.id] ||= []; meldFout('Berichten laden mislukt: ' + e.message); });
@@ -318,11 +327,11 @@ function chatActies(b, g) {
 // ---------- organiseren ----------
 const planLaadt = g => {
   if (grPlan.g === g.id && grPlan.klaar) return null;
-  if (grPlan.bezig !== g.id) { const eerste = grPlan.g !== g.id; if (eerste) grPlan = { g: g.id, taken: [], voorstellen: [], links: [], notities: [], klaar: false, leeg: true }; grPlan.bezig = g.id; laadPlan(g.id).then(() => isSamen() && verversPaneel(), e => { grPlan.klaar = true; grPlan.bezig = null; meldFout('Laden mislukt: ' + e.message); }); }
+  if (grPlan.bezig !== g.id) { const eerste = grPlan.g !== g.id; if (eerste) grPlan = grPlannen[g.id] ? { ...grPlannen[g.id], klaar: false } : { g: g.id, taken: [], voorstellen: [], links: [], notities: [], klaar: false, leeg: true }; grPlan.bezig = g.id; const foto = () => JSON.stringify([grPlan.leeg, grPlan.taken, grPlan.voorstellen, grPlan.links, grPlan.notities, gr.bst]), was = foto(); laadPlan(g.id).then(() => isSamen() && foto() !== was && verversPaneel(), e => { grPlan.klaar = true; grPlan.bezig = null; meldFout('Laden mislukt: ' + e.message); }); }
   return grPlan.leeg ? [el('div', 'gskel', el('i'), el('i'), el('i'))] : null;
 };
 // Enkel het paneel vervangen, zodat de chat en je tekst blijven staan.
-function verversPaneel() { const p = document.querySelector('.gpaneel'); if (gr.vak?.tekst.isConnected && document.activeElement === gr.vak.tekst && p) { const g = gr.lijst.find(x => x.id === gr.open); if (g) p.replaceChildren(p.firstChild, ...({ plan: planDelen, bestanden: bestandDelen, leden: ledenDelen }[samenPaneel](g))); balken(); } else teken(); }
+function verversPaneel() { const p = document.querySelector('.gpaneel'); if (p) { vergeet(); const g = gr.lijst.find(x => x.id === gr.open); if (g) p.replaceChildren(p.firstChild, ...({ plan: planDelen, bestanden: bestandDelen, leden: ledenDelen }[samenPaneel](g))); balken(); } else teken(); }
 const hoofdMoment = o => grMoment(o).replace(/^./, c => c.toUpperCase()).replace(/\./g, '');
 const plusKnop = (t, f) => knop('deelknop', f, '+ ' + t);
 function planDelen(g) {

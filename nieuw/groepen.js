@@ -58,7 +58,7 @@ async function grBewaar(rijen, extra = {}) {
 async function laadBestanden(id) {
   const { data, error } = await db.from('groep_bestanden').select('id,groep_id,door,naam,pad,grootte,mime,bericht_id,taak_id,aangemaakt').eq('groep_id', id).order('aangemaakt', { ascending: false }).limit(500);
   if (error) throw new Error(error.message);
-  if (gr.open === id) { gr.bst = data; gr.bstG = id; }
+  (gr.bstBewaard ||= {})[id] = data; if (gr.open === id) { gr.bst = data; gr.bstG = id; }
 }
 async function grUrl(b, download) {
   const k = b.pad + (download ? '#d' : ''), nu = Date.now();
@@ -119,6 +119,7 @@ async function blokkeer(u) {
 
 
 // ---------- planner: taken, afspraken (stemmen) en links ----------
+const grPlannen = {}, grBeelden = new Map(); // wat al geladen is, staat er meteen weer
 var grPlan = { g: null, taken: [], voorstellen: [], links: [], klaar: false };
 var grAgendaItems = [];
 const grDatum = d => d ? new Date(d.length > 10 ? d : d + 'T12:00').toLocaleDateString('nl-BE', { weekday: 'short', day: 'numeric', month: 'short' }) : '';
@@ -149,7 +150,7 @@ async function laadPlan(id) {
     db.from('gedeelde_notities').select('id,door,vak,titel,tekst,modus,bijgewerkt,bijgewerkt_door').eq('groep_id', id).order('bijgewerkt', { ascending: false })]);
   if (t.error || v.error || l.error || n.error) throw new Error((t.error || v.error || l.error || n.error).message);
   if (gr.open !== id) return;
-  grPlan = { g: id, taken: t.data, voorstellen: v.data, links: l.data, notities: n.data, klaar: true, bezig: null };
+  grPlan = grPlannen[id] = { g: id, taken: t.data, voorstellen: v.data, links: l.data, notities: n.data, klaar: true, bezig: null };
 }
 const grWeg = async (tabel, id) => { if (!await bevestig('Verwijderen?')) return; doe(async () => { const { error } = await db.from(tabel).delete().eq('id', id); if (error) throw error; await laadPlan(gr.open); await laadGroepAgenda(); }); };
 const kanWeg = (g, x) => x.door === gr.ik || g.eigenaar === gr.ik;
@@ -211,7 +212,8 @@ function bewerkGedeeld(g, n) {
   });
 }
 function grFoto(b, klein) {
-  const i = el('img', ''); i.alt = b.naam; i.loading = 'lazy'; i.onload = () => { k.classList.remove('laadt_'); const v = gr.vak; if (v?.onder && v.lijst.contains(i)) v.lijst.scrollTop = v.lijst.scrollHeight; };
-  const k = knop('fotostuk laadt_' + (klein ? ' klein_' : ''), () => grToonFoto(b, i), i), mis = () => { k.classList.remove('laadt_'); k.replaceChildren(el('span', '', b.naam)); }; i.onerror = mis; k.setAttribute('aria-label', 'Open foto ' + b.naam); k.dataset.foto = b.id;
-  grUrl(b).then(u => { i.src = u; }, mis); return k;
+  const sl = b.id + (klein ? 'k' : ''), oud = grBeelden.get(sl), klaar = oud?.complete && oud.naturalWidth; // hetzelfde beeld opnieuw gebruiken: dan flikkert het niet
+  const i = klaar ? oud : el('img', ''); i.alt = b.naam; if (!klaar) { i.loading = 'lazy'; grBeelden.set(sl, i); } i.onload = () => { k.classList.remove('laadt_'); const v = gr.vak; if (v?.onder && v.lijst.contains(i)) v.lijst.scrollTop = v.lijst.scrollHeight; };
+  const k = knop('fotostuk' + (klaar ? '' : ' laadt_') + (klein ? ' klein_' : ''), () => grToonFoto(b, i), i), mis = () => { k.classList.remove('laadt_'); k.replaceChildren(el('span', '', b.naam)); }; i.onerror = mis; k.setAttribute('aria-label', 'Open foto ' + b.naam); k.dataset.foto = b.id;
+  if (!klaar) grUrl(b).then(u => { i.src = u; }, mis); return k;
 }

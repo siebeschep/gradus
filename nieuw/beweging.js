@@ -23,6 +23,12 @@ function groeiUit(doel) {
   doel.animate([{ opacity: 0, transform: `translate(${dx}px,${dy}px) scale(${s})` }, { opacity: 1, offset: .45 }, { opacity: 1, transform: 'none' }], { duration: 280, easing: GLAD });
 }
 
+// Zet de kinderen van een vak goed zonder aan te raken wat al klopt: wat blijft staan, flikkert niet en verliest zijn plaats niet.
+function zetKinderen(vak, nieuw) {
+  const blijft = new Set(nieuw); for (const c of [...vak.childNodes]) if (!blijft.has(c)) c.remove();
+  let bij = vak.firstChild; for (const n of nieuw) if (n === bij) bij = bij.nextSibling; else vak.insertBefore(n, bij);
+}
+
 // ---------- rollende cijfers: enkel de cijfers die veranderen, rollen naar hun nieuwe waarde ----------
 function rol(n, oud, nieuw) {
   if (rustig() || !n?.animate || oud === nieuw || !/\d/.test(nieuw)) return;
