@@ -126,7 +126,7 @@ function agendaZij() {
   if (b === 'week') uit.push(['Tonen', v('Lessen', 'les', '#fff'), v('Toetsen', 'toets', 'var(--koraal)'), v('Taken', 'taak', 'var(--geel)'), v('Afspraken', 'afspraak', 'var(--blauw)'), leerVink()].filter(Boolean));
   else if (b === 'maand') uit.push(['Tonen', v('Toetsen', 'toets', 'var(--koraal)'), v('Taken', 'taak', 'var(--geel)'), v('Afspraken', 'afspraak', 'var(--blauw)'), leerVink()].filter(Boolean));
   else if (b === 'lijst') uit.push(['Tonen', v('Toetsen', 'toets', 'var(--koraal)'), v('Taken', 'taak', 'var(--geel)'), v('Wat klaar is', 'klaar', '#fff')]);
-  else { const p = leerPlan(), o = (naam, s) => zijVink(naam, p[s], w => { inst.leerplan = { ...p, [s]: w }; teken(); doe(() => bewaarInst({ leerplan: inst.leerplan })); }, 'rustig_'); uit.push(['Leerblokken', o('Weekend mag ook', 'weekend'), o('Nooit na 21:00', 'laat'), o('Pauze ertussen', 'pauze')]); }
+  else { const p = leerPlan(), o = (naam, s) => zijVink(naam, p[s], w => { inst.leerplan = { ...p, [s]: w }; teken(); doe(() => bewaarInst({ leerplan: inst.leerplan })); }, 'rustig_'); uit.push(['Leerblokken', o('Weekend mag ook', 'weekend'), o('Nooit na 21:00', 'laat'), o('Pauze ertussen', 'pauze'), ...(BEKIJK ? [] : plannerExtra())]); }
   return uit;
 }
 

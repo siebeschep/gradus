@@ -185,9 +185,12 @@ function leerKaart(t) {
 // Wat je met heel de planner kan doen, staat in de kop. Zo blijft de week eronder vrij.
 function plannerKnoppen() {
   const teDoen = leerTaken().filter(t => dag0(t.van) > dag0(new Date())), nog = teDoen.reduce((a, t) => a + nogPlannen(t), 0), komend = leerBlokken().filter(l => blokStaat(l) === 'komt').length;
-  const wis = () => zetBlokken(inst.leerblokken.filter(l => !leerBlokken().some(q => q.id === l.id && blokStaat(q) === 'komt')), 'Alles gewist.');
-  const meer = knop('rondknop planmeer', () => { if (pop?.van === meer) return sluitPop(); openMenu(meer.getBoundingClientRect(), [['Hoe werkt dit?', () => rondleiding(true)], komend && ['Alles wissen wat nog komt', wis, true]], meer); }, ikoon('M5.500 12h.1M12 12h.1M18.500 12h.1')); meer.setAttribute('aria-label', 'Meer over de planner'); meer.setAttribute('aria-haspopup', 'menu');
-  return { nog, komend, knoppen: [nog >= 5 ? knop('nupil planauto', () => planLeren(teDoen), 'Plan voor mij') : null, meer] };
+  return { nog, komend, knoppen: [nog >= 5 ? knop('nupil planauto', () => planLeren(teDoen), 'Plan voor mij') : null] };
+}
+// Zelden nodig, dus stil onderaan de zijbalk.
+function plannerExtra() {
+  const komt = leerBlokken().filter(l => blokStaat(l) === 'komt').map(l => l.id);
+  return [komt.length ? knop('zijkeus stil_', () => zetBlokken(inst.leerblokken.filter(l => !komt.includes(l.id)), 'Alles gewist.'), ikoon('M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13'), 'Planning wissen') : null, knop('zijkeus stil_ planhulp', () => rondleiding(true), ikoon('M12 4a8 8 0 100 16 8 8 0 000-16M9.800 9.800a2.300 2.300 0 114 1.600c-.9.8-1.800 1.200-1.800 2.300M12 16.300h.1'), 'Hoe werkt dit?')].filter(Boolean);
 }
 function plannerBeeld() {
   const taken = leerTaken(), start = weekStart(), p = leerPlan(), dagen = Array.from({ length: 7 }, (_, i) => plusDagen(start, i)).filter(d => p.weekend || d.getDay() % 6 || leerBlokken().some(l => +dag0(l.van) === +d)), mijn = leerBlokken(), eindWeek = plusDagen(start, 7), hier = mijn.filter(l => new Date(l.van) >= start && new Date(l.van) < eindWeek);
@@ -266,7 +269,7 @@ function rondleiding(opnieuw) {
     { bij: () => kaart_ || zoekt('.planlinks'), titel: 'Je toetsen', tekst: 'Hier staat elke toets die eraan komt, met hoeveel je nog moet inplannen. Klik op een toets om te kiezen hoelang je wil leren, of om ze te splitsen in delen.' },
     { bij: () => veld, mee: kaart_, hoek: true, titel: 'Sleep een toets naar je week', tekst: 'Laat ze los op een vrij moment. Grijs is bezet: school of een afspraak.', demo: 'sleep' },
     { bij: () => doelKol, titel: 'Kies zelf hoelang', tekst: 'Trek onderaan aan een blok om het langer of korter te maken. Klik erop om het uur te veranderen of het weg te halen.', demo: 'rek' },
-    { bij: () => document.querySelector('.planauto') || document.querySelector('.planmeer'), titel: 'En dan?', tekst: 'Op het moment zelf staat het blok op Vandaag, met een startknop. Sla je het over, dan zoekt Gradus met één klik een ander moment. Geen zin om te slepen? Kies dan Plan voor mij, bovenaan.' }];
+    { bij: () => document.querySelector('.planauto') || document.querySelector('.bladeren'), titel: 'En dan?', tekst: 'Op het moment zelf staat het blok op Vandaag, met een startknop. Sla je het over, dan zoekt Gradus met één klik een ander moment. Geen zin om te slepen? Kies dan Plan voor mij, bovenaan.' }];
   const d = el('dialog', 'rondleiding'), gat = el('div', 'rondgat'), tegel_ = el('div', 'rondkaart'), spook = el('div', 'ronddemo'); let nr = 0, anim = [];
   d.setAttribute('aria-labelledby', 'rondtitel'); spook.style.background = kleur; spook.style.color = op; spook.setAttribute('aria-hidden', 'true');
   const klaar = () => { anim.forEach(a => a.cancel()); d.close(); d.remove(); removeEventListener('resize', toon); if (!inst.plannergezien) bewaarInst({ plannergezien: true }).catch(() => {}); };

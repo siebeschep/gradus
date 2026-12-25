@@ -102,20 +102,22 @@ const vakVolgorde = c => vakSorteer === 'az' ? c.vakken : [...c.vakken].sort((a,
 const inWoorden = p => !!p.score && !leesScore(p.score) && p.score.length > 7;
 const laatstePunt = v => { const l = opDatum(v.eigen); return l.find(p => leesScore(p.score)) || l.find(p => p.score); };
 // De naam staat twee keer: gewoon op de lege baan, en in de vakkleur waar de balk loopt. Zo blijft hij altijd leesbaar.
-function vakBalk(naam, procent, onder, doel) {
+function vakBalk(naam, procent, onder) {
   const kleur_ = kleurVan(naam), laag = klas => el('span', 'balklaag ' + klas, vakTegel(naam, klas === 'leeg_'), el('span', 'groei', el('b', '', kortVak(naam)), onder ? el('span', '', onder) : null));
   const vol = laag('vol_'), n = vakKleur(el('span', 'vakbalk', laag('leeg_'), vol), naam), p = Math.max(0, Math.min(100, procent || 0)); vol.setAttribute('aria-hidden', 'true');
   n.style.setProperty('--w', p + '%'); if (!p) vol.hidden = true;
-  if (doel) { const d = el('i', 'doelstreep' + (doel < p ? ' op_' : '')); d.style.left = Math.min(100, doel) + '%'; n.append(d); }
   return n;
 }
+// Je doel staat in woorden naast het vak: gehaald, of hoeveel er nog bij moet.
+const tekortDoel = (nu, doel) => Math.max(1, Math.round(doel) - Math.round(nu));
+const doelStand = (nu, doel) => nu >= doel ? el('span', 'groen_ doelok', teken_('vink'), 'doel') : el('span', 'rood_', `nog ${tekortDoel(nu, doel)}%`);
 function vakRij(v) {
   const p = laatstePunt(v), nieuw = v.eigen.filter(isNieuw).length, al = alarmVak(v), d = verandering(vakVerloop(v)), doel = doelVak(v.naam);
   const k = knop('vakrij_' + (!smal() && v.naam === gekozenVak ? ' gekozen' : ''), () => { v.eigen.length || smal() ? openVak(v.naam) : (gekozenVak = v.naam, teken()); },
-    vakBalk(v.naam, v.totaal, p ? `${nieuw ? 'Nieuw: ' : smal() ? 'Laatste: ' : ''}${p.score}${smal() || !p.titel ? '' : ' ' + (/^\p{Lu}\p{Ll}/u.test(p.titel) ? p.titel.charAt(0).toLowerCase() + p.titel.slice(1) : p.titel)}` : 'Telt nog niet mee', doel),
-    el('span', 'vakgetal', el('b', al === 'tekort' ? 'rood_' : '', pct(v.totaal)), al === 'tekort' ? el('span', 'rood_', 'tekort') : d ? el('span', d.n > 0 ? 'groen_' : d.n < 0 ? 'rood_' : '', verschilTekst(d.n)) : null));
+    vakBalk(v.naam, v.totaal, p ? `${nieuw ? 'Nieuw: ' : smal() ? 'Laatste: ' : ''}${p.score}${smal() || !p.titel ? '' : ' ' + (/^\p{Lu}\p{Ll}/u.test(p.titel) ? p.titel.charAt(0).toLowerCase() + p.titel.slice(1) : p.titel)}` : 'Telt nog niet mee'),
+    el('span', 'vakgetal', el('b', al === 'tekort' ? 'rood_' : '', pct(v.totaal)), al === 'tekort' ? el('span', 'rood_', 'tekort') : doel && v.totaal !== null ? doelStand(v.totaal, doel) : d ? el('span', d.n > 0 ? 'groen_' : d.n < 0 ? 'rood_' : '', verschilTekst(d.n)) : null));
   k.dataset.flip = 'v' + v.naam; k.setAttribute('aria-label', [vakKaal(v.naam), pct(v.totaal), al && ALARM[al].toLowerCase(), d && `${verschilTekst(d.n)} sinds ${d.maand}`, doel && `doel ${getal(doel)}%`, nieuw && 'nieuw punt'].filter(Boolean).join(', '));
-  if (d) k.dataset.tip = d.n ? `${verschilTekst(d.n)} sinds ${d.maand}` : `Gelijk met ${d.maand}`;
+  k.dataset.tip = [doel && v.totaal !== null && (v.totaal >= doel ? `Doel van ${getal(doel)}% gehaald` : `Doel ${getal(doel)}%, nog ${tekortDoel(v.totaal, doel)}% te gaan`), d && (d.n ? `${verschilTekst(d.n)} sinds ${d.maand}` : `gelijk met ${d.maand}`)].filter(Boolean).join(', '); if (!k.dataset.tip) delete k.dataset.tip;
   if (!smal() && v.naam === gekozenVak) k.setAttribute('aria-current', 'true');
   return k;
 }
@@ -411,7 +413,7 @@ function hogerKop() {
   return { titel: leeg_ ? 'Vakken' : `${getal(o.gemiddelde)} op 20`, sub: hVakken().length ? [`${getal(o.spBehaald)} van ${getal(o.spTotaal)} studiepunten`, o.tweedeZit && telTekst(o.tweedeZit, 'vak', 'vakken') + ' in 2e zit'].filter(Boolean).join(', ') : 'Nog geen vakken', delen: gsm ? periodeSeg() : null, knoppen: gsm ? [] : [periodeSeg()] };
 }
 function hogerRij(v) {
-  const s = hogerVak(v), k = knop('vakrij_', () => bewerk('hvak', v), vakBalk(v.naam, s.punt === null ? 0 : s.punt * 5, `${getal(s.sp)} SP, ${v.semester === 'jaar' ? 'jaarvak' : 'semester ' + v.semester}${s.zit2 !== null ? ', 2e zit' : ''}`, Number(v.doel) ? Number(v.doel) * 5 : null),
+  const s = hogerVak(v), k = knop('vakrij_', () => bewerk('hvak', v), vakBalk(v.naam, s.punt === null ? 0 : s.punt * 5, `${getal(s.sp)} SP, ${v.semester === 'jaar' ? 'jaarvak' : 'semester ' + v.semester}${s.zit2 !== null ? ', 2e zit' : ''}${Number(v.doel) ? ', doel ' + getal(Number(v.doel)) : ''}`),
     el('span', 'vakgetal', el('b', s.status === 'tweedezit' || s.status === 'nietgeslaagd' ? 'rood_' : '', punt20(s.punt)), el('span', s.status === 'geslaagd' ? 'groen_' : s.status === 'tweedezit' || s.status === 'nietgeslaagd' ? 'rood_' : '', s.status === 'open' ? 'open' : STATUS[s.status].toLowerCase())));
   k.setAttribute('aria-label', `${v.naam}, ${s.punt === null ? 'nog geen punt' : punt20(s.punt) + ' op 20'}, ${STATUS[s.status]}`); return k;
 }
