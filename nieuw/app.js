@@ -1020,13 +1020,14 @@ function vertaal(t) {
   return t;
 }
 let loginStap = 0, wachtOpWw = false, viaWachtwoord = false;
-function loginGeldig() { return loginStap === 0 || (loginStap === 1 ? $('email').checkValidity() && !!$('email').value.trim() : loginStap === 3 ? /^\d{6,10}$/.test($('code').value.trim()) : loginStap === 4 ? $('nieuwww').value.length >= 8 && $('nieuwww').value === $('herhaalww').value : !!$('wachtwoord').value); }
+function loginGeldig() { return loginStap === 0 || (loginStap === 1 ? $('email').validity.valid && !!$('email').value.trim() : loginStap === 3 ? /^\d{6,10}$/.test($('code').value.trim()) : loginStap === 4 ? $('nieuwww').value.length >= 8 && $('nieuwww').value === $('herhaalww').value : !!$('wachtwoord').value); }
 function toonLoginStap(n, focus) {
   loginStap = n;
-  document.querySelectorAll('.lstap').forEach(d => { const aan = +d.dataset.s === n; d.hidden = !aan; if (aan) { d.classList.remove('van-rechts'); void d.offsetWidth; d.classList.add('van-rechts'); } });
+  // Eerst het nieuwe veld kiezen en dan pas het oude verbergen: zo blijft het toetsenbord op je gsm open staan.
+  const nieuw = document.querySelector(`.lstap[data-s="${n}"]`); nieuw.hidden = false; if (focus && n) $(n === 1 ? 'email' : n === 3 ? 'code' : n === 4 ? 'nieuwww' : 'wachtwoord').focus({ preventScroll: true });
+  document.querySelectorAll('.lstap').forEach(d => { if (d !== nieuw) d.hidden = true; }); nieuw.classList.remove('van-rechts'); void nieuw.offsetWidth; nieuw.classList.add('van-rechts'); $('aanmelden').scrollTop = 0;
   $('lmerk').hidden = n === 0 || n === 4; 
   $('loginstatus').textContent = ''; loginKnop();
-  if (focus && n) setTimeout(() => $(n === 1 ? 'email' : n === 3 ? 'code' : n === 4 ? 'nieuwww' : 'wachtwoord').focus(), 60);
 }
 $('lterug').onclick = () => toonLoginStap(loginStap === 3 ? 1 : loginStap - 1, true);
 // Een grijze knop zegt zelf wat er nog ontbreekt.

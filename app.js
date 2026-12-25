@@ -1922,7 +1922,7 @@ function vertaal(t) {
   return t;
 }
 let loginStap = 0, wachtOpWw = false, viaWachtwoord = false;
-function loginGeldig() { return loginStap === 0 || (loginStap === 1 ? $('email').checkValidity() && !!$('email').value.trim() : loginStap === 3 ? /^\d{6,10}$/.test($('code').value.trim()) : loginStap === 4 ? $('nieuwww').value.length >= 8 && $('nieuwww').value === $('herhaalww').value : !!$('wachtwoord').value); }
+function loginGeldig() { return loginStap === 0 || (loginStap === 1 ? $('email').validity.valid && !!$('email').value.trim() : loginStap === 3 ? /^\d{6,10}$/.test($('code').value.trim()) : loginStap === 4 ? $('nieuwww').value.length >= 8 && $('nieuwww').value === $('herhaalww').value : !!$('wachtwoord').value); }
 function toonLoginStap(n, focus) {
   loginStap = n;
   document.querySelectorAll('.lstap').forEach(d => { const aan = +d.dataset.s === n; d.hidden = !aan; if (aan) { d.classList.remove('van-rechts'); void d.offsetWidth; d.classList.add('van-rechts'); } });

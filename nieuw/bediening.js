@@ -167,7 +167,7 @@ function toonVeldFout(i, tekst) {
   if (!al) vak === i ? i.after(f) : vak.append(f);
   i.setAttribute('aria-invalid', 'true'); i.setAttribute('aria-describedby', f.id);
 }
-document.addEventListener('input', e => { const i = e.target; if (!i.validity) return; i.dataset.aan = '1'; if (i.getAttribute('aria-invalid') && i.validity.valid) toonVeldFout(i, ''); }, true);
+document.addEventListener('input', e => { const i = e.target; if (!i.validity) return; i.dataset.aan = '1'; if (i.getAttribute('aria-invalid')) toonVeldFout(i, ''); }, true); // typ je verder, dan verdwijnt de fout; pas als je het veld verlaat kijken we opnieuw
 document.addEventListener('focusout', e => { const i = e.target; if (i.matches?.('form input, form textarea') && i.dataset.aan && !i.closest('.chatvorm')) toonVeldFout(i, foutTekst(i)); });
 let eersteFout = null;
 document.addEventListener('invalid', e => {
@@ -224,7 +224,7 @@ function maakBlad(d) {
 }
 (() => {
   const vv = window.visualViewport; if (!vv) return;
-  const zet = () => { const kb = innerHeight - vv.height - vv.offsetTop; document.documentElement.classList.toggle('klavier', kb > 80); document.documentElement.style.setProperty('--kb', (kb > 80 ? Math.round(kb) : 0) + 'px'); };
+  const zet = () => { const kb = innerHeight - vv.height - vv.offsetTop; document.documentElement.classList.toggle('klavier', kb > 80); const s = document.documentElement.style; s.setProperty('--kb', (kb > 80 ? Math.round(kb) : 0) + 'px'); if (vv.scale < 1.02) { s.setProperty('--lh', Math.round(vv.height) + 'px'); s.setProperty('--lt', Math.max(0, Math.round(vv.offsetTop)) + 'px'); } };
   vv.addEventListener('resize', zet); vv.addEventListener('scroll', zet);
 })();
 
