@@ -3,6 +3,7 @@
 // Video's spelen af in dezelfde weergave. Een foto of video: { id, naam (van het bestand), video, titel, sub, src: () => Promise<adres>, acties: () => [[naam, doe, rood]] }
 const FOTOVEER = 'cubic-bezier(.22,1,.36,1)';
 const fotoKnop = (p, naam, f) => { const k = knop('fotoknop_', f, ikoon(p)); k.setAttribute('aria-label', naam); if (muis()) k.dataset.tip = naam; return k; };
+const GELUID = ['M4 9.500v5h3.500L12 19V5L7.500 9.500zM15.500 9a4 4 0 010 6M18 6.500a8 8 0 010 11', 'M4 9.500v5h3.500L12 19V5L7.500 9.500zM16 9.500l5 5M21 9.500l-5 5']; // aan, uit
 // Bewaren of delen op gsm, downloaden op laptop. nu(): { naam, blob: () => Promise<Blob> }
 function bewaarKnop(nu) {
   const deelt = navigator.canShare && !muis();
@@ -35,14 +36,14 @@ function toonFoto(lijst, id, klein) {
   let start = lijst[nr]?.video ? lijst[nr].id : null, spoelt = false, kaalTijd = 0;
   const videoMaat = (m, w, h) => { m._w = w; m._h = h; const ruim = matchMedia('(hover:hover) and (min-width:821px)').matches, s = Math.min((d.clientWidth - (ruim ? 176 : 0)) / w, (d.clientHeight - (ruim ? 190 : 0)) / h); m.style.width = Math.round(w * s) + 'px'; m.style.height = Math.round(h * s) + 'px'; };
   const PAUZE = 'M9 5v14M15 5v14', SPEEL = 'M8 5l11 7-11 7z', tijd_ = s => { s = Math.max(0, Math.floor(s || 0)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }, film = () => { const m = img(); return m?.tagName === 'VIDEO' ? m : null; };
-  const speel = () => { const m = film(); if (!m) return; m.paused ? m.play().catch(() => {}) : m.pause(); }, speelK = ic(SPEEL, 'Afspelen', speel), grootK = ic(SPEEL, 'Afspelen', speel), stilK = ic('M4 9.500v5h3.500L12 19V5L7.500 9.500zM15.500 9a4 4 0 010 6M18 6.500a8 8 0 010 11', 'Geluid uit', () => { const m = film(); if (m) m.muted = !m.muted; }), spoel = el('input'), van_ = el('span', '', '0:00'), tot_ = el('span', '', '0:00');
+  const speel = () => { const m = film(); if (!m) return; m.paused ? m.play().catch(() => {}) : m.pause(); }, speelK = ic(SPEEL, 'Afspelen', speel), grootK = ic(SPEEL, 'Afspelen', speel), stilK = ic(GELUID[0], 'Geluid uit', () => { const m = film(); if (m) m.muted = !m.muted; }), spoel = el('input'), van_ = el('span', '', '0:00'), tot_ = el('span', '', '0:00');
   Object.assign(spoel, { type: 'range', min: 0, max: 1000, value: 0 }); spoel.setAttribute('aria-label', 'Plaats in de video'); grootK.classList.add('videogroot'); grootK.tabIndex = -1; delete grootK.dataset.tip;
   spoel.oninput = () => { const m = film(); if (m?.duration) { spoelt = true; m.currentTime = spoel.value / 1000 * m.duration; toonBalk(); } }; spoel.onchange = () => { spoelt = false; };
   const videobalk = el('div', 'videobalk', speelK, van_, spoel, tot_, stilK); d.append(videobalk, grootK);
   function toonBalk() {
     const m = film(); videobalk.hidden = !m; grootK.hidden = !m || !m.paused || spoelt || vakken[nr].classList.contains('laadt_'); d.classList.toggle('film_', !!m); clearTimeout(kaalTijd); if (!m) return;
     const p = m.duration ? m.currentTime / m.duration : 0, t = m.paused ? 'Afspelen' : 'Pauzeren'; if (!spoelt) spoel.value = Math.round(p * 1000); spoel.style.setProperty('--deel', p * 100 + '%'); van_.textContent = tijd_(m.currentTime); tot_.textContent = tijd_(m.duration);
-    if (speelK.getAttribute('aria-label') !== t) { speelK.setAttribute('aria-label', t); if (muis()) speelK.dataset.tip = t; speelK.replaceChildren(ikoon(m.paused ? SPEEL : PAUZE)); } stilK.classList.toggle('uit_', m.muted); stilK.setAttribute('aria-label', m.muted ? 'Geluid aan' : 'Geluid uit');
+    if (speelK.getAttribute('aria-label') !== t) { speelK.setAttribute('aria-label', t); if (muis()) speelK.dataset.tip = t; speelK.replaceChildren(ikoon(m.paused ? SPEEL : PAUZE)); } const g = m.muted ? 'Geluid aan' : 'Geluid uit'; if (stilK.getAttribute('aria-label') !== g) { stilK.setAttribute('aria-label', g); if (muis()) stilK.dataset.tip = g; stilK.replaceChildren(ikoon(GELUID[+m.muted])); }
     if (m.paused) d.classList.remove('kaal_'); else if (!d.classList.contains('kaal_')) wachtKaal();
   }
   let laatstBewogen = performance.now(); const wachtKaal = () => { const rest = 2600 - (performance.now() - laatstBewogen); kaalTijd = setTimeout(() => { if (film() && !film().paused && !pop && !spoelt) d.classList.add('kaal_'); }, Math.max(60, rest)); };
