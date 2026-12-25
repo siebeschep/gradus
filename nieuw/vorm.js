@@ -116,10 +116,10 @@ function tekenKop() {
 // De balk van het venster: op gsm de kleur van de kop, op laptop gewoon wit of zwart zoals het thema.
 let kopEcht = '#FFC629';
 // Is de app zelf niet te zien (aanmelden, eerste instelling), dan is er geen gekleurde kop en neemt de balk de achtergrond over.
-const zonderKop = () => document.getElementById('app').hidden || document.getElementById('instel').open;
-function balkKleur() { document.documentElement.classList.toggle('kaal', zonderKop()); const k = smal() && !zonderKop() ? nfRand || kopEcht : getComputedStyle(document.documentElement).getPropertyValue('--grond').trim(); document.querySelectorAll('meta[name=theme-color]').forEach(m => { if (m.content !== k) m.content = k; }); randKleur(k); }
+const zonderKop = () => document.getElementById('app').hidden || !document.getElementById('aanmelden').hidden;
+function balkKleur() { const z = zonderKop(), vol = z && typeof pod !== 'undefined' && (smal() || pod.vorm !== 'stap'); const k = vol ? pod.balk : smal() && !z ? nfRand || kopEcht : getComputedStyle(document.documentElement).getPropertyValue('--grond').trim(); document.querySelectorAll('meta[name=theme-color]').forEach(m => { if (m.content !== k) m.content = k; }); randKleur(k); }
 new MutationObserver(balkKleur).observe(document.documentElement, { attributes: true, attributeFilter: ['data-thema'] });
-for (const [id, wat] of [['app', 'hidden'], ['instel', 'open']]) new MutationObserver(balkKleur).observe(document.getElementById(id), { attributes: true, attributeFilter: [wat] });
+for (const [id, wat] of [['app', 'hidden'], ['aanmelden', 'hidden']]) new MutationObserver(balkKleur).observe(document.getElementById(id), { attributes: true, attributeFilter: [wat] });
 for (const q of ['(prefers-color-scheme:dark)', '(max-width:820px)']) matchMedia(q).addEventListener('change', balkKleur);
 // De strook waar iOS de kleur van de statusbalk van overneemt. iOS onthoudt de kleur van een element, dus bij een andere kleur komt er een nieuw.
 // Meteen, niet na de animatie van de kop: iOS mengt zelf nog een tiende seconde.
@@ -136,3 +136,5 @@ document.addEventListener('pointerdown', e => { laatsteTik = { x: e.clientX, y: 
 function eersteKeer(wat) {
   const s = 'gradus-gezien-' + wat; try { if (localStorage.getItem(s)) return false; localStorage.setItem(s, '1'); return true; } catch (_) { return false; }
 }
+const CHEVRON = 'M15 5l-7 7 7 7';
+function ronderug(actie) { const b = knop('terugrond', actie, ikoon(CHEVRON)); b.setAttribute('aria-label', 'Terug'); return b; }

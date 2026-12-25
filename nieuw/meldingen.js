@@ -117,15 +117,5 @@ function volgStartMelding() {
 // ---------- voorkeuren ----------
 const opBeginscherm = () => !(installStappen() && /iPhone|iPad/.test(navigator.userAgent));
 // Voor het instelscherm van de eerste keer.
-function meldStap() {
-  const uit = [el('p', '', 'Krijg een seintje voor taken, toetsen en examens, je boekentas, nieuwe punten en berichten, je studiemoment en een weekoverzicht.')];
-  if (!opBeginscherm()) uit.push(el('p', 'mut', 'Op iPhone en iPad kan dit enkel in de app op je beginscherm. Daar zet je ze aan bij Profiel → Meldingen.'));
-  else if (!kanPush()) uit.push(el('p', 'mut', 'Deze browser ondersteunt geen pushmeldingen.'));
-  else if (Notification.permission === 'denied') uit.push(el('p', 'mut', 'Meldingen zijn geblokkeerd. Zet ze aan bij de instellingen van je toestel.'));
-  else if (pushAan) uit.push(el('p', 'klaarregel', '✓ Meldingen staan aan'));
-  else uit.push(el('div', 'knoppen', knop('knop', async () => { await zetPushAan(); tekenInstel(0); }, 'Meldingen aanzetten')),
-    el('p', 'mut', 'Wat en wanneer kies je later bij Profiel.'));
-  return uit;
-}
 // Elk kwartier van 6 tot 23 uur: een eigen uurveld past op iPhone niet netjes.
 const UREN = Array.from({ length: 69 }, (_, i) => `${String(6 + Math.floor(i / 4)).padStart(2, '0')}:${String(i % 4 * 15).padStart(2, '0')}`);

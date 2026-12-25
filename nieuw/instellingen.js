@@ -140,19 +140,9 @@ const IPAGINA = {
   },
   berekening() {
     if (isHoger()) return [el('div', 'iuitleg ilang', ...hogerUitleg())];
-    const dw = el('div', 'bdw', el('b', ''), el('span', '', 'Dagelijks werk')), pw = el('div', 'bpw', el('b', ''), el('span', '', 'Proefwerken')), r = el('input', ''), nuT = el('b', 'iscore'), jaarT = el('b', 'iscore'), school = schoolVan(inst.school); Object.assign(r, { type: 'range', min: 0, max: 100, step: 5, value: inst.aandeel }); r.setAttribute('aria-label', 'Aandeel dagelijks werk');
-    const vlak = el('div', 'bvlak', el('i', 'bl'), el('i', 'br'), el('i', 'bgreep')), balk = el('div', 'bbalk', el('div', 'bnamen', dw, pw), el('div', 'bspoor', vlak, r)), reken = () => { const p = periode; try { nuT.textContent = cijfers().totaal === null ? '–' : pct(cijfers().totaal); periode = ''; jaarT.textContent = cijfers().totaal === null ? '–' : pct(cijfers().totaal); } finally { periode = p; } };
-    const plek = x => { vlak.style.setProperty('--a', x); vlak.classList.toggle('nul_', x < 1); vlak.classList.toggle('vol_', x > 99); }, tekst_ = () => { const a = +r.value; dw.firstChild.textContent = a + '%'; pw.firstChild.textContent = 100 - a + '%'; if (norm) norm.hidden = a === school.dw; }, toon = () => { tekst_(); plek(+r.value); };
-    // Slepen volgt je vinger vloeiend; het getal gaat per 5 en bij loslaten schuift de grens mooi op zijn plaats.
-    const spoor = balk.lastChild; spoor.onpointerdown = e => {
-      if (e.button) return; e.preventDefault(); spoor.setPointerCapture(e.pointerId); const k = spoor.getBoundingClientRect(), op = k.left + k.width * r.value / 100, mis = Math.abs(e.clientX - op) < 26 ? e.clientX - op : 0, begin = r.value;
-      const beweeg = ev => { const x = Math.max(0, Math.min(100, (ev.clientX - mis - k.left) / k.width * 100)); plek(x); const v = String(Math.round(x / 5) * 5); if (v !== r.value) { r.value = v; tekst_(); inst.aandeel = +v; vergeet(); reken(); } };
-      if (mis || Math.abs(e.clientX - op) < 26) vlak.classList.add('sleept'); else { beweeg(e); setTimeout(() => spoor.hasPointerCapture(e.pointerId) && vlak.classList.add('sleept'), 220); }
-      const los = () => { spoor.onpointermove = spoor.onpointerup = spoor.onpointercancel = null; vlak.classList.remove('sleept'); toon(); if (r.value !== begin) r.onchange(); }; spoor.onpointermove = beweeg; spoor.onpointerup = spoor.onpointercancel = los;
-    };
-    const norm = school?.dw >= 0 && school?.dw !== null && school?.dw !== undefined ? el('div', 'inorm', el('span', 'groei', normaal(school)), iknop('Neem over', () => { r.value = school.dw; toon(); r.onchange(); })) : null;
-    r.oninput = () => { toon(); inst.aandeel = +r.value; vergeet(); reken(); }; r.onchange = () => { inst.aandeel = +r.value; vergeet(); reken(); stilBewaar({ aandeel: +r.value }); }; toon(); reken();
-    return [balk, el('p', 'iuitleg', 'Sleep de grens. Zo telt elk vak. Nog geen proefwerk? Dan telt enkel dagelijks werk.'), norm, deel('Dit wordt je totaal', '', el('div', 'itels twee_', itel(nuT, periode && periode !== 'jaar' ? 'Semester ' + periode : 'Nu', 'Elk vak telt even zwaar'), itel(jaarT, 'Heel het jaar', 'Semester 1 en 2 samen')))];
+    const nuT = el('b', 'iscore'), jaarT = el('b', 'iscore'), school = schoolVan(inst.school), reken = () => { const p = periode; try { nuT.textContent = cijfers().totaal === null ? '–' : pct(cijfers().totaal); periode = ''; jaarT.textContent = cijfers().totaal === null ? '–' : pct(cijfers().totaal); } finally { periode = p; } };
+    const v = verdeelBalk(inst.aandeel, x => { inst.aandeel = x; vergeet(); reken(); if (norm) norm.hidden = x === school.dw; }, x => stilBewaar({ aandeel: x })), norm = school?.dw !== null && school?.dw !== undefined ? el('div', 'inorm', el('span', 'groei', normaal(school)), iknop('Neem over', () => v.zet(school.dw))) : null; if (norm) norm.hidden = inst.aandeel === school.dw; reken();
+    return [v.balk, el('p', 'iuitleg', 'Sleep de grens. Zo telt elk vak. Nog geen proefwerk? Dan telt enkel dagelijks werk.'), norm, deel('Dit wordt je totaal', '', el('div', 'itels twee_', itel(nuT, periode && periode !== 'jaar' ? 'Semester ' + periode : 'Nu', 'Elk vak telt even zwaar'), itel(jaarT, 'Heel het jaar', 'Semester 1 en 2 samen')))];
   },
   vandaag() {
     const lijst_ = el('div', 'ilijst isorteer'), bewaar = () => { const w = { ...inst.vandaag, volgorde: [...lijst_.children].map(n => n.dataset.k), uit: [...vandaagWeg()], aan: true }; inst.vandaag = w; stilBewaar({ vandaag: w }); toonVoor(); }, weg = vandaagWeg(), voor = el('div', 'vvoor'), toonVoor = () => { if (!smal()) voor.replaceChildren(el('i', 'vvkop'), el('div', 'vvkol', ...vandaagVerdeel(vandaagDelen(), 3).map(k => el('div', '', ...k.map(d => { const n = el('span', '', VNAAM()[d.dataset.deel]); n.style.setProperty('--h', Math.min(6, vandaagHoog(d))); return n; }))))); };
@@ -187,9 +177,8 @@ const IPAGINA = {
     return [jaarBalk(), el('p', 'iuitleg', 'Twee weken vooraf komt je examenrooster naar voren. Vanaf het eerste examen verdwijnen de gewone lessen en taken.'), l.length ? deel('Gepland', knop('deelknop', () => periodeVenster(), '+ Examenperiode'), el('div', 'ilijst glad_ dubbel_', ...l.map(p => rij_(icoonTegel('potlood'), p.naam || 'Examens', `${kort_(p.van)} tot en met ${kort_(p.tot)}${p.uit ? ', staat uit' : p.beheer ? ', van je school' : p.auto ? ', uit Smartschool' : ''}`, ikoon('M9 5l7 7-7 7'), () => periodeVenster(p))))) : ileeg('Geen examens gepland', 'Je school of Smartschool vult ze in, of je voegt ze zelf toe.', knop('knop klein', () => periodeVenster(), '+ Examenperiode'))];
   },
   uitzicht() {
-    const kaartje = (w, naam) => { const b = knop('uthema t-' + (w || 'auto'), () => { if ((inst.thema || '') === w) return; doe(() => bewaarInst({ thema: w })); }, el('span', 'uscherm', el('i', ''), el('i', ''), el('i', ''), el('i', '')), el('b', '', naam)); b.setAttribute('aria-pressed', (inst.thema || '') === w); return b; };
     const seg = el('div', 'seg', ...[['', 'Volledig'], ['rustig', 'Rustig']].map(([w, t]) => { const b = knop('', () => doe(() => bewaarInst({ beweging: w })), t); b.setAttribute('aria-pressed', (inst.beweging || '') === w); return b; }));
-    return [ikol(deel('Thema', '', el('div', 'uthemas', kaartje('', 'Automatisch'), kaartje('licht', 'Licht'), kaartje('donker', 'Donker')), el('p', 'iuitleg', 'Automatisch volgt je toestel.')), deel('Beweging', '', seg, el('p', 'iuitleg', 'Rustig zet de animaties grotendeels uit.')))];
+    return [ikol(deel('Thema', '', themaKaartjes(() => inst.thema || '', w => doe(() => bewaarInst({ thema: w }))), el('p', 'iuitleg', 'Automatisch volgt je toestel.')), deel('Beweging', '', seg, el('p', 'iuitleg', 'Rustig zet de animaties grotendeels uit.')))];
   },
   account() {
     const klaar = heeftWachtwoord(), form = wachtwoordFormulier(), klap = nfKlap(false, form), w = iknop(klaar ? 'Wijzig' : 'Stel in', () => { const o = !klap.classList.contains('open'); klap.zet(o); if (o && muis()) setTimeout(() => form.querySelector('input[name=nieuw]').focus({ preventScroll: true }), 60); }); klap.id = 'wachtwoordkaart'; form.classList.add('iform');
@@ -213,4 +202,20 @@ function periodeVenster(p) {
   const N = nfVeld('Naam', nfTekst(naam, { maxLength: 60 }, w => { naam = w; })), T = datumRij('Laatste dag', '', tot, x => { tot = x; T.nfGoed?.(); }), V = datumRij('Eerste dag', '', van, x => { van = x; if (tot < van) { tot = van; T.zet(tot); } });
   vormVenster({ kleur: '#FF9E8A', titel: p ? 'Examenperiode' : 'Nieuwe periode', sub: p?.beheer ? 'Ingesteld door je school' : p?.auto ? 'Uit Smartschool' : 'Van jezelf', inhoud: [N, el('div', 'ilijst', V, T), nfSchakel('Gebruik deze periode', 'Zet uit als je geen examens hebt', mee, v => { mee = v; })],
     verwijder: p && !p.auto ? () => zet(null) : null, opslaan: () => !naam.trim() ? nfFout(N, 'Geef een naam.') : tot < van ? nfFout(T, 'De laatste dag ligt voor de eerste.') : zet({ sleutel: p?.sleutel || 'eigen-' + crypto.randomUUID(), naam: naam.trim(), van: dagSleutel(van), tot: dagSleutel(tot), uit: !mee, auto: !!p?.auto, beheer: !!p?.beheer }) });
+}
+
+// De verdeling tussen dagelijks werk en proefwerken: slepen volgt je vinger vloeiend, het getal gaat per 5 en bij loslaten schuift de grens op zijn plaats.
+function verdeelBalk(begin_, bij, klaar) {
+  const dw = el('div', 'bdw', el('b', ''), el('span', '', 'Dagelijks werk')), pw = el('div', 'bpw', el('b', ''), el('span', '', 'Proefwerken')), r = el('input', ''); Object.assign(r, { type: 'range', min: 0, max: 100, step: 5, value: begin_ }); r.setAttribute('aria-label', 'Aandeel dagelijks werk');
+  const vlak = el('div', 'bvlak', el('i', 'bl'), el('i', 'br'), el('i', 'bgreep')), balk = el('div', 'bbalk', el('div', 'bnamen', dw, pw), el('div', 'bspoor', vlak, r)), plek = x => { vlak.style.setProperty('--a', x); vlak.classList.toggle('nul_', x < 1); vlak.classList.toggle('vol_', x > 99); }, tekst_ = () => { dw.firstChild.textContent = +r.value + '%'; pw.firstChild.textContent = 100 - r.value + '%'; }, toon = () => { tekst_(); plek(+r.value); };
+  const spoor = balk.lastChild; spoor.onpointerdown = e => {
+    if (e.button) return; e.preventDefault(); spoor.setPointerCapture(e.pointerId); const k = spoor.getBoundingClientRect(), op = k.left + k.width * r.value / 100, mis = Math.abs(e.clientX - op) < 26 ? e.clientX - op : 0, was = r.value;
+    const beweeg = ev => { const x = Math.max(0, Math.min(100, (ev.clientX - mis - k.left) / k.width * 100)); plek(x); const v = String(Math.round(x / 5) * 5); if (v !== r.value) { r.value = v; tekst_(); bij(+v); } };
+    if (mis || Math.abs(e.clientX - op) < 26) vlak.classList.add('sleept'); else { beweeg(e); setTimeout(() => spoor.hasPointerCapture(e.pointerId) && vlak.classList.add('sleept'), 220); }
+    const los = () => { spoor.onpointermove = spoor.onpointerup = spoor.onpointercancel = null; vlak.classList.remove('sleept'); toon(); if (r.value !== was) klaar?.(+r.value); }; spoor.onpointermove = beweeg; spoor.onpointerup = spoor.onpointercancel = los;
+  };
+  r.oninput = () => { toon(); bij(+r.value); }; r.onchange = () => klaar?.(+r.value); toon(); return { balk, zet: v => { r.value = v; toon(); bij(+v); klaar?.(+v); } };
+}
+function themaKaartjes(nu, kies) {
+  const vak = el('div', 'uthemas'); vak.append(...[['', 'Automatisch'], ['licht', 'Licht'], ['donker', 'Donker']].map(([w, naam]) => { const b = knop('uthema t-' + (w || 'auto'), () => { if (nu() === w) return; kies(w); for (const x of vak.children) x.setAttribute('aria-pressed', x === b); }, el('span', 'uscherm', el('i', ''), el('i', ''), el('i', ''), el('i', '')), el('b', '', naam)); b.setAttribute('aria-pressed', nu() === w); return b; })); return vak;
 }

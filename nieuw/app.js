@@ -558,178 +558,6 @@ const NIVEAUS = { secundair: ['Secundair', 'Punten uit Smartschool, rooster en t
 const hogerUitleg = () => [el('p', '', el('b', '', 'Gemiddelde: '), 'op 20, elk vak weegt volgens zijn studiepunten. Een 2e zit vervangt de 1e.'),
   el('p', '', el('b', '', 'Geslaagd: '), 'vanaf 10/20. Een getolereerd vak vink je zelf aan, want die regels verschillen per opleiding.'),
   el('p', '', el('b', '', 'Studierendement: '), 'behaalde studiepunten ten opzichte van de vakken die al een punt hebben.')];
-let wizard = null; // { stap, w: de keuzes }
-function naStartNodig() { if (wizard && inst.ingesteld && !wizard.zelf) sluitInstel(); } // op een ander toestel al gedaan
-async function naStart() {
-  if (!geladen || $('installeer').open) return;
-  if (!inst.ingesteld || (!inst.school && scholen?.length) || inst.akkoord !== PRIVACY) return instellen();
-  if (!uitlegWeg()) await toonUitleg();
-}
-const normaal = s => `${s.afkorting || s.naam} rekent normaal ${s.dw}% dagelijks werk en ${100 - s.dw}% proefwerken.`;
-function kiesSchool(s) { wizard.w.school = s.id; if (s.dw !== null && s.dw !== undefined) wizard.w.aandeel = s.dw; }
-function schoolKeuze() {
-  const w = wizard.w;
-  if (!scholen) return [el('p', '', 'De lijst met scholen kon niet geladen worden. Je kan verder en je school later kiezen bij Profiel.')];
-  const lijstje = el('div', 'keuzes schoollijst');
-  const toon = () => {
-    const q = (wizard.zoek || '').trim().toLowerCase();
-    const l = scholen.filter(s => s.niveau === w.niveau && `${s.naam} ${s.afkorting} ${s.gemeente}`.toLowerCase().includes(q));
-    lijstje.replaceChildren(...l.map(s => { const k = knop('keus', () => { kiesSchool(s); toon(); }, el('b', '', s.naam), el('small', 'mut', [s.afkorting, s.gemeente, s.status === 'wacht' && 'wacht op goedkeuring'].filter(Boolean).join(' · '))); k.setAttribute('aria-pressed', w.school === s.id); return k; }));
-    if (!l.length) lijstje.append(leeg('Geen school gevonden.'));
-  };
-  const zoekv = el('input'); Object.assign(zoekv, { type: 'search', placeholder: 'Zoek op naam of gemeente', value: wizard.zoek || '', ariaLabel: 'Zoek je school' });
-  zoekv.oninput = () => { wizard.zoek = zoekv.value; toon(); };
-  toon();
-  return [zoekv, lijstje, el('div', 'nietbij', el('span', 'mut', 'Staat je school er niet bij?'), knop('knop stil', () => { wizard.nieuw = { naam: wizard.zoek || '', gemeente: '', dw: '' }; tekenInstel(1); }, '+ School toevoegen'))];
-}
-function schoolFormulier(hoger) {
-  const n = wizard.nieuw;
-  const veld = (sleutel, naam, extra) => { const i = el('input'); Object.assign(i, { value: n[sleutel], ...extra }); i.oninput = () => n[sleutel] = i.value; return el('label', '', naam, i); };
-  return [veld('naam', 'Naam van de school', { maxLength: 100 }), veld('gemeente', 'Gemeente', { maxLength: 60 }),
-    hoger ? null : veld('dw', 'Aandeel dagelijks werk in % (leeg als je het niet weet)', { type: 'number', min: 0, max: 100, inputMode: 'numeric' })];
-}
-async function voegSchoolToe(knopje, meld) {
-  const n = wizard.nieuw, niveau = wizard.w.niveau, naam = n.naam.trim(), dw = String(n.dw).trim() === '' ? null : Math.round(Number(n.dw));
-  if (naam.length < 2) return meld('Vul de naam van je school in.');
-  if (dw !== null && !(dw >= 0 && dw <= 100)) return meld('Het aandeel moet tussen 0 en 100 liggen.');
-  let s = scholen.find(x => x.niveau === niveau && x.naam.toLowerCase() === naam.toLowerCase());
-  if (!s) {
-    knopje.disabled = true;
-    const { data, error } = await db.from('scholen').insert({ naam, gemeente: n.gemeente.trim(), niveau, dw: niveau === 'secundair' ? dw : null }).select('id,naam,afkorting,gemeente,niveau,dw,status').single();
-    knopje.disabled = false;
-    if (error) return meld(/row-level security/i.test(error.message) ? 'Je hebt al vijf scholen die op goedkeuring wachten.' : 'Niet gelukt: ' + error.message);
-    scholen.push(s = data);
-  }
-  kiesSchool(s); wizard.nieuw = null; wizard.zoek = ''; tekenInstel(-1);
-}
-function akkoordVeld() {
-  const i = el('input'); Object.assign(i, { type: 'checkbox', checked: wizard.w.akkoord }); i.onchange = () => wizard.w.akkoord = i.checked;
-  return el('label', 'keuze akkoord', i, el('span', '', ' Ik ben 13 jaar of ouder, heb de ', privacyLink(), ' gelezen en ga akkoord.'));
-}
-function sluitInstel() { wizard = null; $('instel').close(); }
-function instellen() {
-  wizard = { stap: 0, zelf: !!inst.ingesteld, w: { niveau: inst.niveau || '', school: inst.school || '', naam: inst.naam || '', klas: inst.klas || '', jaar: inst.jaar || '', aandeel: inst.aandeel, thema: inst.thema || '', sem1: inst.sem1 || '', sem2: inst.sem2 || '', akkoord: inst.akkoord === PRIVACY } };
-  if (wizard.zelf && inst.niveau && !inst.school) wizard.stap = 1; // enkel de school ontbreekt nog
-  else if (wizard.zelf && inst.akkoord !== PRIVACY) wizard.enkelAkkoord = true; // enkel het akkoord ontbreekt nog
-  if (!wizard.zelf && !wizard.enkelAkkoord && !wizard.stap) wizard.start = true;
-  wizard.enkelAkkoord ? tekenAkkoord() : wizard.start ? tekenStart() : tekenInstel();
-  if (!$('instel').open) $('instel').showModal();
-}
-// Een gewijzigde privacyverklaring: enkel opnieuw aanvaarden, niet alles opnieuw instellen.
-const CHEVRON = 'M15 5l-7 7 7 7';
-function ronderug(actie) { const b = knop('terugrond', actie, ikoon(CHEVRON)); b.setAttribute('aria-label', 'Terug'); return b; }
-function tekenStart() {
-  const d = $('instel');
-  const form = el('form', 'instelstap startscherm van-rechts', el('div', 'startmidden', Object.assign(el('img', 'startlogo'), { src: 'logo.svg', alt: '', width: 96, height: 96 }), el('h3', '', 'Gradus'), el('p', 'startsub', 'Je punten, rooster en taken op één plek.')),
-    el('div', 'knoppen', el('button', 'knop', 'Begin'), el('p', 'mut kleinnoot', 'Je bent 13 jaar of ouder en gaat akkoord met de ', privacyLink(), '.')));
-  form.onsubmit = e => { e.preventDefault(); wizard.start = false; tekenInstel(1); };
-  d.replaceChildren(form);
-}
-function afsluitScherm(naam, klaarFn) {
-  const d = $('instel');
-  const draai = el('div', 'draaier'); for (let i = 0; i < 8; i++) draai.append(el('i'));
-  d.replaceChildren(el('div', 'instelstap afsluit van-rechts', el('div', 'startmidden', Object.assign(el('img', 'startlogo'), { src: 'logo.svg', alt: '', width: 80, height: 80 }), el('h3', '', 'Hey ' + (naam || '') + ','), el('p', 'startsub', 'We zetten alles voor je klaar'), draai)));
-  setTimeout(() => {
-    const f = el('form', 'instelstap afsluit van-rechts', el('div', 'startmidden', Object.assign(el('img', 'startlogo kleiner'), { src: 'logo.svg', alt: '', width: 64, height: 64 }), el('h3', '', 'Je bent klaar.'), el('p', 'startsub', 'Open Gradus om te beginnen.')), el('div', 'knoppen', el('button', 'knop', 'Naar Gradus →')));
-    f.onsubmit = e => { e.preventDefault(); klaarFn(); };
-    d.replaceChildren(f); f.querySelector('button').focus({ preventScroll: true });
-  }, 2200);
-}
-function tekenAkkoord() {
-  const d = $('instel'), i = el('input'); i.type = 'checkbox';
-  const kop = el('h3', '', 'Onze privacyverklaring is aangepast'); kop.id = 'insteltitel'; kop.tabIndex = -1; kop.autofocus = true;
-  const verder = el('button', 'knop', 'Akkoord');
-  const form = el('form', 'instelstap', kop, el('p', '', PRIVACY_NIEUW),
-    el('label', 'keuze akkoord', i, el('span', '', ' Ik heb de ', privacyLink(), ' gelezen en ga akkoord.')),
-    el('div', 'knoppen', knop('knop stil', () => { sluitInstel(); db.auth.signOut({ scope: 'local' }); }, 'Afmelden'), verder));
-  form.noValidate = true;
-  form.onsubmit = async e => {
-    e.preventDefault();
-    form.querySelector('.fout-tekst')?.remove();
-    if (!i.checked) return form.append(el('p', 'fout-tekst rood', 'Vink eerst aan dat je akkoord gaat.'));
-    verder.disabled = true;
-    try { await bewaarInst({ akkoord: PRIVACY }); sluitInstel(); teken(); }
-    catch (err) { verder.disabled = false; form.append(el('p', 'fout-tekst rood', 'Niet gelukt: ' + err.message)); }
-  };
-  d.replaceChildren(el('div', 'merk', Object.assign(el('img'), { src: 'logo.svg', alt: '', width: 30, height: 30 }), el('b', '', 'Gradus')), form);
-  if (!d.open) d.showModal();
-}
-function tekenInstel(richting = 1) {
-  if (!wizard || wizard.enkelAkkoord) return;
-  const d = $('instel'), w = wizard.w, hoger = w.niveau === 'hogeschool' || w.niveau === 'universiteit';
-  const stappen = ['niveau', 'school', 'jij', 'punten', ...(hoger ? [] : ['smartschool']), 'uiterlijk', ...(aan('meldingen') ? ['meldingen'] : [])];
-  const stap = stappen[wizard.stap], laatste = wizard.stap === stappen.length - 1;
-  const ga = n => { wizard.stap += n; tekenInstel(n); };
-  const veld = (sleutel, naam, extra) => { const i = el('input'); Object.assign(i, { value: w[sleutel], maxLength: 60, ...extra }); i.oninput = () => w[sleutel] = i.value; return el('label', '', naam, i); };
-  const keuzes = (opties, sleutel, na) => el('div', 'keuzes', ...opties.map(([waarde_, titel, uitleg]) => { const k = knop('keus', () => { w[sleutel] = waarde_; na?.(); tekenInstel(0); }, el('b', '', titel), uitleg ? el('small', 'mut', uitleg) : null); k.setAttribute('aria-pressed', w[sleutel] === waarde_); return k; }));
-  let titel, inhoud;
-  if (stap === 'niveau') { titel = 'Waar studeer je?'; inhoud = [keuzes(Object.entries(NIVEAUS).map(([k, [t, u]]) => [k, t, u]), 'niveau', () => { if (schoolVan(w.school)?.niveau !== w.niveau) w.school = ''; })]; }
-  if (stap === 'school') { titel = wizard.nieuw ? 'School toevoegen' : 'Op welke school zit je?'; inhoud = wizard.nieuw ? schoolFormulier(hoger) : schoolKeuze(); }
-  if (stap === 'jij') { titel = 'Wie ben je?'; inhoud = [veld('naam', 'Voornaam', { required: true, autocomplete: 'given-name' }),
-    ...(hoger ? [veld('klas', 'Opleiding', { placeholder: 'bv. Bio-ingenieur' }), veld('jaar', 'Jaar', { placeholder: 'bv. 1e bachelor' })] : [veld('klas', 'Klas', { placeholder: 'bv. 5BTCSW1' })]),
-    akkoordVeld()]; }
-  if (stap === 'punten') {
-    titel = 'Je punten';
-    if (hoger) inhoud = [...hogerUitleg(), el('details', 'meerweten', el('summary', '', 'Semesterdatums nakijken'), ...semesterVelden(w))];
-    else {
-      const bereik = el('input'); Object.assign(bereik, { type: 'range', min: 0, max: 100, step: 5, value: w.aandeel, ariaLabel: 'Aandeel dagelijks werk' });
-      const tekst = () => `Dagelijks werk ${w.aandeel}% · proefwerken ${100 - w.aandeel}%`, b = el('b', 'verdeling', tekst());
-      bereik.oninput = () => { w.aandeel = Number(bereik.value); b.textContent = tekst(); };
-      const sch = schoolVan(w.school);
-      inhoud = [el('p', '', sch?.dw !== null && sch?.dw !== undefined ? normaal(sch) + ' Pas het enkel aan als het bij jou anders is.' : 'Hoe weegt jouw school dagelijks werk en proefwerken?'), b, bereik, el('p', 'mut', 'Weet je het niet? Laat 40/60 staan, je kan het later aanpassen.'), el('details', 'meerweten', el('summary', '', 'Semesterdatums nakijken'), ...semesterVelden(w))];
-    }
-  }
-  if (stap === 'smartschool') {
-    titel = 'Koppel Smartschool';
-    inhoud = [el('p', '', 'De Gradus-extensie zet je punten, rooster, taken en bestanden vanzelf in de app.'),
-      gekoppeld ? el('p', 'klaarregel', '✓ Al gekoppeld') : extensie ? el('div', 'knoppen', knop('knop', koppel, 'Koppel extensie'))
-        : el('ol', '', ...['Open Gradus op je laptop in Chrome, met de Gradus-extensie aan.', 'Meld je in Chrome aan bij Smartschool.', 'Klik bij Profiel op "Koppel extensie".'].map(t => el('li', '', t))),
-      gekoppeld || extensie ? null : el('p', 'mut', 'Dit kan ook later.')];
-  }
-  if (stap === 'uiterlijk') {
-    titel = 'Hoe wil je Gradus zien?';
-    const zet = () => zetThema(w.thema);
-    const op = installStappen();
-    inhoud = [keuzes([['', 'Automatisch'], ['licht', 'Licht'], ['donker', 'Donker']], 'thema', zet),
-      ...(op ? [el('h4', '', 'Zet Gradus op je beginscherm'), el('ol', '', ...op.map(t => el('li', '', t)))] : [])];
-  }
-  if (stap === 'meldingen') { titel = 'Meldingen'; inhoud = meldStap(); }
-  const klaar = async knopje => {
-    knopje.disabled = true;
-    try {
-      await bewaarInst({ niveau: w.niveau, school: w.school, naam: w.naam.trim(), klas: w.klas.trim(), jaar: hoger ? w.jaar.trim() : '', aandeel: w.aandeel, thema: w.thema, ...semWaarden(w), ingesteld: true, akkoord: PRIVACY });
-      const einde = () => { sluitInstel(); periode = huidigSemester(); scherm = (hoger && !mijnVakken().length ? 'punten' : 'vandaag'); teken(); };
-      wizard.zelf ? einde() : afsluitScherm(w.naam.trim(), einde);
-    } catch (e) { knopje.disabled = false; toastIn('Niet gelukt: ' + e.message); }
-  };
-  const toastIn = t => { d.querySelector('.fout-tekst')?.remove(); d.querySelector('form').append(el('p', 'fout-tekst rood', t)); };
-  const verder = el('button', 'knop', wizard.nieuw && stap === 'school' ? 'Toevoegen' : laatste ? 'Klaar' : 'Volgende');
-  const form = el('form', 'instelstap' + (richting ? (richting > 0 ? ' van-rechts' : ' van-links') : ''),
-    el('h3', '', titel), ...inhoud.filter(Boolean),
-    el('div', 'knoppen', wizard.zelf && !wizard.nieuw && !wizard.stap ? knop('knop stil', () => { document.documentElement.dataset.thema = inst.thema || ''; sluitInstel(); }, 'Annuleer') : null, verder));
-  form.noValidate = true;
-  const geldig = () => wizard.nieuw && stap === 'school' ? true : stap === 'niveau' ? !!w.niveau : stap === 'school' ? !(scholen && !w.school) : stap === 'jij' ? !!(w.naam.trim() && w.akkoord) : true;
-  const verderTekst = verder.textContent, reden = () => stap === 'niveau' ? 'Kies waar je studeert' : stap === 'school' ? 'Kies je school' : !w.naam.trim() ? 'Vul je voornaam in' : 'Vink het akkoord aan';
-  const bijwerk = () => { if (wizard) { verder.disabled = !geldig(); verder.textContent = verder.disabled ? reden() : verderTekst; } }; // grijs? dan zegt de knop waarom
-  form.addEventListener('input', bijwerk); form.addEventListener('change', bijwerk); form.addEventListener('click', () => setTimeout(bijwerk, 0)); bijwerk();
-  form.onsubmit = e => {
-    e.preventDefault();
-    if (stap === 'niveau' && !w.niveau) return toastIn('Kies eerst waar je studeert.');
-    if (stap === 'school' && wizard.nieuw) return voegSchoolToe(verder, toastIn);
-    if (stap === 'school' && scholen && !w.school) return toastIn('Kies je school, of voeg ze toe.');
-    if (stap === 'jij' && !w.naam.trim()) return toastIn('Vul je voornaam in.');
-    if (stap === 'jij' && !w.akkoord) return toastIn('Vink aan dat je 13 jaar of ouder bent en akkoord gaat.');
-    laatste ? klaar(verder) : ga(1);
-  };
-  const h = form.querySelector('h3'); h.tabIndex = -1; h.id = 'insteltitel';
-  const bolletjes = el('div', 'stappen', ...stappen.map((_, i) => el('i', i <= wizard.stap ? 'aan' : '')));
-  bolletjes.setAttribute('aria-label', `Stap ${wizard.stap + 1} van ${stappen.length}`);
-  const terug = (wizard.nieuw || wizard.stap > 0 || !wizard.zelf) ? ronderug(() => { if (wizard.nieuw) { wizard.nieuw = null; tekenInstel(-1); } else if (wizard.stap === 0) { wizard.start = true; tekenStart(); } else ga(-1); }) : el('span', 'terugrond leeg');
-  d.replaceChildren(el('div', 'merk', terug, bolletjes, el('small', 'mut stapnr', `${wizard.stap + 1} van ${stappen.length}`)), form);
-  if (d.open && richting) { const inv = form.querySelector('input:not([type=checkbox]):not([type=range])'); (inv && stap !== 'school' ? inv : h).focus({ preventScroll: true }); }
-}
-$('instel').oncancel = e => { if (!wizard?.zelf || wizard.enkelAkkoord) e.preventDefault(); else sluitInstel(); };
-
 // ---------- uitleg bij het openen ----------
 const WEG = 'gradus-uitleg-weg';
 const uitlegWeg = () => { try { return localStorage.getItem(WEG) === '1'; } catch (_) { return false; } };
@@ -745,7 +573,7 @@ async function leesKoppeling() {
 }
 async function toonUitleg() {
   await leesKoppeling();
-  if (!$('venster').open && !$('installeer').open && !$('instel').open && !isHoger()) { $('venster').dataset.vanzelf = '1'; tekenUitleg(); }
+  if (!$('venster').open && !$('installeer').open && !podAan() && !isHoger()) { $('venster').dataset.vanzelf = '1'; tekenUitleg(); }
 }
 
 // ---------- tekenen ----------
@@ -1003,7 +831,7 @@ $('later').onclick = () => { genegeerd = gevonden; $('update').hidden = true; };
 $('vernieuw').onclick = async () => {
   $('vernieuw').disabled = true; $('vernieuw').textContent = 'Bezig…';
   // Eerst alles vers ophalen, anders geeft de browser nog even de oude bestanden.
-  await Promise.all(['./', 'index.html', 'oud.css', 'stijl.css', '../supabase.js', '../config.js', '../reken.js', '../vaknaam.js', '../data.js', 'app.js', 'vorm.js', 'vandaag.js', 'beweging.js', 'bediening.js', 'patronen.js', 'boekentas.js', 'keuzelijst.js', 'extra.js', 'meldingen.js', 'examen.js', 'vakantie.js', 'groepen.js', 'samen.js', 'foto.js'].map(f => fetch(f, { cache: 'reload' }).catch(() => {})));
+  await Promise.all(['./', 'index.html', 'oud.css', 'stijl.css', '../supabase.js', '../config.js', '../reken.js', '../vaknaam.js', '../data.js', 'app.js', 'vorm.js', 'vandaag.js', 'beweging.js', 'bediening.js', 'patronen.js', 'boekentas.js', 'keuzelijst.js', 'extra.js', 'meldingen.js', 'examen.js', 'vakantie.js', 'groepen.js', 'samen.js', 'foto.js', 'document.js', 'school.js', 'begin.js', 'instellingen.js', 'toevoegen.js', 'vensters.js'].map(f => fetch(f, { cache: 'reload' }).catch(() => {})));
   location.reload();
 };
 setInterval(() => { if (!document.hidden) kijkVersie(); }, 60000);
@@ -1019,39 +847,6 @@ function vertaal(t) {
   if (/failed to fetch|network|load failed/i.test(t)) return 'Geen verbinding. Controleer je internet.';
   return t;
 }
-let loginStap = 0, wachtOpWw = false, viaWachtwoord = false;
-function loginGeldig() { return loginStap === 0 || (loginStap === 1 ? $('email').validity.valid && !!$('email').value.trim() : loginStap === 3 ? /^\d{6,10}$/.test($('code').value.trim()) : loginStap === 4 ? $('nieuwww').value.length >= 8 && $('nieuwww').value === $('herhaalww').value : !!$('wachtwoord').value); }
-function toonLoginStap(n, focus) {
-  const vorige = loginStap, oud = document.querySelector(`.lstap[data-s="${vorige}"]`), nieuw = document.querySelector(`.lstap[data-s="${n}"]`), terug = n < vorige;
-  document.querySelectorAll('.wegstap').forEach(d => d.remove()); if (n !== vorige && oud && !oud.hidden && !$('aanmelden').hidden) stapWeg(oud, terug);
-  // Op gsm komt het toetsenbord pas als je zelf op het veld tikt. Staat het al open, dan blijft het open voor het volgende veld.
-  const open_ = !!document.activeElement?.closest?.('#aanmelden .lstap input');
-  vloeiMee(() => {
-    loginStap = n;
-    // Eerst het nieuwe veld kiezen en dan pas het oude verbergen: zo blijft het toetsenbord op je gsm open staan.
-    nieuw.hidden = false; if (focus && n && (muis() || open_)) $(n === 1 ? 'email' : n === 3 ? 'code' : n === 4 ? 'nieuwww' : 'wachtwoord').focus({ preventScroll: true });
-    document.querySelectorAll('.lstap:not(.wegstap)').forEach(d => { if (d !== nieuw) d.hidden = true; });
-    $('aanmelden').classList.toggle('opstart', n === 0); $('aanmelden').scrollTop = 0; $('lmerk').hidden = n === 0 || n === 4; $('loginstatus').textContent = ''; loginKnop();
-  }, '.lknoppen');
-  nieuw.classList.remove('van-rechts', 'van-links'); void nieuw.offsetWidth; nieuw.classList.add(terug ? 'van-links' : 'van-rechts');
-}
-// De vorige stap vervaagt terwijl de volgende binnenkomt, zodat het scherm nooit even leeg is. Dat is een dode kopie: ze doet niet mee aan het formulier.
-function stapWeg(oud, terug) {
-  if (rustig()) return; const r = oud.getBoundingClientRect(), k = oud.cloneNode(true), velden = oud.querySelectorAll('input');
-  k.classList.remove('van-rechts', 'van-links'); k.classList.add('wegstap'); k.removeAttribute('data-s'); k.inert = true; k.setAttribute('aria-hidden', 'true');
-  k.querySelectorAll('input').forEach((v, i) => { if (v.type === 'password') v.placeholder = ''; else v.value = velden[i].value; v.removeAttribute('name'); v.autocomplete = 'off'; });
-  k.querySelectorAll('[id]').forEach(x => x.removeAttribute('id'));
-  Object.assign(k.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' }); $('aanmelden').append(k);
-  const klaar = () => k.remove(), a = k.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateX(${terug ? 26 : -26}px)` }], { duration: 200, easing: 'ease-out', fill: 'forwards' }); a.onfinish = a.oncancel = klaar; setTimeout(klaar, 600);
-}
-$('lterug').onclick = () => toonLoginStap(loginStap === 3 ? 1 : loginStap - 1, true);
-// Een grijze knop zegt zelf wat er nog ontbreekt.
-function loginKnop() {
-  const n = loginStap, k = $('lvolg'); k.disabled = !loginGeldig();
-  k.textContent = !k.disabled ? (n === 0 ? 'Aanmelden' : n === 1 ? 'Verder' : n === 4 ? 'Account afmaken' : 'Meld aan')
-    : n === 1 ? 'Vul je e-mailadres in' : n === 3 ? 'Vul de code uit je mail in' : n === 4 ? ($('nieuwww').value.length < 8 ? 'Kies minstens 8 tekens' : 'Herhaal hetzelfde wachtwoord') : 'Meld aan';
-}
-$('login').addEventListener('input', () => { loginKnop(); wwSterkte($('nieuwww').value, $('wwmeter')); });
 // Sterkte van het gekozen wachtwoord: balk + wat nog ontbreekt.
 function wwSterkte(w, m) {
   if (!m) return;
@@ -1062,7 +857,8 @@ function wwSterkte(w, m) {
   m.querySelector('small').textContent = n === 4 ? 'Sterk wachtwoord' : n >= 2 && w.length >= 8 ? 'Goed genoeg. Nog nodig voor sterk: ' + eis.filter(e => !e[0]).map(e => e[1]).join(', ') : 'Nog nodig: ' + eis.filter(e => !e[0]).map(e => e[1]).join(', ');
 }
 $('login').noValidate = true;
-$('login').onsubmit = e => { e.preventDefault(); return metSlot($('lvolg'), () => meldAan(e)).then(() => { if (/klopt niet|niet gelijk|niet gelukt|ongeldig|verlopen|fout/i.test($('loginstatus').textContent)) schud($('lvolg')); }); };
+$('login').addEventListener('input', () => { loginKnop(); if (!wizard && loginStap === 4) wwSterkte($('nieuwww').value, $('wwmeter')); });
+$('login').onsubmit = e => { e.preventDefault(); if (wizard ? wizard.geldig && !wizard.geldig() : !loginGeldig()) return; return metSlot($('lvolg'), () => wizard ? wizard.verder() : meldAan(e)).then(() => { const s = $('loginstatus'); if (/klopt niet|niet gelijk|niet gelukt|ongeldig|verlopen|fout|verbinding/i.test(s.textContent)) { s.classList.add('rood'); schud($('lvolg')); } }); };
 const meldAan = async e => {
   if (loginStap === 0) { toonLoginStap(1, true); return; }
   if (loginStap === 1) {
@@ -1109,7 +905,6 @@ async function stuurCode() {
   const { error } = await db.auth.signInWithOtp({ email: $('email').value.trim(), options: { emailRedirectTo: location.origin + location.pathname, shouldCreateUser: true } });
   if (error) { $('loginstatus').textContent = vertaal(error.message); return; }
   toonLoginStap(3, true);
-  $('codeinfo').textContent = `We stuurden een code naar ${$('email').value.trim()}. Vul die hier in.`;
 }
 $('wwaf').onclick = () => db.auth.signOut();
 $('maillink').onclick = stuurCode; $('codeopnieuw').onclick = stuurCode;
@@ -1122,14 +917,15 @@ db.auth.onAuthStateChange((_, sessie) => setTimeout(async () => {
   gebruiker = sessie?.user || null;
   toonUpdate();
   // Een account heeft altijd een wachtwoord: eerst dat kiezen, dan pas de app.
-  if (gebruiker && !BEKIJK && !viaWachtwoord && !heeftWachtwoord()) { wachtOpWw = true; $('aanmelden').hidden = false; $('app').hidden = true; if (loginStap !== 4) toonLoginStap(4, true); return; }
-  $('aanmelden').hidden = !!gebruiker;
-  $('app').hidden = !gebruiker;
-  if (!gebruiker) { viaWachtwoord = wachtOpWw = false; notis = []; volgPush(); $('bel').hidden = true; activiteit = []; notities = []; schakel = []; onderhoud = { aan: false, tekst: '' }; timerGeheugen = undefined; $('timerpil').hidden = $('onderhoud').hidden = true; meldingen = []; beheerder = false; scholen = null; geladen = false; $('instel').close(); rijen = []; inst = { methode: 'punten', aandeel: 40, pw: {}, thema: '' }; gekoppeld = null; laatstOpgehaald = null; $('venster').close(); return; }
+  if (gebruiker && !BEKIJK && !viaWachtwoord && !heeftWachtwoord()) { wachtOpWw = true; $('app').hidden = true; toonLoginStap(4, true); return; }
+  const vanAanmelden = podAan(); $('app').hidden = !gebruiker; if (!gebruiker) { wizard = null; toonLoginStap(0); }
+  if (!gebruiker) { viaWachtwoord = wachtOpWw = false; notis = []; volgPush(); $('bel').hidden = true; activiteit = []; notities = []; schakel = []; onderhoud = { aan: false, tekst: '' }; timerGeheugen = undefined; $('timerpil').hidden = $('onderhoud').hidden = true; meldingen = []; beheerder = false; scholen = null; geladen = false; rijen = []; inst = { methode: 'punten', aandeel: 40, pw: {}, thema: '' }; gekoppeld = null; laatstOpgehaald = null; $('venster').close(); return; }
   if (gebruiker.id === vorige && !wachtOpWw) { if (hadWachtwoord !== heeftWachtwoord()) { hadWachtwoord = heeftWachtwoord(); teken(); } return; }
   hadWachtwoord = heeftWachtwoord(); wachtOpWw = false;
-  if (loginStap === 4) toonLoginStap(0);
-  teken(); await ververs();
+  // Het aanmeldscherm blijft staan tot je gegevens er zijn en vloeit dan over in Vandaag, of in de eerste instelling.
+  if (vanAanmelden) { podStatus('Je gegevens komen binnen'); $('lvolg').classList.add('wacht_'); }
+  teken(); const wacht_ = ververs(); if (vanAanmelden) await Promise.race([wacht_, new Promise(r => setTimeout(r, 9000))]); else await wacht_;
+  $('lvolg').classList.remove('wacht_'); if (vanAanmelden && !wizard) moetInstellen() && geladen && !BEKIJK ? instellen() : podDicht();
   if (BEKIJK) return;
   await volgPush(); volgStartMelding();
   window.postMessage({ gradus: 'ping' }, location.origin); await naStart();
