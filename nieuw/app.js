@@ -163,7 +163,7 @@ function bewerk(soort, item, start = {}) {
   const soortKeuze = soort === 'agenda' && [...form.querySelectorAll('select')].find(s => [...s.options].some(o => o.value === 'vrij'));
   if (soortKeuze) soortKeuze.addEventListener('change', () => { const vink = [...form.querySelectorAll('label.keuze')].find(l => l.textContent.trim() === 'Hele dag')?.firstChild; if (soortKeuze.value === 'vrij' && vink && !vink.checked) vink.click(); });
   delete d.dataset.uitleg;
-  delete d.dataset.ophalen;
+  delete d.dataset.haal;
   d.replaceChildren(form);
   toonDialoog(d);
 }
@@ -198,7 +198,7 @@ function toonDialoog(d, lade) {
   if (titel) { titel.tabIndex = -1; titel.autofocus = true; }
   if (d.open) { if (titel) titel.focus({ preventScroll: true }); return; } // de inhoud wisselde, het venster staat al open
   d.showModal();
-  if (!d.dataset.ophalen && !lade && !smal()) groeiUit(d); // op gsm schuift het blad van onder in, een lade van opzij
+  if (!d.dataset.haal && !lade && !smal()) groeiUit(d); // op gsm schuift het blad van onder in, een lade van opzij
   if (titel) titel.focus({ preventScroll: true });
 }
 
@@ -228,7 +228,7 @@ function meldVenster(soort, item) {
     await laad(); teken();
   };
   delete d.dataset.uitleg;
-  delete d.dataset.ophalen;
+  delete d.dataset.haal;
   d.replaceChildren(form);
   toonDialoog(d);
 }
@@ -301,7 +301,7 @@ const getalVeld = (waarde, max, naam) => { const i = el('input'); Object.assign(
 function venster(...inhoud) {
   const d = $('venster');
   delete d.dataset.uitleg;
-  delete d.dataset.ophalen;
+  delete d.dataset.haal;
   d.replaceChildren(...inhoud);
   toonDialoog(d);
 }
@@ -475,45 +475,37 @@ function zoekveld(t) { const i = el('input'); Object.assign(i, { type: 'search',
 
 // ---------- venster met voortgang ----------
 let ophaalStart = 0, ophaalWacht;
-function vensterOphalen(pct, titel, uitleg, ...knoppen) {
-  const d = $('venster');
-  delete d.dataset.uitleg;
-  // Zelfde scherm, alleen cijfers veranderd: pas ter plekke aan, zodat de knop niet onder je vinger verdwijnt.
-  const oud = d.dataset.ophalen && d.open && !knoppen.length && d.querySelectorAll('.knoppen .knop').length === 1 && d.querySelector('.procent');
-  if (oud && pct < 100) {
-    d.querySelector('h3').textContent = titel; d.querySelector('.procent').textContent = pct + '%';
-    d.querySelector('.vul').style.width = pct + '%'; d.querySelector('[role=progressbar]').setAttribute('aria-valuenow', pct);
-    d.querySelector('p.mut').textContent = uitleg; return;
-  }
-  d.dataset.ophalen = '1';
-  const vul = el('div', 'vul'); vul.style.width = pct + '%';
-  const balk = el('div', 'spoor groot-spoor', vul);
-  balk.setAttribute('role', 'progressbar'); balk.setAttribute('aria-valuenow', pct);
-  d.replaceChildren(el('div', 'wachtvlek'), el('h3', '', titel), el('div', 'procent', pct + '%'), balk, el('p', 'mut', uitleg),
-    el('div', 'knoppen', ...knoppen, knop('knop stil', () => d.close(), knoppen.length || pct === 100 ? 'Sluiten' : 'Op de achtergrond verder')));
-  if (!d.open) toonDialoog(d);
+// De drie balkjes van het logo lopen vol terwijl je gegevens binnenkomen. staat: bezig, klaar of fout.
+function vensterOphalen(pct, titel, uitleg, staat = 'bezig', ...knoppen) {
+  const d = $('venster'), vul = n => [...n.querySelectorAll('.hbalk i')].forEach((x, i) => { x.style.transform = `scaleY(${Math.max(0, Math.min(1, n.dataset.pct / 100 * 3 - i))})`; }), mee = d.dataset.haal === '1' && d.open && d.querySelector('.haal');
+  delete d.dataset.uitleg; d.dataset.haal = '1';
+  let n = mee; if (!n) { n = el('div', 'haal', el('div', 'hkop', el('div', 'hbalken', ...[0, 1, 2].map(() => el('span', 'hbalk', el('i', '')))), el('b', 'hpct')), el('div', 'hlijf', el('h3', ''), el('p', ''), el('div', 'hknoppen'))); n.querySelector('.hkop').setAttribute('role', 'progressbar'); d.replaceChildren(n); }
+  n.querySelector('h3').textContent = titel; n.querySelector('p').textContent = uitleg; n.querySelector('.hpct').textContent = staat === 'fout' ? '' : pct + '%'; n.querySelector('.hkop').setAttribute('aria-valuenow', pct);
+  // Zelfde staat, alleen cijfers veranderd: laat de knoppen staan, anders verdwijnt er een onder je vinger.
+  if (n.dataset.staat !== staat || knoppen.length) n.querySelector('.hknoppen').replaceChildren(...knoppen, knop('knop stil', () => d.close(), staat === 'bezig' ? 'Op de achtergrond verder' : 'Sluiten'));
+  n.dataset.staat = staat; n.dataset.pct = staat === 'klaar' ? 100 : pct; if (!d.open) toonDialoog(d); if (mee) vul(n); else requestAnimationFrame(() => requestAnimationFrame(() => vul(n)));
 }
 $('venster').addEventListener('close', () => {
-  const d = $('venster');
-  if (d.dataset.ophalen) { d.classList.add('meteen'); setTimeout(() => d.classList.remove('meteen'), 60); } // het wachtscherm gaat in één keer weg
-  delete d.dataset.ophalen;
+  delete $('venster').dataset.haal;
 });
 function begin() {
   ophaalStart = Date.now();
   clearTimeout(ophaalWacht);
-  vensterOphalen(0, 'Verbinden met de extensie…', 'Even geduld.');
+  vensterOphalen(0, 'Verbinden', 'Gradus zoekt de extensie.');
   ophaalWacht = setTimeout(() => {
-    if ($('venster').open && $('venster').dataset.ophalen) vensterOphalen(0, 'Geen reactie van de extensie', 'Herlaad de extensie in chrome://extensions en herlaad daarna deze pagina.', knop('knop', () => location.reload(), 'Pagina herladen'));
+    if ($('venster').open && $('venster').dataset.haal) vensterOphalen(0, 'De extensie antwoordt niet', 'Herlaad ze in chrome://extensions en herlaad daarna deze pagina.', 'fout', knop('knop', () => location.reload(), 'Pagina herladen'));
   }, 10000);
 }
+const haalFout = v => v.fouten.some(f => /meld je aan|aangemeld/i.test(f)) ? ['Je bent afgemeld bij Smartschool', 'Open Smartschool in Chrome en meld je aan. Probeer het daarna opnieuw.', 'Niet aangemeld'] : v.fouten.some(f => /onderbroken/i.test(f)) ? ['Het ophalen is gestopt', 'Laat Chrome open tot alles binnen is.', 'Ophalen gestopt'] : ['Niet alles is binnen', v.fouten.join('. '), 'Niet alles is binnen'];
+const toonHaalfout = v => vensterOphalen(0, ...haalFout(v).slice(0, 2), 'fout', knop('knop', haalNu, 'Opnieuw proberen'));
 function haalNu() { begin(); window.postMessage({ gradus: 'haal' }, location.origin); }
 function volgOphalen(v) {
   const d = $('venster');
-  if (!d.open || !d.dataset.ophalen || v.tijd < ophaalStart - 1000) return;
+  if (!d.open || !d.dataset.haal || v.tijd < ophaalStart - 1000) return;
   clearTimeout(ophaalWacht);
-  if (v.bezig) vensterOphalen(v.pct || 1, v.stap || 'Ophalen…', 'Laat Chrome open. Je mag dit venster sluiten.');
-  else if (v.fouten?.length) vensterOphalen(v.pct === 100 ? 100 : 0, 'Niet alles gelukt', v.fouten.join(' · '), knop('knop', haalNu, 'Opnieuw proberen'));
-  else vensterOphalen(100, 'Alles opgehaald', 'Je gegevens staan in Gradus.', knop('knop', () => { $('venster').close(); reveal(); }, 'Bekijk je overzicht'));
+  if (v.bezig) vensterOphalen(v.pct || 1, 'Je gegevens komen binnen', v.stap || 'Even geduld');
+  else if (v.fouten?.length) toonHaalfout(v);
+  else vensterOphalen(100, 'Alles is binnen', 'Je gegevens staan in Gradus.', 'klaar', knop('knop', () => { $('venster').close(); reveal(); }, 'Bekijk je overzicht'));
 }
 
 // ---------- profiel en koppelen ----------
@@ -793,7 +785,7 @@ async function toonUitleg() {
 }
 function tekenUitleg() {
   const d = $('venster');
-  delete d.dataset.ophalen;
+  delete d.dataset.haal;
   const niet = el('input'); Object.assign(niet, { type: 'checkbox', checked: uitlegWeg() });
   niet.onchange = () => { try { localStorage.setItem(WEG, niet.checked ? '1' : '0'); } catch (_) {} };
   const sluit = () => d.close();
@@ -983,12 +975,10 @@ function voortgang(v) {
   }
   const s = $('sync'), actief = v.bezig, mis = !actief && v.fouten?.length;
   s.hidden = !(actief || mis);
-  s.classList.toggle('fout', !!mis);
   if (!s.hidden) {
-    s.querySelector('.ring').style.setProperty('--p', actief ? v.pct : 100);
-    s.querySelector('b').textContent = actief ? v.pct + '%' : '!';
-    s.querySelector('span').textContent = actief ? v.stap : 'Niet alles gelukt';
-    s.querySelector('small').textContent = actief ? 'Je kan gewoon verder werken.' : v.fouten.join(' · ');
+    s.classList.toggle('fout', !!mis); s.style.setProperty('--p', (actief ? v.pct : 0) / 100);
+    s.querySelector('b').textContent = actief ? `Ophalen, ${v.pct}%` : haalFout(v)[2]; s.querySelector('small').textContent = actief ? v.stap || '' : haalFout(v)[2] === 'Niet aangemeld' ? 'Bij Smartschool' : 'Bekijk waarom';
+    s.onclick = () => { ophaalStart = v.tijd || 0; if (mis) toonHaalfout(v); else { vensterOphalen(v.pct || 1, 'Je gegevens komen binnen', v.stap || 'Even geduld'); } };
   }
   volgOphalen(v);
   if (bezig && !actief) ververs();
@@ -1014,7 +1004,7 @@ async function peil() {
   return a.error || b.error || c.error ? null : vast([a.count, a.data?.[0]?.bijgewerkt, b.data?.data, !!c.data, c.data?.laatst, d.data, e.data, f.data]);
 }
 // Niet hertekenen onder je vingers: wacht tot het venster dicht is en je niet typt.
-const magTekenen = () => !pop && !document.querySelector('body[data-scherm=profiel] #scherm .nfklap.open,#scherm .nfvakveld .nfklap.open,.sleept_') && (!keuzelijstOpen() && !document.querySelector('.rijacties,.veegt,#snelplus.open') && (!$('venster').open || $('venster').dataset.ophalen) && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName));
+const magTekenen = () => !pop && !document.querySelector('body[data-scherm=profiel] #scherm .nfklap.open,#scherm .nfvakveld .nfklap.open,.sleept_') && (!keuzelijstOpen() && !document.querySelector('.rijacties,.veegt,#snelplus.open') && (!$('venster').open || $('venster').dataset.haal) && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName));
 async function ververs() {
   if (!gebruiker) return;
   try {

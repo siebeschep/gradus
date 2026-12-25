@@ -104,7 +104,7 @@ function vormVenster(o) {
   };
   f.zegt = t => { if (sub.textContent !== t) sub.textContent = t; };
   lijf.addEventListener('scroll', () => d.dispatchEvent(new Event('scroll')), { passive: true }); // sluit open suggesties
-  delete d.dataset.uitleg; delete d.dataset.ophalen; d.replaceChildren(f); toonDialoog(d); schuif.style.transition = 'none'; zetTab(); void schuif.offsetWidth; schuif.style.transition = '';
+  delete d.dataset.uitleg; delete d.dataset.haal; d.replaceChildren(f); toonDialoog(d); schuif.style.transition = 'none'; zetTab(); void schuif.offsetWidth; schuif.style.transition = '';
   nfRand = smal() ? kleur : null; balkKleur(); d.addEventListener('close', () => { nfRand = null; balkKleur(); }, { once: true });
   const maat = () => { if (!f.isConnected) return removeEventListener('resize', maat); zetTab(); }; addEventListener('resize', maat); return f;
 }

@@ -252,7 +252,7 @@ function detailDelen(o, sluit, pijlen = []) {
 }
 function toonInfo(o) {
   if (o.sleutel && paneelKan() && !$('venster').open) return openPaneel(o.sleutel);
-  const d = $('venster'); delete d.dataset.uitleg; delete d.dataset.ophalen;
+  const d = $('venster'); delete d.dataset.uitleg; delete d.dataset.haal;
   const buren = ladeBuren(o.sleutel), pijl = (t, naar, naam) => { const k = knop('detailknop ladeknop', () => naar && naar._open(), ikoon(t)); k.setAttribute('aria-label', naam); k.dataset.stap = naam; k.disabled = !naar; return k; };
   d.replaceChildren(el('div', 'detail', ...detailDelen(o, () => d.close(), buren ? [pijl('M6 15l6-6 6 6', buren.vorige, 'Vorige'), pijl('M6 9l6 6 6-6', buren.volgende, 'Volgende')] : [])));
   toonDialoog(d, true); d.scrollTop = 0; merkOpen(o.sleutel);

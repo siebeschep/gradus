@@ -203,10 +203,10 @@ function maakBlad(d) {
   d.addEventListener('close', () => { delete d.dataset.vuil; d.style.transform = ''; d.classList.remove('sleept'); });
   d.addEventListener('cancel', e => { if (vuil(d)) { e.preventDefault(); sluitRustig(d); } });
   let neer = null;
-  d.addEventListener('pointerdown', e => { const r = d.getBoundingClientRect(); neer = e.target === d && !d.dataset.ophalen && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom); });
+  d.addEventListener('pointerdown', e => { const r = d.getBoundingClientRect(); neer = e.target === d && !d.dataset.haal && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom); });
   d.addEventListener('click', e => { if (neer && e.target === d) sluitRustig(d); neer = null; });
   let s = null;
-  d.addEventListener('touchstart', e => { s = smal() && !d.dataset.ophalen && e.touches.length === 1 && d.scrollTop <= 0 && !(e.target.closest('.nflijf')?.scrollTop > 0) && !e.target.closest('input,textarea,select,.uitlegstap,.zweefvak') ? { x: e.touches[0].clientX, y: e.touches[0].clientY, dy: 0 } : null; }, { passive: true });
+  d.addEventListener('touchstart', e => { s = smal() && !d.dataset.haal && e.touches.length === 1 && d.scrollTop <= 0 && !(e.target.closest('.nflijf')?.scrollTop > 0) && !e.target.closest('input,textarea,select,.uitlegstap,.zweefvak') ? { x: e.touches[0].clientX, y: e.touches[0].clientY, dy: 0 } : null; }, { passive: true });
   d.addEventListener('touchmove', e => {
     if (!s) return;
     const dy = e.touches[0].clientY - s.y, dx = Math.abs(e.touches[0].clientX - s.x);

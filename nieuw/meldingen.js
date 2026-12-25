@@ -41,7 +41,7 @@ function notiVenster() {
       notis.length ? knop('knop stil', async () => { const ids = notis.map(n => n.id); notis = []; tekenBel(); d.close(); await db.from('notificaties').delete().in('id', ids); }, 'Wis alles') : null,
       knop('knop stil', () => { d.close(); scherm = 'profiel'; profielPagina = 'meldingen'; teken(); }, 'Instellingen')));
   if (inPop) { const b = $('bel'); openPop(inhoud, b.getBoundingClientRect(), { klas: 'notipop', rechts: true, van: b }); kop.tabIndex = -1; kop.focus({ preventScroll: true }); }
-  else { delete d.dataset.uitleg; delete d.dataset.ophalen; d.replaceChildren(inhoud); toonDialoog(d); }
+  else { delete d.dataset.uitleg; delete d.dataset.haal; d.replaceChildren(inhoud); toonDialoog(d); }
   markeer(notis);
 }
 
