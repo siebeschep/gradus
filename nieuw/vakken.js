@@ -103,7 +103,7 @@ const inWoorden = p => !!p.score && !leesScore(p.score) && p.score.length > 7;
 const laatstePunt = v => { const l = opDatum(v.eigen); return l.find(p => leesScore(p.score)) || l.find(p => p.score); };
 // De naam staat twee keer: gewoon op de lege baan, en in de vakkleur waar de balk loopt. Zo blijft hij altijd leesbaar.
 function vakBalk(naam, procent, onder, doel) {
-  const kleur_ = kleurVan(naam), laag = klas => el('span', 'balklaag ' + klas, vakTegel(naam, klas === 'leeg_'), el('span', 'groei', el('b', '', vakKaal(naam)), onder ? el('span', '', onder) : null));
+  const kleur_ = kleurVan(naam), laag = klas => el('span', 'balklaag ' + klas, vakTegel(naam, klas === 'leeg_'), el('span', 'groei', el('b', '', kortVak(naam)), onder ? el('span', '', onder) : null));
   const vol = laag('vol_'), n = vakKleur(el('span', 'vakbalk', laag('leeg_'), vol), naam), p = Math.max(0, Math.min(100, procent || 0)); vol.setAttribute('aria-hidden', 'true');
   n.style.setProperty('--w', p + '%'); if (!p) vol.hidden = true;
   if (doel) { const d = el('i', 'doelstreep' + (doel < p ? ' op_' : '')); d.style.left = Math.min(100, doel) + '%'; n.append(d); }
@@ -131,7 +131,7 @@ function vakkenOverzicht() {
   const v = vakNu(c) || { naam: zonder[0].naam, eigen: [], totaal: null }; if (!smal()) gekozenVak = v.naam;
   if (vakIsOpen()) return vakDelen(v);
   const lijst_ = el('div', 'vaklijst blijfstaan', ...(c.vakken.length ? vakVolgorde(c).map(vakRij) : [geenPunten()]),
-    zonder.length ? el('section', 'deel', el('div', 'deelkop', el('h3', '', c.vakken.length ? 'Nog zonder punten' : 'Je vakken')), el('div', 'vakkenklein', ...zonder.map(x => knop('kleinvak' + (!smal() && x.naam === v.naam ? ' gekozen' : ''), () => { gekozenVak = x.naam; if (smal()) openVak(x.naam); else teken(); }, vakTegel(x.naam), el('b', '', vakKaal(x.naam)))))) : null);
+    zonder.length ? el('section', 'deel', el('div', 'deelkop', el('h3', '', c.vakken.length ? 'Nog zonder punten' : 'Je vakken')), el('div', 'vakkenklein', ...zonder.map(x => knop('kleinvak' + (!smal() && x.naam === v.naam ? ' gekozen' : ''), () => { gekozenVak = x.naam; if (smal()) openVak(x.naam); else teken(); }, vakTegel(x.naam), el('b', '', kortVak(x.naam)))))) : null);
   return smal() ? [vakChips(), lijst_] : [el('div', 'vakkolommen', lijst_, el('div', 'vakpaneel_', vakBand(v), ...vakDelen(v)))];
 }
 function geenPunten() {
