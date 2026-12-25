@@ -1024,10 +1024,12 @@ function loginGeldig() { return loginStap === 0 || (loginStap === 1 ? $('email')
 function toonLoginStap(n, focus) {
   const vorige = loginStap, oud = document.querySelector(`.lstap[data-s="${vorige}"]`), nieuw = document.querySelector(`.lstap[data-s="${n}"]`), terug = n < vorige;
   document.querySelectorAll('.wegstap').forEach(d => d.remove()); if (n !== vorige && oud && !oud.hidden && !$('aanmelden').hidden) stapWeg(oud, terug);
+  // Op gsm komt het toetsenbord pas als je zelf op het veld tikt. Staat het al open, dan blijft het open voor het volgende veld.
+  const open_ = !!document.activeElement?.closest?.('#aanmelden .lstap input');
   vloeiMee(() => {
     loginStap = n;
     // Eerst het nieuwe veld kiezen en dan pas het oude verbergen: zo blijft het toetsenbord op je gsm open staan.
-    nieuw.hidden = false; if (focus && n) $(n === 1 ? 'email' : n === 3 ? 'code' : n === 4 ? 'nieuwww' : 'wachtwoord').focus({ preventScroll: true });
+    nieuw.hidden = false; if (focus && n && (muis() || open_)) $(n === 1 ? 'email' : n === 3 ? 'code' : n === 4 ? 'nieuwww' : 'wachtwoord').focus({ preventScroll: true });
     document.querySelectorAll('.lstap:not(.wegstap)').forEach(d => { if (d !== nieuw) d.hidden = true; });
     $('aanmelden').classList.toggle('opstart', n === 0); $('aanmelden').scrollTop = 0; $('lmerk').hidden = n === 0 || n === 4; $('loginstatus').textContent = ''; loginKnop();
   }, '.lknoppen');

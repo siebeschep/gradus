@@ -192,7 +192,7 @@ const IPAGINA = {
     return [ikol(deel('Thema', '', el('div', 'uthemas', kaartje('', 'Automatisch'), kaartje('licht', 'Licht'), kaartje('donker', 'Donker')), el('p', 'iuitleg', 'Automatisch volgt je toestel.')), deel('Beweging', '', seg, el('p', 'iuitleg', 'Rustig zet de animaties grotendeels uit.')))];
   },
   account() {
-    const klaar = heeftWachtwoord(), form = wachtwoordFormulier(), klap = nfKlap(false, form), w = iknop(klaar ? 'Wijzig' : 'Stel in', () => { const o = !klap.classList.contains('open'); klap.zet(o); if (o) setTimeout(() => form.querySelector('input[name=nieuw]').focus({ preventScroll: true }), 60); }); klap.id = 'wachtwoordkaart'; form.classList.add('iform');
+    const klaar = heeftWachtwoord(), form = wachtwoordFormulier(), klap = nfKlap(false, form), w = iknop(klaar ? 'Wijzig' : 'Stel in', () => { const o = !klap.classList.contains('open'); klap.zet(o); if (o && muis()) setTimeout(() => form.querySelector('input[name=nieuw]').focus({ preventScroll: true }), 60); }); klap.id = 'wachtwoordkaart'; form.classList.add('iform');
     const weg = async () => {
       if (!await bevestig('Je account en alle gegevens in Gradus definitief verwijderen? Dit kan niet ongedaan gemaakt worden.', 'Verwijderen', true)) return;
       const { error } = await db.rpc('gradus_verwijder_account'); if (error) return meldFout(error.message); await db.auth.signOut({ scope: 'local' });
