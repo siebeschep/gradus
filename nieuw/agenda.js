@@ -67,7 +67,7 @@ function agendaKop() {
   if (b === 'maand') {
     const m = maandStart(), eind = new Date(m.getFullYear(), m.getMonth() + 1, 1), l = zichtbareAgenda().filter(e => new Date(e.van) >= m && new Date(e.van) < eind);
     const pijlen = [kopPijl(-1, 'Vorige maand', () => stapMaand(-1)), kopPijl(1, 'Volgende maand', () => stapMaand(1))];
-    return { titel: hoofd(m.toLocaleDateString('nl-BE', { month: 'long', year: 'numeric' })), sub: gsm && maandNr ? telTekst(l.filter(isToets).length, 'toets', 'toetsen') : telItems(l) || 'Geen toetsen of taken', knoppen: gsm ? [] : [nu_(maandNr), ...pijlen], subknop: gsm ? nu_(maandNr) : null, delen: gsm ? el('div', 'maandpijlen', pijlen[0], delen, pijlen[1]) : null };
+    return { titel: hoofd(m.toLocaleDateString('nl-BE', gsm && m.getFullYear() === new Date().getFullYear() ? { month: 'long' } : { month: 'long', year: 'numeric' })), sub: gsm && maandNr ? telTekst(l.filter(isToets).length, 'toets', 'toetsen') : telItems(l) || 'Geen toetsen of taken', knoppen: gsm ? [] : [nu_(maandNr), ...pijlen], subknop: gsm ? nu_(maandNr) : null, delen: gsm ? el('div', 'maandpijlen', pijlen[0], delen, pijlen[1]) : null };
   }
   if (b === 'lijst') { const l = lijstItems().filter(t => !t.klaar); return { titel: gsm ? 'Te doen' : 'Wat er aankomt', sub: telItems(l) || 'Niets te doen', delen, knoppen: [] }; }
   if (b === 'planner') { const n = leerTaken().length, k = plannerKnoppen(); return { titel: 'Studieplanner', sub: n ? telTekst(n, 'toets', 'toetsen') + ' op komst' + (k.nog >= 5 ? `, nog ${duurKort(k.nog)} te plannen` : k.komend ? ', alles staat in je week' : '') : 'Geen toetsen op komst', knoppen: [...k.knoppen, nu_(week), kopPijl(-1, 'Vorige week', () => stapWeek(-1)), kopPijl(1, 'Volgende week', () => stapWeek(1))] }; }
@@ -77,7 +77,7 @@ function agendaKop() {
   }
   const d = dagKeuze(), x = dagInhoud(d), lessen = x.blokken.filter(schoolBlok_), nu = isVandaag(d), rest = lessen.filter(q => q.tot > nuMin()).length;
   const stand_ = x.vrij ? x.vrij.naam : !lessen.length ? 'geen lessen' : nu ? (rest ? `nog ${telTekst(rest, 'les', 'lessen')}` : 'lessen voorbij') : telTekst(lessen.length, 'les', 'lessen');
-  return { titel: hoofd(weekdag(d)), sub: nu ? [hoofd_(d), stand_].join(', ') : hoofd_(d), subknop: nu ? null : nu_(true), delen, knoppen: [], onder: dagStrip(d) };
+  return { titel: hoofd(weekdag(d)), sub: nu && !x.vrij ? [hoofd_(d), stand_].join(', ') : hoofd_(d), subknop: nu ? null : nu_(true), delen, knoppen: [], onder: dagStrip(d) };
 }
 const schoolBlok_ = b => !b.leer && schoolBlok(b);
 // De week als strook in de kop. Bolletjes in de kleur van het vak: wat er die dag nog moet.
@@ -183,10 +183,15 @@ function weekBeeld() {
   const raster = el('div', 'week'); raster.style.setProperty('--n', n);
   raster.append(el('span', 'weekhoek'), ...dagen.map(x => {
     const nu = isVandaag(x.d), voorbij = x.d < dag0(new Date()), tel = telItems(x.alles.filter(e => !e.klaar || voorbij)) , mee = x.taken.find(e => soortTaak(e) === 'Meebrengen' && !e.klaar);
-    const sub = voorbij ? 'Voorbij' : x.vrij ? 'Vrij' : tel === '1 taak' && mee ? titelTaak(mee) + ' mee' : tel || (x.uit ? 'Uit om ' + klok(x.uit) : 'Geen lessen');
+    const sub = voorbij ? 'Voorbij' : x.vrij ? 'Vrij' : tel === '1 taak' && mee && titelTaak(mee).length <= 12 ? titelTaak(mee) + ' mee' : tel || (x.uit ? 'Uit om ' + klok(x.uit) : 'Geen lessen');
     const kortsub = voorbij || x.vrij ? sub : tel ? tel.split(/, | en /)[0] : x.uit ? 'Tot ' + klok(x.uit) : 'Vrij';
     return el('div', 'wdag' + (nu ? ' nu' : ''), el('div', 'wdagkop', el('b', '', hoofd(weekdag(x.d)).slice(0, 2), el('span', 'dagrest', weekdag(x.d).slice(2)), ' ' + x.d.getDate()), el('span', 'knip', el('span', 'sublang', sub), el('span', 'subkort', kortsub))), ...x.los.slice(0, 3).map(losPil), x.los.length > 3 ? el('span', 'losmeer', `en nog ${x.los.length - 3}`) : null);
   }));
+  // Heel de week vrij: geen leeg uurrooster, wel wanneer het weer begint.
+  if (dagen.every(x => x.vrij && !x.blokken.length)) {
+    const v = dagen.at(-1).vrij, terug = plusDagen(new Date(v.tot + 'T12:00'), 1), eerst = (() => { for (let i = 0; i < 9; i++) { const d = plusDagen(terug, i); if (d.getDay() % 6 && !vrijOp(d)) return d; } return terug; })(), nog = inDagen(v.tot + 'T12:00') + 1;
+    return el('div', 'weekvlak', el('div', 'weekdeel', raster, el('div', 'vrijweek', icoonTegel('zon', 'groot'), el('h3', '', v.naam), el('p', '', `${dagKort(v.van)} tot en met ${dagKort(v.tot)}` + (nog > 0 && inDagen(v.van + 'T12:00') <= 0 ? `, nog ${telTekst(nog, 'dag', 'dagen')}` : '')), knop('knop', () => { naarDag(eerst); paneelOpen = null; teken(); }, 'Naar de week van ' + maandagVan(eerst).toLocaleDateString('nl-BE', { day: 'numeric', month: 'long' })))), paneel);
+  }
   if (!S) return el('div', 'weekvlak', el('div', 'weekdeel', raster, el('div', 'leegvak', el('b', '', 'Nog geen lessen in deze week'), el('p', '', 'Voeg zelf iets toe, of ga met de pijlen naar een andere week.'))), paneel);
   const as = el('div', 'weekas'), h = S.hoog; as.style.height = h + 'px'; let vorig = -99;
   const uurRand = [...new Set([...uren.flatMap(u => [u.van, u.tot]), ...(uren.length ? S.rand.filter(r => r < uren[0].van || r > uren.at(-1).tot) : S.rand)])].sort((a, b) => a - b), ditWeek = dagen.some(x => isVandaag(x.d)) && m >= S.van && m <= S.tot;
@@ -195,13 +200,15 @@ function weekBeeld() {
   for (const p of S.pauzes) { const a = S.op(p.van), b = S.op(p.tot), x = el('div', 'weekpauze', el('b', '', p.naam), el('b', '', `${klok(p.van)} tot ${klok(p.tot)}`)); x.style.top = a + 3 + 'px'; x.style.height = b - a - 6 + 'px'; veld.append(x); }
   const kolommen = el('div', 'weekkolommen', ...dagen.map(x => {
     const kol = el('div', 'weekkol' + (isVandaag(x.d) ? ' nu' : '')), plek = banen(x.blokken);
-    if (x.vrij && !x.blokken.length) kol.append(el('div', 'weekvrij', icoonTegel('zon'), el('b', '', x.vrij.naam), el('span', '', 'Geen lessen')));
     for (const b of x.blokken) { const { baan, n: k } = plek.get(b), y = S.op(b.van), hoog = Math.max(40, S.op(b.tot) - y), g = weekTegel(b, x.d, hoog, k > 1), r = g.classList.contains('toets_') ? 4 : 0; Object.assign(g.style, { top: y + 2 + r + 'px', height: hoog - 4 - 2 * r + 'px', left: `calc(${baan / k * 100}% + ${(baan ? 2 : 0) + r}px)`, width: `calc(${100 / k}% - ${(k > 1 ? 2 : 0) + 2 * r}px)` });
       if (isVandaag(x.d) && m >= b.van && m < b.tot) { const l = el('i', 'tegellijn' + lijnKlas(b)); l.style.top = S.op(m) - y - 2 - r + 'px'; g.prepend(l); } kol.append(g); }
     // Klik op een lege plek: daar een afspraak zetten.
     if (!BEKIJK) kol.addEventListener('click', e => { if (e.target !== kol) return; const van = Math.round(S.terug(e.offsetY) / 5) * 5, u = uren.find(q => van >= q.van && van < q.tot), a = u ? u.van : van, op = q => { const z = new Date(x.d); z.setHours(0, q, 0, 0); return z.toISOString(); }; bewerk('agenda', null, { soort: 'andere', type: 'Afspraak', van: op(a), tot: op(u ? u.tot : a + 60) }); });
     return kol;
   }));
+  // Vrije dagen naast elkaar zijn één rustig vlak, geen rij kopieën.
+  for (let i = 0; i < n; i++) { const x = dagen[i]; if (!x.vrij || x.blokken.length) continue; let j = i; while (dagen[j + 1]?.vrij?.naam === x.vrij.naam && !dagen[j + 1].blokken.length) j++; const v = el('div', 'weekvrij', icoonTegel('zon'), el('b', '', x.vrij.naam), el('span', '', 'Geen lessen')); v.style.gridColumn = `${i + 1} / ${j + 2}`; v.style.gridRow = 1; kolommen.append(v); i = j; }
+  kolommen.querySelectorAll('.weekkol').forEach((k, i) => { k.style.gridColumn = i + 1; k.style.gridRow = 1; });
   veld.append(kolommen);
   if (ditWeek) { const y = S.op(m), l = el('i', 'weeknu'), u = el('b', 'weeknuuur', klok(m)); l.style.top = u.style.top = y + 'px'; veld.prepend(l); as.append(u); }
   raster.append(as, veld);
@@ -228,7 +235,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && paneelOpen
 function detailDelen(o, sluit, pijlen = []) {
   const op = o.kleur.startsWith('var') || /^#[0-9a-f]{6}$/i.test(o.kleur) ? tekstOp(o.kleur) : '#fff', kop = el('h3', '', o.titel); kop.id = 'vtitel'; kop.tabIndex = -1;
   const weg = knop('detailknop', sluit, ikoon('M6 6l12 12M18 6L6 18')); weg.setAttribute('aria-label', 'Sluiten');
-  const band = el('div', 'detailband', o.vak ? vakTegel(o.vak, false) : icoonTegel(o.teken || 'kalender'), el('div', 'groei', kop, o.onder ? el('p', '', o.onder) : null), ...pijlen, weg);
+  const band = el('div', 'detailband' + (o.kleur.startsWith('var') ? ' frans' : ''), o.vak ? vakTegel(o.vak, false) : icoonTegel(o.teken || 'kalender'), el('div', 'groei', kop, o.onder ? el('p', '', o.onder) : null), ...pijlen, weg);
   band.style.setProperty('--vk', o.kleur); band.style.setProperty('--op', op);
   const rijen = (o.gegevens || []).filter(([, v]) => v);
   return [band, el('div', 'detaillijf', rijen.length ? el('dl', '', ...rijen.map(([n, v]) => el('div', '', el('dt', '', n), el('dd', '', v)))) : null, ...[o.extra].flat().filter(Boolean), (o.knoppen || []).some(Boolean) ? el('div', 'knoppen', ...o.knoppen) : null)];
@@ -251,7 +258,7 @@ function lesInfo(b) {
   const e = b.les, uniek = s => [...new Set(b.alle.map(x => x[s]).filter(Boolean))].join(', '), af = b.taken.filter(t => t.klaar).length;
   const v = e.vak && lijst('vak').find(x => vakSleutel(x.naam) === vakSleutel(e.vak)), bst = v && aan('vakken') ? lijst('bestand').filter(f => f.vak === v.id && veilig(f.url)).sort((x, y) => String(y.datum || '').localeCompare(String(x.datum || ''))) : [];
   const stand_ = e.vak && aan('punten') && !isHoger() ? cijfers().vakken.find(x => vakSleutel(x.naam) === vakSleutel(e.vak)) : null, toets = leerTaken().find(t => vakSleutel(t.vak) === vakSleutel(e.vak));
-  return { titel: naamBlok(b), kleur: vakStijl(e.vak || e.naam).kleur, vak: e.vak, onder: [`${dagUur(b)} tot ${klok(b.tot)}`, uniek('lokaal') && plaats(uniek('lokaal')).toLowerCase()].filter(Boolean).join(', '), sleutel: 'l' + e.id,
+  return { titel: naamBlok(b), kleur: vakStijl(e.vak || e.naam).kleur, vak: e.vak, onder: [`${dagUur(b)} tot ${klok(b.tot)}`, uniek('lokaal') && plaats(uniek('lokaal')).replace(/^Lokaal/, 'lokaal')].filter(Boolean).join(', '), sleutel: 'l' + e.id,
     gegevens: [['Onderwerp', e.vak && uniek('naam')], ['Leerkracht', uniek('leerkracht')]],
     extra: [b.taken.length ? detailDeel('Taken en toetsen', b.taken.length > 1 ? `${af} van ${b.taken.length} klaar` : '', ...b.taken.map(taakRijKort)) : null,
       bst.length ? detailDeel('Bestanden', '', ...bst.slice(0, 2).map(f => { const a = buiten(f.naam, f.url, 'bestandlink'); return a; }), knop('deelknop', () => { sluitDetail(); gekozenMap = v.id; pad = []; detail = true; scherm = 'bestanden'; teken(); naarHoogte(0); }, 'Alles van dit vak')) : null,
@@ -283,7 +290,7 @@ const detailItem = e => toonInfo(itemInfo(e));
 // ---------- dag op de gsm ----------
 function dagBeeld() {
   const d = dagKeuze(), x = dagInhoud(d), nu = isVandaag(d), m = nuMin(), voorbij = nu ? x.blokken.filter(b => b.tot <= m) : [], rest = x.blokken.filter(b => !voorbij.includes(b)), uit = [];
-  if (x.vrij && !x.blokken.length) uit.push(el('div', 'vrijkaart', icoonTegel('zon', 'groot'), el('div', '', el('b', '', x.vrij.naam), el('span', '', 'Geen lessen'))));
+  if (x.vrij && !x.blokken.length) { const volg = volgendeSchooldag(); uit.push(el('div', 'vrijkaart', icoonTegel('zon', 'groot'), el('div', '', el('b', '', x.vrij.naam), el('span', '', volg ? `Weer les op ${dagNaam(volg.d)}` : 'Geen lessen')))); if (volg) uit.push(knop('knop stil', () => { naarDag(volg.d); teken(); }, `Bekijk ${dagNaam(volg.d)}`)); }
   if (voorbij.length) uit.push(el('div', 'voorbijkaart', ...voorbij.map(b => { const k = knop('', openBlok(b), b.les.vak ? vakTegel(b.les.vak) : icoonTegel('kalender'), el('b', 'groei knip', blokNaam(b)), el('span', '', 'voorbij')); return metOpen(k, 'l' + b.les.id, openBlok(b)); })));
   uit.push(...rest.map(b => dagTegel(b, nu && m >= b.van)));
   if (!x.blokken.length && !x.vrij) uit.push(el('div', 'leegvak', el('b', '', 'Geen lessen'), el('p', '', x.alles.length ? 'Wel iets te doen, zie hieronder.' : 'Een vrije dag. Geniet ervan.')));
@@ -323,17 +330,17 @@ function klapLes(tegel_, b, bezig) {
 
 // ---------- maand ----------
 function maandBeeld() {
-  const eerste = maandStart(), t = toont(), gsm = smal(), start = maandagVan(eerste), eind = new Date(eerste.getFullYear(), eerste.getMonth() + 1, 0), weken = Math.ceil((Math.round((eind - start) / 864e5) + 1) / 7), periodes = vrijPeriodes(), alles = zichtbareAgenda().filter(e => (e.soort === 'taak' || e.soort === 'andere') && !isVrijItem(e) && toonItem(e, t));
+  const eerste = maandStart(), t = toont(), gsm = smal(), start = maandagVan(eerste), eind = new Date(eerste.getFullYear(), eerste.getMonth() + 1, 0), weken = Math.ceil((Math.round((eind - start) / 864e5) + 1) / 7), periodes = vrijPeriodes(), alles = zichtbareAgenda().filter(e => (e.soort === 'taak' || e.soort === 'andere') && !isVrijItem(e) && toonItem(e, t)), lang_ = e => e.soort === 'andere' && !isExamenNu(e) && e.tot && dag0(new Date(new Date(e.tot) - 1)) > dag0(e.van), banden = alles.filter(lang_).sort((a, b) => new Date(a.van) - new Date(b.van));
   const raster = el('div', 'maand'); raster.style.setProperty('--w', weken); raster.append(...['Maandag', 'Dinsdag', 'Woensdag', 'Donderdag', 'Vrijdag', 'Za', 'Zo'].map(n => el('span', 'maandkop', gsm ? n.slice(0, 2) : n)));
   let vorigVrij = null;
   for (let i = 0; i < weken * 7; i++) {
-    const d = plusDagen(start, i), vrij = vrijOp(d, periodes), in_ = d.getMonth() === eerste.getMonth(), gezien = new Set(), l = alles.filter(e => opDag(e, d)).filter(e => { const s = isExamenNu(e) ? 'x' + e.vak : e.id; if (gezien.has(s)) return false; gezien.add(s); return true; }).sort((a, b) => isToets(b) - isToets(a) || new Date(a.van) - new Date(b.van));
+    const d = plusDagen(start, i), vrij = vrijOp(d, periodes), in_ = d.getMonth() === eerste.getMonth(), gezien = new Set(), l = alles.filter(e => !lang_(e) && opDag(e, d)).filter(e => { const s = isExamenNu(e) ? 'x' + e.vak : e.id; if (gezien.has(s)) return false; gezien.add(s); return true; }).sort((a, b) => isToets(b) - isToets(a) || new Date(a.van) - new Date(b.van));
     const open = () => { if (gsm) { naarDag(d); schuif = 0; agBeeld = 'week'; zetBewaard('gradus-agenda', { beeld: 'week' }); teken(); naarHoogte(0); } else { naarDag(d); zetBeeld('week'); } };
     const klas = 'maanddag' + (in_ ? '' : ' buiten') + (vrij ? ' vrij' : '') + (isVandaag(d) ? ' nu' : '') + (i % 7 > 4 ? ' we' : ''), naam = [volDatum(d), vrij?.naam, telItems(l)].filter(Boolean).join(', ');
     if (gsm) { const k = knop(klas, open, el('b', '', d.getDate()), el('i', 'stippen', ...l.filter(e => !e.klaar).slice(0, 3).map(e => vakKleur(el('i', isToets(e) ? 'vol' : ''), e.vak)))); k.setAttribute('aria-label', naam); raster.append(k); }
     else {
       const nr = knop('maandnr', open, d.getDate()); nr.setAttribute('aria-label', 'Open de week van ' + naam);
-      const c = el('div', klas, nr, vrij && (vrij.naam !== vorigVrij || i % 7 === 0) ? el('span', 'maandvrij', vrij.naam) : null, ...l.slice(0, l.length > 3 ? 2 : 3).map(losPil), l.length > 3 ? knop('losmeer', open, `en nog ${l.length - 2}`) : null);
+      const c = el('div', klas, nr, vrij && (vrij.naam !== vorigVrij || i % 7 === 0) ? el('span', 'maandvrij', vrij.naam) : null, ...banden.filter(e => opDag(e, d)).slice(0, 2).map(e => { const begin = +dag0(e.van) === +d, eind_ = +dag0(new Date(new Date(e.tot) - 1)) === +d, k = knop('maandband' + (begin || i % 7 === 0 ? ' begin' : '') + (eind_ || i % 7 === 6 ? ' eind' : ''), () => detailItem(e), begin || i % 7 === 0 ? el('span', '', e.naam || e.type) : ''); k.setAttribute('aria-label', e.naam || e.type || 'Activiteit'); if (!(begin || i % 7 === 0)) k.tabIndex = -1; return k; }), ...l.slice(0, l.length > 3 ? 2 : 3).map(losPil), l.length > 3 ? knop('losmeer', open, `en nog ${l.length - 2}`) : null);
       c.onclick = e => { if (e.target === c) open(); }; raster.append(c);
     }
     vorigVrij = vrij?.naam;
@@ -356,7 +363,7 @@ function lijstBeeld() {
   const SORTEER = { datum: 'Op datum', vak: 'Per vak', soort: 'Per soort' }, groepen = new Map(), zet = (g, e) => groepen.set(g, [...(groepen.get(g) || []), e]);
   if (t.sorteer === 'vak') l.slice().sort((a, b) => (a.vak || 'zz').localeCompare(b.vak || 'zz', 'nl')).forEach(e => zet(vakKaal(e.vak) || 'Zonder vak', e));
   else if (t.sorteer === 'soort') { for (const [s, n] of [['Toets', 'Toetsen'], ['Taak', 'Taken'], ['To-do', 'To-do'], ['Meebrengen', 'Meebrengen']]) l.filter(e => (e.soort === 'taak' ? soortTaak(e) : 'Toets') === s).forEach(e => zet(n, e)); }
-  else l.forEach(e => { const d = dag0(e.van), w = Math.round((maandagVan(d) - wk) / 6048e5); zet(d < nu ? 'Nog open van vroeger' : w === 0 ? 'Deze week' : w === 1 ? 'Volgende week' : 'Later', e); });
+  else l.forEach(e => { const d = dag0(e.van), w = Math.round((maandagVan(d) - wk) / 6048e5); zet(d < nu ? 'Nog open van vroeger' : w === 0 ? 'Deze week' : w === 1 ? 'Volgende week' : w <= 5 ? 'Week van ' + maandagVan(d).toLocaleDateString('nl-BE', { day: 'numeric', month: 'long' }) : 'Later', e); });
   const menuKnop = (tekst, acties) => { const k = knop('kiesknop', () => { if (pop?.van === k) return sluitPop(); openMenu(k.getBoundingClientRect(), acties(), k); }, tekst, ikoon('M6 9l6 6 6-6')); k.setAttribute('aria-haspopup', 'menu'); return k; };
   const balk = el('div', 'lijstbalk', menuKnop(SORTEER[t.sorteer], () => Object.entries(SORTEER).map(([s, n]) => [n, () => zetToont({ sorteer: s })])), vakken.length > 1 ? menuKnop(t.vak ? vakKaal(t.vak) : 'Vak', () => [['Alle vakken', () => zetToont({ vak: '' })], ...vakken.map(v => [vakKaal(v), () => zetToont({ vak: v })])]) : null,
     gsm ? menuKnop(!t.toets ? 'Enkel taken' : !t.taak ? 'Enkel toetsen' : 'Soort', () => [['Toetsen en taken', () => zetToont({ toets: true, taak: true })], ['Enkel toetsen', () => zetToont({ toets: true, taak: false })], ['Enkel taken', () => zetToont({ toets: false, taak: true })], [t.klaar ? 'Verberg wat klaar is' : 'Toon wat klaar is', () => zetToont({ klaar: !t.klaar })]]) : null,

@@ -2,7 +2,7 @@
 // Bewaard bij je instellingen: { spullen: { sleutel: { vak, l: [...], geen } }, af: { dag, l: [...], klaar } }.
 // De avondmelding (intern.boekentas in de database) leest dezelfde gegevens.
 const tasVan = () => inst.boekentas || {};
-const vakKaal = n => String(n || '').slice(0, String(n || '').length - vakAchter(n).length).trim();
+const vakKaal = n => String(n || '').slice(0, String(n || '').length - vakAchter(n).length).trim().replace(/\s*\+\s*en\s+/i, ' en '); // "Chemie + en labo (3)" wordt "Chemie en labo"
 // Onder de naam die je ziet, of onder de naam van vóór een hernoeming.
 const tasRegel = (naam, oud) => tasVan().spullen?.[vakSleutel(naam)] || (oud && tasVan().spullen?.[vakSleutel(oud)]) || {};
 const lesVak = e => e.soort === 'les' && !e.heleDag && !!e.vak;

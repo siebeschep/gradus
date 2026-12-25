@@ -565,7 +565,7 @@ function icoon(naam) {
   s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); s.classList.add('ic'); p.setAttribute('d', ICOON[naam]); s.append(p);
   return s;
 }
-const titelTaak = t => t.naam || t.type || soortTaak(t);
+const titelTaak = t => hoofd(String(t.naam || t.type || soortTaak(t)));
 const zetKlaar = (t, naar) => t.groepTaak ? grKlaar(t) : doe(async () => { const klaar = naar ?? !t.klaar; await bewaarItem('agenda', t.rij, t.rij.bron ? { klaar } : { ...t.rij.eigen, klaar }); await noteerTaak(t, klaar); teken(); if (klaar) toast('Afgewerkt.', () => zetKlaar(t, false)); });
 
 // ---------- meer info over een les of item (zoals in Krijt) ----------
