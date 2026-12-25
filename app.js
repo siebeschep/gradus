@@ -1402,9 +1402,9 @@ async function exporteer() {
 
 // ---------- account instellen (eerste keer) ----------
 // Verander deze datum enkel als de verklaring wezenlijk wijzigt: iedereen geeft dan opnieuw akkoord.
-const PRIVACY = '2026-12-15.2';
+const PRIVACY = '2026-12-25.1';
 // Wat er bij de laatste wijziging veranderde, in één zin. Samen met PRIVACY aanpassen.
-const PRIVACY_NIEUW = 'Nieuw: bestanden en foto’s delen in een groep (chat, map en taken). Alle leden van die groep zien ze. Een gemeld bestand kan de beheerder bekijken. Eerder: groepen en chat. Je kan met klasgenoten chatten en dingen delen via een uitnodigingscode. Wat je daar zet, zien de leden van die groep. Een gemeld bericht kan de beheerder lezen.';
+const PRIVACY_NIEUW = 'Nieuw: in de chat zien de leden van je groep of een bericht bij jou is aangekomen en of je het gezien hebt. Wil je dat laatste niet, dan zet je het uit in Samen, bij de leden en opties van een groep.';
 const privacyLink = () => Object.assign(el('a', '', 'privacyverklaring'), { href: 'privacy.html', target: '_blank' });
 const NIVEAUS = { secundair: ['Secundair', 'Punten uit Smartschool, rooster en taken'], hogeschool: ['Hogeschool', 'Studiepunten, punten op 20, 2e zit'], universiteit: ['Universiteit', 'Studiepunten, punten op 20, 2e zit'] };
 const hogerUitleg = () => [el('p', '', el('b', '', 'Gemiddelde: '), 'op 20, elk vak weegt volgens zijn studiepunten. Een 2e zit vervangt de 1e.'),

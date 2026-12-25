@@ -30,6 +30,38 @@ const nieuwIn = g => g.id in (inst.chatgelezen || {}) ? (gr.recent || []).filter
 const nieuwInGroepen = () => metGroepen() && gr.geladen ? gr.lijst.filter(g => !grMij(g)?.stil).reduce((n, g) => n + nieuwIn(g), 0) : 0;
 const nieuwSamen = () => ongelezenBerichten().length + nieuwInGroepen();
 let gelezenTijd;
+// Aan de anderen doorgeven wat hier aankwam en wat je zag. Dat laatste kan je uitzetten; je eigen teller blijft dan gewoon werken.
+const toontGezien = () => inst.leesbevestiging !== false;
+let standWacht = {}, standTijd;
+function meldStand(id, soort, tot) {
+  const ik = grMij({ id }), s = standWacht[id] ||= {}; if (BEKIJK || !ik || !tot || soort === 'l' && !toontGezien() || tot <= Math.max(Number(ik[soort === 'l' ? 'gelezen_tot' : 'ontvangen_tot']) || 0, s[soort] || 0)) return;
+  s[soort] = tot; clearTimeout(standTijd);
+  standTijd = setTimeout(async () => {
+    const w = Object.entries(standWacht).filter(([, x]) => x.o || x.l).map(([g, x]) => ({ g, o: x.o || 0, l: x.l || 0 })); standWacht = {}; if (!w.length) return;
+    const { error } = await db.rpc('chat_stand', { p: w }); if (error) return;
+    for (const x of w) { const i = grMij({ id: x.g }); if (i) { i.ontvangen_tot = Math.max(i.ontvangen_tot || 0, x.o, x.l); i.gelezen_tot = Math.max(i.gelezen_tot || 0, x.l); } }
+  }, 500);
+}
+// Wat weten we van je bericht: wie zag het, bij wie kwam het aan?
+function berichtStand(g, id) {
+  const l = (gr.leden[g.id] || []).filter(x => x.user_id !== gr.ik), gezien = l.filter(x => Number(x.gelezen_tot) >= id), aan_ = l.filter(x => !gezien.includes(x) && Number(x.ontvangen_tot) >= id);
+  return { alle: l, gezien, aan: aan_, niet: l.filter(x => !gezien.includes(x) && !aan_.includes(x)) };
+}
+function standTekst(g, b, laatste) {
+  if (b.wacht) return 'Versturen...'; const s = berichtStand(g, b.id), n = s.gezien.length; if (!s.alle.length) return '';
+  if (g.soort === 'prive' || s.alle.length === 1) return n ? 'Gezien' + (laatste && s.gezien[0].gelezen_op ? ' ' + wanneerKort(s.gezien[0].gelezen_op) : '') : s.aan.length ? 'Afgeleverd' : 'Verstuurd';
+  if (n === s.alle.length) return 'Gezien door iedereen'; const wie = s.gezien.map(x => (gr.namen[x.user_id] || 'Iemand').split(' ')[0]);
+  return n > 2 ? `Gezien door ${n} van de ${s.alle.length}` : n ? 'Gezien door ' + wie.join(' en ') : s.aan.length ? 'Afgeleverd' : 'Verstuurd';
+}
+function standVenster(g, b) {
+  const s = berichtStand(g, b.id), op = l => l.slice().sort((x, y) => (gr.namen[x.user_id] || '').localeCompare(gr.namen[y.user_id] || '', 'nl'));
+  const groep = (t, l) => l.length ? el('section', 'deel', el('div', 'deelkop', el('h3', '', t), el('span', '', String(l.length))), ...op(l).map(x => el('div', 'glid', persoon(x.user_id), el('b', 'groei', gr.namen[x.user_id] || 'Iemand')))) : null;
+  venster(el('div', 'gvenster', vensterKop('Je bericht', b.tekst === '📎' ? 'Bestand' : b.tekst.slice(0, 90) + (b.tekst.length > 90 ? '...' : '')), groep('Gezien', s.gezien), groep('Afgeleverd', s.aan), groep('Nog niet afgeleverd', s.niet), el('p', 'glegetekst', 'Iemand kan “gezien” uitzetten. Dan blijft het op afgeleverd staan.')));
+}
+async function laadStand() {
+  const { data } = await db.from('groep_leden').select('groep_id,user_id,ontvangen_tot,gelezen_tot,gelezen_op'); if (!data) return;
+  for (const x of data) { const l = (gr.leden[x.groep_id] || []).find(y => y.user_id === x.user_id); if (l) Object.assign(l, x); }
+}
 function zetGelezen(id, tot) {
   if (BEKIJK || !id || !tot || id in (inst.chatgelezen || {}) && gelezenTot(id) >= tot) return;
   inst.chatgelezen = { ...inst.chatgelezen, [id]: tot };
@@ -39,6 +71,7 @@ async function laadRecent() {
   const { data, error } = await db.from('berichten').select('id,groep_id,user_id,tekst,aangemaakt,verwijderd').eq('verwijderd', false).order('id', { ascending: false }).limit(400);
   if (error) throw new Error(error.message);
   gr.recent = data.filter(b => !b.verwijderd).sort((a, b) => b.id - a.id);
+  for (const g of gr.lijst) meldStand(g.id, 'o', laatsteVan(g)?.id);
   // Een groep die je hier voor het eerst ziet, begint als gelezen: geen teller voor oude berichten.
   for (const g of gr.lijst) if (!(g.id in (inst.chatgelezen || {}))) zetGelezen(g.id, laatsteVan(g)?.id || 1);
 }
@@ -62,10 +95,13 @@ function luister() {
   if (gr.kanaal) return;
   const straks = (() => { let t; return f => { clearTimeout(t); t = setTimeout(f, 120); }; })();
   gr.kanaal = db.channel('samen').on('postgres_changes', { event: '*', schema: 'public', table: 'berichten' }, () => straks(async () => {
-    await laadRecent().catch(() => {}); if (gr.open) await laadBerichten(gr.open).catch(() => {}); if (isSamen()) verversSamen(); else menu();
-  })).on('postgres_changes', { event: '*', schema: 'public', table: 'groep_bestanden' }, () => { if (gr.open) laadBestanden(gr.open).then(() => isSamen() && verversSamen(), () => {}); }).subscribe();
+    await Promise.all([laadRecent().catch(() => {}), laadStand().catch(() => {})]); if (gr.open) await laadBerichten(gr.open).catch(() => {}); if (isSamen()) verversSamen(); else menu();
+  })).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'groep_leden' }, p => {
+    const x = p.new, l = x && (gr.leden[x.groep_id] || []).find(y => y.user_id === x.user_id); if (!l || x.user_id === gr.ik) return;
+    l.ontvangen_tot = x.ontvangen_tot; l.gelezen_tot = x.gelezen_tot; l.gelezen_op = x.gelezen_op; if (gr.open === x.groep_id) gr.vak?.stand();
+  }).on('postgres_changes', { event: '*', schema: 'public', table: 'groep_bestanden' }, () => { if (gr.open) laadBestanden(gr.open).then(() => isSamen() && verversSamen(), () => {}); }).subscribe();
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden && geladen && gr.geladen) { laadSamen(); if (gr.open && isSamen()) laadBerichten(gr.open).then(() => gr.vak?.vul(), () => {}); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && geladen && gr.geladen) { laadStand().catch(() => {}); laadSamen(); if (gr.open && isSamen()) laadBerichten(gr.open).then(() => gr.vak?.vul(), () => {}); } });
 
 // ---------- kiezen wat open staat ----------
 function samenOpen() {
@@ -186,7 +222,7 @@ function maakChat(g) {
   lijst.setAttribute('role', 'log'); lijst.setAttribute('aria-live', 'polite'); lijst.setAttribute('aria-label', 'Berichten'); lijst.tabIndex = 0;
   lijst.addEventListener('scroll', () => { if (!lijst.isConnected) return; v.top = lijst.scrollTop; v.onder = lijst.scrollHeight - lijst.scrollTop - lijst.clientHeight < 60; naarOnder.hidden = v.onder; if (v.onder) gelezen(); }, { passive: true });
   const naarOnder = knop('naaronder', () => lijst.scrollTo({ top: lijst.scrollHeight, behavior: rustig() ? 'auto' : 'smooth' }), ikoon('M6 9l6 6 6-6')); naarOnder.hidden = true; naarOnder.setAttribute('aria-label', 'Naar het nieuwste bericht');
-  const gelezen = () => { if (document.hidden || !lijst.isConnected) return; const l = gr.berichten.filter(b => typeof b.id === 'number').at(-1); if (l && nieuwIn(g)) { zetGelezen(g.id, l.id); menu(); if (!smal()) $('kopsub').textContent = samenKop().sub; document.querySelector('.gesprek[aria-current] .telbol')?.remove(); } else if (l) zetGelezen(g.id, l.id); };
+  const gelezen = () => { if (document.hidden || !lijst.isConnected) return; const l = gr.berichten.filter(b => typeof b.id === 'number').at(-1); if (l) meldStand(g.id, 'l', l.id); if (l && nieuwIn(g)) { zetGelezen(g.id, l.id); menu(); if (!smal()) $('kopsub').textContent = samenKop().sub; document.querySelector('.gesprek[aria-current] .telbol')?.remove(); } else if (l) zetGelezen(g.id, l.id); };
   const bijlagenVan = b => (gr.bst || []).filter(x => x.bericht_id === b.id);
   const bubbel = b => {
     const eigen = b.user_id === gr.ik, bij = bijlagenVan(b), uit = [];
@@ -201,6 +237,18 @@ function maakChat(g) {
     }
     return uit;
   };
+  // Onder je laatste bericht: verstuurd, afgeleverd of gezien. Is een ouder bericht wel al gezien, dan staat dat daar.
+  v.stand = () => {
+    const mijn = gr.berichten.filter(b => !b.verwijderd && b.user_id === gr.ik), l = mijn.at(-1), zicht = gr.berichten.filter(b => !b.verwijderd);
+    const gz = l && !l.wacht && berichtStand(g, l.id).gezien.length ? null : mijn.filter(b => b !== l && !b.wacht && berichtStand(g, b.id).gezien.length).at(-1), nodig = [gz, l].filter(Boolean), oud = new Map([...lijst.querySelectorAll('.bstand')].map(n => [n.dataset.b, n]));
+    for (const b of nodig) {
+      const t = standTekst(g, b, b === zicht.at(-1)), id = String(b.id), na = lijst.querySelector(`[data-laatste="${id}"]`); if (!t || !na) continue;
+      let n = oud.get(id); oud.delete(id);
+      if (!n) { const veel = g.soort !== 'prive' && !b.wacht && (gr.leden[g.id] || []).length > 2; n = veel ? knop('bstand', () => standVenster(g, b)) : el('small', 'bstand'); n.dataset.b = id; na.after(n); }
+      if (n.textContent !== t) { const eerst = !n.textContent; n.textContent = t; n.setAttribute('aria-label', 'Status: ' + t); if (!eerst && !rustig()) n.animate([{ opacity: 0, transform: 'translateY(-3px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.22,1,.36,1)' }); }
+    }
+    for (const n of oud.values()) n.remove(); if (v.onder) lijst.scrollTop = lijst.scrollHeight;
+  };
   v.vul = () => {
     const zicht = gr.berichten.filter(b => !b.verwijderd), uit = []; let vorige = null, stapel = null, dag = '', streep = false;
     for (const b of zicht) {
@@ -211,10 +259,10 @@ function maakChat(g) {
         const eigen = b.user_id === gr.ik; stapel = el('div', 'bstapel', el('small', '', eigen ? uurVan(d) : `${gr.namen[b.user_id] || 'Iemand'} ${uurVan(d)}`));
         uit.push(el('div', 'bgroep' + (eigen ? ' eigen' : ''), eigen ? null : persoon(b.user_id), stapel));
       }
-      stapel.append(...bubbel(b)); vorige = b;
+      const stukken = bubbel(b); stukken.at(-1).dataset.laatste = b.id; stapel.append(...stukken); vorige = b;
     }
     if (!uit.length) uit.push(gr.bewaard[g.id] ? el('div', 'chatleeg', groepRond(g, 'groot'), el('b', '', 'Nog geen berichten'), (gr.leden[g.id] || []).length < 2 ? el('p', '', 'Je zit hier nog alleen. Deel de code, dan kunnen anderen erbij.') : el('p', '', 'Zeg als eerste iets.'), (gr.leden[g.id] || []).length < 2 ? knop('knop', () => codeVenster(g), 'Deel de code') : null) : el('div', 'gskel chatskel', el('i'), el('i'), el('i')));
-    const was = lijst.scrollTop; lijst.replaceChildren(...uit); v.bekend = gr.bewaard[g.id] ? new Set(zicht.map(b => b.id)) : null;
+    const was = lijst.scrollTop; lijst.replaceChildren(...uit); v.stand(); v.bekend = gr.bewaard[g.id] ? new Set(zicht.map(b => b.id)) : null;
     lijst.scrollTop = v.onder ? lijst.scrollHeight : was; if (v.onder) gelezen();
   };
   laadBerichten(g.id).then(() => { gr.bstG = g.id; v.bekend = null; gr.bewaard[g.id] = gr.berichten; v.vul(); }, e => { gr.bewaard[g.id] ||= []; meldFout('Berichten laden mislukt: ' + e.message); });
@@ -254,7 +302,7 @@ function maakChat(g) {
 }
 function chatActies(b, g) {
   const eigen = b.user_id === gr.ik;
-  return [b.tekst !== '📎' && ['Kopieer tekst', () => kopieer(b.tekst, 'Gekopieerd.')], aan('agenda') && b.tekst !== '📎' && ['Maak er een taak van', () => bewerk('agenda', null, { soort: 'taak', naam: b.tekst.slice(0, 120) })],
+  return [eigen && (gr.leden[g.id] || []).length > 2 && ['Wie heeft dit gezien?', () => standVenster(g, b)], b.tekst !== '📎' && ['Kopieer tekst', () => kopieer(b.tekst, 'Gekopieerd.')], aan('agenda') && b.tekst !== '📎' && ['Maak er een taak van', () => bewerk('agenda', null, { soort: 'taak', naam: b.tekst.slice(0, 120) })],
     eigen ? ['Verwijderen', async () => { if (await bevestig('Dit bericht voor iedereen verwijderen?')) doe(async () => { const { error } = await db.from('berichten').update({ verwijderd: true }).eq('id', b.id); if (error) throw error; await db.from('groep_bestanden').delete().eq('bericht_id', b.id); await Promise.all([laadBerichten(g.id), laadRecent()]); }); }, true] : ['Melden', () => melden('bericht', String(b.id))],
     !eigen && ['Blokkeer ' + (gr.namen[b.user_id] || 'deze persoon'), () => blokkeer(b.user_id), true]];
 }
@@ -338,8 +386,9 @@ function ledenDelen(g) {
   const ik = grMij(g), leden = (gr.leden[g.id] || []).slice().sort((a, b) => (b.user_id === gr.ik) - (a.user_id === gr.ik) || (gr.namen[a.user_id] || '').localeCompare(gr.namen[b.user_id] || '', 'nl')), eigenaar = g.eigenaar === gr.ik;
   const kop = knop('codeknop', e => kopieer(g.code, 'Code gekopieerd.', e.currentTarget), 'Kopieer');
   const schakel = knop('gschakel', () => zetStil(g, !ik?.stil), el('span', 'groei', 'Meldingen'), el('i', 'schuifje')); schakel.setAttribute('role', 'switch'); schakel.setAttribute('aria-checked', !ik?.stil);
+  const lees = knop('gschakel', () => doe(async () => { await bewaarInst({ leesbevestiging: !toontGezien() }); toast(toontGezien() ? 'Anderen zien weer wanneer je iets gezien hebt.' : 'Anderen zien niet meer wanneer je iets gezien hebt.'); }), el('span', 'groei', el('span', '', 'Laat zien wat ik gezien heb'), el('small', '', 'Geldt voor al je gesprekken')), el('i', 'schuifje')); lees.setAttribute('role', 'switch'); lees.setAttribute('aria-checked', toontGezien());
   const uit = x => async () => { if (await bevestig(`${gr.namen[x.user_id] || 'Deze persoon'} uit de groep zetten?`, 'Uit de groep')) doe(async () => { const { error } = await db.from('groep_leden').delete().eq('groep_id', g.id).eq('user_id', x.user_id); if (error) throw error; await laadGroepen(); }); };
-  return [el('div', 'codekaart', el('div', 'groei', el('span', '', 'Code van de groep'), el('b', '', toonCode(g.code))), kop), schakel,
+  return [el('div', 'codekaart', el('div', 'groei', el('span', '', 'Code van de groep'), el('b', '', toonCode(g.code))), kop), schakel, lees,
     deel('Leden', String(leden.length), ...leden.map(x => el('div', 'glid', persoon(x.user_id), el('b', 'groei', x.user_id === gr.ik ? `${inst.naam || gr.namen[x.user_id] || 'Jij'}, jij` : gr.namen[x.user_id] || 'Onbekend'), x.user_id === g.eigenaar ? el('small', '', 'maakte de groep') : null,
       x.user_id === gr.ik ? null : meerKnop(() => [['Blokkeer', () => blokkeer(x.user_id), true], eigenaar && ['Uit de groep zetten', uit(x), true]], gr.namen[x.user_id])))),
     el('div', 'gvoet', knop('', () => melden('groep', g.id), 'Groep melden'), knop('rood', () => groepWeg(g), eigenaar ? 'Groep verwijderen' : 'Groep verlaten'))];
