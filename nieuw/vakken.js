@@ -92,7 +92,7 @@ function vakkenKop() {
   if (!met.length) return { titel: 'Vakken', sub: 'Nog geen punten van ' + semNaam(), ...deel_ };
   const d = verandering(totaalVerloop(c.punten)), doel = doelVan('totaal'), metDoel = met.filter(v => doelVak(v.naam)), gehaald = metDoel.filter(v => v.totaal >= doelVak(v.naam) - 1e-9).length;
   const zinnen = [d && (d.n ? `${Math.abs(d.n)}% ${d.n > 0 ? 'hoger' : 'lager'} dan in ${d.maand}` : `Gelijk met ${d.maand}`), doel ? `doel ${getal(doel)}%` : metDoel.length ? `${gehaald} van je ${metDoel.length} ${metDoel.length === 1 ? 'doel' : 'doelen'} gehaald` : !d && telTekst(met.length, 'vak', 'vakken')].filter(Boolean);
-  return { titel: pct(c.totaal) + ' gemiddeld', sub: hoofd(zinnen.join(', ')), ...deel_ };
+  return gsm ? { titel: pct(c.totaal), sub: ['Gemiddeld', ...zinnen].join(', ').replace('Gelijk', 'gelijk'), ...deel_ } : { titel: pct(c.totaal) + ' gemiddeld', sub: hoofd(zinnen.join(', ')), ...deel_ };
 }
 
 // ---------- overzicht: een balk per vak ----------
@@ -216,7 +216,7 @@ function lijnGrafiek(reeksen, kies, doel, klein) {
   const van = Math.min(...alle.map(tijd)), tot = Math.max(...alle.map(tijd)), x = p => tot > van ? (tijd(p) - van) / (tot - van) * 100 : 50, y = v => (boven - v) / (boven - onder) * 100;
   const vlak = el('div', 'lgvlak'), stap = (boven - onder) / (klein ? 20 : 10) > (klein ? 2 : 6) ? 20 : klein ? 20 : 10;
   for (let v = onder; v <= boven; v += stap) { const s = el('i', 'lgstreep', el('span', '', v + '%')); s.style.top = y(v) + '%'; vlak.append(s); }
-  if (doel) { const eind = reeksen.find(r => r.naam === kies)?.punten.at(-1), s = el('i', 'lgstreep doel_' + (eind && x(eind) > 85 && Math.abs(eind.totaal - doel) < (boven - onder) * .16 ? ' links_' : ''), el('span', '', 'doel')); s.style.top = y(doel) + '%'; vlak.append(s); }
+  if (doel) { const lijn_ = reeksen.find(r => r.naam === kies)?.punten || [], eind = lijn_.at(-1), begin_ = lijn_[0], bij = p => Math.abs(p.totaal - doel) < (boven - onder) * .22, s = el('i', 'lgstreep doel_' + (eind && x(eind) > 85 && bij(eind) ? x(begin_) < 15 && bij(begin_) ? ' midden_' : ' links_' : ''), el('span', '', 'doel')); s.style.top = y(doel) + '%'; vlak.append(s); }
   const lijn = (r, klas) => { const s = svgEl('svg', { viewBox: '0 0 100 100', preserveAspectRatio: 'none', 'aria-hidden': 'true', class: 'lglijn ' + klas }); s.append(svgEl('polyline', { points: r.punten.map(p => `${x(p)},${y(p.totaal)}`).join(' ') })); s.style.setProperty('--lk', r.kleur); return s; };
   const g = reeksen.find(r => r.naam === kies) || reeksen[0];
   vlak.append(...reeksen.filter(r => r !== g && r.punten.length > 1).map(r => lijn(r, 'dun')), lijn(g, 'dik'));
