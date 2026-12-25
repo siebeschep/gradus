@@ -28,7 +28,7 @@ function focusBegin() {
   const t = timer()?.wie === gebruiker?.id ? timer() : null; if (t) return focusLoopt(t);
   const k = keuzeFocus(), begin = focusVoor(), taken = el('div', 'ftaken'); let vak = begin?.vak || '', voor = begin?.sleutel || '';
   const toonTaken = () => {
-    const n_ = smal() ? 2 : 3; let l = focusTaken(vak).slice(0, n_); const gekozen = voor.startsWith('t:') && focusTaken('').find(e => 't:' + e.id === voor); if (gekozen && !l.some(e => e.id === gekozen.id)) l = [gekozen, ...l.slice(0, n_ - 1)];
+    const n_ = smal() || innerHeight < 800 ? 2 : 3; let l = focusTaken(vak).slice(0, n_); const gekozen = voor.startsWith('t:') && focusTaken('').find(e => 't:' + e.id === voor); if (gekozen && !l.some(e => e.id === gekozen.id)) l = [gekozen, ...l.slice(0, n_ - 1)];
     taken.hidden = !l.length; taken.replaceChildren(...l.map(e => { const ja = 't:' + e.id === voor, b = knop('ftaak' + (ja ? ' aan' : ''), () => { voor = ja ? (vak ? 'v:' + vak : '') : 't:' + e.id; if (!ja && e.vak) { vak = e.vak; vakken.zet(vak); } zetKeuze({ voor }); toonTaken(); }, vakTegel(e.vak), el('span', 'groei', el('b', 'knip', titelTaak(e)), el('span', 'knip', [kortVak(e.vak), dagTekst(e.van)].filter(Boolean).join(', '))), el('i', 'fkeus', teken_('vink'))); b.setAttribute('aria-pressed', ja); return b; }));
   };
   const vakken = nfVakKeuze(vak, v => { vak = v; voor = v ? 'v:' + v : ''; zetKeuze({ voor }); toonTaken(); }); vakken.querySelector('.nfnaam').textContent = 'Waarvoor leer je'; toonTaken();
@@ -39,7 +39,7 @@ function focusBegin() {
   const stapK = (n, t, naam) => { const b = knop('fstap', () => zet(n > 0 ? Math.floor(min / 5) * 5 + 5 : Math.max(5, Math.ceil(min / 5) * 5 - 5)), t); b.setAttribute('aria-label', naam); return b; };
   veld.oninput = () => { if (+veld.value >= 1) zet(+veld.value, false); }; veld.onblur = () => zet(+veld.value || min); veld.onfocus = () => veld.select(); veld.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); veld.blur(); } };
   snel.append(...[15, 25, 50, 90].map(m => { const b = knop('', () => zet(m), m + ' min'); b.dataset.m = m; return b; }));
-  const eigen = nfKlap(modus === 'vrij', el('div', 'ftijd', stapK(-1, '−', 'Vijf minuten minder'), el('label', 'fgroot', veld, el('span', '', 'min')), stapK(1, '+', 'Vijf minuten meer')), snel);
+  const eigen = nfKlap(modus === 'vrij', el('div', 'ftijdvak', el('div', 'ftijd', stapK(-1, '−', 'Vijf minuten minder'), el('label', 'fgroot', veld, el('span', '', 'min')), stapK(1, '+', 'Vijf minuten meer')), snel));
   const seg = el('div', 'seg', ...[['vrij', 'Timer'], ['pomodoro', 'Pomodoro'], ['stopwatch', 'Stopwatch']].map(([m, naam]) => { const b = knop('', () => { modus = m; zetKeuze({ modus }); seg.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); eigen.zet(m === 'vrij'); geluid.hidden = m === 'stopwatch'; zeg(); }, naam); b.setAttribute('aria-pressed', m === modus); return b; }));
   const geluid = nfSchakel('Geluid als de tijd om is', '', !bewaard('gradus-stil'), v => { zetBewaard('gradus-stil', v ? null : true); geluidKlaar(); }); geluid.hidden = modus === 'stopwatch'; zet(min);
   return el('div', 'fbegin', el('div', 'fblok', vakken, taken), el('div', 'nfveld', el('span', 'nfnaam', 'Hoelang'), seg, eigen, zin), knop('knop fstart', () => startTimer(), ikoon('M8 5l11 7-11 7z'), 'Start'), geluid);
