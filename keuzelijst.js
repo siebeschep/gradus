@@ -54,7 +54,8 @@
     if ('showPopover' in lijst) { lijst.popover = 'manual'; lijst.showPopover(); }
     const r = k.getBoundingClientRect(), vv = window.visualViewport, h = vv ? vv.height + vv.offsetTop : innerHeight, onder = h - r.bottom - 14, boven = r.top - 14;
     const naarOnder = onder >= Math.min(260, lijst.scrollHeight) || onder >= boven;
-    lijst.style.minWidth = Math.min(r.width, innerWidth - 16) + 'px'; if (r.width >= 280) lijst.style.maxWidth = lijst.style.minWidth; // even breed als het veld lijst.style.maxHeight = Math.min(360, Math.max(140, naarOnder ? onder : boven)) + 'px';
+    lijst.style.minWidth = Math.min(r.width, innerWidth - 16) + 'px'; if (r.width >= 280) lijst.style.maxWidth = lijst.style.minWidth; // even breed als het veld
+    lijst.style.maxHeight = Math.min(360, Math.max(140, naarOnder ? onder : boven)) + 'px';
     lijst.style.left = Math.max(8, Math.min(innerWidth - lijst.offsetWidth - 8, r.left)) + 'px';
     if (naarOnder) lijst.style.top = r.bottom + 6 + 'px'; else { lijst.style.top = 'auto'; lijst.style.bottom = innerHeight - r.top + 6 + 'px'; } lijst.style.transformOrigin = naarOnder ? 'top' : 'bottom';
     k.setAttribute('aria-expanded', 'true'); open = { s, k, lijst, toets, t: performance.now() };

@@ -24,7 +24,7 @@ function groepenScherm() {
   const g = gr.lijst.find(x => x.id === gr.open);
   if (g) return chatScherm(g);
   gr.open = null;
-  const rij = g => knop('item', () => { gr.open = g.id; gr.berichten = []; teken(); }, el('span', 'groei', el('b', '', grNaam(g)), el('small', 'mut', `${SOORTGR[g.soort]} · ${(gr.leden[g.id] || []).length} ${(gr.leden[g.id] || []).length === 1 ? 'lid' : 'leden'}`)), el('span', 'mut', '›'));
+  const rij = g => knop('item', () => { gr.open = g.id; gr.berichten = []; teken(); }, el('span', 'groei', el('b', '', grNaam(g)), el('small', 'mut', `${SOORTGR[g.soort]} · ${(gr.leden[g.id] || []).length} ${(gr.leden[g.id] || []).length === 1 ? 'lid' : 'leden'}`)), el('span', 'mut', ikoon('M9 5l7 7-7 7')));
   return [
     el('div', 'knoppen', knop('knop', () => nieuweGroep(), '+ Nieuwe groep'), knop('knop stil', () => toetreden(), 'Toetreden met code')),
     gr.lijst.length ? el('div', 'kaart lijst', ...gr.lijst.map(rij)) : kaart(null, leeg('Nog geen groepen. Maak er een, of vul een code in van een klasgenoot.'))];
@@ -230,7 +230,7 @@ function chatScherm(g) {
   if (window.ResizeObserver) { const ro = new ResizeObserver(pasHoogte); ro.observe(form); ro.observe(wachtLijst); ro.observe(document.body); }
   window.addEventListener('resize', pasHoogte); requestAnimationFrame(() => requestAnimationFrame(pasHoogte)); setTimeout(pasHoogte, 400);
   const naarLijst = () => { gr.open = null; gr.tab = 'chat'; gr.bstG = null; gr.bst = []; if (gr.kanaal) { db.removeChannel(gr.kanaal.c); gr.kanaal = null; } teken(); };
-  const terugKnop0 = knop('chatterug', naarLijst, '‹'); terugKnop0.ariaLabel = 'Terug naar groepen';
+  const terugKnop0 = knop('chatterug', naarLijst, ikoon(CHEVRON)); terugKnop0.ariaLabel = 'Terug naar groepen';
   const opties = knop('chatopties', () => groepMenu(g), '⋯'); opties.ariaLabel = 'Opties van de groep';
   const tab = gr.tab || 'chat';
   return [el('article', 'kaart chat' + (tab === 'chat' ? ' chatvol' : ''),

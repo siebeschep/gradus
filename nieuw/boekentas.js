@@ -94,5 +94,5 @@ function tasInstelKaart() {
   for (const e of agenda()) if (lesVak(e) && !per.has(vakSleutel(e.vak))) per.set(vakSleutel(e.vak), { naam: vakKaal(e.vak), oud: e.rij?.bron?.vak });
   const l = [...per.values()].sort((a, b) => a.naam.localeCompare(b.naam, 'nl'));
   return kaart('Vaste spullen per vak', el('p', 'mut', 'Na je laatste les staat op Vandaag wat er de volgende schooldag in je tas moet.'),
-    ...(l.length ? l.map(v => { const r = tasRegel(v.naam, v.oud), k = knop('tasvakrij', () => tasVenster(v.naam, v.oud), stip(v.naam), el('span', 'groei', el('b', '', v.naam), el('small', 'mut', r.geen ? 'Niet in je boekentas' : r.l?.join(', ') || 'Niets extra')), el('span', 'menupijl', '›')); return k; }) : [leeg('Zodra je rooster er is, staan je vakken hier.')]));
+    ...(l.length ? l.map(v => { const r = tasRegel(v.naam, v.oud), k = knop('tasvakrij', () => tasVenster(v.naam, v.oud), stip(v.naam), el('span', 'groei', el('b', '', v.naam), el('small', 'mut', r.geen ? 'Niet in je boekentas' : r.l?.join(', ') || 'Niets extra')), el('span', 'menupijl', ikoon('M9 5l7 7-7 7'))); return k; }) : [leeg('Zodra je rooster er is, staan je vakken hier.')]));
 }

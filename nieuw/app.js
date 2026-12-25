@@ -28,7 +28,7 @@ let scherm = 'vandaag', week = 0, weergave = 'tabel', periode = '1', gekozenVak 
 let toastTijd;
 function toast(t, actie, knopTekst = 'Ongedaan maken', blijft = false) {
   const z = $('toast'); z.replaceChildren(t); z.classList.toggle('fout', blijft); z.setAttribute('role', blijft ? 'alert' : 'status');
-  if (blijft) { const x = el('button', 'toastweg', '✕'); x.type = 'button'; x.setAttribute('aria-label', 'Sluiten'); x.onclick = () => { z.hidden = true; }; z.append(x); }
+  if (blijft) { const x = el('button', 'toastweg', ikoon('M6 6l12 12M18 6L6 18')); x.type = 'button'; x.setAttribute('aria-label', 'Sluiten'); x.onclick = () => { z.hidden = true; }; z.append(x); }
   if (actie) { const k = el('button', 'toastknop', knopTekst); k.type = 'button'; k.onclick = () => { z.hidden = true; clearTimeout(toastTijd); actie(); }; z.append(k); }
   z.hidden = false; z.style.animation = 'none'; void z.offsetWidth; z.style.animation = '';
   clearTimeout(toastTijd); if (!blijft) toastTijd = setTimeout(() => z.hidden = true, actie ? 6000 : 4000); // een fout blijft staan tot je ze wegklikt
@@ -93,7 +93,7 @@ function bewerk(soort, item, start = {}) {
   const r = item?.rij, d = $('venster'), invoer = {};
   let huidig = item || start;
   if (soort === 'agenda' && huidig.soort) huidig = { ...huidig, keuze: keuzeVan(huidig) };
-  const form = el('form', '', el('h3', 'vtitel', r ? 'Aanpassen' : 'Nieuw'));
+  const form = el('form', '', el('h3', 'vtitel', r ? 'Aanpassen' : { agenda: 'Toevoegen aan je agenda', punt: 'Nieuw punt', vak: 'Nieuw vak', hvak: 'Nieuw vak', bestand: 'Nieuwe link', bericht: 'Nieuw bericht' }[soort] || 'Nieuw'));
   form.firstChild.id = 'vtitel';
   for (const [sleutel, naam, type = 'text'] of VELDEN[soort]) {
     let i;
@@ -187,7 +187,7 @@ function klikbaar(node, actie) {
   node.onkeydown = e => { if (e.target === node && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); actie(); } };
   return node;
 }
-const meldKnop = (soort, item) => !aan('melden') ? null : knop('meldklein', () => { if ($('venster').open) $('venster').close(); meldVenster(soort, item); }, '⚑ Fout melden');
+const meldKnop = (soort, item) => !aan('melden') ? null : knop('meldklein', () => { if ($('venster').open) $('venster').close(); meldVenster(soort, item); }, 'Klopt er iets niet?');
 const pen = (soort, item) => { if (ligtVast(item)) return null; const k = knop('pen', e => { e.stopPropagation(); bewerk(soort, item); }, icoon('pen')); k.title = 'Aanpassen'; k.setAttribute('aria-label', k.title); return k; };
 
 // Een venster dat zelf een veld of knop kiest, geeft op een gsm meteen een keuzelijst of toetsenbord,
@@ -237,7 +237,7 @@ function meldVenster(soort, item) {
 const meldKaart = () => !aan('melden') ? null : kaart('Mijn meldingen', el('p', 'mut', 'Klopt er iets niet aan wat uit Smartschool komt? Tik het item aan en kies "Fout melden", of meld het hier.'),
   ...meldingen.slice(0, 10).map(m => el('div', 'toets', el('div', 'rij', el('b', 'naam', m.titel), el('span', 'label' + (m.status === 'klaar' ? ' gedaan' : ''), m.status === 'klaar' ? 'Afgehandeld' : 'Open')),
     el('div', 'mut', m.tekst), m.antwoord ? el('div', '', 'Antwoord: ' + m.antwoord) : null)),
-  el('div', 'knoppen', knop('meldklein', () => meldVenster('', null), '⚑ Fout melden')));
+  el('div', 'knoppen', knop('meldklein', () => meldVenster('', null), 'Klopt er iets niet?')));
 
 // ---------- punten ----------
 const opDatum = l => [...l].sort((a, b) => (b.datum || '').localeCompare(a.datum || ''));
@@ -290,9 +290,9 @@ const zetFormatief = p => doe(async () => {
 function detailPunt(p) {
   const f = isFormatief(p);
   markeerGezien(p);
-  detailVenster(p.titel || 'Toets', kleurVan(p.vak), [p.vak, kort(p.datum)].filter(Boolean).join(' · '),
+  detailVenster(p.titel || 'Toets', kleurVan(p.vak), [vakKaal(p.vak), kort(p.datum)].filter(Boolean).join(', '),
     [['Punt', p.score], ['Telt mee', f ? 'Nee, formatief' : 'Ja'], ['Onderdeel', p.onderdeel], ['Periode', p.periode], ['Leerkracht', p.leerkracht], ['Beschrijving', p.beschrijving], ['Feedback', p.feedback]], null,
-    [knop('knop stil', () => { $('venster').close(); zetFormatief(p); }, f ? 'Toch laten meetellen' : 'Formatief maken'), meldKnop('punt', p)], 'p' + p.id);
+    [knop('knop stil', () => { $('venster').close(); zetFormatief(p); }, f ? 'Toch laten meetellen' : 'Formatief maken'), meldKnop('punt', p)], 'p' + p.id, p.vak);
 }
 const scoreNiveau = p => { const x = leesScore(p.score); if (!x || !x.max) return ''; const r = x.s / x.max; return r < .5 ? 'laag' : r < .7 ? 'mid' : 'hoog'; };
 const toetsRegel = (p, metVak) => { const k = el('div', 'toets', el('div', 'rij', el('b', 'naam', p.titel || 'Toets'), el('span', 'rechts', isNieuw(p) ? el('span', 'label nieuwlabel', 'Nieuw') : null, formatiefLabel(p), el('b', 'score ' + scoreNiveau(p), p.score || '–'), meerKnop(() => puntActies(p), p.titel))),
@@ -391,7 +391,7 @@ function nodigVenster(v) {
   };
   for (const i of [doel, max, soort]) i.oninput = i.onchange = reken;
   const kop = el('h3', '', 'Wat moet ik halen?'); kop.id = 'vtitel';
-  const form = el('form', '', kop, el('p', 'mut', `${v.naam}: nu ${pct1(v.totaal)}`), el('label', '', 'Volgende toets op', max), keuzeVeld('Soort', soort), el('label', '', 'Ik wil voor dit vak (%)', doel), uitkomst,
+  const form = el('form', '', kop, el('p', 'mut', `${vakKaal(v.naam)}: nu ${pct1(v.totaal)}`), el('label', '', 'Volgende toets op', max), keuzeVeld('Soort', soort), el('label', '', 'Ik wil voor dit vak (%)', doel), uitkomst,
     el('div', 'knoppen', knop('knop stil', () => d.close(), 'Sluiten')));
   form.onsubmit = e => e.preventDefault();
   reken();
@@ -655,7 +655,7 @@ const SCHERMEN = {
   profiel: { titel: 'Profiel', teken: () => profiel() }
 };
 function toonDetail() { if (smal()) lijstStand = schuiver().scrollTop; detail = true; teken(); if (smal()) naarHoogte(0); }
-const terugKnop = naam => knop('terug', () => { detail = false; teken(); naarHoogte(lijstStand); }, '‹ ' + naam);
+const terugKnop = naam => knop('terug', () => { detail = false; teken(); naarHoogte(lijstStand); }, ikoon(CHEVRON), naam);
 function zoekveld(t) { const i = el('input'); Object.assign(i, { type: 'search', placeholder: t, value: zoek, id: 'zoek', ariaLabel: t }); i.oninput = () => { zoek = i.value; tekenInhoud(); }; return i; }
 
 // ---------- venster met voortgang ----------
@@ -799,12 +799,12 @@ function profiel() {
     verwijderd: { titel: 'Verwijderde items', icoon: '🗑', kleur: '#6b7280', waarde: weg.length ? String(weg.length) : '', kaarten: () => [
 kaart('Verwijderde items', ...(weg.length ? weg.slice(0, 50).map(r => { const w = waarde(r); return el('div', 'toets rij', el('span', 'naam', w.titel || w.onderwerp || w.naam || w.vak || 'Item'), knop('knop stil klein', () => doe(() => herstel(r)), 'Zet terug')); }) : [leeg('Niets verwijderd. Wat je weggooit, kan je hier terugzetten.')]))] }
   };
-  if (profielPagina && PAGINAS[profielPagina]) return [el('div', 'profielpagina', knop('terug', () => { const k = profielPagina; profielPagina = null; teken(); $('scherm').querySelector(`.menurij[data-pagina=${k}]`)?.animate([{ background: 'var(--zacht)' }, { background: 'transparent' }], { duration: 500, easing: 'ease-out' }); }, '‹ Profiel'), ...PAGINAS[profielPagina].kaarten().filter(Boolean))];
+  if (profielPagina && PAGINAS[profielPagina]) return [el('div', 'profielpagina', knop('terug', () => { const k = profielPagina; profielPagina = null; teken(); $('scherm').querySelector(`.menurij[data-pagina=${k}]`)?.animate([{ background: 'var(--zacht)' }, { background: 'transparent' }], { duration: 500, easing: 'ease-out' }); }, ikoon(CHEVRON), 'Profiel'), ...PAGINAS[profielPagina].kaarten().filter(Boolean))];
   const GROEPEN = [['Jij', ['gegevens', 'semesters', 'berekening']], ['Gradus', ['vandaag', 'boekentas', 'examens', 'meldingen', !hoger && 'extensie']], ['Account', ['account', 'wachtwoord', 'verwijderd']]];
   const menu = GROEPEN.map(([naam, sleutels]) => {
     const rijen = sleutels.filter(k => k && PAGINAS[k].kaarten().some(Boolean)).map(k => {
       const p = PAGINAS[k], ic = el('span', 'menuicoon', ikoon(LIJN[k]));
-      const rij = knop('menurij', () => { profielPagina = k; teken(); naarHoogte(0); groeiUit($('scherm').querySelector('.profielpagina')); }, ic, el('span', 'menutitel', p.titel), p.waarde ? el('small', 'menuwaarde', p.waarde) : null, el('span', 'menupijl', '›'));
+      const rij = knop('menurij', () => { profielPagina = k; teken(); naarHoogte(0); groeiUit($('scherm').querySelector('.profielpagina')); }, ic, el('span', 'menutitel', p.titel), p.waarde ? el('small', 'menuwaarde', p.waarde) : null, el('span', 'menupijl', ikoon('M9 5l7 7-7 7')));
       rij.dataset.pagina = k; return rij;
     });
     return rijen.length ? el('section', 'menugroep', el('h4', '', naam), el('div', 'menulijst', ...rijen)) : null;
@@ -938,7 +938,7 @@ const CHEVRON = 'M15 5l-7 7 7 7';
 function ronderug(actie) { const b = knop('terugrond', actie, ikoon(CHEVRON)); b.setAttribute('aria-label', 'Terug'); return b; }
 function tekenStart() {
   const d = $('instel');
-  const form = el('form', 'instelstap startscherm van-rechts', el('div', 'startmidden', Object.assign(el('img', 'startlogo'), { src: '../icoon180.png', alt: '', width: 96, height: 96 }), el('h3', '', 'Gradus'), el('p', 'startsub', 'Je punten, rooster en taken op één plek.')),
+  const form = el('form', 'instelstap startscherm van-rechts', el('div', 'startmidden', Object.assign(el('img', 'startlogo'), { src: 'logo.svg', alt: '', width: 96, height: 96 }), el('h3', '', 'Gradus'), el('p', 'startsub', 'Je punten, rooster en taken op één plek.')),
     el('div', 'knoppen', el('button', 'knop', 'Begin'), el('p', 'mut kleinnoot', 'Je bent 13 jaar of ouder en gaat akkoord met de ', privacyLink(), '.')));
   form.onsubmit = e => { e.preventDefault(); wizard.start = false; tekenInstel(1); };
   d.replaceChildren(form);
@@ -946,9 +946,9 @@ function tekenStart() {
 function afsluitScherm(naam, klaarFn) {
   const d = $('instel');
   const draai = el('div', 'draaier'); for (let i = 0; i < 8; i++) draai.append(el('i'));
-  d.replaceChildren(el('div', 'instelstap afsluit van-rechts', el('div', 'startmidden', Object.assign(el('img', 'startlogo'), { src: '../icoon180.png', alt: '', width: 80, height: 80 }), el('h3', '', 'Hey ' + (naam || '') + ','), el('p', 'startsub', 'We zetten alles voor je klaar'), draai)));
+  d.replaceChildren(el('div', 'instelstap afsluit van-rechts', el('div', 'startmidden', Object.assign(el('img', 'startlogo'), { src: 'logo.svg', alt: '', width: 80, height: 80 }), el('h3', '', 'Hey ' + (naam || '') + ','), el('p', 'startsub', 'We zetten alles voor je klaar'), draai)));
   setTimeout(() => {
-    const f = el('form', 'instelstap afsluit van-rechts', el('div', 'startmidden', Object.assign(el('img', 'startlogo kleiner'), { src: '../icoon180.png', alt: '', width: 64, height: 64 }), el('h3', '', 'Je bent klaar.'), el('p', 'startsub', 'Open Gradus om te beginnen.')), el('div', 'knoppen', el('button', 'knop', 'Naar Gradus →')));
+    const f = el('form', 'instelstap afsluit van-rechts', el('div', 'startmidden', Object.assign(el('img', 'startlogo kleiner'), { src: 'logo.svg', alt: '', width: 64, height: 64 }), el('h3', '', 'Je bent klaar.'), el('p', 'startsub', 'Open Gradus om te beginnen.')), el('div', 'knoppen', el('button', 'knop', 'Naar Gradus →')));
     f.onsubmit = e => { e.preventDefault(); klaarFn(); };
     d.replaceChildren(f); f.querySelector('button').focus({ preventScroll: true });
   }, 2200);
@@ -969,7 +969,7 @@ function tekenAkkoord() {
     try { await bewaarInst({ akkoord: PRIVACY }); sluitInstel(); teken(); }
     catch (err) { verder.disabled = false; form.append(el('p', 'fout-tekst rood', 'Niet gelukt: ' + err.message)); }
   };
-  d.replaceChildren(el('div', 'merk', Object.assign(el('img'), { src: '../icoon48.png', alt: '', width: 30, height: 30 }), el('b', '', 'Gradus')), form);
+  d.replaceChildren(el('div', 'merk', Object.assign(el('img'), { src: 'logo.svg', alt: '', width: 30, height: 30 }), el('b', '', 'Gradus')), form);
   if (!d.open) d.showModal();
 }
 function tekenInstel(richting = 1) {
@@ -1481,7 +1481,7 @@ function vraagInstallatie() {
   const stappen = installStappen();
   if (!stappen || BEKIJK) return;
   const d = $('installeer');
-  d.replaceChildren(el('div', 'merk', Object.assign(el('img'), { src: '../icoon180.png', alt: '', width: 48, height: 48 }), el('h3', '', 'Zet Gradus op je beginscherm')),
+  d.replaceChildren(el('div', 'merk', Object.assign(el('img'), { src: 'logo.svg', alt: '', width: 48, height: 48 }), el('h3', '', 'Zet Gradus op je beginscherm')),
     el('p', '', 'Dan opent het als een echte app, op volledig scherm.'), el('ol', '', ...stappen.map(t => el('li', '', t))),
     el('p', 'mut', 'Meld je in de app aan met je e-mailadres en een code die we mailen, of met je wachtwoord.'),
     knop('knop stil', () => d.close(), 'Toch verder in de browser'));

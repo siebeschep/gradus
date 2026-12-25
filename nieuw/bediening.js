@@ -32,7 +32,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && pop) { e.p
 function openMenu(rect, acties, van) {
   const l = el('div', 'menupop', ...acties.filter(Boolean).map(([naam, doe_, rood]) => { const k = knop(rood ? 'rood' : '', () => { sluitPop(); doe_(); }, naam); k.setAttribute('role', 'menuitem'); k.tabIndex = -1; return k; }));
   l.setAttribute('role', 'menu');
-  openPop(l, rect, { rechts: !!van, van });
+  openPop(l, rect, { rechts: !!van && rect.left + rect.right > innerWidth, van }); // aan de kant van de knop, zodat het menu niet over de zijbalk valt
   const k = [...l.children]; k[0]?.focus({ preventScroll: true });
   l.onkeydown = e => {
     const i = k.indexOf(document.activeElement), naar = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: k.length - 1 }[e.key];
@@ -238,9 +238,9 @@ function paletBron() {
   zet('Doen', 'Meldingen bekijken', () => $('bel').onclick());
   zet('Doen', 'App vernieuwen', () => $('vernieuw').onclick());
   for (const [t, p] of [['Mijn gegevens', 'gegevens'], ['Semesters', 'semesters'], ['Examenmodus', 'examens'], ['Meldingen instellen', 'meldingen'], ['Thema en beweging', 'account'], ['Wachtwoord', 'wachtwoord'], ['Verwijderde items', 'verwijderd']]) zet('Instellingen', t, naar('profiel', () => { profielPagina = p; }));
-  if (aan('punten') && !isHoger()) for (const v of cijfers().vakken) zet('Vakken', v.naam, naar('punten', () => { gekozenVak = v.naam; weergave = 'tabel'; }), pct(v.totaal));
-  if (aan('agenda')) for (const t of agenda().filter(e => e.soort === 'taak').sort((a, b) => Math.abs(new Date(a.van) - Date.now()) - Math.abs(new Date(b.van) - Date.now()))) zet('Taken en toetsen', titelTaak(t), () => detailItem(t), [soortTaak(t), t.vak, kort(t.van)].filter(Boolean).join(' · '));
-  if (aan('punten')) for (const p of lijst('punt')) zet('Punten', p.titel || 'Toets', () => detailPunt(p), [p.vak, p.score].filter(Boolean).join(' · '));
+  if (aan('punten') && !isHoger()) for (const v of cijfers().vakken) zet('Vakken', vakKaal(v.naam), naar('punten', () => { gekozenVak = v.naam; weergave = 'tabel'; }), pct(v.totaal));
+  if (aan('agenda')) for (const t of agenda().filter(e => e.soort === 'taak').sort((a, b) => Math.abs(new Date(a.van) - Date.now()) - Math.abs(new Date(b.van) - Date.now()))) zet('Taken en toetsen', titelTaak(t), () => detailItem(t), [soortTaak(t), vakKaal(t.vak), kort(t.van)].filter(Boolean).join(', '));
+  if (aan('punten')) for (const p of lijst('punt')) zet('Punten', p.titel || 'Toets', () => detailPunt(p), [vakKaal(p.vak), p.score].filter(Boolean).join(', '));
   if (aan('berichten')) for (const b of lijst('bericht')) zet('Berichten', b.onderwerp || '(geen onderwerp)', naar('berichten', () => { gekozenBericht = b.id; detail = true; }), b.van);
   if (aan('vakken')) for (const b of lijst('bestand')) zet('Bestanden', b.naam || 'Bestand', naar('bestanden', () => { gekozenMap = b.vak; pad = b.pad || []; detail = true; }), lijst('vak').find(v => v.id === b.vak)?.naam || '');
   return uit;
