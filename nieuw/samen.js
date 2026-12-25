@@ -220,7 +220,8 @@ function chatVak(g) {
 function maakChat(g) {
   const lijst = el('div', 'chatlijst'), v = { g: g.id, lijst, onder: true, top: 0, bekend: null }; gr.klad ||= {}; gr.bewaard ||= {};
   lijst.setAttribute('role', 'log'); lijst.setAttribute('aria-live', 'polite'); lijst.setAttribute('aria-label', 'Berichten'); lijst.tabIndex = 0;
-  lijst.addEventListener('scroll', () => { if (!lijst.isConnected) return; v.top = lijst.scrollTop; v.onder = lijst.scrollHeight - lijst.scrollTop - lijst.clientHeight < 60; naarOnder.hidden = v.onder; if (v.onder) gelezen(); }, { passive: true });
+  lijst.addEventListener('scroll', () => { if (!lijst.isConnected || v.volgt) return; v.top = lijst.scrollTop; v.onder = lijst.scrollHeight - lijst.scrollTop - lijst.clientHeight < 60; naarOnder.hidden = v.onder; if (v.onder) gelezen(); }, { passive: true });
+  lijst.addEventListener('touchstart', () => { clearTimeout(v.volgt); v.volgt = 0; v.kijk?.disconnect(); }, { passive: true }); // zelf scrollen gaat voor
   const naarOnder = knop('naaronder', () => lijst.scrollTo({ top: lijst.scrollHeight, behavior: rustig() ? 'auto' : 'smooth' }), ikoon('M6 9l6 6 6-6')); naarOnder.hidden = true; naarOnder.setAttribute('aria-label', 'Naar het nieuwste bericht');
   const gelezen = () => { if (document.hidden || !lijst.isConnected) return; const l = gr.berichten.filter(b => typeof b.id === 'number').at(-1); if (l) meldStand(g.id, 'l', l.id); if (l && nieuwIn(g)) { zetGelezen(g.id, l.id); menu(); if (!smal()) $('kopsub').textContent = samenKop().sub; document.querySelector('.gesprek[aria-current] .telbol')?.remove(); } else if (l) zetGelezen(g.id, l.id); };
   const bijlagenVan = b => (gr.bst || []).filter(x => x.bericht_id === b.id);
