@@ -2006,6 +2006,7 @@ if (Object.keys(localStorage).some(k => /^sb-.*-auth-token$/.test(k))) { $('app'
 db.auth.onAuthStateChange((_, sessie) => setTimeout(async () => {
   const vorige = gebruiker?.id;
   gebruiker = sessie?.user || null;
+  if (vorige && vorige !== gebruiker?.id) { if (!gebruiker) await volgPush(); location.reload(); return; } // niets van het vorige account blijft in het geheugen
   toonUpdate();
   // Een account heeft altijd een wachtwoord: eerst dat kiezen, dan pas de app.
   if (gebruiker && !BEKIJK && !viaWachtwoord && !heeftWachtwoord()) { wachtOpWw = true; $('aanmelden').hidden = false; $('app').hidden = true; if (loginStap !== 4) toonLoginStap(4, true); return; }

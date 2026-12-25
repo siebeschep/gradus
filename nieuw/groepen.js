@@ -2,15 +2,15 @@
 var gr = { geladen: false, lijst: [], leden: {}, namen: {}, open: null, berichten: [], kanaal: null, ik: null };
 
 async function laadGroepen() {
-  const { data: u } = await db.auth.getUser(); gr.ik = u.user?.id;
+  const { data: u } = await db.auth.getUser(), ik = u.user?.id, anders = () => { if (gebruiker?.id !== ik) throw new Error('Ander account'); }; anders(); gr.ik = ik;
   if (inst.naam) await db.from('profielen').upsert({ user_id: gr.ik, naam: inst.naam.slice(0, 40) });
   const [g, l] = await Promise.all([db.from('groepen').select('id,naam,soort,code,eigenaar').order('aangemaakt'), db.from('groep_leden').select('groep_id,user_id,rol,stil,ontvangen_tot,gelezen_tot,gelezen_op')]);
-  if (g.error || l.error) throw new Error((g.error || l.error).message);
+  anders(); if (g.error || l.error) throw new Error((g.error || l.error).message);
   gr.lijst = g.data; gr.leden = {};
   for (const x of l.data) (gr.leden[x.groep_id] ||= []).push(x);
   const ids = [...new Set(l.data.map(x => x.user_id))];
   const { data: p } = ids.length ? await db.from('profielen').select('user_id,naam').in('user_id', ids) : { data: [] };
-  gr.namen = Object.fromEntries((p || []).map(x => [x.user_id, x.naam]));
+  anders(); gr.namen = Object.fromEntries((p || []).map(x => [x.user_id, x.naam]));
   gr.geladen = true;
 }
 const grNaam = g => g.soort === 'prive' ? (gr.leden[g.id] || []).filter(x => x.user_id !== gr.ik).map(x => gr.namen[x.user_id]).filter(Boolean)[0] || 'Privéchat' : g.naam;
@@ -131,7 +131,7 @@ async function laadGroepAgenda() {
   if (BEKIJK) return;
   const ik = gebruiker?.id || (await db.auth.getUser()).data?.user?.id; if (!ik) return;
   const [g, t, v] = await Promise.all([db.from('groepen').select('id,naam'), db.from('groep_taken').select('id,groep_id,titel,wie,deadline,uur,klaar'), db.from('groep_voorstellen').select('id,groep_id,titel,gekozen')]);
-  if (g.error || t.error || v.error) return;
+  if (g.error || t.error || v.error || gebruiker?.id !== ik) return;
   const naam = Object.fromEntries((g.data || []).map(x => [x.id, x.naam]));
   const rij = id => ({ soort: 'agenda', id, bron: {}, eigen: null, groep: true });
   for (const x of t.data || []) if (x.deadline && !x.klaar && (!x.wie || x.wie === ik))

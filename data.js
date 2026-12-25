@@ -62,6 +62,7 @@ const actueel = r => r && (rijen.find(x => x.soort === r.soort && x.id === r.id)
 // Kern: je items en instellingen. Zodra die er zijn kan het scherm getekend worden.
 async function laadKern() {
   const kolommen = 'soort,id,bron,eigen,gezien,verwijderd,bijgewerkt';
+  const wie = gebruiker?.id;
   const pagina = (van, tel) => db.from('items').select(kolommen, tel ? { count: 'exact' } : undefined).order('soort').order('id').range(van, van + 999);
   const instVraag = db.from('instellingen').select('data').maybeSingle();
   const schakelVraag = db.from('schakelaars').select('bereik,doel,functie,stand'); // bepaalt welke onderdelen zichtbaar zijn
@@ -83,6 +84,7 @@ async function laadKern() {
   fout(error);
   const s = await schakelVraag;
   await namenVraag;
+  if (wie !== gebruiker?.id) return; // intussen een ander account op dit toestel
   if (!s.error && Array.isArray(s.data)) schakel = s.data;
   rijen = alles;
   inst = { ...inst, ...data?.data };

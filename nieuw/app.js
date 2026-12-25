@@ -44,6 +44,7 @@ function deeltjes(x, y) {
 }
 const middenVan = n => { const r = n.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
 function meldFout(t) {
+  t = gewoneTaal(t);
   const d = $('venster');
   knopTerug(); if (d.open) schud(d.querySelector('form .knop:not(.stil)'));
   if (!d.open) return toast(t, null, '', true); // een melding achter een open venster zie je niet
@@ -51,6 +52,8 @@ function meldFout(t) {
   (d.querySelector('.nffout') || d).append(el('p', 'fout-tekst rood', t));
 }
 const doe = async actie => { try { await actie(); teken(); } catch (e) { meldFout('Niet gelukt: ' + e.message); teken(); } };
+// Een technische fout van de databank zegt een leerling niets.
+const gewoneTaal = t => /row-level security|permission denied/i.test(t) ? 'Niet gelukt: je hebt hier geen toegang toe. Open Gradus opnieuw en probeer nog eens.' : /failed to fetch|load failed|networkerror/i.test(t) ? 'Niet gelukt: geen verbinding. Controleer je internet.' : t;
 
 // ---------- soort onderwijs ----------
 const isHoger = () => inst.niveau === 'hogeschool' || inst.niveau === 'universiteit';
@@ -929,11 +932,20 @@ $('wwaf').onclick = () => db.auth.signOut();
 $('maillink').onclick = stuurCode; $('codeopnieuw').onclick = stuurCode;
 if (new URLSearchParams(location.hash.slice(1)).get('error_description')) $('loginstatus').textContent = 'Deze aanmeldlink werkt niet meer. Vraag een nieuwe aan.';
 let hadWachtwoord = false;
+// Een ander account op hetzelfde toestel mag niets zien of gebruiken van het vorige: groepen, chats, foto's, bestanden, keuzes en wat nog bewaard moest worden.
+let accountVan = null;
+function wisAccount() {
+  db.removeAllChannels(); for (const t of [gelezenTijd, standTijd, tasBewaar, leerTijd]) clearTimeout(t); tasBewaar = leerTijd = null; leerWacht.clear();
+  gr = { geladen: false, lijst: [], leden: {}, namen: {}, open: null, berichten: [], kanaal: null, ik: null }; grPlan = { g: null, taken: [], voorstellen: [], links: [], klaar: false }; grAgendaItems = []; grUrls = {}; for (const k in grPlannen) delete grPlannen[k]; grBeelden.clear(); samenBezig = null; standWacht = {}; samenWas = ''; samenPaneel = 'plan'; samenToon = 'alles';
+  schoolBewaard.clear(); schoolVragen.clear(); koppels = new Map(); alsStand = new Map(); alsExtra = null; nodigKeuze = {}; tabWeg = new Set(); typeWeg = new Set(); tabVak = ''; lijnVak = null; leerCache = null; vakRegels = []; gezienGemigreerd = false; gekozenRapport = ''; kiesAan = null; agBeeld = null; maandNr = 0; dagNr = null; lesOpen = paneelOpen = null; balkStand.clear();
+  notis = []; activiteit = []; notities = []; schakel = []; onderhoud = { aan: false, tekst: '' }; timerGeheugen = undefined; meldingen = []; beheerder = false; scholen = null; geladen = false; rijen = []; inst = { methode: 'punten', aandeel: 40, pw: {}, thema: '' }; gekoppeld = null; laatstOpgehaald = null; vergeet();
+  scherm = 'vandaag'; detail = false; week = 0; weergave = 'overzicht'; gekozenVak = gekozenBericht = gekozenMap = zoek = ''; pad = []; profielPagina = null; getekend = '';
+}
 // Al aangemeld geweest op dit toestel: meteen het skelet tonen in plaats van een leeg scherm.
 if (!DEMO && Object.keys(localStorage).some(k => /^sb-.*-auth-token$/.test(k))) { $('app').hidden = false; menu(); $('scherm').replaceChildren(skelet()); }
 db.auth.onAuthStateChange((_, sessie) => setTimeout(async () => {
   const vorige = gebruiker?.id;
-  gebruiker = sessie?.user || null;
+  gebruiker = sessie?.user || null; if (accountVan && accountVan !== gebruiker?.id) wisAccount(); accountVan = gebruiker?.id || null;
   toonUpdate();
   // Een account heeft altijd een wachtwoord: eerst dat kiezen, dan pas de app.
   if (gebruiker && !BEKIJK && !viaWachtwoord && !heeftWachtwoord()) { wachtOpWw = true; $('app').hidden = true; toonLoginStap(4, true); return; }

@@ -68,8 +68,9 @@ function zetGelezen(id, tot) {
   clearTimeout(gelezenTijd); gelezenTijd = setTimeout(() => bewaarInst({ chatgelezen: inst.chatgelezen }).catch(() => {}), 1200);
 }
 async function laadRecent() {
+  const mijn = gr;
   const { data, error } = await db.from('berichten').select('id,groep_id,user_id,tekst,aangemaakt,verwijderd').eq('verwijderd', false).order('id', { ascending: false }).limit(400);
-  if (error) throw new Error(error.message);
+  if (gr !== mijn) return; if (error) throw new Error(error.message);
   gr.recent = data.filter(b => !b.verwijderd).sort((a, b) => b.id - a.id);
   for (const g of gr.lijst) meldStand(g.id, 'o', laatsteVan(g)?.id);
   // Een groep die je hier voor het eerst ziet, begint als gelezen: geen teller voor oude berichten.
@@ -85,9 +86,10 @@ function laadSamen(opnieuw) {
     // Eerst je instellingen binnen: daar staat tot waar je gelezen hebt.
     for (let i = 0; !geladen && i < 150; i++) await new Promise(r => setTimeout(r, 100));
     const foto = () => JSON.stringify([gr.geladen, gr.recent, gr.lijst, gr.leden, gr.namen, gr.fout, inst.chatgelezen]), was = foto();
-    try { if (!gr.geladen || opnieuw) await laadGroepen(); await laadRecent(); gr.fout = ''; luister(); }
-    catch (e) { gr.fout = e.message || 'Geen verbinding.'; }
-    finally { samenBezig = null; }
+    const wie_ = gebruiker?.id, mijn = gr; try { if (!gr.geladen || opnieuw || gr.ik !== wie_) await laadGroepen(); await laadRecent(); gr.fout = ''; luister(); }
+    catch (e) { if (gr === mijn) gr.fout = e.message || 'Geen verbinding.'; }
+    finally { if (gr === mijn) samenBezig = null; }
+    if (gr !== mijn) return; // intussen een ander account
     if (foto() === was && !opnieuw) return; // niets nieuws: dan blijft alles staan
     if (isSamen()) verversSamen(); else menu();
   })();
