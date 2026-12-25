@@ -75,7 +75,7 @@ const deel = (titel, rechts, ...inhoud) => { const n = el('section', 'deel', el(
 const deelKnop = (tekst, actie) => knop('deelknop', actie, tekst);
 function lesTegel(b) {
   const toets = isToetsBlok(b), k = knop('lestegel' + (toets ? ' toets_' : ''), () => detailLes(b), b.les.vak ? vakTegel(b.les.vak, false) : icoonTegel('kalender'),
-    el('span', 'groei', el('b', '', naamBlok(b)), infoBlok(b) ? el('span', 'knip', infoBlok(b)) : null), toets ? el('span', 'merkje', b.examen ? 'Examen' : 'Toets') : null, el('span', 'tijden', el('b', '', klok(b.van)), klok(b.tot)));
+    el('span', 'groei', el('b', '', toets && !b.examen && b.les.vak ? kortVak(b.les.vak) : naamBlok(b)), infoBlok(b) ? el('span', 'knip', infoBlok(b)) : null), toets ? el('span', 'merkje', b.examen ? 'Examen' : 'Toets') : null, el('span', 'tijden', el('b', '', klok(b.van)), klok(b.tot)));
   return metOpen(vakKleur(k, b.les.vak || ''), 'l' + b.les.id, () => detailLes(b));
 }
 // kort = de titel erboven zegt al welke dag het is.
@@ -90,7 +90,7 @@ function taakRij(t, kort) {
   }, teken_('vink'));
   v.setAttribute('role', 'checkbox'); v.setAttribute('aria-checked', !!t.klaar); v.setAttribute('aria-label', titelTaak(t) + ' afvinken'); v.disabled = !!BEKIJK;
   const d = new Date(t.van), laat = !t.klaar && !t.heleDag && d < new Date() && inDagen(d) === 0, wanneer_ = laat ? `was voor ${uur(t.van)}` : [(!kort || t.heleDag && inDagen(d) !== 0) && dagTekst(d), !t.heleDag && uur(t.van)].filter(Boolean).join(' '); // de dag eerst: die mag nooit wegvallen
-  const rij = el('div', 'taakrij' + (t.klaar ? ' af' : ''), v, knop('groei rijtekst', () => detailItem(t), el('b', '', titelTaak(t)), el('span', 'knip', hoofd([soort === 'Meebrengen' && 'meebrengen', wanneer_, vakKaal(t.vak)].filter(Boolean).join(', ')))), soort !== 'Toets' ? null : el('span', 'merkje s-' + soort.toLowerCase(), soort));
+  const rij = el('div', 'taakrij' + (t.klaar ? ' af' : ''), v, knop('groei rijtekst', () => detailItem(t), el('b', '', titelTaak(t)), el('span', 'knip', hoofd([soort === 'Meebrengen' && 'meebrengen', wanneer_, kortVak(t.vak)].filter(Boolean).join(', ')))), soort !== 'Toets' ? null : el('span', 'merkje s-' + soort.toLowerCase(), soort));
   if (t.rij?.id !== undefined) rij.dataset.flip = 'k' + t.rij.id;
   return metOpen(metMenu(vakKleur(rij, t.vak), () => taakActies(t)), 'a' + t.id, () => detailItem(t));
 }
@@ -184,7 +184,7 @@ function vrijRij() {
 }
 const rondje = van => { const r = el('span', 'vt rond_ om', (van || '?').trim()[0]?.toUpperCase() || '?'); r.setAttribute('aria-hidden', 'true'); r.style.setProperty('--vk', RESTKLEUR[[...(van || '?')].reduce((a, c) => a + c.charCodeAt(0), 0) % RESTKLEUR.length]); r.style.setProperty('--op', '#FFFFFF'); return r; };
 function puntRij(p, nieuw_) {
-  const v = nieuw_ && cijfers().vakken.find(x => x.eigen.some(y => y.id === p.id)), r = rij_(vakTegel(p.vak), p.titel || 'Toets', [vakKaal(p.vak), v?.totaal !== null && v ? `je staat nu op ${pct(v.totaal)}` : kort(p.datum)].filter(Boolean).join(', '), el('b', 'score', p.score || '–'), () => detailPunt(p));
+  const v = nieuw_ && cijfers().vakken.find(x => x.eigen.some(y => y.id === p.id)), r = rij_(vakTegel(p.vak), p.titel || 'Toets', [vakKaal(p.vak), v?.totaal !== null && v ? `je staat nu op ${pct(v.totaal)}` : kort(p.datum)].filter(Boolean).join(', '), inWoorden(p) ? null : el('b', 'score', p.score || '–'), () => detailPunt(p)); if (inWoorden(p)) r.querySelector('.groei').append(el('span', 'puntwoord', p.score));
   r.dataset.flip = 'k' + p.id; return metOpen(metMenu(r, () => puntActies(p)), 'p' + p.id, () => detailPunt(p));
 }
 

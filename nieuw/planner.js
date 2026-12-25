@@ -7,6 +7,8 @@ const leerPlan = () => ({ weekend: true, laat: true, pauze: true, ...inst.leerpl
 const duurKort = m => m < 60 ? `${m} min` : `${Math.floor(m / 60)} u${m % 60 ? ' ' + String(m % 60).padStart(2, '0') : ''}`;
 const leerDelen = t => inst.leerdelen?.[t.id] || [];
 const leerDoel = t => leerDelen(t).length ? leerDelen(t).reduce((a, d) => a + d.min, 0) : inst.leerdoel?.[t.id] || (t.soort === 'taak' ? 60 : 180);
+// Op een leerblok staat waarvoor je leert, niet het vak: het vak zie je al aan de kleur en het teken.
+const leerNaam = l => [titelTaak(l.taak), deelNaam(l)].filter(Boolean).join(', ');
 const deelNaam = l => l.d ? leerDelen(l.taak).find(d => d.id === l.d)?.naam || '' : '';
 let leerCache = null;
 function leerBlokken() {
@@ -162,7 +164,7 @@ function openBlokPop(l, n) {
   const pas = w => { Object.assign(l, w); wijzigBlok(l.id, w); tot.textContent = 'tot ' + uur(new Date(eindBlok(l))); };
   tijd.onchange = () => { if (!tijd.value) return; const [u, m] = tijd.value.split(':').map(Number); pas({ van: opUur(l.van, u * 60 + m) }); };
   const doe_ = f => () => { sluitPop(); f(); }, zin = s === 'gedaan' ? 'Gedaan, goed bezig.' : s === 'gemist' ? 'Dit moment is voorbij en je hebt niet geleerd.' : '';
-  const inhoud = el('div', 'blokpop', el('div', 'blokkop', vakTegel(t.vak || t.naam), el('div', 'groei', el('b', '', vakKaal(t.vak) || titelTaak(t)), el('span', '', `${t.vak && t.soort === 'taak' ? titelTaak(t) : 'Examen'}, ${dagTekst(t.van)}`))), zin ? el('p', 'blokzin', zin) : null,
+  const inhoud = el('div', 'blokpop', el('div', 'blokkop', vakTegel(t.vak || t.naam), el('div', 'groei', el('b', '', leerNaam(l)), el('span', '', [vakKaal(t.vak), dagTekst(t.van)].filter(Boolean).join(', ')))), zin ? el('p', 'blokzin', zin) : null,
     s === 'gedaan' ? null : s === 'gemist' ? null : el('div', 'bloktijd', el('b', '', hoofd(dagTekst(l.van))), tijd, tot), s !== 'komt' ? null : el('div', 'rij_', el('b', '', 'Hoelang?'), stapper(l.min, 5, { naam: 'Lengte' }, m => pas({ min: m }))),
     s === 'komt' && delen.length ? el('div', 'tipjes', ...delen.map(x => { const k = knop('', () => { [...k.parentElement.children].forEach(q => q.setAttribute('aria-pressed', q === k)); pas({ d: x.id }); }, x.naam); k.setAttribute('aria-pressed', x.id === l.d); return k; })) : null,
     el('div', 'knoppen', s === 'gemist' ? knop('knop', doe_(() => herplan(l)), 'Ander moment zoeken') : s === 'komt' ? knop('knop', doe_(() => startBlok(l)), 'Nu leren') : null, s === 'gemist' ? knop('knop stil', doe_(() => wijzigBlok(l.id, { af: true }, 'Aangeduid als gedaan.')), 'Toch gedaan') : null, knop('knop stil', doe_(() => weg_(l)), 'Weghalen')));
@@ -172,7 +174,7 @@ function openBlokPop(l, n) {
 // ---------- het scherm ----------
 let leerOpen;
 function leerKaart(t) {
-  const open = leerOpen === t.id, naam = vakKaal(t.vak) || titelTaak(t), k = el('div', 'leerkaart' + (open ? ' open' : '') + (nogPlannen(t) < 5 ? ' ok' : ''));
+  const open = leerOpen === t.id, naam = kortVak(t.vak) || titelTaak(t), k = el('div', 'leerkaart' + (open ? ' open' : '') + (nogPlannen(t) < 5 ? ' ok' : ''));
   const greep = el('button', 'leergreep', vakTegel(t.vak || t.naam, false), el('span', 'groei', el('b', '', naam), el('span', '', [t.vak && (t.soort === 'taak' ? titelTaak(t) : 'Examen'), dagTekst(t.van)].filter(Boolean).join(', '))), ikoon('M9 6h.1M15 6h.1M9 12h.1M15 12h.1M9 18h.1M15 18h.1'));
   greep.type = 'button'; greep.dataset.blijf = 'kaart' + t.id; greep.setAttribute('aria-expanded', open); greep.setAttribute('aria-label', `${naam}, ${leerZin(t)}`);
   sleepLeer(greep, () => { const s = nogStukken(t)[0]; return { t: t.id, taak: t, d: s?.d || leerDelen(t)[0]?.id, min: s ? (s.d ? s.rest : Math.min(60, Math.max(15, s.rest <= 60 ? s.rest : 40))) : 40 }; }, () => { leerOpen = open ? null : t.id; teken(); });
@@ -216,8 +218,8 @@ function plannerBeeld() {
 // Een blok toont het vak en van wanneer tot wanneer. Onderaan trek je het langer of korter.
 function planBlok(l, hoog, H) {
   const s = blokStaat(l), t = l.taak, tijd = el('span', 'bloktot'), toon = min => { tijd.textContent = `${uur(l.van)}–${klok((minuten(l.van) + min) % 1440)}`; }; toon(l.min);
-  const q = el('button', `planblok ${s}` + (hoog < 42 ? ' laag' : hoog > 60 ? ' hoog' : ''), el('span', 'blokboven', s === 'gedaan' ? el('span', 'vt', teken_('vink')) : vakTegel(t.vak || t.naam, false), el('b', '', deelNaam(l) || vakKaal(t.vak) || titelTaak(t)), el('b', 'blokvan', uur(l.van))), tijd, s === 'gemist' && hoog > 62 ? el('span', 'blokmis', 'Niet gedaan') : null);
-  q.type = 'button'; vakKleur(q, t.vak || t.naam); q.setAttribute('aria-label', `Leren voor ${vakKaal(t.vak) || titelTaak(t)}${deelNaam(l) ? ', ' + deelNaam(l) : ''}, ${dagTekst(l.van)} ${blokTijd(l)}${s === 'komt' ? '' : s === 'gedaan' ? ', gedaan' : ', niet gedaan'}`); q.dataset.flip = 'L' + l.id;
+  const q = el('button', `planblok ${s}` + (hoog < 42 ? ' laag' : hoog > 60 ? ' hoog' : ''), el('span', 'blokboven', s === 'gedaan' ? el('span', 'vt', teken_('vink')) : vakTegel(t.vak || t.naam, false), el('b', '', leerNaam(l)), el('b', 'blokvan', uur(l.van))), tijd, s === 'gemist' && hoog > 62 ? el('span', 'blokmis', 'Niet gedaan') : null);
+  q.type = 'button'; q.dataset.tip = `${leerNaam(l)}, ${blokTijd(l)}`; vakKleur(q, t.vak || t.naam); q.setAttribute('aria-label', `Leren voor ${leerNaam(l)}${t.vak ? ', ' + vakKaal(t.vak) : ''}, ${dagTekst(l.van)} ${blokTijd(l)}${s === 'komt' ? '' : s === 'gedaan' ? ', gedaan' : ', niet gedaan'}`); q.dataset.flip = 'L' + l.id;
   metMenu(q, () => leerActies(l)); metOpen(q, 'a' + l.id, () => openBlokPop(l, q)); sleepLeer(q, () => l, () => openBlokPop(l, q));
   if (s === 'komt') {
     const rek = el('i', 'rek'); rek.setAttribute('aria-hidden', 'true'); q.append(rek);
@@ -286,7 +288,7 @@ function rondleiding(opnieuw) {
 // ---------- Vandaag ----------
 function leerVandaag() {
   const l = leerBlokken().filter(b => +dag0(b.van) === +dag0(new Date()) && blokStaat(b) !== 'gedaan'), oud = gemisteBlokken().filter(b => +dag0(b.van) !== +dag0(new Date())).slice(0, 2); if (!l.length && !oud.length) return null;
-  const naam = b => [vakKaal(b.taak.vak) || titelTaak(b.taak), deelNaam(b)].filter(Boolean).join(', ');
-  return deel('Leren', l.length ? duurKort(l.reduce((a, b) => a + b.min, 0)) : '', ...l.map(b => { const mis = blokStaat(b) === 'gemist'; return metMenu(rij_(vakTegel(b.taak.vak || b.taak.naam), naam(b), mis ? `Was om ${uur(b.van)}, kan nog altijd` : blokTijd(b), knop('knop stil klein', () => startBlok(b), 'Start')), () => leerActies(b)); }),
-    ...oud.map(b => metMenu(rij_(vakTegel(b.taak.vak || b.taak.naam), naam(b), `Overgeslagen, ${dagTekst(b.van)}`, knop('knop stil klein', () => herplan(b), 'Verzet')), () => leerActies(b))));
+  const naam = leerNaam, metVak = (b, tekst) => [vakKaal(b.taak.vak), tekst].filter(Boolean).join(', ');
+  return deel('Leren', l.length ? duurKort(l.reduce((a, b) => a + b.min, 0)) : '', ...l.map(b => { const mis = blokStaat(b) === 'gemist'; return metMenu(rij_(vakTegel(b.taak.vak || b.taak.naam), naam(b), metVak(b, mis ? `was om ${uur(b.van)}, kan nog altijd` : blokTijd(b)), knop('knop stil klein', () => startBlok(b), 'Start')), () => leerActies(b)); }),
+    ...oud.map(b => metMenu(rij_(vakTegel(b.taak.vak || b.taak.naam), naam(b), metVak(b, `overgeslagen ${dagTekst(b.van)}`), knop('knop stil klein', () => herplan(b), 'Verzet')), () => leerActies(b))));
 }

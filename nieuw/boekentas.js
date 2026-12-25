@@ -3,6 +3,8 @@
 // De avondmelding (intern.boekentas in de database) leest dezelfde gegevens.
 const tasVan = () => inst.boekentas || {};
 const vakKaal = n => String(n || '').slice(0, String(n || '').length - vakAchter(n).length).trim().replace(/\s*\+\s*en\s+/i, ' en '); // "Chemie + en labo (3)" wordt "Chemie en labo"
+// Voor plaatsen waar weinig ruimte is.
+const kortVak = n => vakKaal(n).replace(/^lichamelijke opvoeding\b/i, 'LO');
 // Onder de naam die je ziet, of onder de naam van vóór een hernoeming.
 const tasRegel = (naam, oud) => tasVan().spullen?.[vakSleutel(naam)] || (oud && tasVan().spullen?.[vakSleutel(oud)]) || {};
 const lesVak = e => e.soort === 'les' && !e.heleDag && !!e.vak;

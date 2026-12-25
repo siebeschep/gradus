@@ -182,7 +182,7 @@ label.heledag input{order:2;-webkit-appearance:none;appearance:none;flex:none;po
 :root[data-thema=donker]{--vkmix:62%}@media (prefers-color-scheme:dark){:root:not([data-thema=licht]){--vkmix:62%}}
 .regelrij{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:4px 0;background:none;text-align:left}.regelrij .groei{display:grid;gap:1px}.regelrij .groei b{font-size:17px;font-weight:700;line-height:1.2;overflow-wrap:anywhere}.regelrij .groei span{color:var(--zachttekst);font-size:var(--t1)}.regelrij small{color:var(--zachttekst)}
 .score{flex:none;font-size:var(--t4);letter-spacing:-.02em;font-variant-numeric:tabular-nums}.dagen,.tasgetal{flex:none;font-size:15px;font-variant-numeric:tabular-nums}.knoppil{flex:none;padding:9px 16px;border-radius:15px;background:var(--vlak);font-weight:800;font-size:15px}
-@media (hover:hover){.lestegel:hover,.dagstrook:hover{opacity:.92}button.regelrij:not(.vlak):hover .groei b,.rijtekst:hover b{text-decoration:underline 2px;text-underline-offset:3px}}
+@media (hover:hover){.lestegel:hover,.dagstrook:hover{opacity:.92}button.regelrij:not(.vlak):hover .groei b{text-decoration:underline 2px;text-underline-offset:3px}}
 .dagstrook{display:flex;gap:5px;width:100%;padding:0;background:none}.dagstrook>span{flex:1 1 0;min-width:0;display:grid;place-items:center;height:62px;border-radius:16px;background:var(--vk);color:var(--op)}.dagstrook .vt{--s:32px}.dagstrook .toets_{height:52px;margin:5px;border-radius:12px;box-shadow:0 0 0 2.5px var(--grond),0 0 0 5px var(--vk)}
 /* boekentas: een tegel die openklapt */
 .tasdeel{gap:0;border-radius:20px;background:var(--vlak)}.regelrij.vlak{padding:10px 14px 10px 10px;border-radius:20px}.klappijl{color:var(--zachttekst);transition:transform .4s var(--vloei)}.klappijl .ikoon{width:20px;height:20px}.open .klappijl{transform:rotate(180deg)}
@@ -366,7 +366,7 @@ a.knop{display:inline-flex;align-items:center;justify-content:center;text-decora
 .koprij,.koprij .groei,#koponder,#kop{min-width:0;max-width:100%}
 a{color:inherit}
 @media (max-width:400px){#titel{font-size:calc(23px + (100vw - 320px)*.112)}}
-@media (min-width:821px) and (max-height:760px){aside{padding:12px 12px 10px}.huisstijl{margin-bottom:0}#menu{gap:1px}#menu button{height:37px;font-size:16px}.huisstijl{padding-bottom:8px}aside>#zij{gap:8px;margin:5px 0;padding:8px 0 3px;-webkit-mask-image:none;mask-image:none}#zij section{gap:1px}#zij h2{padding-bottom:1px}#zij .zijkeus{min-height:29px;height:29px}#zij .zijvink{min-height:27px;height:27px}#voegtoe{min-height:42px;height:42px}#wieknop{min-height:44px;height:44px}}
+@media (min-width:821px) and (max-height:840px){aside{padding:12px 12px 10px}.huisstijl{margin-bottom:0}#menu{gap:1px}#menu button{height:37px;font-size:16px}.huisstijl{padding-bottom:8px}aside>#zij{gap:8px;margin:5px 0;padding:8px 0 3px;-webkit-mask-image:none;mask-image:none}#zij section{gap:1px}#zij h2{padding-bottom:1px}#zij .zijkeus{min-height:29px;height:29px}#zij .zijvink{min-height:27px;height:27px}#voegtoe{min-height:42px;height:42px}#wieknop{min-height:44px;height:44px}}
 
 /* ---------- elke toestand gelijk, ook in Safari ---------- */
 /* Safari zet de tekst van een datum- of uurveld bovenaan zodra het een blokelement is. */
@@ -497,3 +497,32 @@ body:has(#venster.lade[open]) .puntrij.isopen{outline:none;border-radius:14px;ba
 #scherm>:is(.punttabel,.puntlijst,.vaklijst,.lijstbalk,.bestandlijst)+:is(.deel,.notities,.vakvoet){margin-top:32px}
 #scherm>.deel~.knop{margin-top:22px}
 @media (max-width:820px){body[data-plek=agenda] #kopsub{margin-top:9px}}
+
+/* Zweven onderstreept, afvinken schrapt. Bij weggaan verdwijnt de onderstreping meteen, anders flitst er even een schrap doorheen. */
+.rijtekst b,.tasnaam{text-decoration:none;transition:opacity .35s}.taakrij.af .rijtekst b,.tasrij.af .tasnaam{text-decoration:line-through 2px currentColor;animation:schrap .4s ease-out}@keyframes schrap{from{text-decoration-color:transparent}}
+@media (hover:hover){.taakrij:not(.af) .rijtekst:hover b{text-decoration:underline 2px;text-underline-offset:3px}}
+/* punten in woorden */
+:is(.puntrij>.groei,.regelrij>.groei) .puntwoord{color:var(--tekst);font-weight:700}.tabwoord{font-weight:700;font-size:14px;line-height:1.25}
+.puntrij>.groei,.bestandopen .groei,.regelrij .groei,.maprij .groei{flex:1 1 0;min-width:0}.score{max-width:50%}
+/* zijbalk: titel hoort bij zijn lijst, maar plakt er niet tegen */
+@media (min-width:821px){#zij h2{padding-bottom:7px}}@media (min-width:821px) and (max-height:760px){#zij h2{padding-bottom:5px}}
+/* schuifbalk naast de cijfers, niet ertegen */
+@media (min-width:821px){:is(.vakkolommen,.mapkolommen)>*{padding-right:20px}:is(.vakkolommen,.mapkolommen){gap:12px}}
+/* iPhone kleurt de statusbalk naar wat er bovenaan vast staat: dat is altijd de kleur van de kop */
+#bovenrand{display:none}@media (max-width:820px){:root.app-modus #bovenrand{display:block;position:fixed;z-index:7;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--plek)}}
+/* studiemoment: streepje bij de bolletjes, klokje in de maand */
+.stippen i.leer{width:12px;height:5px;border-radius:3px;background:var(--vk);box-shadow:none}.lospil.leer{background:color-mix(in srgb,var(--vk) 24%,var(--grond));box-shadow:none}.lospil.leer .vt{background:var(--vk);color:var(--op)}
+.planblok:not(.laag,.hoog) .blokboven b:not(.blokvan){white-space:nowrap}
+/* onderaan de zijbalk: icoon en tekst op dezelfde lijnen als het menu */
+@media (min-width:821px){#voegtoe{display:flex;align-items:center;gap:13px;padding:0 14px;margin-bottom:6px;text-align:left}#voegtoe .ikoon{flex:none;width:22px;height:22px;stroke-width:3}#wieknop{gap:10px;padding:0 10px 0 8px}#wieknop .wie{flex:none}aside{padding-bottom:16px}}
+@media (min-width:821px){.maanddag.we .lospil{padding:0 7px}.maanddag.we .lospil .vt{display:none}}.regelrij .puntwoord{display:block;font-size:14px;line-height:1.3;white-space:normal}
+/* punt zelf typen */
+.puntveld{display:inline-flex;align-items:center;gap:5px;min-height:44px;font-weight:800;font-variant-numeric:tabular-nums;cursor:text}.puntveld i{font-style:normal;opacity:.7}
+input.puntin:not([type=checkbox]):not([type=radio]):not([type=range]):not(.weekdatum){flex:none;box-sizing:content-box;min-width:0;min-height:34px;height:34px;padding:0 5px;border:0;border-radius:9px;background:color-mix(in srgb,currentColor 15%,transparent);color:inherit;font-weight:800;font-size:inherit;letter-spacing:-.01em;text-align:center;outline:none;box-shadow:none;transition:box-shadow var(--snel),background-color var(--snel)}
+input.puntin:not([type=checkbox]):not([type=radio]):not([type=range]):not(.weekdatum):focus{background:color-mix(in srgb,currentColor 22%,transparent);box-shadow:inset 0 0 0 2.5px currentColor}input.puntin::placeholder{color:currentColor!important;opacity:.5!important;font-weight:700!important}.puntveld.fout input.puntin.puntin:not([type=checkbox]):not([type=radio]):not([type=range]):not(.weekdatum){box-shadow:inset 0 0 0 2.5px var(--koraal)}
+.puntvak{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 4px 0 15px;border-radius:15px;background:rgba(255,255,255,.13);color:#fff;font-size:16px}.puntlabel{font-weight:700;font-size:15px}.puntknop{display:grid;place-items:center;width:36px;height:44px;padding:0;border-radius:12px;background:none;color:inherit}.puntknop[hidden]{display:none}.puntknop .ikoon{width:18px;height:18px}.puntknop+.puntknop{margin-left:-8px}@media (hover:hover){.puntknop:hover{background:rgba(255,255,255,.14)}}
+.alskeuze .puntveld{justify-content:center;min-width:106px;font-size:21px}.alsrij{grid-template-columns:auto minmax(0,1fr) auto 86px auto;padding-right:8px}@media (max-width:820px){.alsrij{grid-template-columns:auto minmax(0,1fr) auto auto;gap:8px 10px;padding-right:12px}.alsrij>:last-child{grid-row:1;grid-column:4;margin-right:-8px}}
+.alsrij>:last-child,.alsrij>:last-child .ikoon{color:inherit}@media (max-width:820px){.nodigkeuzes{flex:1 1 100%}.puntvak,.nodigkeus{flex:1 1 auto}.puntvak .puntlabel{margin-right:auto}.nodigkeus{justify-content:space-between}}
+@media (hover:hover){.alsrij>:last-child:hover{background:color-mix(in srgb,currentColor 18%,transparent)}}.alsrij>:last-child[aria-expanded=true]{background:color-mix(in srgb,currentColor 18%,transparent)}
+/* bladeren: ‹ Vandaag › in één knop */
+.bladeren{display:flex;align-items:center;border-radius:22px;background:#fff;color:var(--inkt)}.bladeren .nupil{min-height:44px;padding:0 4px;border-radius:12px;background:none;color:inherit;font-size:var(--t2);transition:opacity var(--snel)}.bladeren .nupil::after{display:none}.bladeren .nupil:disabled{opacity:.45;cursor:default}.bladeren .rondknop{background:none}@media (hover:hover){.bladeren .rondknop:hover{background:#E4E8EE}.bladeren .nupil:not(:disabled):hover{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}}

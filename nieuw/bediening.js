@@ -297,7 +297,7 @@ const NAAM = n => n === 'bestanden' ? 'Vakken' : SCHERMEN[n].titel;
 // Vegen gaat van plek naar plek: Vandaag, Agenda, Vakken, Samen.
 const alleTabs = () => plekken().map(p => plekVan(scherm) === p ? scherm : deelVan(p));
 function gaNaar(n, kant = 0) {
-  scherm = n; zoek = ''; detail = false; profielPagina = null; if (typeof gr !== 'undefined') gr.open = null; teken(); naarHoogte(0);
+  sluitPop(); scherm = n; zoek = ''; detail = false; profielPagina = null; if (typeof gr !== 'undefined') gr.open = null; teken(); naarHoogte(0);
   if (kant && !rustig()) $('scherm').animate([{ opacity: 0, transform: `translateX(${kant * 60}px)` }, { opacity: 1, transform: 'none' }], { duration: 240, easing: GLAD });
 }
 const snelTaak = ['Taak toevoegen', () => bewerk('agenda', null, { soort: 'taak' })];
@@ -362,8 +362,22 @@ const n_open = () => !!document.querySelector('.rijacties'); // een punt staat o
   document.addEventListener('touchend', los); document.addEventListener('touchcancel', () => { if (s) s.naar = null; los(); });
 })();
 
-// In de app op je beginscherm hoort het scherm vast te staan, zoals bij elke app.
-if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) for (const g of ['gesturestart', 'gesturechange']) document.addEventListener(g, e => e.preventDefault(), { passive: false });
+// In de app op je beginscherm hoort het scherm vast te staan, zoals bij elke app. Drie sloten, want iOS negeert er soms één:
+// de viewport (index.html), geen knijpen, en van twee snelle tikken maken we zelf twee gewone klikken.
+if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) {
+  for (const g of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(g, e => e.preventDefault(), { passive: false });
+  let begin = null, vorig = { t: 0, x: 0, y: 0 };
+  document.addEventListener('touchstart', e => { begin = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null; }, { passive: true, capture: true });
+  document.addEventListener('touchend', e => {
+    const p = e.changedTouches[0], tik = begin && e.changedTouches.length === 1 && Math.hypot(p.clientX - begin.x, p.clientY - begin.y) < 10, t = performance.now();
+    if (!tik) { vorig.t = 0; return; }
+    const dubbel = t - vorig.t < 400 && Math.hypot(p.clientX - vorig.x, p.clientY - vorig.y) < 45; vorig = { t, x: p.clientX, y: p.clientY };
+    if (!dubbel || !e.cancelable || e.target.closest('input:not([type=checkbox]),textarea,select,[contenteditable]')) return;
+    e.preventDefault(); (e.target.closest('button,a,label,summary,[role=button],[role=option]') || e.target).click();
+  }, { passive: false });
+  // Is er toch ingezoomd, dan zet dit het beeld meteen terug.
+  visualViewport?.addEventListener('resize', () => { if (visualViewport.scale < 1.02) return; const m = document.getElementById('kijkraam'), c = m.content; m.content = c.replace('initial-scale=1', 'initial-scale=1,minimum-scale=1') + ' '; requestAnimationFrame(() => { m.content = c; }); });
+}
 
 // ---------- knoppen die iets terugzeggen ----------
 // Schudden bij een fout: je ziet waar het misgaat zonder de tekst te lezen.

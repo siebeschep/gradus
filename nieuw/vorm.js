@@ -96,7 +96,7 @@ function tekenKop() {
   document.body.dataset.plek = plek;
   if (kopPlek !== sleutel) {
     const eerst = kopPlek === null, was = $('kopwas'), oud = kopWas;
-    for (const n of [kop, $('minititel')]) { if (k.kleur) { n.style.setProperty('--plek', k.kleur); n.style.color = k.op; } else { n.style.removeProperty('--plek'); n.style.color = ''; } }
+    for (const n of [kop, $('minititel'), $('bovenrand')]) { if (k.kleur) { n.style.setProperty('--plek', k.kleur); n.style.color = k.op; } else { n.style.removeProperty('--plek'); n.style.color = ''; } }
     if (!eerst && !rustig()) {
       // De nieuwe kleur vloeit open vanaf de plek die je aantikte. Kleuren mengen nooit.
       const r = kop.getBoundingClientRect(), t = laatsteTik && performance.now() - laatsteTik.t < 900 ? laatsteTik : { x: r.left + r.width / 2, y: r.bottom }, x = Math.max(0, Math.min(r.width, t.x - r.left)), y = Math.max(0, Math.min(r.height, t.y - r.top));
