@@ -866,7 +866,8 @@ const meldAan = async e => {
     // Nieuw e-mailadres: meteen een code sturen. Bestaand (of onzeker): wachtwoord vragen.
     $('lvolg').disabled = true; $('loginstatus').textContent = 'Even kijken…';
     const { data, error } = await db.rpc('email_bestaat', { p_email: $('email').value.trim() });
-    if (!error && data === false) await stuurCode(); else toonLoginStap(2, true);
+    if (!error && data === false) await stuurCode();
+    else { $('maillink').textContent = (data === true ? 'Wachtwoord vergeten?' : 'Nieuw, of wachtwoord vergeten?') + ' Stuur me een code'; toonLoginStap(2, true); } // niet zeker of het adres al bestaat: dan kan het ook iemand nieuw zijn
     loginKnop();
     return;
   }
