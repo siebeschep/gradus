@@ -1003,10 +1003,17 @@ const alsApp = !!navigator.standalone || matchMedia('(display-mode: standalone)'
 // Een icoon van vroeger blijft onder de klok doorlopen (app-modus), want iOS onthoudt dat van bij het toevoegen.
 const zetModus = () => {
   const p = document.createElement('i'); p.style.cssText = 'position:fixed;visibility:hidden;height:env(safe-area-inset-top)'; document.documentElement.append(p);
-  const onderKlok = p.offsetHeight > 0; p.remove(); if (!matchMedia('(orientation:portrait)').matches) return;
+  const onderKlok = p.offsetHeight > 0; p.remove(); if (smal() || matchMedia('(pointer:coarse)').matches ? !matchMedia('(orientation:portrait)').matches : false) return;
   document.documentElement.classList.toggle('app-modus', alsApp && onderKlok); document.documentElement.classList.toggle('app-strook', alsApp && !onderKlok);
 };
 zetModus(); addEventListener('load', zetModus); addEventListener('resize', zetModus);
+// Mac-app van Safari: staat de pagina helemaal bovenaan, dan legt macOS een grijze laag over de vensterbalk.
+// Daarom rust de pagina daar altijd op 1 pixel: dan krijgt de balk exact de kleur van #bovenrand.
+if (alsApp) {
+  let tijd = 0; const rust_ = () => { if (!smal() && document.documentElement.classList.contains('app-strook') && scrollY < 1) scrollTo(0, 1); };
+  addEventListener('scroll', () => { if (scrollY < 1) { clearTimeout(tijd); tijd = setTimeout(rust_, 60); } }, { passive: true });
+  addEventListener('load', rust_); addEventListener('resize', rust_); setTimeout(rust_, 400); setTimeout(rust_, 1500);
+}
 // iOS-app: ligt de pagina korter dan het scherm (thuisbalk), dan meten we dat stuk en vullen het op.
 const meetGat = () => {
   if (!alsApp) return;
