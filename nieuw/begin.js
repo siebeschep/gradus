@@ -206,8 +206,9 @@ const ISTAP = {
   school: (w, hoger) => wizard.nieuw ? { kleur: PKLEUR.geel, titel: 'Voeg je school toe', inhoud: schoolFormulier(hoger), tekst: 'Toevoegen', geldig: () => wizard.nieuw?.naam.trim().length > 1, reden: () => 'Vul de naam in' }
     : { kleur: PKLEUR.geel, titel: 'Op welke school zit je?', inhoud: schoolKeuze(), geldig: () => !(scholen && !w.school), reden: () => 'Kies je school' },
   jij: (w, hoger) => {
-    const v = (sleutel, naam, extra) => { const i = el('input'); Object.assign(i, { type: 'text', value: w[sleutel], maxLength: 60, autocomplete: 'off', ...extra }); i.oninput = () => { w[sleutel] = i.value; podKnop(); }; return pveld(naam, i); };
-    return { kleur: PKLEUR.groen, titel: 'Wie ben je?', inhoud: [v('naam', 'Voornaam', { autocomplete: 'given-name' }), ...(hoger ? [v('klas', 'Opleiding', { placeholder: 'Bv. Bio-ingenieur' }), v('jaar', 'Jaar', { placeholder: 'Bv. 1e bachelor' })] : [v('klas', 'Klas', { placeholder: 'Bv. 5BTCSW1' })]), pakkoord(x => x === undefined ? w.akkoord : w.akkoord = x, 'Ik ben 13 jaar of ouder, heb de ', privacyLink(), ' gelezen en ga akkoord.')],
+    const v = (sleutel, naam, extra) => { const i = el('input'); Object.assign(i, { type: 'text', value: w[sleutel], maxLength: 60, autocomplete: 'off', ...extra }); i.oninput = () => { w[sleutel] = i.value; podKnop(); if (sleutel === 'klas') kg?.toon(); }; return pveld(naam, i); };
+    const kg = !hoger && w.school && stand('groepen') !== 'weg' && aan('groepen') && !(w.school === inst.school && klasZelfde(klasGroep())) ? klasInstel(w) : null;
+    return { kleur: PKLEUR.groen, titel: 'Wie ben je?', inhoud: [v('naam', 'Voornaam', { autocomplete: 'given-name' }), ...(hoger ? [v('klas', 'Opleiding', { placeholder: 'Bv. Bio-ingenieur' }), v('jaar', 'Jaar', { placeholder: 'Bv. 1e bachelor' })] : [v('klas', 'Klas', { placeholder: 'Bv. 5BTCSW1' }), kg?.vlak]), pakkoord(x => x === undefined ? w.akkoord : w.akkoord = x, 'Ik ben 13 jaar of ouder, heb de ', privacyLink(), ' gelezen en ga akkoord.')],
       geldig: () => !!(w.naam.trim() && w.akkoord), reden: () => w.naam.trim() ? 'Vink het akkoord aan' : 'Vul je voornaam in' };
   },
   punten: (w, hoger) => {
@@ -240,8 +241,10 @@ function tekenInstel(richting = 1) {
 }
 async function instelKlaar() {
   const w = wizard.w, { hoger } = instelStappen(w), naam = w.naam.trim();
-  try { await bewaarInst({ niveau: w.niveau, school: w.school, naam, klas: w.klas.trim(), jaar: hoger ? w.jaar.trim() : '', aandeel: w.aandeel, thema: w.thema, meld: { ...inst.meld, ...w.meld }, ...semWaarden(w), ingesteld: true, akkoord: PRIVACY }); }
+  try { await bewaarInst({ niveau: w.niveau, school: w.school, naam, klas: w.klas.trim(), jaar: hoger ? w.jaar.trim() : '', aandeel: w.aandeel, thema: w.thema, meld: { ...inst.meld, ...w.meld }, ...semWaarden(w), ...(!hoger && w.klasgroep === false && klasSleutel(w.klas) ? { klasgroep: `${w.school}:${klasSleutel(w.klas)}` } : {}), ingesteld: true, akkoord: PRIVACY }); }
   catch (e) { return podStatus('Niet gelukt: ' + e.message, true); }
+  // Je klasgroep: op de achtergrond, het mag het instellen nooit tegenhouden. Lukt het niet, dan staat de kaart bij Samen.
+  if (!hoger && w.klasgroep && klasKan() && !klasZelfde(klasGroep())) klasVraag(!!klasGroep(), true).then(() => { if (!podAan()) isSamen() ? verversSamen() : menu(); }).catch(() => {});
   const einde = () => { wizard = null; periode = huidigSemester(); scherm = hoger && !mijnVakken().length ? 'punten' : 'vandaag'; teken(); podDicht(); };
   if (wizard.zelf) return einde(); Object.assign(wizard, { eind: true, geldig: null, tekst: 'Naar Gradus', verder: async () => einde() });
   podium({ vorm: 'eind', kleur: PKLEUR.inkt, titel: `${naam}, je bent klaar.`, sub: hoger ? 'Voeg je vakken toe en Gradus rekent de rest uit.' : gekoppeld ? 'Je rooster en je punten staan voor je klaar.' : 'Je rooster en je punten staan er zodra Smartschool gekoppeld is.' }); podKnop(); $('ptitel').focus({ preventScroll: true });

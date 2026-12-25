@@ -553,9 +553,9 @@ async function exporteer() {
 
 // ---------- account instellen (eerste keer) ----------
 // Verander deze datum enkel als de verklaring wezenlijk wijzigt: iedereen geeft dan opnieuw akkoord.
-const PRIVACY = '2026-12-25.2';
+const PRIVACY = '2026-12-26.1';
 // Wat er bij de laatste wijziging veranderde, in één zin. Samen met PRIVACY aanpassen.
-const PRIVACY_NIEUW = 'Nieuw: je bestanden van Smartschool openen nu in Gradus zelf. Daarvoor bewaart Gradus kopieën van bijlagen, rapporten en kleinere cursusbestanden in een afgeschermde opslag die enkel jij kan openen. Verwijder je je account, dan verdwijnen ze mee.';
+const PRIVACY_NIEUW = 'Nieuw: vul je je klas in, dan kan je bij de klasgroep van je school. Je klasgenoten in die groep zien dan je voornaam en beslissen of je erbij mag. Je kiest zelf of je dat wil.';
 const privacyLink = () => Object.assign(el('a', '', 'privacyverklaring'), { href: '../privacy.html', target: '_blank' });
 const NIVEAUS = { secundair: ['Secundair', 'Punten uit Smartschool, rooster en taken'], hogeschool: ['Hogeschool', 'Studiepunten, punten op 20, 2e zit'], universiteit: ['Universiteit', 'Studiepunten, punten op 20, 2e zit'] };
 const hogerUitleg = () => [el('p', '', el('b', '', 'Gemiddelde: '), 'op 20, elk vak weegt volgens zijn studiepunten. Een 2e zit vervangt de 1e.'),
@@ -834,7 +834,7 @@ $('later').onclick = () => { genegeerd = gevonden; $('update').hidden = true; };
 $('vernieuw').onclick = async () => {
   $('vernieuw').disabled = true; $('vernieuw').textContent = 'Bezig…';
   // Eerst alles vers ophalen, anders geeft de browser nog even de oude bestanden.
-  await Promise.all(['./', 'index.html', 'oud.css', 'stijl.css', '../supabase.js', '../config.js', '../reken.js', '../vaknaam.js', '../data.js', 'app.js', 'vorm.js', 'vandaag.js', 'beweging.js', 'bediening.js', 'patronen.js', 'boekentas.js', 'keuzelijst.js', 'extra.js', 'meldingen.js', 'examen.js', 'vakantie.js', 'groepen.js', 'samen.js', 'foto.js', 'document.js', 'school.js', 'begin.js', 'instellingen.js', 'toevoegen.js', 'vensters.js'].map(f => fetch(f, { cache: 'reload' }).catch(() => {})));
+  await Promise.all(['./', 'index.html', 'oud.css', 'stijl.css', '../supabase.js', '../config.js', '../reken.js', '../vaknaam.js', '../data.js', 'app.js', 'vorm.js', 'vandaag.js', 'beweging.js', 'bediening.js', 'patronen.js', 'boekentas.js', 'keuzelijst.js', 'extra.js', 'meldingen.js', 'examen.js', 'vakantie.js', 'groepen.js', 'samen.js', 'klas.js', 'foto.js', 'document.js', 'school.js', 'begin.js', 'instellingen.js', 'toevoegen.js', 'vensters.js'].map(f => fetch(f, { cache: 'reload' }).catch(() => {})));
   location.reload();
 };
 setInterval(() => { if (!document.hidden) kijkVersie(); }, 60000);

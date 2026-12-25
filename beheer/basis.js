@@ -30,16 +30,16 @@ function geleden(d, kort) {
 }
 
 // ---------- gegevens ----------
-let gebruikers = [], demos = [], scholen = [], vakanties = [], semesters = [], examens = [], vakRegels = [], schakel = [], meldingen = [], rapporten = [], groepen = [], ledenTel = {}, notis = [], verstuurd = null, info = { contact: '', ouder: '' }, geladen = false;
+let gebruikers = [], demos = [], scholen = [], vakanties = [], semesters = [], examens = [], vakRegels = [], schakel = [], meldingen = [], rapporten = [], groepen = [], leden = [], ledenTel = {}, notis = [], verstuurd = null, info = { contact: '', ouder: '' }, geladen = false;
 const ok = ({ data, error }) => { if (error) throw new Error(/fetch|network|load failed/i.test(error.message) ? 'Geen verbinding.' : error.message); return data; };
 const lijst = r => Array.isArray(r.data) ? r.data : [];
 async function laad() {
   const [g, s, i, m, f, v, sm, ex, vn, r, gr, l, d, n] = await Promise.all([db.rpc('beheer_gebruikers'), db.from('scholen').select('*').order('naam'), db.from('app_info').select('contact,ouder,onderhoud,onderhoud_tekst').maybeSingle(), db.from('meldingen').select('*').order('aangemaakt', { ascending: false }).limit(500),
     db.from('schakelaars').select('bereik,doel,functie,stand'), db.from('vakanties').select('*').order('van'), db.from('semesters').select('*').order('start1'), db.from('examenperiodes').select('*').order('van'), db.from('vaknamen').select('*').order('van'), db.from('rapporten').select('*').order('aangemaakt', { ascending: false }),
-    db.from('groepen').select('id,naam,soort,eigenaar,aangemaakt').order('aangemaakt', { ascending: false }), db.from('groep_leden').select('groep_id'), db.from('demo_accounts').select('user_id,soort,naam,email,code,aangemaakt,gevuld').order('aangemaakt'),
+    db.from('groepen').select('id,naam,soort,eigenaar,aangemaakt,school,klas').order('aangemaakt', { ascending: false }), db.from('groep_leden').select('groep_id,user_id'), db.from('demo_accounts').select('user_id,soort,naam,email,code,aangemaakt,gevuld').order('aangemaakt'),
     db.from('notificaties').select('id,titel,tekst,scherm,aangemaakt,gelezen').eq('soort', 'admin').order('aangemaakt', { ascending: false }).limit(50)]);
   gebruikers = ok(g) || []; scholen = ok(s) || []; info = ok(i) || info; meldingen = ok(m) || []; schakel = lijst(f); vakanties = lijst(v); semesters = lijst(sm); examens = lijst(ex); vakRegels = lijst(vn).filter(x => x.sleutel); rapporten = lijst(r); groepen = lijst(gr); demos = lijst(d); notis = lijst(n);
-  ledenTel = {}; for (const x of lijst(l)) ledenTel[x.groep_id] = (ledenTel[x.groep_id] || 0) + 1; geladen = true;
+  leden = lijst(l); ledenTel = {}; for (const x of leden) ledenTel[x.groep_id] = (ledenTel[x.groep_id] || 0) + 1; geladen = true;
 }
 const demoVan = id => demos.find(d => d.user_id === id), echt = () => gebruikers.filter(g => !demoVan(g.id));
 const wieIs = id => gebruikers.find(g => g.id === id), naamVan = g => g?.naam || g?.email?.split('@')[0] || 'Onbekend', schoolVan = id => scholen.find(s => s.id === id);
