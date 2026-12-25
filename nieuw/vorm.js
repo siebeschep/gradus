@@ -106,9 +106,13 @@ function tekenKop() {
     kopPlek = sleutel; kopWas = kleur_;
   }
   const echt = kleur_.startsWith('var') ? getComputedStyle($('kopwas')).backgroundColor : kleur_;
-  document.querySelectorAll('meta[name=theme-color]').forEach(m => m.content = echt);
-  randKleur(echt);
+  kopEcht = echt; balkKleur(); randKleur(echt);
 }
+// De balk van het venster: op gsm de kleur van de kop, op laptop gewoon wit of zwart zoals het thema.
+let kopEcht = '#FFC629';
+function balkKleur() { const k = smal() ? kopEcht : getComputedStyle(document.documentElement).getPropertyValue('--grond').trim(); document.querySelectorAll('meta[name=theme-color]').forEach(m => { if (m.content !== k) m.content = k; }); }
+new MutationObserver(balkKleur).observe(document.documentElement, { attributes: true, attributeFilter: ['data-thema'] });
+for (const q of ['(prefers-color-scheme:dark)', '(max-width:820px)']) matchMedia(q).addEventListener('change', balkKleur);
 // De strook waar iOS de kleur van de statusbalk van overneemt. iOS onthoudt de kleur van een element, dus bij een andere kleur komt er een nieuw.
 // Meteen, niet na de animatie van de kop: iOS mengt zelf nog een tiende seconde.
 let randWas = '';
