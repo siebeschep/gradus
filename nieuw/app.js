@@ -998,7 +998,15 @@ function speelBinnen(nieuwScherm = true) {
   
 }
 const alsApp = !!navigator.standalone || matchMedia('(display-mode: standalone)').matches;
-document.documentElement.classList.toggle('app-modus', alsApp);
+// Sinds iOS 26.1 legt Apple een grijze waas over elke webapp die onder de klok doorloopt. Een nieuw toegevoegde app begint
+// daarom onder de klok: de pagina schuift gewoon, en #bovenrand geeft iOS een effen kleur voor de statusbalk (klasse app-strook).
+// Een icoon van vroeger blijft onder de klok doorlopen (app-modus), want iOS onthoudt dat van bij het toevoegen.
+const zetModus = () => {
+  const p = document.createElement('i'); p.style.cssText = 'position:fixed;visibility:hidden;height:env(safe-area-inset-top)'; document.documentElement.append(p);
+  const onderKlok = p.offsetHeight > 0; p.remove(); if (!matchMedia('(orientation:portrait)').matches) return;
+  document.documentElement.classList.toggle('app-modus', alsApp && onderKlok); document.documentElement.classList.toggle('app-strook', alsApp && !onderKlok);
+};
+zetModus(); addEventListener('load', zetModus); addEventListener('resize', zetModus);
 // iOS-app: ligt de pagina korter dan het scherm (thuisbalk), dan meten we dat stuk en vullen het op.
 const meetGat = () => {
   if (!alsApp) return;

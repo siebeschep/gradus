@@ -202,12 +202,12 @@ function nodigKaart(v) {
     if (u.status === 'onhaalbaar') return groot('Niet in één keer', `Met ${m}/${m} op ${waar} kom je op ${pct1(u.hoog)}.`, 'oranje_');
     groot(`${getal(u.nodig)}/${m}`, `nodig op ${waar} om op ${getal(doel)}% te komen.`);
   };
-  const menu = (klas, label, acties, ...in_) => { const b = knop(klas, () => { if (pop?.van === b) return sluitPop(); openMenu(b.getBoundingClientRect(), acties(), b); }, ...in_, ikoon('M6 9l6 6 6-6')); b.setAttribute('aria-haspopup', 'menu'); if (label) b.setAttribute('aria-label', label); return b; };
+  const menu = (acties, ...in_) => { const b = knop('nodigkeus', () => { if (pop?.van === b) return sluitPop(); openMenu(b.getBoundingClientRect(), acties(), b); }, ...in_, ikoon('M6 9l6 6 6-6')); b.setAttribute('aria-haspopup', 'menu'); return b; };
   const veld = puntVeld({ s: k.s, max: k.max }, vakKaal(v.naam), (s, max) => { k.s = s; k.max = max; reken(); }, f => groot('Kan niet', f, 'oranje_'));
   const wis = knop('puntknop', () => { k.s = null; veld.toon(null, k.max); reken(); }, ikoon('M6 6l12 12M18 6L6 18')); wis.setAttribute('aria-label', 'Punt wissen');
-  const vak_ = el('span', 'puntvak', el('span', 'puntlabel', 'Punt'), veld, wis, menu('puntknop', 'Op hoeveel staat de toets?', () => [10, 20, 30, 40, 50, 100].map(m => ['Op ' + m, () => { k.max = m; if (k.s > m) k.s = null; veld.toon(k.s, m); reken(); }])));
+  const vak_ = el('span', 'puntvak', el('span', 'puntlabel', 'Punt'), veld, wis);
   const naamSoort = () => k.soort === 'PW' ? 'Proefwerk' : 'Dagelijks werk', lbl = el('span', '', naamSoort()), zetSoort = s => () => { k.soort = s; lbl.textContent = naamSoort(); reken(); };
-  const n = el('div', 'nodigkaart', tekst, el('div', 'nodigkeuzes', vak_, menu('nodigkeus', '', () => [['Dagelijks werk', zetSoort('DW')], ['Proefwerk', zetSoort('PW')]], lbl)));
+  const n = el('div', 'nodigkaart', tekst, el('div', 'nodigkeuzes', vak_, menu(() => [['Dagelijks werk', zetSoort('DW')], ['Proefwerk', zetSoort('PW')]], lbl)));
   reken(); return [n, w => { doel = w; reken(); }];
 }
 // Eén punt in een lijst. Klik voor meer, veeg of ⋯ voor de acties.
@@ -318,7 +318,7 @@ function watAlsScherm() {
     const stap = (d, t, naam) => { const k = knop('alsstap', () => { const w = waarde_(r), s = Math.max(0, Math.min(w.max, Math.round((w.s + d) * 100) / 100)); veld.toon(s, w.max); zet(r, { s }); }, ikoon(t)); k.setAttribute('aria-label', `${vakKaal(r.v.naam)}: ${naam}`); return k; };
     const min = stap(-1, 'M5 12h14', 'een punt minder'), meer = stap(1, TEKEN.plus, 'een punt meer'), onder = el('span', ''), uit_ = el('b', ''), nu_ = el('span', '');
     uitvoer.set(r, n => { const w = waarde_(r), gezet = alsStand.has(r.id); min.disabled = w.s <= 0; meer.disabled = w.s >= w.max; onder.textContent = r.onder + (w.pw ? ', proefwerk' : ''); uit_.textContent = pct(n); nu_.textContent = gezet && rond1(n) !== rond1(r.v.totaal) ? 'nu ' + pct(r.v.totaal) : gezet ? 'blijft gelijk' : 'nu'; });
-    const acties = () => { const w = waarde_(r); return [...[10, 20, 40, 50, 100].map(m => ['Op ' + m, () => { const s = Math.round(w.s / w.max * m * 2) / 2; veld.toon(s, m); zet(r, { max: m, s }); }]), [w.pw ? 'Telt als dagelijks werk' : 'Telt als proefwerk', () => zet(r, { pw: !w.pw })], r.extra && ['Weghalen', () => { alsExtra = alsExtra.filter(x => x !== r.v.naam); alsStand.delete(r.id); teken(); }, true]]; };
+    const acties = () => { const w = waarde_(r); return [[w.pw ? 'Telt als dagelijks werk' : 'Telt als proefwerk', () => zet(r, { pw: !w.pw })], r.extra && ['Weghalen', () => { alsExtra = alsExtra.filter(x => x !== r.v.naam); alsStand.delete(r.id); teken(); }, true]]; };
     return vakKleur(el('div', 'alsrij', vakTegel(r.v.naam, false), el('span', 'groei', el('b', '', smal() ? kortVak(r.v.naam) : vakKaal(r.v.naam)), onder), el('span', 'alskeuze', min, veld, meer), el('span', 'alsuit', uit_, nu_), meerKnop(acties, vakKaal(r.v.naam))), r.v.naam); };
   const over = met.filter(v => !rijen_.some(r => r.v === v)), plus = over.length ? knop('deelknop', () => openMenu(plus.getBoundingClientRect(), over.map(v => [vakKaal(v.naam), () => { alsExtra.push(v.naam); teken(); }]), plus), '+ Vak') : '';
   const uit = el('div', 'nodigkaart alstotaal'); uit.setAttribute('aria-live', 'polite');

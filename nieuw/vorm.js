@@ -96,7 +96,7 @@ function tekenKop() {
   document.body.dataset.plek = plek;
   if (kopPlek !== sleutel) {
     const eerst = kopPlek === null, was = $('kopwas'), oud = kopWas;
-    for (const n of [kop, $('minititel'), $('bovenrand')]) { if (k.kleur) { n.style.setProperty('--plek', k.kleur); n.style.color = k.op; } else { n.style.removeProperty('--plek'); n.style.color = ''; } }
+    for (const n of [kop, $('minititel')]) { if (k.kleur) { n.style.setProperty('--plek', k.kleur); n.style.color = k.op; } else { n.style.removeProperty('--plek'); n.style.color = ''; } }
     if (!eerst && !rustig()) {
       // De nieuwe kleur vloeit open vanaf de plek die je aantikte. Kleuren mengen nooit.
       const r = kop.getBoundingClientRect(), t = laatsteTik && performance.now() - laatsteTik.t < 900 ? laatsteTik : { x: r.left + r.width / 2, y: r.bottom }, x = Math.max(0, Math.min(r.width, t.x - r.left)), y = Math.max(0, Math.min(r.height, t.y - r.top));
@@ -107,6 +107,15 @@ function tekenKop() {
   }
   const echt = kleur_.startsWith('var') ? getComputedStyle($('kopwas')).backgroundColor : kleur_;
   document.querySelectorAll('meta[name=theme-color]').forEach(m => m.content = echt);
+  randKleur(echt);
+}
+// De strook waar iOS de kleur van de statusbalk van overneemt. iOS onthoudt de kleur van een element, dus bij een andere kleur komt er een nieuw.
+let randWas = '', randTijd = 0;
+function randKleur(kleur) {
+  if (kleur === randWas) return;
+  const eerst = !randWas; randWas = kleur; clearTimeout(randTijd);
+  const zet = () => { const oud = $('bovenrand'), n = oud.cloneNode(false); n.style.backgroundColor = randWas; oud.replaceWith(n); };
+  if (eerst || rustig()) zet(); else { $('bovenrand').style.backgroundColor ||= randWas; randTijd = setTimeout(zet, 420); }
 }
 let kopWas = '#FFC629';
 const KOPKLEUR = { vandaag: '#FFC629', agenda: '#8FD3FF', vakken: '#5BE08A', samen: '#FF9E8A', profiel: '#16181D' };
