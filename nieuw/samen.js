@@ -251,6 +251,7 @@ function maakChat(g) {
     for (const n of oud.values()) n.remove(); if (v.onder) lijst.scrollTop = lijst.scrollHeight;
   };
   v.vul = () => {
+    if (pop?.van && lijst.contains(pop.van)) { clearTimeout(v.straks); v.straks = setTimeout(v.vul, 300); return; } // niet verversen onder een open menu
     const zicht = gr.berichten.filter(b => !b.verwijderd), uit = []; let vorige = null, stapel = null, dag = '', streep = false;
     for (const b of zicht) {
       const d = new Date(b.aangemaakt), dg = d.toDateString();
