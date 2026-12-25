@@ -260,7 +260,7 @@ function sleepLeer(n, wat, klik) {
 // ---------- rondleiding: de allereerste keer, en altijd opnieuw via Uitleg ----------
 function rondleiding(opnieuw) {
   if (document.querySelector('dialog[open]') || smal() || scherm !== 'agenda' || beeld() !== 'planner' || !opnieuw && inst.plannergezien) return;
-  scrollTo(0, 0); sluitPop(); const zoekt = s => $('scherm').querySelector(s), kaart_ = zoekt('.leerkaart'), veld = zoekt('.planveld'); if (!veld) return;
+  naarHoogte(0); sluitPop(); const zoekt = s => $('scherm').querySelector(s), kaart_ = zoekt('.leerkaart'), veld = zoekt('.planveld'); if (!veld) return;
   const kol = [...veld.querySelectorAll('.plankol:not(.weg)')], doelKol = kol[Math.min(kol.length - 1, Math.max(1, Math.floor(kol.length / 2)))] || veld.querySelector('.plankol'), kleur = kaart_ ? kaart_.style.getPropertyValue('--vk') : '#2264DC', op = kaart_ ? kaart_.style.getPropertyValue('--op') : '#fff', H = +veld.dataset.uur;
   const stappen = [
     { bij: () => kaart_ || zoekt('.planlinks'), titel: 'Je toetsen', tekst: 'Hier staat elke toets die eraan komt, met hoeveel je nog moet inplannen. Klik op een toets om te kiezen hoelang je wil leren, of om ze te splitsen in delen.' },

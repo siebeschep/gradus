@@ -1010,8 +1010,8 @@ zetModus(); addEventListener('load', zetModus); addEventListener('resize', zetMo
 // Mac-app van Safari: staat de pagina helemaal bovenaan, dan legt macOS een grijze laag over de vensterbalk.
 // Daarom rust de pagina daar altijd op 1 pixel: dan krijgt de balk exact de kleur van #bovenrand.
 if (alsApp) {
-  let tijd = 0; const rust_ = () => { if (!smal() && document.documentElement.classList.contains('app-strook') && scrollY < 1) scrollTo(0, 1); };
-  addEventListener('scroll', () => { if (scrollY < 1) { clearTimeout(tijd); tijd = setTimeout(rust_, 60); } }, { passive: true });
+  let tijd = 0; const rust_ = zacht => { if (opRust() && scrollY < 1) scrollTo({ top: 1, behavior: zacht === true ? 'smooth' : 'auto' }); };
+  addEventListener('scroll', () => { if (scrollY < 1) { clearTimeout(tijd); tijd = setTimeout(rust_, 160, true); } }, { passive: true });
   addEventListener('load', rust_); addEventListener('resize', rust_); setTimeout(rust_, 400); setTimeout(rust_, 1500);
 }
 // iOS-app: ligt de pagina korter dan het scherm (thuisbalk), dan meten we dat stuk en vullen het op.
@@ -1023,7 +1023,8 @@ const meetGat = () => {
 meetGat(); addEventListener('resize', meetGat); addEventListener('orientationchange', () => setTimeout(meetGat, 300));
 // Als app op de gsm schuift niet de pagina maar <main>.
 const schuiver = () => getComputedStyle(document.querySelector('main')).position === 'fixed' ? document.querySelector('main') : document.scrollingElement;
-const naarHoogte = y => schuiver().scrollTo(0, y);
+const opRust = () => alsApp && !smal() && document.documentElement.classList.contains('app-strook') ? 1 : 0; // laptop-app: bovenaan is 1 pixel, zie hieronder
+const naarHoogte = y => { const s = schuiver(), naar = Math.max(y, opRust()); if (Math.abs(s.scrollTop - naar) >= 1) s.scrollTo(0, naar); };
 const skelet = () => skeletVan(scherm);
 function teken() {
   vergeet();
