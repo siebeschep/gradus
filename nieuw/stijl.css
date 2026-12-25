@@ -849,3 +849,5 @@ dialog.bevestig{width:min(400px,calc(100vw - 32px));max-width:none;padding:26px 
 @media (min-width:821px){.xdag{container-type:inline-size}@container (max-width:118px){.xcel{padding:8px 8px 9px;border-radius:14px}.xcelkop .vt{--s:22px}.xcelkop{font-size:14px;letter-spacing:-.02em}.xcel>b{font-size:14px}.xcel>span:last-child{font-size:13px}.xdagkop{padding:2px 2px 0}.xdag .xdagkop i,.xdag.nu_ .xdagkop i{flex:none;width:8px;height:8px;padding:0;border-radius:50%;align-self:center;margin-right:0}.xdagkop i span{display:none}}}
 @media (min-width:821px) and (max-width:1240px){.xkolommen{grid-template-columns:minmax(0,1fr)}.wkop .merkje{max-width:none;padding-left:6px;padding-right:6px;font-size:12px}}
 @media (min-width:1000px) and (max-width:1240px){.xrechts{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.xrechts>:only-child{grid-column:1/-1}}
+/* De app onder het aanmeldscherm is nooit te zien, ook niet als iOS de pagina even verschuift. */
+#aanmelden:not([hidden],.door)~#app{visibility:hidden;transition:visibility 0s .24s}

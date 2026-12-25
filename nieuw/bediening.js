@@ -223,12 +223,16 @@ function maakBlad(d) {
   d.addEventListener('touchend', los); d.addEventListener('touchcancel', los);
 }
 (() => {
-  const vv = window.visualViewport; if (!vv) return; let vorige = '';
-  const zet = () => {
-    const kb = innerHeight - vv.height - vv.offsetTop, maat = [Math.round(kb), Math.round(vv.height), Math.round(vv.offsetTop), vv.scale < 1.02].join(); if (maat === vorige) return; vorige = maat;
-    (typeof vloeiMee === 'function' ? vloeiMee : f => f())(() => { document.documentElement.classList.toggle('klavier', kb > 80); const s = document.documentElement.style; s.setProperty('--kb', (kb > 80 ? Math.round(kb) : 0) + 'px'); if (vv.scale < 1.02) { s.setProperty('--lh', Math.round(vv.height) + 'px'); s.setProperty('--lt', Math.max(0, Math.round(vv.offsetTop)) + 'px'); } });
+  const vv = window.visualViewport; if (!vv) return; let vorige = '', nogEens = 0;
+  // Op het aanmeldscherm mag iOS de pagina niet verschuiven: ze gaat meteen terug naar boven. Lukt dat niet, dan schuift het scherm mee.
+  const recht = () => typeof podAan === 'function' && window.podKlaar && podAan() && smal();
+  const zet = vast => {
+    const pod_ = recht(); if (pod_ && vv.scale < 1.02 && (scrollY > 0 || vv.offsetTop > 0)) { scrollTo(0, 0); clearTimeout(nogEens); if (vast !== true) nogEens = setTimeout(zet, 240, true); }
+    const kb = innerHeight - vv.height - (pod_ ? 0 : vv.offsetTop), top = pod_ && vast !== true ? 0 : vv.offsetTop, maat = [Math.round(kb), Math.round(vv.height), Math.round(top), vv.scale < 1.02].join(); if (maat === vorige) return; vorige = maat;
+    (typeof vloeiMee === 'function' ? vloeiMee : f => f())(() => { document.documentElement.classList.toggle('klavier', kb > 80); const s = document.documentElement.style; s.setProperty('--kb', (kb > 80 ? Math.round(kb) : 0) + 'px'); if (vv.scale < 1.02) { s.setProperty('--lh', Math.round(vv.height) + 'px'); s.setProperty('--lt', Math.max(0, Math.round(top)) + 'px'); } }); if (pod_) podToon();
   };
   vv.addEventListener('resize', zet); vv.addEventListener('scroll', zet);
+  document.addEventListener('focusin', e => { if (recht() && e.target.matches?.('.plaag input')) for (const t of [0, 120, 400, 800]) setTimeout(() => { zet(); podToon(); }, t); });
 })();
 
 // ---------- zoeken in alles (⌘K of Ctrl+K) ----------

@@ -92,6 +92,27 @@ const podDoor = () => $('aanmelden').classList.contains('door');
 function podThuis() { if (!alsApp || !smal() || document.documentElement.classList.contains('klavier')) return; const n = el('i'); n.style.cssText = 'position:fixed;visibility:hidden;height:env(safe-area-inset-bottom)'; document.body.append(n); const h = n.offsetHeight; n.remove(); if (h > 0 && h < 60) try { localStorage.setItem('gradus-thuis', h); } catch (_) {} }
 try { const h = +localStorage.getItem('gradus-thuis'); if (h && navigator.standalone) document.documentElement.style.setProperty('--thuis', h + 'px'); } catch (_) {}
 const podKijk = new ResizeObserver(() => podNa()); podKijk.observe(document.getElementById('pvoet'), { box: 'border-box' }); addEventListener('load', () => document.fonts?.ready.then(podNa));
+// ---------- velden invullen op gsm ----------
+// Het veld waarin je typt staat altijd volledig tussen de titel en de knop.
+function podToon() {
+  const v = document.activeElement, l = pod.laag; if (!smal() || !l || !l.contains(v) || !v.matches('input')) return;
+  const n = (v.closest('.pveld,.pzoek') || v).getBoundingClientRect(), r = l.getBoundingClientRect(), dy = n.bottom + 12 > r.bottom ? Math.min(n.bottom + 12 - r.bottom, n.top - r.top - 8) : n.top - 8 < r.top ? n.top - 8 - r.top : 0;
+  if (Math.abs(dy) > 1) l.scrollBy({ top: dy, behavior: rustig() ? 'auto' : 'smooth' });
+}
+const podVelden = () => pod.laag ? [...pod.laag.querySelectorAll('input:not([type=checkbox],[type=range],[type=date])')].filter(i => i.offsetParent) : [];
+// Enter gaat naar het volgende veld. Is er geen, dan gaat het toetsenbord dicht en zie je wat er nog ontbreekt.
+function podVerder(i) { const l = podVelden(), n = l[l.indexOf(i) + 1]; n ? n.focus({ preventScroll: true }) : i.blur(); }
+{
+  const P = document.getElementById('aanmelden'); let start = null; window.podKlaar = true;
+  P.addEventListener('focusin', e => { if (!e.target.matches('.plaag input')) return; const l = podVelden(); e.target.enterKeyHint = l.indexOf(e.target) < l.length - 1 ? 'next' : 'go'; });
+  P.addEventListener('keydown', e => { if (e.key !== 'Enter' || e.isComposing || !e.target.matches('.plaag input:not([type=checkbox])')) return; const l = podVelden(); if (l.indexOf(e.target) < l.length - 1 || document.getElementById('lvolg').disabled) { e.preventDefault(); podVerder(e.target); } });
+  // iOS verschuift de pagina als het denkt dat het veld onder het toetsenbord komt. Op het moment van de focus staat het daarom even bovenaan, onzichtbaar.
+  P.addEventListener('touchstart', e => { const i = e.target.closest?.('.plaag label, .plaag input'), v = i && (i.matches('input') ? i : i.querySelector('input:not([type=checkbox],[type=range],[type=date])')); start = v && v.type !== 'checkbox' && v.type !== 'range' && v.type !== 'date' && v !== document.activeElement ? { v, x: e.touches[0].clientX, y: e.touches[0].clientY } : null; }, { passive: true });
+  P.addEventListener('touchend', e => {
+    const s = start; start = null; if (!s || !smal() || !e.cancelable) return; const t = e.changedTouches[0]; if (Math.hypot(t.clientX - s.x, t.clientY - s.y) > 10) return; e.preventDefault();
+    const v = s.v; v.style.transform = `translateY(${Math.round(90 - v.getBoundingClientRect().top)}px)`; v.style.opacity = 0; v.focus({ preventScroll: true }); requestAnimationFrame(() => { v.style.transform = v.style.opacity = ''; });
+  });
+}
 function podStatus(tekst, fout) { const s = $('loginstatus'); s.textContent = tekst || ''; s.classList.toggle('rood', !!fout); }
 let podTijd; addEventListener('resize', () => { if (podAan()) { $('aanmelden').classList.add('meteen'); podMeet(); clearTimeout(podTijd); podTijd = setTimeout(() => $('aanmelden').classList.remove('meteen'), 120); } });
 
@@ -124,7 +145,7 @@ const moetInstellen = () => !inst.ingesteld || (!inst.school && scholen?.length)
 async function naStart() {
   if (!geladen || $('installeer').open || BEKIJK) return;
   if (moetInstellen()) return wizard ? null : instellen();
-  podDicht(); if (!uitlegWeg()) await toonUitleg();
+  podDicht(); if (!uitlegWeg() && (agenda().length || lijst('punt').length)) await toonUitleg(); // is er nog niets, dan staat de uitleg al op Vandaag
 }
 function sluitInstel() { wizard = null; podDicht(); }
 function instellen() {
@@ -211,7 +232,7 @@ async function instelKlaar() {
   const w = wizard.w, { hoger } = instelStappen(w), naam = w.naam.trim();
   try { await bewaarInst({ niveau: w.niveau, school: w.school, naam, klas: w.klas.trim(), jaar: hoger ? w.jaar.trim() : '', aandeel: w.aandeel, thema: w.thema, meld: { ...inst.meld, ...w.meld }, ...semWaarden(w), ingesteld: true, akkoord: PRIVACY }); }
   catch (e) { return podStatus('Niet gelukt: ' + e.message, true); }
-  const einde = () => { wizard = null; periode = huidigSemester(); scherm = hoger && !mijnVakken().length ? 'punten' : 'vandaag'; teken(); podDicht(); if (!uitlegWeg()) setTimeout(toonUitleg, 1100); };
+  const einde = () => { wizard = null; periode = huidigSemester(); scherm = hoger && !mijnVakken().length ? 'punten' : 'vandaag'; teken(); podDicht(); };
   if (wizard.zelf) return einde(); Object.assign(wizard, { eind: true, geldig: null, tekst: 'Naar Gradus', verder: async () => einde() });
   podium({ vorm: 'eind', kleur: PKLEUR.inkt, titel: `${naam}, je bent klaar.`, sub: hoger ? 'Voeg je vakken toe en Gradus rekent de rest uit.' : gekoppeld ? 'Je rooster en je punten staan voor je klaar.' : 'Je rooster en je punten staan er zodra Smartschool gekoppeld is.' }); podKnop(); $('ptitel').focus({ preventScroll: true });
 }

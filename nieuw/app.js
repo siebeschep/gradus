@@ -866,7 +866,7 @@ const meldAan = async e => {
     // Nieuw e-mailadres: meteen een code sturen. Bestaand (of onzeker): wachtwoord vragen.
     $('lvolg').disabled = true; $('loginstatus').textContent = 'Even kijken…';
     const { data, error } = await db.rpc('email_bestaat', { p_email: $('email').value.trim() });
-    if (!error && data === false) await stuurCode();
+    if (!error && data === false) stuurCode();
     else { $('maillink').textContent = (data === true ? 'Wachtwoord vergeten?' : 'Nieuw, of wachtwoord vergeten?') + ' Stuur me een code'; toonLoginStap(2, true); } // niet zeker of het adres al bestaat: dan kan het ook iemand nieuw zijn
     loginKnop();
     return;
@@ -878,7 +878,7 @@ const meldAan = async e => {
     let { error } = await db.auth.updateUser({ password: $('nieuwww').value, data: { wachtwoord: true } });
     if (error && /different from the old/i.test(error.message)) ({ error } = await db.auth.updateUser({ data: { wachtwoord: true } }));
     $('loginstatus').textContent = error ? 'Niet gelukt: ' + vertaal(error.message) : '';
-    if (!error) { $('nieuwww').value = $('herhaalww').value = ''; }
+    if (!error) setTimeout(() => { $('nieuwww').value = $('herhaalww').value = ''; $('wwmeter').hidden = true; }, 400); // pas als het scherm weg is
     return;
   }
   if (loginStap === 3) {
@@ -902,10 +902,12 @@ const meldAan = async e => {
 // Een account maak je overal aan met een code uit je e-mail; een wachtwoord is niet nodig.
 async function stuurCode() {
   if (!$('email').reportValidity()) return;
-  $('loginstatus').textContent = 'Versturen…';
+  // De mail versturen duurt enkele seconden: het volgende scherm staat er intussen al.
+  const van = loginStap; if (van !== 3) toonLoginStap(3, true); podStatus('Code versturen…');
   const { error } = await db.auth.signInWithOtp({ email: $('email').value.trim(), options: { emailRedirectTo: location.origin + location.pathname, shouldCreateUser: true } });
-  if (error) { $('loginstatus').textContent = vertaal(error.message); return; }
-  toonLoginStap(3, true);
+  if (loginStap !== 3 || wizard) return;
+  if (error) { if (van !== 3) toonLoginStap(van, true); return podStatus(vertaal(error.message), true); }
+  podStatus(van === 3 ? 'Nieuwe code verstuurd.' : '');
 }
 $('wwaf').onclick = () => db.auth.signOut();
 $('maillink').onclick = stuurCode; $('codeopnieuw').onclick = stuurCode;
