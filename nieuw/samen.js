@@ -127,7 +127,7 @@ function samenTerug() { gr.open = null; gr.tab = 'chat'; detail = false; if (met
 const GTABS = [['chat', 'Chat'], ['plan', 'Organiseren'], ['bestanden', 'Bestanden']];
 const samenSeg = (l, nu, zet) => el('div', 'seg', ...l.map(([k, t]) => { const b = knop('', () => { if (nu !== k) zet(k); }, t); b.setAttribute('aria-pressed', nu === k); return b; }));
 function samenKop() {
-  const o = samenOpen(), n = nieuwSamen(); document.documentElement.classList.toggle('ingesprek', smal() && !!o?.g);
+  const o = samenOpen(), n = nieuwSamen(); document.documentElement.classList.toggle('ingesprek', smal() && !!o?.g); if (!(smal() && o?.g) && document.documentElement.classList.contains('chattypt')) zetKb(0);
   if (smal() && o?.g) {
     const g = o.g, leden = gr.tab === 'leden', meer = knop('rondknop kopmeer', () => { gr.tab = 'leden'; teken(); }, ikoon('M5.500 12h.1M12 12h.1M18.500 12h.1')); meer.setAttribute('aria-label', 'Leden en opties');
     return { titel: grNaam(g), eenregel: true, sub: leden ? 'Leden en opties' : ledenTekst(g), terug: leden ? () => { gr.tab = 'chat'; teken(); } : samenTerug, rechts: leden ? null : meer, onder: leden ? null : samenSeg(GTABS, gr.tab || 'chat', k => { gr.tab = k; teken(); }) };
@@ -279,6 +279,7 @@ function maakChat(g) {
   tekst.oninput = () => { gr.klad[g.id] = tekst.value; v.maat(); staat(); };
   tekst.onpaste = e => { const f = [...(e.clipboardData?.files || [])]; if (f.length) { e.preventDefault(); voegWacht(f); } };
   tekst.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(hover: hover)').matches) { e.preventDefault(); form.requestSubmit(); } };
+  opentKlavier(tekst);
   tekst.onfocus = () => setTimeout(() => { if (v.onder) lijst.scrollTop = lijst.scrollHeight; }, 320);
   const vak = el('div', 'chatlijf', lijst, naarOnder);
   vak.ondragover = e => { e.preventDefault(); vak.classList.add('sleept'); }; vak.ondragleave = e => { if (!vak.contains(e.relatedTarget)) vak.classList.remove('sleept'); }; vak.ondrop = e => { e.preventDefault(); vak.classList.remove('sleept'); voegWacht([...e.dataTransfer.files]); };
@@ -431,5 +432,36 @@ function toetreden() {
   form.onsubmit = e => { e.preventDefault(); ok.disabled = true; doe(async () => { try { const { data, error } = await db.rpc('groep_toetreden', { p_code: i.value.replace(/\s/g, '') }); if (error) throw error; await laadGroepen(); await laadRecent(); $('venster').close(); openGroep(data.id); } finally { ok.disabled = false; } }); };
   venster(form); i.focus();
 }
-// Het toetsenbord op gsm: het gesprek krimpt mee, zodat het invoerveld er net boven blijft.
-if (window.visualViewport) { const z = () => { const v = visualViewport, r = document.documentElement.style; r.setProperty('--vvh', v.height + 'px'); r.setProperty('--vvt', v.offsetTop + 'px'); if (gr.vak?.onder && gr.vak.lijst.isConnected) gr.vak.lijst.scrollTop = gr.vak.lijst.scrollHeight; }; visualViewport.addEventListener('resize', z); visualViewport.addEventListener('scroll', z); z(); }
+// ---------- het toetsenbord op gsm ----------
+// iOS duwt anders de hele pagina omhoog: de kop verdwijnt en er blijft een gat. Daarom krimpt het gesprek zelf, op het moment dat je
+// tikt, met de hoogte van de vorige keer. Zo staat het veld al boven het toetsenbord en hoeft iOS niets te verschuiven.
+let kbHoogte = 0; try { kbHoogte = Number(localStorage.getItem('gradus-kb')) || 0; } catch (_) {}
+const kbNu = () => window.visualViewport ? Math.max(0, Math.round(innerHeight - visualViewport.height)) : 0;
+const chatTypt = () => !!gr.vak && document.activeElement === gr.vak.tekst && gr.vak.tekst.isConnected;
+function zetKb(h) {
+  const r = document.documentElement; r.style.setProperty('--kbh', h + 'px'); r.classList.toggle('chattypt', h > 0);
+  // Stond je onderaan, dan blijf je onderaan terwijl het gesprek krimpt of groeit.
+  const v = gr.vak; if (!v || !v.onder && !v.volgt) return;
+  clearTimeout(v.volgt); v.kijk ||= new ResizeObserver(() => { if (v.volgt) v.lijst.scrollTop = v.lijst.scrollHeight; }); v.kijk.observe(v.lijst);
+  v.volgt = setTimeout(() => { v.volgt = 0; v.kijk.disconnect(); if (v.lijst.isConnected) { v.lijst.scrollTop = v.lijst.scrollHeight; v.onder = true; } }, 420); v.lijst.scrollTop = v.lijst.scrollHeight;
+}
+function volgKb() {
+  const vv = visualViewport, kb = kbNu(), typt = chatTypt(); document.documentElement.style.setProperty('--vvt', (typt ? Math.max(0, Math.round(vv.offsetTop)) : 0) + 'px');
+  if (kb > 120 && typt) { if (kb !== kbHoogte) { kbHoogte = kb; try { localStorage.setItem('gradus-kb', kb); } catch (_) {} } zetKb(kb); if (scrollY > 0) scrollTo(0, 0); }
+  else if (!typt && document.documentElement.classList.contains('chattypt')) zetKb(0);
+}
+function opentKlavier(tekst) {
+  if (!smal() || !matchMedia('(pointer:coarse)').matches) return;
+  let start = null;
+  tekst.addEventListener('touchstart', e => { start = document.activeElement === tekst ? null : e.touches[0].clientY; }, { passive: true });
+  tekst.addEventListener('touchend', e => {
+    if (start === null || Math.abs(e.changedTouches[0].clientY - start) > 10) return; start = null; e.preventDefault();
+    const kb = kbHoogte || Math.round(innerHeight * .46);
+    // Op het moment van de focus staat het veld waar het straks komt; een beeldje later staat het weer op zijn plaats.
+    tekst.style.opacity = 0; tekst.style.transform = `translateY(${-kb}px)`; tekst.focus({ preventScroll: true }); zetKb(kb);
+    requestAnimationFrame(() => { tekst.style.transform = tekst.style.opacity = ''; });
+    setTimeout(() => { if (chatTypt() && kbNu() < 120) zetKb(0); }, 900); // een los toetsenbord: niets krimpen
+  });
+  tekst.addEventListener('blur', () => { zetKb(0); document.documentElement.style.setProperty('--vvt', '0px'); });
+}
+if (window.visualViewport) for (const t of ['resize', 'scroll']) visualViewport.addEventListener(t, volgKb);
