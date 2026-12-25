@@ -416,11 +416,13 @@ function bewaarLeer(l, tekst, terug) {
   bewaarInst({ leerblokken: inst.leerblokken }).then(() => { if (tekst) toast(tekst, terug === false ? null : () => bewaarLeer(was)); }, e => { inst.leerblokken = was; teken(); meldFout('Niet bewaard: ' + e.message); });
 }
 const bezetOp = (d, zonder) => { const x = dagInhoud(d); return [...x.blokken.filter(b => !(b.leer && b.leer.id === zonder)).map(b => ({ van: b.van, tot: b.tot, b }))]; };
-// Eerste vrije moment op een dag, tussen 16 uur en het einde van de avond.
+// Wanneer is de school uit op die dag? 0 = geen lessen.
+const schoolUit = blokken => Math.max(0, ...blokken.filter(schoolBlok_).map(b => b.tot));
+// Eerste vrije moment op een dag: drie kwartier na je laatste les, en 's middags pas na het eten.
 function vrijMoment(d, min, extra = [], zonder = null) {
   const p = leerPlan(), dag = new Date(d).getDay(), we = dag === 0 || dag === 6; if (we && !p.weekend) return null;
-  const vrij = we || !!vrijOp(d), marge = p.pauze ? 10 : 0, bezet = [...bezetOp(d, zonder), ...extra], uitles = Math.max(0, ...bezet.filter(x => x.b && schoolBlok_(x.b)).map(x => x.tot)), eind = p.laat ? 21 * 60 : 22 * 60;
-  let m = Math.max(vrij ? 14 * 60 : 16 * 60, uitles ? Math.ceil((uitles + 45) / 15) * 15 : 0); if (isVandaag(d)) m = Math.max(m, Math.ceil((nuMin() + 10) / 15) * 15);
+  const vrij = we || !!vrijOp(d), marge = p.pauze ? 10 : 0, bezet = [...bezetOp(d, zonder), ...extra], uitles = schoolUit(bezet.filter(x => x.b).map(x => x.b)), eind = p.laat ? 21 * 60 : 22 * 60;
+  let m = uitles ? Math.max(13 * 60, Math.ceil((uitles + 45) / 15) * 15) : vrij ? 14 * 60 : 16 * 60; if (isVandaag(d)) m = Math.max(m, Math.ceil((nuMin() + 10) / 15) * 15);
   for (; m + min <= eind; m += 15) if (!bezet.some(x => m < x.tot + marge && m + min > x.van - marge)) return m;
   return null;
 }
@@ -470,8 +472,8 @@ function inplanVenster(t, blok) {
 }
 function plannerBeeld() {
   const taken = leerTaken(), start = weekStart(), dagen = Array.from({ length: 7 }, (_, i) => plusDagen(start, i)), p = leerPlan(), mijn = leerBlokken(), eindWeek = plusDagen(start, 7), hier = mijn.filter(l => new Date(l.van) >= start && new Date(l.van) < eindWeek);
-  const inhoud = dagen.map(d => ({ d, ...dagInhoud(d) })), avond = inhoud.flatMap(x => x.blokken.filter(b => b.leer || b.tot > 16 * 60));
-  const van = Math.min(16 * 60, ...hier.map(l => Math.floor(minuten(l.van) / 60) * 60)), tot = Math.max(p.laat ? 21 * 60 : 22 * 60, ...avond.filter(b => b.leer).map(b => Math.ceil(b.tot / 60) * 60)), ruimte = innerHeight - 32 - ($('kop').offsetHeight || 112) - 22 - 56 - 100, H = Math.max(56, Math.min(104, ruimte / ((tot - van) / 60))), y = m => (Math.max(van, Math.min(tot, m)) - van) / 60 * H;
+  const inhoud = dagen.map(d => ({ d, ...dagInhoud(d) })), avond = inhoud.flatMap(x => x.blokken.filter(b => b.leer)), begin = inhoud.map(x => { const uit = schoolUit(x.blokken), we = x.d.getDay() % 6 === 0; return uit ? Math.floor(uit / 60) * 60 : we && !p.weekend ? 16 * 60 : we || x.vrij ? 10 * 60 : 16 * 60; });
+  const van = Math.min(16 * 60, ...begin, ...hier.map(l => Math.floor(minuten(l.van) / 60) * 60)), tot = Math.max(p.laat ? 21 * 60 : 22 * 60, ...avond.filter(b => b.leer).map(b => Math.ceil(b.tot / 60) * 60)), ruimte = innerHeight - 32 - ($('kop').offsetHeight || 112) - 22 - 56 - 100, H = Math.max(48, Math.min(104, ruimte / ((tot - van) / 60))), y = m => (Math.max(van, Math.min(tot, m)) - van) / 60 * H;
   const kaarten = taken.map(t => {
     const g = Math.round(geleerdVoor(t.id) / 60), doel = leerDoel(t), gepland = geplandVoor(t.id), stap = n => { const w = Math.max(15, Math.min(1200, doel + n)); inst.leerdoel = { ...inst.leerdoel, [t.id]: w }; teken(); clearTimeout(stap.t); leerDoelBewaar(); };
     const st = (n, naam, teken_n) => { const k = knop('stapje', () => stap(n), teken_n); k.setAttribute('aria-label', naam); k.dataset.blijf = 'd' + n + t.id; return k; };
@@ -482,7 +484,9 @@ function plannerBeeld() {
   const as = el('div', 'planas'); for (let m = van; m <= tot; m += 60) { const s = el('span', '', klok(m)); s.style.top = y(m) + 'px'; as.append(s); }
   inhoud.forEach((x, i) => {
     const kol = el('div', 'plankol' + (isVandaag(x.d) ? ' nu' : '') + (x.d < dag0(new Date()) ? ' weg' : '')); kol.dataset.dag = +x.d;
-    const vak = x.blokken.filter(b => b.tot > van && b.van < tot), plek = banen(vak);
+    const uit = schoolUit(x.blokken), vak = x.blokken.filter(b => !schoolBlok_(b) && b.tot > van && b.van < tot), plek = banen(vak);
+    if (uit > van) { const q = el('span', 'planbezet planschool', el('b', '', 'School'), el('span', '', 'tot ' + klok(uit))); Object.assign(q.style, { top: 0, left: 0, width: '100%', height: y(uit) + 'px' }); q.classList.toggle('kort', y(uit) < 44); kol.append(q); }
+    kol.dataset.uit = uit;
     for (const b of vak) {
       const { baan, n } = plek.get(b), top = y(b.van), hoog = Math.max(26, y(b.tot) - top - 3); let q;
       if (b.leer) { q = el('button', 'planblok' + (new Date(b.leer.van) < new Date() ? ' weg' : '') + (hoog < 40 ? ' laag' : ''), vakTegel(b.les.vak || b.les.naam, false), el('b', '', b.leer.min, el('span', '', ' min'))); q.type = 'button'; vakKleur(q, b.les.vak || b.les.naam); q.setAttribute('aria-label', `${blokNaam(b)}, ${hoofd(dagTekst(b.leer.van))} ${klok(b.van)}, ${b.leer.min} minuten`); q.dataset.tip = `${blokNaam(b)}, ${klok(b.van)}`; q.dataset.flip = 'L' + b.leer.id; metMenu(q, () => leerActies(b.leer)); metOpen(q, 'a' + b.leer.id, () => leerMenu(b.leer)); sleepLeer(q, () => b.leer, () => openMenu(q.getBoundingClientRect(), leerActies(b.leer).filter(Boolean), q)); }
@@ -505,7 +509,7 @@ function sleepLeer(n, wat, klik) {
     const beweeg = ev => {
       if (!s) { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 6) return; const w = wat(), veld = $('scherm').querySelector('.planveld'), H = +veld.dataset.uur, spook = el('div', 'planspook', vakTegel(w.taak.vak || w.taak.naam, false), el('b', '', w.min + ' min')); vakKleur(spook, w.taak.vak || w.taak.naam); spook.style.width = veld.querySelector('.plankol').offsetWidth + 'px'; spook.style.height = Math.max(26, w.min / 60 * H - 3) + 'px'; document.body.append(spook); s = { w, veld, H, spook, dy: w.id ? e.clientY - r.top : 18, dx: w.id ? e.clientX - r.left : spook.offsetWidth / 2, plek: null }; document.documentElement.classList.add('sleept'); n.classList.add('gepakt'); tipWeg(); }
       ev.preventDefault(); const kol = [...s.veld.children].find(k => { const q = k.getBoundingClientRect(); return ev.clientX >= q.left && ev.clientX <= q.right && ev.clientY >= q.top - 40 && ev.clientY <= q.bottom + 30; }); s.plek = null;
-      if (kol && !kol.classList.contains('weg')) { const q = kol.getBoundingClientRect(), m = Math.max(+s.veld.dataset.van, Math.round((+s.veld.dataset.van + (ev.clientY - s.dy - q.top) / s.H * 60) / 15) * 15), van = opUur(new Date(+kol.dataset.dag), m); if (new Date(van) > new Date()) { s.plek = van; s.spook.style.transform = `translate(${q.left}px,${q.top + (m - s.veld.dataset.van) / 60 * s.H}px)`; s.spook.querySelector('b').textContent = klok(m); } }
+      if (kol && !kol.classList.contains('weg')) { const q = kol.getBoundingClientRect(), m = Math.max(+s.veld.dataset.van, +kol.dataset.uit, Math.round((+s.veld.dataset.van + (ev.clientY - s.dy - q.top) / s.H * 60) / 15) * 15), van = opUur(new Date(+kol.dataset.dag), m); if (new Date(van) > new Date()) { s.plek = van; s.spook.style.transform = `translate(${q.left}px,${q.top + (m - s.veld.dataset.van) / 60 * s.H}px)`; s.spook.querySelector('b').textContent = klok(m); } }
       s.spook.classList.toggle('kan', !!s.plek); if (!s.plek) { s.spook.style.transform = `translate(${ev.clientX - s.dx}px,${ev.clientY - s.dy}px)`; s.spook.querySelector('b').textContent = s.w.min + ' min'; }
     };
     const los = ev => { removeEventListener('pointermove', beweeg); removeEventListener('pointerup', los); removeEventListener('pointercancel', los); removeEventListener('keydown', esc, true); if (!s) return; document.documentElement.classList.remove('sleept'); n.classList.remove('gepakt'); s.spook.remove(); n._sleep = performance.now(); if (ev.type === 'pointerup' && s.plek) { const { w, plek } = s; bewaarLeer([...(inst.leerblokken || []).filter(x => x.id !== w.id), { id: w.id || crypto.randomUUID(), t: w.t, van: plek, min: w.min }], w.id ? 'Verplaatst.' : `Leren ${opDagTekst(plek)} om ${uur(plek)}.`); } };
