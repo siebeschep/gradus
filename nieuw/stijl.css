@@ -509,7 +509,7 @@ body:has(#venster.lade[open]) .puntrij.isopen{outline:none;border-radius:14px;ba
 /* schuifbalk naast de cijfers, niet ertegen */
 @media (min-width:821px){:is(.vakkolommen,.mapkolommen)>*{padding-right:20px}:is(.vakkolommen,.mapkolommen){gap:12px}}
 /* iPhone kleurt de statusbalk naar wat er bovenaan vast staat: dat is altijd de kleur van de kop */
-#bovenrand{display:none}@media (max-width:820px){:root.app-strook #bovenrand{display:block;position:fixed;z-index:7;top:0;left:0;right:0;height:12px;background-color:var(--plek)}}
+#bovenrand{display:none}@media (max-width:820px){:root.app-strook #bovenrand{display:block;position:fixed;z-index:7;top:0;left:0;right:0;height:12px;pointer-events:none;background-color:var(--plek);-webkit-background-clip:text;background-clip:text}}
 /* studiemoment: streepje bij de bolletjes, klokje in de maand */
 .stippen i.leer{width:12px;height:5px;border-radius:3px;background:var(--vk);box-shadow:none}.lospil.leer{background:color-mix(in srgb,var(--vk) 24%,var(--grond));box-shadow:none}.lospil.leer .vt{background:var(--vk);color:var(--op)}
 .planblok:not(.laag,.hoog) .blokboven b:not(.blokvan){white-space:nowrap}

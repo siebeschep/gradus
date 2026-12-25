@@ -101,10 +101,11 @@ function tekenKop() {
       // De nieuwe kleur vloeit open vanaf de plek die je aantikte. Kleuren mengen nooit.
       const r = kop.getBoundingClientRect(), t = laatsteTik && performance.now() - laatsteTik.t < 900 ? laatsteTik : { x: r.left + r.width / 2, y: r.bottom }, x = Math.max(0, Math.min(r.width, t.x - r.left)), y = Math.max(0, Math.min(r.height, t.y - r.top));
       kop.style.setProperty('--plekoud', oud); was.getAnimations().forEach(a => a.cancel());
-      // Kleurt iOS de balk bij de klok, dan stroomt de kleur van daaruit naar beneden: klok en kop zijn zo altijd één geheel.
-      const vanBoven = smal() && document.documentElement.classList.contains('app-strook');
-      const [van, naar, opt] = vanBoven ? ['inset(0 0 100% 0 round 0 0 36px 36px)', 'inset(0 0 0% 0 round 0 0 36px 36px)', { duration: 360, easing: 'cubic-bezier(.3,.7,.3,1)' }] : [`circle(0px at ${x}px ${y}px)`, `circle(${Math.hypot(r.width, r.height)}px at ${x}px ${y}px)`, { duration: 520, easing: 'cubic-bezier(.4,0,.2,1)' }];
-      was.animate([{ clipPath: van }, { clipPath: naar }], opt).onfinish = () => kop.style.removeProperty('--plekoud');
+      // Kleurt iOS de balk bij de klok, dan mengt het die in 6 beeldjes lineair naar de nieuwe kleur (gemeten in een opname op 60 beelden per seconde).
+      // De kop doet exact hetzelfde, zodat er nergens een rand te zien is.
+      const metKlok = smal() && document.documentElement.classList.contains('app-strook');
+      (metKlok ? was.animate([{ opacity: .06 }, { opacity: 1 }], { duration: 88, easing: 'linear' })
+        : was.animate([{ clipPath: `circle(0px at ${x}px ${y}px)` }, { clipPath: `circle(${Math.hypot(r.width, r.height)}px at ${x}px ${y}px)` }], { duration: 520, easing: 'cubic-bezier(.4,0,.2,1)' })).onfinish = () => kop.style.removeProperty('--plekoud');
     }
     kopPlek = sleutel; kopWas = kleur_;
   }
