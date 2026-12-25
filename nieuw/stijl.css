@@ -509,7 +509,7 @@ body:has(#venster.lade[open]) .puntrij.isopen{outline:none;border-radius:14px;ba
 /* schuifbalk naast de cijfers, niet ertegen */
 @media (min-width:821px){:is(.vakkolommen,.mapkolommen)>*{padding-right:20px}:is(.vakkolommen,.mapkolommen){gap:12px}}
 /* iPhone kleurt de statusbalk naar wat er bovenaan vast staat: dat is altijd de kleur van de kop */
-#bovenrand{display:none}@media (max-width:820px){:root.app-strook #bovenrand{display:block;position:fixed;z-index:7;top:0;left:0;right:0;height:12px;pointer-events:none;background-color:var(--plek);-webkit-background-clip:text;background-clip:text}}
+#bovenrand{display:none}@media (max-width:820px){:root.app-strook #bovenrand{display:block;position:fixed;z-index:7;top:0;left:0;right:0;height:12px;background-color:var(--plek);-webkit-background-clip:text;background-clip:text}}
 /* studiemoment: streepje bij de bolletjes, klokje in de maand */
 .stippen i.leer{width:12px;height:5px;border-radius:3px;background:var(--vk);box-shadow:none}.lospil.leer{background:color-mix(in srgb,var(--vk) 24%,var(--grond));box-shadow:none}.lospil.leer .vt{background:var(--vk);color:var(--op)}
 .planblok:not(.laag,.hoog) .blokboven b:not(.blokvan){white-space:nowrap}
@@ -527,4 +527,4 @@ input.puntin:not([type=checkbox]):not([type=radio]):not([type=range]):not(.weekd
 /* bladeren: ‹ Vandaag › in één knop */
 .bladeren{display:flex;align-items:center;border-radius:22px;background:#fff;color:var(--inkt)}.bladeren .nupil{min-height:44px;padding:0 4px;border-radius:12px;background:none;color:inherit;font-size:var(--t2);transition:opacity var(--snel)}.bladeren .nupil::after{display:none}.bladeren .nupil:disabled{opacity:.45;cursor:default}.bladeren .rondknop{background:none}@media (hover:hover){.bladeren .rondknop:hover{background:#E4E8EE}.bladeren .nupil:not(:disabled):hover{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}}
 /* laptop als app: onzichtbare strook waar macOS de kleur van de vensterbalk van overneemt; 1 pixel extra om op te rusten */
-@media (min-width:821px){:root.app-strook #bovenrand{display:block;position:fixed;z-index:7;top:0;left:0;right:0;height:12px;pointer-events:none;-webkit-background-clip:text;background-clip:text}:root.app-strook body{min-height:calc(100vh + 1px)}:root.app-strook .app{padding-top:17px}}
+@media (min-width:821px){:root.app-strook #bovenrand{display:block;position:fixed;z-index:7;top:0;left:0;right:0;height:12px;-webkit-background-clip:text;background-clip:text}:root.app-strook body{min-height:calc(100vh + 1px)}:root.app-strook .app{padding-top:17px}}
