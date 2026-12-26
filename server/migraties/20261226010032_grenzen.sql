@@ -11,7 +11,7 @@ begin if length(new.data::text) > 250000 and (tg_op = 'INSERT' or length(new.dat
 create trigger instellingen_grens before insert or update on public.instellingen for each row execute function intern.instellingen_grens();
 revoke all on function intern.items_grens(), intern.instellingen_grens() from public, anon, authenticated;
 
--- In één keer mag er nooit meer dan 4 MB binnenkomen (dat was al zo).
+-- Synchroniseren: een veel te groot item blijft achterwege, en enkel de computer die ophaalde krijgt het nieuwe tijdstip (15).
 create or replace function public.gradus_sync(p_sleutel text, p_soort text, p_items jsonb, p_alle text[] default null, p_vanaf text default null)
 returns integer language plpgsql security definer set search_path = '' as $$
 declare v_user uuid; v_n integer := 0; r record;
@@ -54,8 +54,9 @@ begin
     where i.bron is distinct from intern.bron_na_sync(p_soort, i.bron, excluded.bron);
   get diagnostics v_n = row_count;
 
+  -- 18: verdween iets in Smartschool, dan ruimen we het ook op als de leerling het enkel afvinkte of formatief maakte.
   if p_alle is not null then
-    delete from public.items where user_id = v_user and soort = p_soort and bron is not null and eigen is null
+    delete from public.items where user_id = v_user and soort = p_soort and bron is not null and coalesce(eigen, '{}'::jsonb) - 'klaar' - 'formatief' = '{}'::jsonb
       and not verwijderd and id <> all(p_alle) and (p_vanaf is null or bron->>'van' >= p_vanaf);
   end if;
   update public.koppelingen set laatst = now() where hash = encode(sha256(convert_to(p_sleutel, 'UTF8')), 'hex');
