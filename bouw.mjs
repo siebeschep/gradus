@@ -13,10 +13,12 @@ const rem = (t, e = 'rem') => t.replace(/(?<![\w.-])(\d*\.?\d+)px/g, (_, n) => +
 // Grote titels groeien wat minder dan gewone tekst (32 px wordt 50, niet 64), en van een hoogte groeit enkel wat de tekst nodig heeft: één regel, of twee bij hogere vakken.
 const letter = t => t.replace(/(?<![\w.-])(\d*\.?\d+)px/g, (_, n) => n <= 18 ? r5(n / 16) + 'rem' : `calc(1.125rem + ${r5(n - 18)}px)`);
 const hoog = n => { const regels = n >= 56 ? 2.4 : 1.3; return `calc(${regels}rem + ${r5(n - regels * 16)}px)`; };
+// De maten van het systeem (var(--t15), --s8, --h16, --k44) worden hier gewone px: zo groeit alles met de tekst mee zoals voordien.
 function meegroeien(css) {
+  css = css.replace(/var\(--([tshk])(\d+)\)/g, '$2px').replaceAll('var(--rond)', '999px');
   css = css.replace(/@media([^{]+)\{/g, (_, q) => '@media ' + q.trim().split(/\s*,\s*/).flatMap(d => d.includes('/*vast*/') ? [d.replace('/*vast*/', '')] : /\(max-width:820px\)/.test(d) ? [d, d.replace('(max-width:820px)', LIGGEND)] : /\(min-width:\d+px\)/.test(d) ? [d + ' and (pointer:fine)', d + ' and (min-height:520.1px)'] : [d]).map(d => rem(d, 'em')).join(',') + '{');
-  return css.replace(/(?<=[{};]\s*)(font-size|font|--t\d|height|min-height|max-height|line-height|top|--kiesh):([^;{}]*\dpx[^;{}]*)(?=[;}])/g, (heel, naam, w, plek, alles) => {
-    if (/^(font-size|font|--t\d|line-height|--kiesh)$/.test(naam)) return `${naam}:${w.replace(/\(100vw - \d+px\)|-?\d*\.?\d+px/g, x => x[0] === '(' ? x : /[*(]/.test(w) && naam !== 'font-size' ? rem(x) : letter(x))}`;
+  return css.replace(/(?<=[{};]\s*)(font-size|font|--t\d+|height|min-height|max-height|line-height|top|--kiesh):([^;{}]*\dpx[^;{}]*)(?=[;}])/g, (heel, naam, w, plek, alles) => {
+    if (/^(font-size|font|--t\d+|line-height|--kiesh)$/.test(naam)) return `${naam}:${w.replace(/\(100vw - \d+px\)|-?\d*\.?\d+px/g, x => x[0] === '(' ? x : /[*(]/.test(w) && naam !== 'font-size' ? rem(x) : letter(x))}`;
     if (naam === 'top' || !/^\d+px$/.test(w.trim()) || parseFloat(w) < 26) return heel; // enkel een gewone hoogte van iets waar tekst in kan staan
     const begin = alles.lastIndexOf('{', plek), regel = alles.slice(begin, alles.indexOf('}', plek)); if (/[{;]\s*(?:min-)?width:[\d.]+px/.test(regel)) return heel;
     return `${naam}:${hoog(parseFloat(w))}`;
