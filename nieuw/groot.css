@@ -79,6 +79,7 @@
  :root:not(.groteletter) #koponder{order:1;display:grid;gap:10px}:root:not(.groteletter) #kop .kopknoppen{order:2;margin-top:auto;display:flex;flex-wrap:wrap}
  :root:not(.groteletter) #titel{font-size:29px;overflow-wrap:break-word;white-space:normal}:root:not(.groteletter) #kopsub{white-space:normal;flex-wrap:wrap}
  :root:not(.groteletter) #kop .seg{display:flex}:root:not(.groteletter) #kop .seg button{flex:1 1 auto;padding:0 3px;min-width:0;font-size:12.5px;letter-spacing:-.035em}:root:not(.groteletter) .kopgetal{align-self:flex-start;margin:0}
+ :root:not(.groteletter) .semrij{flex-direction:column;align-items:stretch}
  :root:not(.groteletter) #tabbalk{left:calc(var(--rail) + var(--kol) + 12px);right:calc(12px + env(safe-area-inset-right))}
  :root:not(.groteletter) .nupaneel{padding:12px}:root:not(.groteletter) .nurij{flex-wrap:wrap;gap:6px 10px}:root:not(.groteletter) .nurij>.groei{flex:1 1 110px}:root:not(.groteletter) .nunaam{font-size:20px}
  :root:not(.groteletter) #minititel,:root:not(.groteletter) #bovenrand{display:none!important}
