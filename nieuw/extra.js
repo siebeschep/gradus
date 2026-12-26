@@ -29,7 +29,7 @@ async function laadExtra() {
   const [a, n] = await Promise.all([
     veilig_(db.from('activiteit').select('id,soort,begon,dag,seconden,vak,titel,item_id').order('begon', { ascending: false }).limit(3000)),
     veilig_(db.from('notities').select('id,vak_id,titel,tekst,bijgewerkt').order('bijgewerkt', { ascending: false }).limit(1000))]);
-  if (a) activiteit = a;
+  if (a) { const w = (bewaard(WACHTRIJ) || []).filter(x => x.user_id === gebruiker?.id), weg = new Set(w.map(x => x.weg)); activiteit = [...w.filter(x => !x.weg && !a.some(y => y.id === x.id)), ...a.filter(x => !(x.soort === 'taak' && weg.has(x.item_id)))]; }
   if (n) notities = n;
 }
 
@@ -94,23 +94,27 @@ async function stopTimer(vanzelf = false) {
   if (t.fase === 'werk' && sec >= 60 && t.wie === gebruiker?.id) {
     const rij = { id: t.id, soort: 'focus', begon: t.begon, dag: dagSleutel(t.begon), seconden: sec, ...t.voor };
     activiteit.unshift(rij);
-    zetBewaard(WACHTRIJ, [...(bewaard(WACHTRIJ) || []), { ...rij, user_id: t.wie }]);
+    inWachtrij(rij);
     if (vanzelf) piep(); focusKlaar(t, sec); teken(); await bewaarWachtrij(); return;
   }
   if (vanzelf) { piep(); focusKlaar(t, sec); } else { focusDicht(); if (t.fase === 'werk') toast('Korter dan 1 minuut: niet bewaard.'); }
   teken();
 }
-// Wat niet bewaard raakte (geen internet), gaat later alsnog mee.
+// Wat niet bewaard raakte (geen internet), gaat later alsnog mee: studietijd en afgevinkte taken.
+let wachtrijLoopt = null, wachtrijNog = false;
 async function bewaarWachtrij() {
-  const rij = bewaard(WACHTRIJ) || [];
-  if (!rij.length || !gebruiker) return;
-  const over = [];
-  for (const r of rij) {
-    if (r.user_id !== gebruiker.id) { over.push(r); continue; }
-    try { const { error } = await db.from('activiteit').insert(r); if (error && !/duplicate|maximum/i.test(error.message)) over.push(r); } catch (_) { over.push(r); }
-  }
-  zetBewaard(WACHTRIJ, over.length ? over : null);
+  if (wachtrijLoopt) { wachtrijNog = true; return wachtrijLoopt; } if (!gebruiker) return; let klaar; wachtrijLoopt = new Promise(r => { klaar = r; }); const ik = gebruiker.id;
+  try {
+    for (const r of bewaard(WACHTRIJ) || []) {
+      if (r.user_id !== ik || gebruiker?.id !== ik) continue;
+      // Intussen weer uitgevinkt of al verstuurd: dan staat het niet meer in de wachtrij.
+      if (!(bewaard(WACHTRIJ) || []).some(x => x.id === r.id)) continue;
+      try { const { error } = r.weg ? await db.from('activiteit').delete().eq('soort', 'taak').eq('item_id', r.weg) : await db.from('activiteit').insert(r); if (error && !/duplicate|maximum/i.test(error.message)) continue; } catch (_) { continue; }
+      const over = (bewaard(WACHTRIJ) || []).filter(x => x.id !== r.id); zetBewaard(WACHTRIJ, over.length ? over : null);
+    }
+  } finally { wachtrijLoopt = null; klaar(); } if (wachtrijNog) { wachtrijNog = false; await bewaarWachtrij(); }
 }
+const inWachtrij = (r, zonder = () => false) => zetBewaard(WACHTRIJ, [...(bewaard(WACHTRIJ) || []).filter(x => !zonder(x)), { ...r, user_id: gebruiker.id }]);
 function loopTimer() {
   clearInterval(timerTik);
   const tik = () => {
@@ -140,12 +144,12 @@ async function noteerTaak(t, klaar) {
   if (BEKIJK || !gebruiker) return;
   if (!klaar) {
     activiteit = activiteit.filter(a => !(a.soort === 'taak' && a.item_id === t.id));
-    await db.from('activiteit').delete().eq('soort', 'taak').eq('item_id', t.id);
+    inWachtrij({ id: 'weg-' + t.id, weg: t.id }, x => x.weg === t.id || x.soort === 'taak' && x.item_id === t.id);
   } else if (!activiteit.some(a => a.soort === 'taak' && a.item_id === t.id)) {
     const rij = { id: crypto.randomUUID(), soort: 'taak', begon: new Date().toISOString(), dag: dagSleutel(new Date()), seconden: 0, vak: t.vak || '', titel: (t.naam || '').slice(0, 300), item_id: t.id };
-    activiteit.unshift(rij);
-    await db.from('activiteit').insert(rij);
-  }
+    activiteit.unshift(rij); inWachtrij(rij, x => x.weg === t.id);
+  } else return;
+  await bewaarWachtrij();
 }
 
 // ---------- aftellers ----------
