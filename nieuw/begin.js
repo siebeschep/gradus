@@ -162,6 +162,7 @@ async function naStart() {
 function sluitInstel() { wizard = null; podDicht(); }
 function instellen() {
   wizard = { stap: 0, zelf: !!inst.ingesteld, gekoppeld: !!inst.ingesteld && gekoppeld, w: { niveau: inst.niveau || '', school: inst.school || '', naam: inst.naam || '', klas: inst.klas || '', jaar: inst.jaar || '', aandeel: inst.aandeel, thema: inst.thema || '', akkoord: inst.akkoord === PRIVACY } };
+  const terug_ = koppelTerug(); if (terug_ && !wizard.zelf) { Object.assign(wizard.w, terug_.w); wizard.stap = terug_.stap; } // terug van het herladen voor de extensie
   if (wizard.zelf && inst.niveau && !inst.school) wizard.stap = 1; // enkel de school ontbreekt nog
   else if (wizard.zelf && inst.akkoord !== PRIVACY) wizard.enkelAkkoord = true; // enkel het akkoord ontbreekt nog
   wizard.enkelAkkoord ? tekenAkkoord() : tekenInstel(1);
@@ -215,8 +216,7 @@ const ISTAP = {
   },
   // Enkel als Gradus nog niet weet hoe deze school telt.
   punten: w => ({ kleur: PKLEUR.groen, titel: 'Hoe tellen je punten?', sub: 'Je school is nieuw in Gradus. Sleep tot het klopt.', inhoud: [verdeelBalk(w.aandeel, v => { w.aandeel = v; }).balk, pnoot('Weet je het niet? Laat het zo staan. Je past het later aan bij Profiel.')] }),
-  smartschool: () => ({ kleur: PKLEUR.koraal, titel: 'Koppel Smartschool', sub: 'Dan komen je punten, rooster en taken vanzelf.', inhoud: gekoppeld ? [el('div', 'pgoed', ikoon('M5 12.500l4.500 4.500L19 7.500'), el('b', '', 'Je Smartschool is gekoppeld'))] : extensie ? [el('p', 'puitl_', 'De Gradus-extensie staat klaar in deze browser.'), knop('knop', koppel, 'Koppel nu')]
-    : [...['Open Gradus op je laptop, in Chrome.', 'Zet de Gradus-extensie aan.', 'Meld je aan bij Smartschool. Klaar.'].map((t, i) => pstapje(i + 1, t)), pnoot('Nu geen laptop bij de hand? Dit kan ook later, bij Profiel.')] }),
+  smartschool: () => koppelStap(),
 };
 // Enkel wat nodig is om te beginnen. De rest staat bij Profiel, en over herinneringen gaat het pas bij je eerste toets (zie toetsVraag).
 const schoolTelt = w => { const s = schoolVan(w.school); return !s || s.dw !== null && s.dw !== undefined; };
@@ -227,11 +227,11 @@ const podSlot = werk => metSlot($('lvolg'), werk);
 function tekenInstel(richting = 1) {
   if (!wizard || wizard.enkelAkkoord) return; const W = wizard, w = W.w, { hoger, l } = instelStappen(w), stap = l[W.stap], laatste = W.stap === l.length - 1, d = ISTAP[stap](w, hoger), inhoud = d.inhoud.filter(Boolean);
   const ga = n => { W.stap += n; tekenInstel(n); };
-  Object.assign(W, { geldig: d.geldig || null, reden: d.reden || null, tekst: d.tekst || (laatste ? 'Naar Gradus' : 'Volgende'), verder: async () => { if (W.geldig && !W.geldig()) return podKnop(); if (stap === 'school' && W.nieuw) return voegSchoolToe(); laatste ? await instelKlaar() : ga(1); } });
-  if (!richting && pod.laag?.dataset.stap === stap) { pod.laag.replaceChildren(...inhoud); return podKnop(); }
+  Object.assign(W, { geldig: d.geldig || null, reden: d.reden || null, tekst: d.tekst || (laatste ? 'Naar Gradus' : 'Volgende'), verder: async () => { if (W.geldig && !W.geldig()) return podKnop(); if (stap === 'school' && W.nieuw) return voegSchoolToe(); d.doe ? await d.doe() : laatste ? await instelKlaar() : ga(1); } });
+  if (!richting && pod.laag?.dataset.stap === stap) { pod.laag.replaceChildren(...inhoud); if (stap === 'smartschool') { $('pstil').hidden = !d.stil; if (d.stil) { $('pstil').textContent = d.stil[0]; $('pstil').onclick = d.stil[1]; } podMeet(); } return podKnop(); }
   const laag = el('div', 'plaag', ...inhoud); laag.dataset.stap = stap; if (!muis()) document.activeElement?.blur?.();
   podium({ kleur: d.kleur, titel: d.titel, sub: d.sub, laag, kant: richting || 1, deel: W.zelf ? (W.stap + 1) / l.length : .5 + .5 * W.stap / (l.length - 1),
-    terug: W.nieuw ? () => { W.nieuw = null; tekenInstel(-1); } : W.stap > 0 ? () => ga(-1) : null, stil: (W.zelf && !W.stap && !W.nieuw ? ['Annuleer', () => { zetThema(inst.thema || ''); sluitInstel(); }] : null) }); podKnop();
+    terug: W.nieuw ? () => { W.nieuw = null; tekenInstel(-1); } : W.stap > 0 ? () => ga(-1) : null, stil: d.stil || (W.zelf && !W.stap && !W.nieuw ? ['Annuleer', () => { zetThema(inst.thema || ''); sluitInstel(); }] : null) }); podKnop();
   const i = laag.querySelector('input:not([type=checkbox],[type=range],[type=date])'); (muis() && i && stap !== 'school' ? i : $('ptitel')).focus({ preventScroll: true });
 }
 async function instelKlaar() {

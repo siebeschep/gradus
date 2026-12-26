@@ -237,10 +237,9 @@ function vandaagTeken() {
   return [el('div', 'vandaagkol k' + n, ...vandaagVerdeel(delen, n).map(k => el('div', '', ...k))), oudRegel()].filter(Boolean);
 }
 function legeStart() {
-  const stap = (n, t) => el('li', '', el('b', '', n), el('span', '', t));
-  return el('section', 'deel legestart', el('h3', '', isHoger() ? 'Begin met je vakken' : 'Haal je gegevens op'),
-    isHoger() ? el('p', '', 'Voeg je vakken en je deadlines toe. Dan zie je hier elke dag wat er telt.') : el('ol', '', stap(1, 'Open Gradus op je laptop, in Chrome.'), stap(2, 'Zet de Gradus-extensie aan.'), stap(3, 'Meld je aan bij Smartschool. Je punten, rooster en taken komen vanzelf.')),
-    el('div', 'knoppen', isHoger() ? knop('knop', nieuwVak, '+ Vak') : knop('knop', () => extensie ? koppel() : toonUitleg(), extensie ? 'Koppel extensie' : 'Toon de uitleg'), knop('knop stil', () => bewerk('agenda', null, { soort: 'taak' }), '+ Taak')));
+  const taak = klas => knop(klas, () => bewerk('agenda', null, { soort: 'taak' }), '+ Taak');
+  if (isHoger()) return el('section', 'deel legestart', el('h3', '', 'Begin met je vakken'), el('p', '', 'Voeg je vakken en je deadlines toe. Dan zie je hier elke dag wat er telt.'), el('div', 'knoppen', knop('knop', nieuwVak, '+ Vak'), taak('knop stil')));
+  return el('section', 'deel legestart', el('div', '', el('h3', '', 'Nog niets te doen'), el('p', 'stil_', 'Zet je eerste taak of toets erin.')), taak('knop'), koppelRegel());
 }
 // Op een laag scherm past de lijst niet in de zijbalk: dan staat ze achter één knop.
 const vandaagVinken = () => vandaagVolgorde().filter(k => k !== 'examens' || examenNu()).map(k => zijVink(VNAAM()[k], !vandaagWeg().has(k), w => zetDeel(k, w), 'rustig_'));

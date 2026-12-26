@@ -742,7 +742,7 @@ function voortgang(v) {
 }
 addEventListener('message', e => {
   if (BEKIJK || VOORBEELD || e.source !== window || e.origin !== location.origin) return;
-  if (e.data?.gradus === 'extensie') { const nieuw = !extensie; extensie = true; if (e.data.voortgang) voortgang(e.data.voortgang); if (nieuw && gebruiker && scherm === 'profiel') teken(); if (nieuw && $('venster').open && $('venster').dataset.uitleg) tekenUitleg(); if (nieuw && wizard) tekenInstel(0); }
+  if (e.data?.gradus === 'extensie') { const nieuw = !extensie; extensie = true; if (e.data.voortgang) voortgang(e.data.voortgang); if (nieuw && gebruiker && scherm === 'profiel') teken(); if (nieuw && $('venster').open && $('venster').dataset.uitleg) tekenUitleg(); if (nieuw && wizard) tekenInstel(0); if (nieuw && !wizard && gebruiker && scherm === 'vandaag' && magTekenen()) teken(); }
   if (e.data?.gradus === 'gekoppeld') { gekoppeld = true; leesKoppeling().then(() => magTekenen() && teken(), () => {}); teken(); if (wizard) tekenInstel(0); }
   if (e.data?.gradus === 'gekoppeld') { toast('Gekoppeld.'); if ($('venster').dataset.uitleg) $('venster').close(); }
   if (e.data?.gradus === 'voortgang') voortgang(e.data.voortgang);
