@@ -34,7 +34,7 @@ function toonFoto(lijst, id, klein) {
   }
   // Een video: afspelen, spoelen en geluid in een balk onderaan.
   let start = lijst[nr]?.video ? lijst[nr].id : null, spoelt = false, kaalTijd = 0;
-  const videoMaat = (m, w, h) => { m._w = w; m._h = h; const ruim = matchMedia('(hover:hover) and (min-width:821px)').matches, s = Math.min((d.clientWidth - (ruim ? 176 : 0)) / w, (d.clientHeight - (ruim ? 190 : 0)) / h); m.style.width = Math.round(w * s) + 'px'; m.style.height = Math.round(h * s) + 'px'; };
+  const videoMaat = (m, w, h) => { m._w = w; m._h = h; const ruim = matchMedia('(hover:hover) and (min-width:1000px)').matches, s = Math.min((d.clientWidth - (ruim ? 176 : 0)) / w, (d.clientHeight - (ruim ? 190 : 0)) / h); m.style.width = Math.round(w * s) + 'px'; m.style.height = Math.round(h * s) + 'px'; };
   const PAUZE = 'M9 5v14M15 5v14', SPEEL = 'M8 5l11 7-11 7z', tijd_ = s => { s = Math.max(0, Math.floor(s || 0)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }, film = () => { const m = img(); return m?.tagName === 'VIDEO' ? m : null; };
   const speel = () => { const m = film(); if (!m) return; m.paused ? m.play().catch(() => {}) : m.pause(); }, speelK = ic(SPEEL, 'Afspelen', speel), grootK = ic(SPEEL, 'Afspelen', speel), stilK = ic(GELUID[0], 'Geluid uit', () => { const m = film(); if (m) m.muted = !m.muted; }), spoel = el('input'), van_ = el('span', '', '0:00'), tot_ = el('span', '', '0:00');
   Object.assign(spoel, { type: 'range', min: 0, max: 1000, value: 0 }); spoel.setAttribute('aria-label', 'Plaats in de video'); grootK.classList.add('videogroot'); grootK.tabIndex = -1; delete grootK.dataset.tip;

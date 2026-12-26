@@ -17,7 +17,7 @@ function toonLaag(n) { ([...document.querySelectorAll('dialog[open]')].pop() || 
 
 // ---------- paneeltje en menu ----------
 let pop = null;
-function sluitPop(terug) { if (!pop) return; const { n, van } = pop; pop = null; n.remove(); if (terug && van?.isConnected) van.focus({ preventScroll: true }); }
+function sluitPop(terug) { if (!pop) return; const { n, van } = pop; pop = null; n.remove(); if (van?.classList?.contains('zijmeer')) van.setAttribute('aria-expanded', 'false'); if (terug && van?.isConnected) van.focus({ preventScroll: true }); }
 function openPop(inhoud, rect, { klas = '', rechts = false, van = document.activeElement } = {}) {
   sluitPop(); tipWeg();
   const n = el('div', 'zweefvak ' + klas, inhoud);
@@ -65,6 +65,8 @@ const puntActies = p => [['Details', () => detailPunt(p)], [isFormatief(p) ? 'To
 let tip = null, tipTijd;
 function tipWeg() { clearTimeout(tipTijd); tip?.remove(); tip = null; }
 function tipTekst(n) {
+  const zij_ = n.closest?.('aside') && balkSmal() && n.closest('button'); // smalle zijbalk: de naam naast het icoon
+  if (zij_ && !zij_.getAttribute('aria-label')) { const s = zij_.querySelector('.groei') || zij_.querySelector('span:not(.teller,.vt,.wie)'); return [zij_, (s || { textContent: [...zij_.childNodes].filter(x => x.nodeType === 3).map(x => x.data).join('') }).textContent.trim()]; }
   for (let x = n, i = 0; x && x.nodeType === 1 && i < 4; x = x.parentElement, i++) {
     if (x.title) { if (!x.textContent.trim() && !x.getAttribute('aria-label')) x.setAttribute('aria-label', x.title); x.dataset.tip = x.title; x.removeAttribute('title'); }
     if (x.dataset.tip && x.dataset.tip !== x.textContent.trim()) return [x, x.dataset.tip];
@@ -83,6 +85,7 @@ function tipBij(n, wacht) {
     if (!t[0].isConnected) return;
     tip = el('div', 'tip', t[1]); tip._van = t[0]; tip.setAttribute('role', 'tooltip'); toonLaag(tip);
     const r = t[0].getBoundingClientRect(); plaatsBij(tip, { left: r.left + r.width / 2 - tip.offsetWidth / 2, right: r.right, top: r.top, bottom: r.bottom });
+    if (t[0].closest('aside') && balkSmal()) { tip.classList.add('zijtip'); tip.style.left = r.right + 20 + 'px'; tip.style.top = r.top + r.height / 2 - tip.offsetHeight / 2 + 'px'; }
   }, wacht);
 }
 document.addEventListener('pointerover', e => { if (e.pointerType === 'mouse') tipBij(e.target, 350); });

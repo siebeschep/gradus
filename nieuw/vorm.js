@@ -67,7 +67,7 @@ function menu() {
   wie.hidden = !!BEKIJK; const letter = el('span', 'wie'); letter.dataset.l = naam[0].toUpperCase(); wie.replaceChildren(letter, el('span', 'groei', inst.naam?.split(' ')[0] || 'Profiel'), koppel_ ? el('i', 'teller', '!') : '');
   wie.toggleAttribute('aria-current', scherm === 'profiel'); wie.onclick = () => gaNaar('profiel'); zegNaam(wie, inst.naam ? 'profiel' : '', koppel_ && 'koppel de extensie');
   $('voegtoe').hidden = !!BEKIJK || !geladen || !plusKeuzes().length;
-  zijbalk(hier); balken();
+  zijbalk(hier); balken(); if (!$('zijklap').onclick) { zijKlap(); $('zijklap').onclick = () => { sluitPop(); vloeiend(() => { zijKlap(true); teken(); }); }; }
 }
 // De vrije ruimte in de zijbalk op de laptop: opties van de plek waar je bent.
 function zijbalk(hier) {
@@ -75,7 +75,24 @@ function zijbalk(hier) {
   const groep = (naam, ...l) => el('section', '', naam ? el('h2', '', naam) : null, ...l);
   if (delen.length > 1) uit.push(groep('Bekijken', ...delen.map(s => { const k = knop('zijkeus', () => gaNaar(s), teken_(DEELICOON[s]), DEELNAAM[s]); if (s === scherm) k.setAttribute('aria-current', 'page'); return k; })));
   if (geladen) uit.push(...(SCHERMEN[scherm]?.zij?.() || []).map(([naam, ...l]) => groep(naam, ...l)));
+  // Wat je aan- en uitzet of sorteert zegt niets zonder naam: in de smalle balk zit dat achter één knop.
+  const keuzes = uit.filter(s => s.querySelector('.zijvink') || s.querySelector('h2')?.textContent === 'Volgorde'); keuzes.forEach(s => s.classList.add('zijkeuzes'));
+  if (keuzes.length) { const namen = keuzes.map(s => s.querySelector('h2')?.textContent).filter(Boolean), k = knop('zijmeer', () => pop?.van === k ? sluitPop() : zijPaneel(k), ikoon('M4 7h10M18 7h2M4 17h2M10 17h10M16 4.500v5M8 14.500v5')); k.setAttribute('aria-label', namen.map((n, i) => i ? n.toLowerCase() : n).join(' en ') || 'Keuzes'); k.setAttribute('aria-haspopup', 'dialog'); k.setAttribute('aria-expanded', 'false'); uit.push(k); }
+  const open_ = pop?.n.classList.contains('zijpop'), nr = open_ ? [...pop.n.querySelectorAll('button')].indexOf(document.activeElement) : -1;
   z.replaceChildren(...uit); z.hidden = !uit.length;
+  if (open_) { const k = z.querySelector('.zijmeer'); if (k && balkSmal()) { zijPaneel(k); pop.n.querySelectorAll('button')[nr]?.focus({ preventScroll: true }); } else sluitPop(); }
+}
+// 16: van 1000 tot 1239 px is de zijbalk smal, met enkel iconen. Uitklappen brengt de volledige balk terug, en dat blijft zo op dit toestel.
+const balkSmal = () => matchMedia('(min-width:62.5em) and (max-width:77.4375em)').matches && !smal() && !document.documentElement.classList.contains('zijopen');
+function zijPaneel(k) {
+  const l = [...document.querySelectorAll('#zij .zijkeuzes')].map(s => { const c = s.cloneNode(true), echt = s.querySelectorAll('button'); c.querySelectorAll('button').forEach((b, i) => { b.onclick = () => echt[i].click(); }); return c; });
+  const n = openPop(el('div', 'zijpaneel', ...l), k.getBoundingClientRect(), { klas: 'zijpop', van: k }), r = k.getBoundingClientRect(); n.setAttribute('role', 'dialog'); n.setAttribute('aria-label', k.getAttribute('aria-label')); k.setAttribute('aria-expanded', 'true');
+  n.style.left = document.querySelector('aside').getBoundingClientRect().right + 8 + 'px'; n.style.top = Math.max(16, Math.min(innerHeight - n.offsetHeight - 16, r.top - 16)) + 'px'; n.querySelector('button')?.focus({ preventScroll: true });
+}
+const ZIJBALK = 'gradus-zijbalk'; try { document.documentElement.classList.toggle('zijopen', localStorage.getItem(ZIJBALK) === 'open'); } catch (_) {}
+function zijKlap(wissel) {
+  const w = document.documentElement, k = $('zijklap'); if (wissel) { w.classList.toggle('zijopen'); try { localStorage.setItem(ZIJBALK, w.classList.contains('zijopen') ? 'open' : 'smal'); } catch (_) {} }
+  const open_ = w.classList.contains('zijopen'); k.replaceChildren(ikoon('M4 5h16v14H4zM9.500 5v14' + (open_ ? 'M16.500 10l-2 2 2 2' : 'M14 10l2 2-2 2'))); k.setAttribute('aria-expanded', open_); k.setAttribute('aria-label', open_ ? 'Zijbalk inklappen' : 'Zijbalk uitklappen');
 }
 const zijVink = (naam, aan_, zet, klas = '') => { const k = knop('zijkeus zijvink ' + klas, () => zet(k.getAttribute('aria-checked') !== 'true'), el('i', '', teken_('vink')), naam); k.setAttribute('role', 'switch'); k.setAttribute('aria-checked', aan_); return k; };
 

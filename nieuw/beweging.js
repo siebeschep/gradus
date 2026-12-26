@@ -1,6 +1,6 @@
 // ---------- hoe groot is het scherm, en de tekst ----------
 // Breekpunten in em: wie grote letters instelt op zijn laptop, krijgt vanzelf de opmaak van een smaller scherm. Een gsm die plat ligt, blijft een gsm.
-const LIG_ = '(orientation:landscape) and (pointer:coarse) and (max-height:32.5em)', SMAL_ = '(max-width:51.25em),' + LIG_, smal = () => matchMedia(SMAL_).matches, liggend = () => matchMedia(LIG_).matches && tekstMaat() < 1.3;
+const LIG_ = '(orientation:landscape) and (pointer:coarse) and (max-height:32.5em)', SMAL_ = '(max-width:62.4375em),' + LIG_, smal = () => matchMedia(SMAL_).matches, liggend = () => matchMedia(LIG_).matches && tekstMaat() < 1.3;
 // 1 = gewone tekst, 2 = dubbel zo groot. De maat van je iPhone of Android zelf staat al goed door het script bovenaan de pagina.
 const tekstMaat = () => (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16;
 let maatWas = 0; const volgMaat = () => { zetTekstmaat(); const m = tekstMaat(); if (m === maatWas) return false; const eerst = !maatWas; maatWas = m; document.documentElement.classList.toggle('groteletter', m >= 1.3); return !eerst; };
