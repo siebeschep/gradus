@@ -92,7 +92,7 @@ function dagStrip(d) {
     const l = dagInhoud(x).alles.filter(e => (e.soort === 'taak' && !e.klaar) || isExamenNu(e)), aan_ = +x === +dag0(d);
     const k = knop('dagkies' + (aan_ ? ' aan' : '') + (isVandaag(x) ? ' nu' : ''), () => { if (aan_) return; naarDag(x); teken(); }, el('span', '', x.toLocaleDateString('nl-BE', { weekday: 'short' })), el('b', '', x.getDate()),
       el('i', 'stippen', ...[...l.map(e => vakKleur(el('i', isToets(e) ? 'vol' : ''), e.vak)), ...leerOp(x).map(leerStip)].slice(0, 3)));
-    k.setAttribute('aria-pressed', aan_); k.setAttribute('aria-label', [volDatum(x), telItems(l)].filter(Boolean).join(', ')); return k;
+    k.setAttribute('aria-pressed', aan_); zegNaam(k, volDatum(x), telItems(l)); return k;
   }));
   return veeg(strip, n => stapWeek_(n));
 }
@@ -169,7 +169,7 @@ function weekTegel(b, d, hoog, smal_) {
     el('b', '', (b.examen && b.les.vak ? kortVak(b.les.vak) : blokNaam(b)).replace(/^Lichamelijke opvoeding$/i, 'LO')), soort === 'leer' ? el('span', '', 'Leren, ' + duurKort(b.leer.min)) : plaats(b.les.lokaal) ? el('span', '', plaats(b.les.lokaal)) : null,
     hoog > 112 && b.les.vak && b.les.naam && soort !== 'leer' ? el('span', 'wover', b.les.naam) : null, nu && hoog > 120 ? el('b', 'wnog', hoofd(nogTijd(b.tot - nuMin()))) : null);
   vakKleur(k, b.les.vak || ''); const uitleg = [blokNaam(b), `${klok(b.van)} tot ${klok(b.tot)}`, plaats(b.les.lokaal)].filter(Boolean).join(', '); if (smal_ || hoog < 66) k.dataset.tip = uitleg;
-  k.setAttribute('aria-label', [uitleg, merk].filter(Boolean).join(', '));
+  zegNaam(k, kortVak(b.les.vak || '') !== blokNaam(b) && !zichtTekst(k).includes(blokNaam(b)) && blokNaam(b), hoog <= 66 && plaats(b.les.lokaal));
   metMenu(k, () => blokActies(b));
   return metOpen(k, (soort === 'les' ? 'l' : 'a') + b.les.id, openBlok(b));
 }
@@ -178,7 +178,7 @@ const lijnKlas = b => soortBlok(b) === 'les' || b.examen ? (vakStijl(b.les.vak |
 const blokActies = b => b.leer ? leerActies(b.leer) : [['Openen', openBlok(b)], ...b.taken.slice(0, 3).map(t => [(t.klaar ? 'Toch niet af: ' : 'Klaar: ') + titelTaak(t).slice(0, 28), () => zetKlaar(t)]), b.les.vak && !BEKIJK && ['Taak toevoegen', () => bewerk('agenda', null, { soort: 'taak', vak: b.les.vak, van: b.les.van })], b.les.vak && !BEKIJK && ['Toets toevoegen', () => bewerk('agenda', null, { soort: 'taak', type: 'Toets', vak: b.les.vak, van: b.les.van })], wijzigActie('agenda', b.les)];
 const losPil = e => { const k = knop('lospil' + (e.klaar ? ' af' : '') + (isToets(e) ? ' vol' : ''), () => detailItem(e), e.vak ? vakTegel(e.vak, !isToets(e)) : icoonTegel(e.soort === 'taak' ? 'vink' : 'kalender'), el('span', 'knip', isExamenNu(e) ? examenTitel(e) : e.naam || e.vak || e.type || 'Activiteit')); if (e.soort === 'taak') metMenu(k, () => taakActies(e)); return metOpen(vakKleur(k, e.vak || ''), 'a' + e.id, () => detailItem(e)); };
 // Een studiemoment als regeltje in de maand: klokje, en waarvoor je leert.
-const leerPil = l => { const k = knop('lospil leer' + (blokStaat(l) === 'gedaan' ? ' af' : ''), () => openBlokPop(l, k), el('span', 'vt om', teken_('klok')), el('span', 'knip', leerNaam(l))); k.setAttribute('aria-label', `Leren voor ${leerNaam(l)}, ${blokTijd(l)}`); k.dataset.tip = `Leren, ${blokTijd(l)}`; metMenu(k, () => leerActies(l)); return metOpen(vakKleur(k, l.taak.vak || l.taak.naam), 'a' + l.id, () => openBlokPop(l, k)); };
+const leerPil = l => { const k = knop('lospil leer' + (blokStaat(l) === 'gedaan' ? ' af' : ''), () => openBlokPop(l, k), el('span', 'vt om', teken_('klok')), el('span', 'knip', leerNaam(l))); zegNaam(k, 'leren', blokTijd(l)); k.dataset.tip = `Leren, ${blokTijd(l)}`; metMenu(k, () => leerActies(l)); return metOpen(vakKleur(k, l.taak.vak || l.taak.naam), 'a' + l.id, () => openBlokPop(l, k)); };
 const leerOp = d => toont().leer ? leerBlokken().filter(l => +dag0(l.van) === +dag0(d)) : [];
 const leerStip = l => vakKleur(el('i', 'leer'), l.taak.vak || l.taak.naam);
 const toonItem = (e, t = toont()) => e.soort === 'taak' ? (soortTaak(e) === 'Toets' ? t.toets : t.taak) : isExamenNu(e) ? t.toets : t.afspraak;
@@ -350,9 +350,9 @@ function maandBeeld() {
     const d = plusDagen(start, i), vrij = vrijOp(d, periodes), in_ = d.getMonth() === eerste.getMonth(), gezien = new Set(), l = alles.filter(e => !lang_(e) && opDag(e, d)).filter(e => { const s = isExamenNu(e) ? 'x' + e.vak : e.id; if (gezien.has(s)) return false; gezien.add(s); return true; }).sort((a, b) => isToets(b) - isToets(a) || new Date(a.van) - new Date(b.van)), leer = leerOp(d);
     const open = () => { if (gsm) { naarDag(d); schuif = 0; agBeeld = 'week'; zetBewaard('gradus-agenda', { beeld: 'week' }); teken(); naarHoogte(0); } else { naarDag(d); zetBeeld('week'); } };
     const klas = 'maanddag' + (in_ ? '' : ' buiten') + (vrij ? ' vrij' : '') + (isVandaag(d) ? ' nu' : '') + (i % 7 > 4 ? ' we' : ''), naam = [volDatum(d), vrij?.naam, telItems(l), leer.length && telTekst(leer.length, 'studiemoment', 'studiemomenten')].filter(Boolean).join(', '), alles_ = [...l.map(losPil), ...leer.map(leerPil)];
-    if (gsm) { const k = knop(klas, open, el('b', '', d.getDate()), el('i', 'stippen', ...[...l.filter(e => !e.klaar).map(e => vakKleur(el('i', isToets(e) ? 'vol' : ''), e.vak)), ...leer.map(leerStip)].slice(0, 3))); k.setAttribute('aria-label', naam); raster.append(k); }
+    if (gsm) { const k = knop(klas, open, el('b', '', d.getDate()), el('i', 'stippen', ...[...l.filter(e => !e.klaar).map(e => vakKleur(el('i', isToets(e) ? 'vol' : ''), e.vak)), ...leer.map(leerStip)].slice(0, 3))); zegNaam(k, naam); raster.append(k); }
     else {
-      const nr = knop('maandnr', open, d.getDate()); nr.setAttribute('aria-label', 'Open de week van ' + naam);
+      const nr = knop('maandnr', open, d.getDate()); zegNaam(nr, 'open de week van ' + naam);
       const c = el('div', klas, nr, vrij && (vrij.naam !== vorigVrij || i % 7 === 0) ? el('span', 'maandvrij', vrij.naam) : null, ...banden.filter(e => opDag(e, d)).slice(0, 2).map(e => { const begin = tijdVan(e).dag === +d, eind_ = +dag0(new Date(new Date(e.tot) - 1)) === +d, k = knop('maandband' + (begin || i % 7 === 0 ? ' begin' : '') + (eind_ || i % 7 === 6 ? ' eind' : ''), () => detailItem(e), begin || i % 7 === 0 ? el('span', '', e.naam || e.type) : ''); k.setAttribute('aria-label', e.naam || e.type || 'Activiteit'); if (!(begin || i % 7 === 0)) k.tabIndex = -1; return k; }), ...alles_.slice(0, alles_.length > 3 ? 2 : 3), alles_.length > 3 ? knop('losmeer', open, `en nog ${alles_.length - 2}`) : null);
       c.onclick = e => { if (e.target === c) open(); }; raster.append(c);
     }

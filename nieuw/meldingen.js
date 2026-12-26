@@ -13,7 +13,7 @@ function tekenBel() {
   b.hidden = !gebruiker || !!BEKIJK || (!aan('meldingen') && !notis.length);
   b.querySelector('i').textContent = n > 9 ? '9+' : n || '';
   b.querySelector('i').hidden = !n;
-  b.setAttribute('aria-label', n ? `Meldingen: ${n} ongelezen` : 'Meldingen');
+  b.setAttribute('aria-label', n ? `${n > 9 ? '9+' : n} ongelezen ${n === 1 ? 'melding' : 'meldingen'}` : 'Meldingen');
   if (gebruiker && !BEKIJK && 'setAppBadge' in navigator) (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {});
 }
 async function markeer(lijst_) {

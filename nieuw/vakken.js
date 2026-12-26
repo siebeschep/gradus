@@ -101,9 +101,9 @@ const vakVolgorde = c => vakSorteer === 'az' ? c.vakken : [...c.vakken].sort((a,
 // Sommige punten zijn woorden ("Voldoende, maar voor verbetering vatbaar"): die komen onder de titel, niet in de cijferkolom.
 const inWoorden = p => !!p.score && !leesScore(p.score) && p.score.length > 7;
 const laatstePunt = v => { const l = opDatum(v.eigen); return l.find(p => leesScore(p.score)) || l.find(p => p.score); };
-// De naam staat twee keer: gewoon op de lege baan, en in de vakkleur waar de balk loopt. Zo blijft hij altijd leesbaar.
+// De naam staat twee keer: gewoon op de lege baan, en als tekening in de vakkleur waar de balk loopt. Zo blijft hij altijd leesbaar.
 function vakBalk(naam, procent, onder) {
-  const kleur_ = kleurVan(naam), laag = klas => el('span', 'balklaag ' + klas, vakTegel(naam, klas === 'leeg_'), el('span', 'groei', el('b', '', kortVak(naam)), onder ? el('span', '', onder) : null));
+  const kleur_ = kleurVan(naam), laag = klas => el('span', 'balklaag ' + klas, vakTegel(naam, klas === 'leeg_'), el('span', 'groei', ...[['b', kortVak(naam)], ['span', onder]].map(([t, w]) => { if (!w) return null; if (klas === 'leeg_') return el(t, '', w); const x = el(t, ''); x.dataset.l = w; return x; })));
   const vol = laag('vol_'), n = vakKleur(el('span', 'vakbalk', laag('leeg_'), vol), naam), p = Math.max(0, Math.min(100, procent || 0)); vol.setAttribute('aria-hidden', 'true');
   n.style.setProperty('--w', p + '%'); if (!p) vol.hidden = true;
   return n;
@@ -116,7 +116,7 @@ function vakRij(v) {
   const k = knop('vakrij_' + (!smal() && v.naam === gekozenVak ? ' gekozen' : ''), () => { v.eigen.length || smal() ? openVak(v.naam) : (gekozenVak = v.naam, teken()); },
     vakBalk(v.naam, v.totaal, p ? `${nieuw ? 'Nieuw: ' : smal() ? 'Laatste: ' : ''}${p.score}${smal() || !p.titel ? '' : ' ' + (/^\p{Lu}\p{Ll}/u.test(p.titel) ? p.titel.charAt(0).toLowerCase() + p.titel.slice(1) : p.titel)}` : 'Telt nog niet mee'),
     el('span', 'vakgetal', el('b', al === 'tekort' ? 'rood_' : '', pct(v.totaal, doel)), al === 'tekort' ? el('span', 'rood_', 'tekort') : doel && v.totaal !== null ? doelStand(v.totaal, doel) : d ? el('span', d.n > 0 ? 'groen_' : d.n < 0 ? 'rood_' : '', verschilTekst(d.n)) : null));
-  k.dataset.flip = 'v' + v.naam; k.setAttribute('aria-label', [vakKaal(v.naam), pct(v.totaal, doel), al && ALARM[al].toLowerCase(), d && `${verschilTekst(d.n)} sinds ${d.maand}`, doel && `doel ${getal(doel)}%`, nieuw && 'nieuw punt'].filter(Boolean).join(', '));
+  k.dataset.flip = 'v' + v.naam; zegNaam(k, kortVak(v.naam) !== vakKaal(v.naam) && vakKaal(v.naam), al && al !== 'tekort' && ALARM[al].toLowerCase(), doel && (v.totaal === null || al === 'tekort' ? `doel ${getal(doel)}%` : v.totaal >= doel ? `van ${getal(doel)}% gehaald` : `tot je doel van ${getal(doel)}%`), d && (al === 'tekort' || doel ? `${verschilTekst(d.n)} sinds ${d.maand}` : `sinds ${d.maand}`), nieuw && 'nieuw punt');
   k.dataset.tip = [doel && v.totaal !== null && (v.totaal >= doel ? `Doel van ${getal(doel)}% gehaald` : `Doel ${getal(doel)}%, nog ${tekortDoel(v.totaal, doel)}% te gaan`), d && (d.n ? `${verschilTekst(d.n)} sinds ${d.maand}` : `gelijk met ${d.maand}`)].filter(Boolean).join(', '); if (!k.dataset.tip) delete k.dataset.tip;
   if (!smal() && v.naam === gekozenVak) k.setAttribute('aria-current', 'true');
   return k;
@@ -215,9 +215,9 @@ function nodigKaart(v) {
 // Eén punt in een lijst. Klik voor meer, veeg of ⋯ voor de acties.
 function vakPuntRij(p, metVak) {
   const x = !isFormatief(p) && leesScore(p.score), laag = x && x.s / x.max < .5;
-  const n = el('div', 'puntrij toets', metVak ? vakTegel(p.vak) : null, el('span', 'groei', el('b', '', hoofd(p.titel || 'Toets')), el('span', '', [metVak && vakKaal(p.vak), metVak ? soortPunt(p).toLowerCase() : soortPunt(p), metVak ? datumKort(p.datum) : dagMaand(p.datum)].filter(Boolean).join(', ')), inWoorden(p) ? el('span', 'puntwoord', p.score) : null, p.feedback && !metVak ? el('span', 'puntfeed', p.feedback) : null),
-    isNieuw(p) ? el('span', 'merkje nieuw_', 'Nieuw') : null, isFormatief(p) ? el('span', 'merkje vaag_', 'Telt niet mee') : null, inWoorden(p) ? null : el('b', 'score' + (laag ? ' rood_' : ''), p.score || '–'), meerKnop(() => puntActies(p), p.titel));
-  return klikbaar(metMenu(metOpen(n, 'p' + p.id, () => detailPunt(p)), () => puntActies(p)), () => detailPunt(p));
+  const open = () => detailPunt(p), k = knop('puntopen', open, metVak ? vakTegel(p.vak) : null, el('span', 'groei', el('b', '', hoofd(p.titel || 'Toets')), el('span', '', [metVak && vakKaal(p.vak), metVak ? soortPunt(p).toLowerCase() : soortPunt(p), metVak ? datumKort(p.datum) : dagMaand(p.datum)].filter(Boolean).join(', ')), inWoorden(p) ? el('span', 'puntwoord', p.score) : null, p.feedback && !metVak ? el('span', 'puntfeed', p.feedback) : null),
+    isNieuw(p) ? el('span', 'merkje nieuw_', 'Nieuw') : null, isFormatief(p) ? el('span', 'merkje vaag_', 'Telt niet mee') : null, inWoorden(p) ? null : el('b', 'score' + (laag ? ' rood_' : ''), p.score || '–'));
+  return metMenu(metOpen(el('div', 'puntrij toets', k, meerKnop(() => puntActies(p), p.titel)), 'p' + p.id, open), () => puntActies(p));
 }
 function vakDelen(v) {
   const r = vakRecord(v.naam), doel = doelVak(v.naam), uit = [], heeft = v.totaal !== null;
@@ -415,7 +415,7 @@ function hogerKop() {
 function hogerRij(v) {
   const s = hogerVak(v), k = knop('vakrij_', () => bewerk('hvak', v), vakBalk(v.naam, s.punt === null ? 0 : s.punt * 5, `${getal(s.sp)} SP, ${v.semester === 'jaar' ? 'jaarvak' : 'semester ' + v.semester}${s.zit2 !== null ? ', 2e zit' : ''}${Number(v.doel) ? ', doel ' + getal(Number(v.doel)) : ''}`),
     el('span', 'vakgetal', el('b', s.status === 'tweedezit' || s.status === 'nietgeslaagd' ? 'rood_' : '', punt20(s.punt)), el('span', s.status === 'geslaagd' ? 'groen_' : s.status === 'tweedezit' || s.status === 'nietgeslaagd' ? 'rood_' : '', s.status === 'open' ? 'open' : STATUS[s.status].toLowerCase())));
-  k.setAttribute('aria-label', `${v.naam}, ${s.punt === null ? 'nog geen punt' : punt20(s.punt) + ' op 20'}, ${STATUS[s.status]}`); return k;
+  return zegNaam(k, s.punt === null ? 'nog geen punt' : 'op 20');
 }
 function hogerPunten() {
   const vakken = hVakken();

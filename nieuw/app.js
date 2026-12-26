@@ -187,14 +187,13 @@ function heleDagKeuze(form) {
     }
   };
 }
+// Wat een schermlezer voorleest: eerst de zichtbare tekst, dan de uitleg. Zo klopt het ook met wat je ziet en met stembediening.
+function zichtTekst(n) { if (n.nodeType === 3) return n.data.trim() ? [n.data.trim()] : []; return n.hidden || n.nodeType !== 1 || n.getAttribute('aria-hidden') === 'true' || n.tagName === 'svg' ? [] : [...n.childNodes].flatMap(zichtTekst); }
+// Tussen twee stukken hoort een spatie, anders plakken ze aan elkaar bij het voorlezen. In een rij of raster zie je die niet.
+function metSpaties(n) { if (n.tagName !== 'svg') for (const x of [...n.children]) { if (x.nextSibling?.nodeType === 1) x.after(' '); metSpaties(x); } }
+function zegNaam(k, ...uitleg) { metSpaties(k); k.setAttribute('aria-label', [...zichtTekst(k), ...uitleg].filter(Boolean).join(', ').replace(/,(\s*,)+/g, ',')); return k; }
 // Wat uit Smartschool komt, krijgt geen knopje: tik het item aan om er een fout over te melden.
 const ligtVast = item => !!item?.rij?.bron && !BEKIJK;
-function klikbaar(node, actie) {
-  node.classList.add('klik'); node.tabIndex = 0; node.setAttribute('role', 'button');
-  node.onclick = e => { if (!e.target.closest('button,a,input')) actie(); };
-  node.onkeydown = e => { if (e.target === node && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); actie(); } };
-  return node;
-}
 const meldKnop = (soort, item) => !aan('melden') ? null : knop('meldklein', () => { if ($('venster').open) $('venster').close(); meldVenster(soort, item); }, 'Klopt er iets niet?');
 
 // Een venster dat zelf een veld of knop kiest, geeft op een gsm meteen een keuzelijst of toetsenbord,

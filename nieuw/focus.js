@@ -47,7 +47,7 @@ function focusBegin() {
 // Loopt er al een timer, dan staat die hier klaar om terug te openen.
 function focusLoopt(t) {
   const kl = focusKleur(t), k = knop('floopt', () => focusOpen(), t.fase === 'pauze' ? icoonTegel('klok') : t.voor.vak ? vakTegel(t.voor.vak, false) : icoonTegel('klok'), el('span', 'groei', el('b', 'floopttijd', stopklok(t.duur ? t.duur - verstreken(t) : verstreken(t))), el('span', 'knip', t.sinds ? focusNaam(t) : 'Gepauzeerd')), ikoon('M9 5l7 7-7 7'));
-  k.style.background = kl.vlak; k.style.color = kl.op; k.setAttribute('aria-label', 'Open de timer'); return el('div', 'fbegin', k);
+  k.style.background = kl.vlak; k.style.color = kl.op; zegNaam(k, 'open de timer'); return el('div', 'fbegin', k);
 }
 function focusCijfers() {
   const w = focusWeek(), tel = (l, f) => [...l.reduce((m, a) => m.set(f(a), (m.get(f(a)) || 0) + a.seconden), new Map())].sort((a, b) => b[1] - a[1]), per = tel(w.sessies, a => a.vak || ''), meest = per[0]?.[1] || 1;
@@ -65,8 +65,8 @@ function focusKleur(t) {
   return { vlak: k, boven: focusMeng(k, licht ? '#000000' : '#FFFFFF', licht ? .28 : .42), op, blok: !licht ? INKT : '#FFC629', leeg: licht ? 'rgb(255 255 255/.24)' : 'rgb(22 24 29/.16)' };
 }
 const focusNaam = t => t.fase === 'pauze' ? 'Pauze' : [t.voor.vak ? kortVak(t.voor.vak) : '', t.voor.titel ? hoofd(t.voor.titel) : ''].filter(Boolean).join(', ') || 'Focus';
-let focusLaag = null, focusWakker = null, focusTitelWas = '';
-const focusTitel = t => { if (t) { focusTitelWas ||= document.title; document.title = t; } else if (focusTitelWas) { document.title = focusTitelWas; focusTitelWas = ''; } };
+let focusLaag = null, focusWakker = null, focusTitelAan = false;
+const focusTitel = t => { focusTitelAan = !!t; const n = t || paginaNu; if (document.title !== n) document.title = n; };
 async function focusLicht(ja) { try { if (ja && !focusWakker) { focusWakker = await navigator.wakeLock?.request('screen'); focusWakker?.addEventListener('release', () => { focusWakker = null; }); } else if (!ja) { focusWakker?.release(); focusWakker = null; } } catch (_) {} }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && focusLaag && timer()?.sinds) focusLicht(true); });
 

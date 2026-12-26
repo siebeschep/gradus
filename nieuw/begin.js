@@ -7,6 +7,7 @@ const podAan = () => !$('aanmelden').hidden;
 
 // o: { vorm: start | stap | eind, kleur, titel, sub, laag, kant (1 verder, -1 terug), deel (0 tot 1), terug, stil: [naam, actie] }
 function podium(o) {
+  zetPagina(wizard ? 'Instellen' : 'Aanmelden');
   const P = $('aanmelden'), eerst = P.hidden || !pod.vorm, stilstaan = eerst || rustig(), kant = o.kant ?? 1, vorm = o.vorm || 'stap', oudT = pod.titel, oudL = pod.laag, van = pod.vorm, naarEind = vorm === 'eind' && smal() && !stilstaan;
   if (P.hidden) { P.hidden = false; $('app').inert = true; if (!rustig() && !$('app').hidden) P.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220 }); }
   P.getAnimations().forEach(a => a.effect.getKeyframes().at(-1).opacity === '0' && a.cancel()); clearTimeout(pod.dicht); P.classList.remove('door'); P.inert = false; pod.nr++; $('pstaven').getAnimations().forEach(a => a.cancel());

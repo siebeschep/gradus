@@ -123,7 +123,7 @@ function loopTimer() {
     const nu = verstreken(t);
     if (t.duur ? nu >= t.duur : nu >= 6 * 3600) return stopTimer(true);
     const tekst = stopklok(t.duur ? t.duur - nu : nu);
-    pil.hidden = scherm === 'focus'; pil.setAttribute('aria-label', `Focustimer openen, ${tekst}`); focusTik(t, nu, tekst);
+    pil.hidden = scherm === 'focus'; focusTik(t, nu, tekst); zegNaam(pil, 'open de focustimer');
     if (!pil.lastElementChild || pil.dataset.loopt !== String(!!t.sinds)) { pil.dataset.loopt = !!t.sinds; pil.replaceChildren(ikoon(t.sinds ? 'M12 7a7 7 0 100 14 7 7 0 000-14M12 10v4l2 2M10 3h4' : 'M9 6v12M15 6v12'), el('span')); }
     pil.lastElementChild.textContent = tekst;
   };

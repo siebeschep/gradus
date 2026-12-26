@@ -189,7 +189,7 @@ function vrijRij() {
   const p = vrijPeriodes().filter(x => !x.uren).find(x => x.van > dagSleutel(new Date()));
   return p ? rij_(icoonTegel('zon'), p.naam, p.van === p.tot ? hoofd(volDatum(p.van + 'T12:00')) : `${dagKort(p.van)} tot en met ${dagKort(p.tot)}`, el('b', 'dagen', dagenTekst(inDagen(p.van + 'T12:00'))), p.item ? () => detailItem(p.item) : null) : null;
 }
-const rondje = van => { const r = el('span', 'vt rond_ om', (van || '?').trim()[0]?.toUpperCase() || '?'); r.setAttribute('aria-hidden', 'true'); r.style.setProperty('--vk', RESTKLEUR[[...(van || '?')].reduce((a, c) => a + c.charCodeAt(0), 0) % RESTKLEUR.length]); r.style.setProperty('--op', '#FFFFFF'); return r; };
+const rondje = van => { const r = el('span', 'vt rond_ om'); r.dataset.l = (van || '?').trim()[0]?.toUpperCase() || '?'; r.setAttribute('aria-hidden', 'true'); r.style.setProperty('--vk', RESTKLEUR[[...(van || '?')].reduce((a, c) => a + c.charCodeAt(0), 0) % RESTKLEUR.length]); r.style.setProperty('--op', '#FFFFFF'); return r; };
 function puntRij(p, nieuw_) {
   const v = nieuw_ && cijfers().vakken.find(x => x.eigen.some(y => y.id === p.id)), r = rij_(vakTegel(p.vak), p.titel || 'Toets', [vakKaal(p.vak), v?.totaal !== null && v ? `je staat nu op ${pct(v.totaal, doelVak(v.naam))}` : kort(p.datum)].filter(Boolean).join(', '), inWoorden(p) ? null : el('b', 'score', p.score || '–'), () => detailPunt(p)); if (inWoorden(p)) r.querySelector('.groei').append(el('span', 'puntwoord', p.score));
   r.dataset.flip = 'k' + p.id; return metOpen(metMenu(r, () => puntActies(p)), 'p' + p.id, () => detailPunt(p));

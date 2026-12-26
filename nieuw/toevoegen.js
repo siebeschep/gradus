@@ -38,20 +38,20 @@ function nfKalender({ dag, min, merk = () => '', kies }) {
     const rijen_ = Math.ceil(((m.getDay() + 6) % 7 + new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate()) / 7);
     for (let i = 0; i < rijen_ * 7; i++) {
       const d = plusDagen(begin, i); if (d.getMonth() !== m.getMonth()) { rooster.append(el('span', '')); continue; }
-      const k = knop([+d === +nu ? 'nu' : '', dag && +dag0(dag) === +d ? 'aan' : '', vrijOp(d) || [0, 6].includes(d.getDay()) ? 'vrij_' : '', merk(d) ? 'merk_' : ''].filter(Boolean).join(' '), () => { dag = d; kies(d); toon(); }, String(d.getDate())); k.disabled = !!min && d < dag0(min); k.setAttribute('aria-pressed', !!dag && +dag0(dag) === +d); k.setAttribute('aria-label', nfDag(d) + (merk(d) ? ', ' + merk(d) : '')); rooster.append(k);
+      const k = knop([+d === +nu ? 'nu' : '', dag && +dag0(dag) === +d ? 'aan' : '', vrijOp(d) || [0, 6].includes(d.getDay()) ? 'vrij_' : '', merk(d) ? 'merk_' : ''].filter(Boolean).join(' '), () => { dag = d; kies(d); toon(); }, String(d.getDate())); k.disabled = !!min && d < dag0(min); k.setAttribute('aria-pressed', !!dag && +dag0(dag) === +d); zegNaam(k, nfDag(d), merk(d)); rooster.append(k);
     }
     v.replaceChildren(el('div', 'nfkalkop', stap(-1, 'Vorige maand', 'M15 5l-7 7 7 7'), el('b', '', hoofd(m.toLocaleDateString('nl-BE', { month: 'long', year: 'numeric' }))), stap(1, 'Volgende maand', 'M9 5l7 7-7 7')), rooster);
     if (kant && !rustig()) rooster.animate([{ opacity: .2, transform: `translateX(${kant * 24}px)` }, { opacity: 1, transform: 'none' }], { duration: 220, easing: FOTOVEER });
   };
   v.zet = d => { dag = d; if (d) m = new Date(new Date(d).getFullYear(), new Date(d).getMonth(), 1); toon(); }; toon(); return v;
 }
-const nfDagKnop = (d, aan_, f) => { const mnd = d.getMonth() !== new Date().getMonth(), k = knop('dagkies' + (aan_ ? ' aan' : ''), f, el('span', '', d.toLocaleDateString('nl-BE', { weekday: 'short' }).replace('.', '')), el('b', mnd ? 'lang_' : '', mnd ? `${d.getDate()}/${d.getMonth() + 1}` : d.getDate())); k.setAttribute('aria-pressed', aan_); k.setAttribute('aria-label', nfDag(d)); return k; };
+const nfDagKnop = (d, aan_, f) => { const mnd = d.getMonth() !== new Date().getMonth(), k = knop('dagkies' + (aan_ ? ' aan' : ''), f, el('span', '', d.toLocaleDateString('nl-BE', { weekday: 'short' }).replace('.', '')), el('b', mnd ? 'lang_' : '', mnd ? `${d.getDate()}/${d.getMonth() + 1}` : d.getDate())); k.setAttribute('aria-pressed', aan_); return zegNaam(k, nfDag(d)); };
 // Vijf dagen om snel te kiezen, en "Kies" voor de hele kalender. dagen: () => Date[]
 function nfDagen({ dag, dagen, min, merk, kies, leeg }) {
   const rij = el('div', 'nfdagen'); let open = false; const kal = nfKalender({ dag, min, merk, kies: d => { dag = d; klap.zet(open = false); toon(); kies(d); } }), klap = nfKlap(false, kal);
   const toon = () => {
     let l = dagen().map(dag0); if (dag && !l.some(d => +d === +dag0(dag))) { l = l.slice(0, 4); l.push(dag0(dag)); l.sort((a, b) => a - b); }
-    const meer = knop('nfkies' + (open ? ' aan' : ''), () => { open = !open; if (open) kal.zet(dag); klap.zet(open); toon(); if (open) setTimeout(() => klap.scrollIntoView({ block: 'nearest', behavior: rustig() ? 'auto' : 'smooth' }), 180); }, open ? 'Sluit' : 'Kies'); meer.setAttribute('aria-expanded', open); meer.setAttribute('aria-label', 'Kies een andere dag');
+    const meer = knop('nfkies' + (open ? ' aan' : ''), () => { open = !open; if (open) kal.zet(dag); klap.zet(open); toon(); if (open) setTimeout(() => klap.scrollIntoView({ block: 'nearest', behavior: rustig() ? 'auto' : 'smooth' }), 180); }, open ? 'Sluit' : 'Kies'); meer.setAttribute('aria-expanded', open); meer.setAttribute('aria-label', open ? 'Sluit de kalender' : 'Kies een andere dag');
     rij.replaceChildren(...l.map(d => { const aan_ = !!dag && +d === +dag0(dag); return nfDagKnop(d, aan_, () => { dag = aan_ && leeg ? null : d; if (open) klap.zet(open = false); toon(); kies(dag); }); }), meer);
   };
   toon(); const v = el('div', 'nfdagvak', rij, klap); v.zet = d => { dag = d; toon(); }; return v;
@@ -155,7 +155,7 @@ function toevoegen(soort, item, start = {}) {
       V.lessen = () => {
         const l = nfLessen(st.vak, 3), is = x => !!st.dag && +dag0(x.d) === +st.dag && x.van === st.van; if (st.dag && !l.some(is)) { l.splice(2); l.push({ d: st.dag, van: st.van, tot: st.tot, eigen: true }); l.sort((a, b) => a.d - b.d); }
         const meer = knop('nfkies' + (open ? ' aan' : ''), () => { open = !open; if (open) kal.zet(st.dag); klap.zet(open); V.lessen(); if (open) setTimeout(() => klap.scrollIntoView({ block: 'nearest', behavior: rustig() ? 'auto' : 'smooth' }), 180); }, open ? 'Sluit' : l.length ? 'Kies' : 'Kies een dag'); meer.setAttribute('aria-expanded', open);
-        lessen.replaceChildren(...l.map(x => { const k = knop('nfles' + (is(x) ? ' aan' : ''), () => { st.dag = dag0(x.d); st.dagZelf = true; st.tijdZelf = false; if (!x.eigen) lesTijd(x); if (open) klap.zet(open = false); V.wanneer.nfGoed?.(); V.lessen(); stel(); }, el('span', '', `${x.d.toLocaleDateString('nl-BE', { weekday: 'short' }).replace('.', '')} ${x.d.getDate()}${x.d.getMonth() === new Date().getMonth() ? '' : '/' + (x.d.getMonth() + 1)}`), el('b', '', x.van || 'Uur?')); k.setAttribute('aria-pressed', is(x)); k.setAttribute('aria-label', `${nfDag(x.d)} om ${x.van}`); return k; }), meer); lessen.classList.toggle('leeg_', !l.length);
+        lessen.replaceChildren(...l.map(x => { const k = knop('nfles' + (is(x) ? ' aan' : ''), () => { st.dag = dag0(x.d); st.dagZelf = true; st.tijdZelf = false; if (!x.eigen) lesTijd(x); if (open) klap.zet(open = false); V.wanneer.nfGoed?.(); V.lessen(); stel(); }, el('span', '', `${x.d.toLocaleDateString('nl-BE', { weekday: 'short' }).replace('.', '')} ${x.d.getDate()}${x.d.getMonth() === new Date().getMonth() ? '' : '/' + (x.d.getMonth() + 1)}`), el('b', '', x.van || 'Uur?')); k.setAttribute('aria-pressed', is(x)); zegNaam(k, nfDag(x.d)); return k; }), meer); lessen.classList.toggle('leeg_', !l.length);
         tijd.vers(); eigen.zet(!!st.dag && !nfLesOp(st.vak, st.dag)); if (st.dag) V.wanneer?.nfGoed?.();
       };
       V.wanneer = nfVeld('In welke les', lessen, klap); if (st.dag) herkenLes(); V.lessen();

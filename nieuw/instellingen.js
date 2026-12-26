@@ -61,7 +61,7 @@ const itel = (getal, naam, sub) => el('div', 'itel', getal instanceof Node ? get
 function koppelRij(k) {
   const hier = k.hash === mijnKoppel(), naam = (k.naam || 'Chrome') + (hier ? ', deze computer' : ''), weg = iknop('Verwijder', async () => {
     if (await bevestig(`${k.naam || 'Deze computer'} loskoppelen? Er komt dan niets meer binnen via die computer. Wat al in Gradus staat, blijft.`, 'Loskoppelen')) doe(async () => { const { error } = await db.from('koppelingen').delete().eq('hash', k.hash); fout(error); await leesKoppeling(); teken(); toast('Losgekoppeld.'); });
-  }); weg.setAttribute('aria-label', naam + ' loskoppelen'); return irij(naam, k.laatst ? 'Laatst opgehaald ' + wanneer(k.laatst) : 'Gekoppeld ' + wanneer(k.gemaakt), weg);
+  }); weg.setAttribute('aria-label', 'Verwijder ' + naam); return irij(naam, k.laatst ? 'Laatst opgehaald ' + wanneer(k.laatst) : 'Gekoppeld ' + wanneer(k.gemaakt), weg);
 }
 const ileeg = (titel, sub, ...n) => el('div', 'ikaart', el('div', 'groei', el('b', '', titel), sub ? el('span', '', sub) : null), ...n);
 // Je schooljaar als balk: twee semesters, met je vakanties en examens erin en een streep op vandaag.

@@ -10,7 +10,7 @@ test('15: hoogstens 5 computers, bestaande blijven werken', async () => {
 });
 for (const [naam, toestel] of [['gsm', GSM], ['laptop', LAPTOP]]) test('15: zien en loskoppelen bij Profiel, ' + naam, async () => {
   const id = await N.gebruiker(`p${naam}@test.be`, { school: sch }, { akkoord }), s1 = await N.koppel(id), s2 = await N.koppel(id); await N.sql("update koppelingen set naam='Chrome op Windows', gemaakt=now()-interval '2 days' where hash=encode(sha256(convert_to($1,'UTF8')),'hex')", [s1]); await sync(s2);
-  const x = await open(b, N, { wie: id, toestel }), p = x.pg; await p.evaluate("gaNaar('profiel'); instelOpen('extensie')"); await p.waitForTimeout(500); const r = p.getByRole('button', { name: 'Chrome op Windows loskoppelen' }); await r.scrollIntoViewIfNeeded(); if (process.env.FOTO) await p.screenshot({ path: `${process.env.FOTO}/kop_${naam}.png` });
+  const x = await open(b, N, { wie: id, toestel }), p = x.pg; await p.evaluate("gaNaar('profiel'); instelOpen('extensie')"); await p.waitForTimeout(500); const r = p.getByRole('button', { name: 'Verwijder Chrome op Windows' }); await r.scrollIntoViewIfNeeded(); if (process.env.FOTO) await p.screenshot({ path: `${process.env.FOTO}/kop_${naam}.png` });
   await r.click(); await p.waitForTimeout(300); await p.locator('dialog[open] button', { hasText: 'Loskoppelen' }).click(); await p.waitForTimeout(700); assert.equal(await r.count(), 0); await assert.rejects(sync(s1), /ongeldige koppeling/); await sync(s2);
   assert.ok(await p.evaluate('document.documentElement.scrollWidth <= innerWidth')); assert.deepEqual(x.fouten, []); await x.sluit();
 });

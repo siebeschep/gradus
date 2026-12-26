@@ -114,7 +114,7 @@ function leerKeuze(t, sleepbaar) {
   const d = leerDelen(t), nog = new Map(nogStukken(t).map(x => [x.d, x.rest]));
   if (!d.length) return [el('div', 'leertijd', el('span', 'groei', 'Leertijd'), stapper(leerDoel(t), 15, { min: 15, max: 1200, naam: 'Leertijd', blijf: 'doel' + t.id }, m => zetDoel(t, m))), knop('leersplits', () => deelVenster(t), 'Splits in delen, bv. per hoofdstuk')];
   return [el('div', 'leerdelen', ...d.map(x => { const rest = nog.get(x.id) || 0, k = el('button', 'leerdeel' + (rest < 5 ? ' ok' : ''), el('span', 'groei', x.naam), el('span', '', rest < 5 ? 'ingepland' : duurKort(rest)), rest < 5 ? teken_('vink') : ikoon(sleepbaar ? 'M9 6h.1M15 6h.1M9 12h.1M15 12h.1M9 18h.1M15 18h.1' : TEKEN.pijl));
-    k.type = 'button'; k.setAttribute('aria-label', `${x.naam}, ${duurKort(x.min)}, ${rest < 5 ? 'ingepland' : 'nog ' + duurKort(rest) + ' in te plannen'}. Klik om aan te passen`);
+    k.type = 'button'; zegNaam(k, rest >= 5 && 'nog in te plannen', `duurt ${duurKort(x.min)}`, 'pas aan');
     if (sleepbaar) sleepLeer(k, () => ({ t: t.id, taak: t, d: x.id, min: rest >= 5 ? rest : x.min }), () => deelVenster(t, x)); else k.onclick = () => deelVenster(t, x); return k; })), knop('leersplits', () => deelVenster(t), '+ Deel')];
 }
 // Leren bij de details van een toets, op gsm en laptop.
@@ -148,7 +148,7 @@ let leerOpen;
 function leerKaart(t) {
   const open = leerOpen === t.id, naam = kortVak(t.vak) || titelTaak(t), k = el('div', 'leerkaart' + (open ? ' open' : '') + (nogPlannen(t) < 5 ? ' ok' : ''));
   const greep = el('button', 'leergreep', vakTegel(t.vak || t.naam, false), el('span', 'groei', el('b', '', naam), el('span', '', [t.vak && (t.soort === 'taak' ? titelTaak(t) : 'Examen'), dagTekst(t.van)].filter(Boolean).join(', '))), ikoon('M9 6h.1M15 6h.1M9 12h.1M15 12h.1M9 18h.1M15 18h.1'));
-  greep.type = 'button'; greep.dataset.blijf = 'kaart' + t.id; greep.setAttribute('aria-expanded', open); greep.setAttribute('aria-label', `${naam}, ${leerZin(t)}`);
+  greep.type = 'button'; greep.dataset.blijf = 'kaart' + t.id; greep.setAttribute('aria-expanded', open); zegNaam(greep, leerZin(t));
   sleepLeer(greep, () => { const s = nogStukken(t)[0]; return { t: t.id, taak: t, d: s?.d || leerDelen(t)[0]?.id, min: s ? (s.d ? s.rest : Math.min(60, Math.max(15, s.rest <= 60 ? s.rest : 40))) : 40 }; }, () => { leerOpen = open ? null : t.id; teken(); });
   k.append(greep, el('div', 'leerstand', el('b', '', leerZin(t)), leerBalk(t)));
   if (open) k.append(el('div', 'leermeer', el('span', 'leertel', leerTelling(t)), ...leerKeuze(t, true), knop('leerin', () => inplanVenster(t), 'Kies een dag en uur')));
@@ -194,7 +194,7 @@ function plannerBeeld() {
 function planBlok(l, hoog, H) {
   const s = blokStaat(l), t = l.taak, tijd = el('span', 'bloktot'), toon = min => { tijd.textContent = `${uur(l.van)}–${klok((minuten(l.van) + min) % 1440)}`; }; toon(l.min);
   const q = el('button', `planblok ${s}` + (hoog < 42 ? ' laag' : hoog > 60 ? ' hoog' : ''), el('span', 'blokboven', s === 'gedaan' ? el('span', 'vt', teken_('vink')) : vakTegel(t.vak || t.naam, false), el('b', '', leerNaam(l)), el('b', 'blokvan', uur(l.van))), tijd, s === 'gemist' && hoog > 62 ? el('span', 'blokmis', 'Niet gedaan') : null);
-  q.type = 'button'; q.dataset.tip = `${leerNaam(l)}, ${blokTijd(l)}`; vakKleur(q, t.vak || t.naam); q.setAttribute('aria-label', `Leren voor ${leerNaam(l)}${t.vak ? ', ' + vakKaal(t.vak) : ''}, ${dagTekst(l.van)} ${blokTijd(l)}${s === 'komt' ? '' : s === 'gedaan' ? ', gedaan' : ', niet gedaan'}`); q.dataset.flip = 'L' + l.id;
+  q.type = 'button'; q.dataset.tip = `${leerNaam(l)}, ${blokTijd(l)}`; vakKleur(q, t.vak || t.naam); zegNaam(q, 'leren', t.vak && vakKaal(t.vak), dagTekst(l.van), s === 'gedaan' && 'gedaan', s === 'gemist' && 'niet gedaan'); q.dataset.flip = 'L' + l.id;
   metMenu(q, () => leerActies(l)); metOpen(q, 'a' + l.id, () => openBlokPop(l, q)); sleepLeer(q, () => l, () => openBlokPop(l, q));
   if (s === 'komt') {
     const rek = el('i', 'rek'); rek.setAttribute('aria-hidden', 'true'); q.append(rek);

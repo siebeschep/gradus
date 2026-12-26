@@ -36,7 +36,7 @@ function vakKleur(node, naam) {
 const teken_ = d => ikoon(TEKEN[d] || d);
 // Vierkantje met het teken van het vak. om = gekleurd vlak, anders wit met een gekleurd teken.
 function vakTegel(naam, om = true, klas = '') {
-  const t = vakStijl(naam).teken, n = el('span', 'vt' + (om ? ' om' : '') + (klas ? ' ' + klas : ''), TEKEN[t] ? teken_(t) : t);
+  const t = vakStijl(naam).teken, n = el('span', 'vt' + (om ? ' om' : '') + (klas ? ' ' + klas : ''), TEKEN[t] ? teken_(t) : null); if (!TEKEN[t]) n.dataset.l = t; // letters zijn een tekening, net als een icoon
   n.setAttribute('aria-hidden', 'true'); return vakKleur(n, naam);
 }
 const icoonTegel = (d, klas = '') => { const n = el('span', 'vt grijs ' + klas, teken_(d)); n.setAttribute('aria-hidden', 'true'); return n; };
@@ -58,13 +58,13 @@ function menu() {
     const k = knop('', () => { if (naIngedrukt()) return; if (p === 'vakken') weergave = 'overzicht'; gaNaar(p === 'vakken' && hier === p && zichtbaar('punten') ? 'punten' : deelVan(p)); }, teken_(PLEKKEN[p].ic), el('span', '', PLEKKEN[p].naam));
     k.dataset.plek = p; k.dataset.scherm = deelVan(p); metMenu(k, () => navSnel(deelVan(p)));
     if (p === hier) k.setAttribute('aria-current', 'page');
-    if (p === 'samen' && nieuw) { k.append(el('i', 'teller', nieuw > 9 ? '9+' : nieuw)); k.setAttribute('aria-label', `Samen, ${nieuw} nieuw`); }
+    if (p === 'samen' && nieuw) { k.append(el('i', 'teller', nieuw > 9 ? '9+' : nieuw)); k.setAttribute('aria-label', `Samen, ${nieuw > 9 ? '9+' : nieuw} nieuw`); }
     return k;
   }));
   const wie = $('wieknop'), naam = (inst.naam || gebruiker?.email || '?').trim(), koppel_ = gekoppeld === false && !isHoger();
-  $('avatar').replaceChildren(naam[0].toUpperCase(), koppel_ ? el('i', '', '!') : ''); $('avatar').hidden = !!BEKIJK;
-  wie.hidden = !!BEKIJK; wie.replaceChildren(el('span', 'wie', naam[0].toUpperCase()), el('span', 'groei', inst.naam?.split(' ')[0] || 'Profiel'), koppel_ ? el('i', 'teller', '!') : '');
-  wie.toggleAttribute('aria-current', scherm === 'profiel'); wie.onclick = () => gaNaar('profiel'); if (koppel_) wie.setAttribute('aria-label', 'Profiel: koppel de extensie'); else wie.setAttribute('aria-label', 'Profiel');
+  $('avatar').dataset.l = naam[0].toUpperCase(); $('avatar').replaceChildren(koppel_ ? el('i', '', '!') : ''); $('avatar').setAttribute('aria-label', koppel_ ? 'Profiel, koppel de extensie' : 'Profiel'); $('avatar').hidden = !!BEKIJK;
+  wie.hidden = !!BEKIJK; const letter = el('span', 'wie'); letter.dataset.l = naam[0].toUpperCase(); wie.replaceChildren(letter, el('span', 'groei', inst.naam?.split(' ')[0] || 'Profiel'), koppel_ ? el('i', 'teller', '!') : '');
+  wie.toggleAttribute('aria-current', scherm === 'profiel'); wie.onclick = () => gaNaar('profiel'); zegNaam(wie, inst.naam ? 'profiel' : '', koppel_ && 'koppel de extensie');
   $('voegtoe').hidden = !!BEKIJK || !geladen || !plusKeuzes().length;
   zijbalk(hier); balken();
 }
@@ -80,6 +80,14 @@ const zijVink = (naam, aan_, zet, klas = '') => { const k = knop('zijkeus zijvin
 
 // ---------- de kop: kleur van de plek, titel, en eronder wat er nu telt ----------
 let kopPlek = null;
+// De naam in het tabblad, en het eerste wat een schermlezer zegt. Een lopende timer gaat voor.
+let paginaNu = 'Gradus';
+function zetPagina(naam) { paginaNu = naam ? naam + ', Gradus' : 'Gradus'; if (!focusTitelAan) document.title = paginaNu; }
+function paginaNaam(k) {
+  if (scherm === 'punten' && !isHoger()) return vakIsOpen() ? k.titel : vakBeeldNu() === 'overzicht' ? 'Vakken' : VAKBEELD[vakBeeldNu()][0];
+  if (scherm === 'profiel') return instelNu() ? k.titel || IPAG[instelNu()]?.[0] : 'Profiel';
+  return plekVan(scherm) === 'samen' && k.terug ? k.titel : SCHERMEN[scherm].titel;
+}
 function tekenKop() {
   const s = SCHERMEN[scherm], k = geladen && s.kop ? s.kop() : {}, plek = plekVan(scherm);
   $('titel').textContent = k.titel || s.titel; $('kopsub').textContent = k.sub || ''; $('kopsub').hidden = !k.sub;
@@ -94,7 +102,7 @@ function tekenKop() {
   // Een vak open op gsm: de kop krijgt de kleur van het vak, met een knop terug.
   kop.classList.toggle('vakkop', !!k.terug); kop.classList.toggle('eenregel', !!k.eenregel); kop.classList.toggle('leeskop_', !!k.leeskop); document.querySelector('.koprij .kopterug')?.remove(); document.querySelectorAll('.koprij>:is(.kopgetal,.kopmeer,.ikoptegel)').forEach(n => n.remove());
   if (k.terug) { const t = ronderug(k.terug); t.classList.add('kopterug'); document.querySelector('.koprij').prepend(t); if (k.rechts) document.querySelector('.koprij').append(k.rechts); }
-  document.body.dataset.plek = plek;
+  document.body.dataset.plek = plek; zetPagina(paginaNaam(k));
   if (kopPlek !== sleutel) {
     const eerst = kopPlek === null, was = $('kopwas'), oud = kopWas;
     for (const n of [kop, $('minititel')]) { if (k.kleur) { n.style.setProperty('--plek', k.kleur); n.style.color = k.op; } else { n.style.removeProperty('--plek'); n.style.color = ''; } }

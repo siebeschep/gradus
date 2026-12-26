@@ -15,12 +15,12 @@ function wanneerKort(d) {
 const naamVan = u => u === gr.ik ? 'jij' : gr.namen[u] || 'Iemand';
 function persoon(u, klas = '') {
   if (u !== gr.ik) { const r = rondje(gr.namen[u] || '?'); r.className += ' ' + klas; r.dataset.tip = gr.namen[u] || 'Iemand'; return r; }
-  const r = el('span', 'vt grijs rond_ ' + klas, (inst.naam || gr.namen[u] || 'J').trim()[0].toUpperCase()); r.setAttribute('aria-hidden', 'true'); r.dataset.tip = 'Jij'; return r;
+  const r = el('span', 'vt grijs rond_ ' + klas); r.dataset.l = (inst.naam || gr.namen[u] || 'J').trim()[0].toUpperCase(); r.setAttribute('aria-hidden', 'true'); r.dataset.tip = 'Jij'; return r;
 }
 function groepRond(g, klas = '') {
   if (g.soort === 'prive') return persoon((gr.leden[g.id] || []).find(x => x.user_id !== gr.ik)?.user_id, klas);
   const kaal = g.naam.replace(/\b(groepswerk|groepje|groep|project|klas)\b/gi, '').replace(/[^\p{L}\p{N}]/gu, '') || g.naam;
-  const n = el('span', 'vt om rond_ ' + klas, kaal[0].toUpperCase() + (kaal[1] || '')); n.setAttribute('aria-hidden', 'true'); return vakKleur(n, g.naam);
+  const n = el('span', 'vt om rond_ ' + klas); n.dataset.l = kaal[0].toUpperCase() + (kaal[1] || ''); n.setAttribute('aria-hidden', 'true'); return vakKleur(n, g.naam);
 }
 const ledenTekst = (g, max = 4) => { if (g.soort === 'prive' && (gr.leden[g.id] || []).length > 1) return 'Privéchat'; const l = (gr.leden[g.id] || []).map(x => x.user_id).sort((a, b) => (a === gr.ik) - (b === gr.ik)); if (l.length < 2) return 'Enkel jij, deel de code'; const n = l.map(u => naamVan(u).split(' ')[0]); return n.length > max ? `${n.slice(0, max - 1).join(', ')} en nog ${n.length - max + 1}` : `${n.slice(0, -1).join(', ')} en ${n.at(-1)}`; };
 
@@ -160,7 +160,7 @@ const eigenBericht = () => bewerk('bericht', null, { van: 'Ik', datum: new Date(
 const telBol = (n, stil) => n ? el('i', 'telbol' + (stil ? ' stil_' : ''), n > 99 ? '99+' : String(n)) : null;
 function gesprekRij(rond, naam, sub, tijd, n, open, gekozen, stil, klip) {
   const k = knop('gesprek' + (n && !stil ? ' nieuw_' : ''), open, rond, el('span', 'groei', el('b', '', naam), klip ? el('span', 'knip metklip', ikoon(KLIP), sub) : el('span', 'knip', sub)), el('span', 'gesprekrechts', el('small', '', tijd), n ? telBol(n, stil) : stil ? ikoon('M6 16V11a6 6 0 019-5.200M18 11v5l1.500 2h-13M10 20a2 2 0 004 0M4 4l16 16') : null));
-  k.setAttribute('aria-label', [naam, sub, tijd, n ? `${n} nieuw` : '', stil ? 'meldingen uit' : '', klip ? 'met bijlage' : ''].filter(Boolean).join(', ')); if (gekozen) k.setAttribute('aria-current', 'true'); return k;
+  zegNaam(k, n && (n === 1 ? 'nieuw bericht' : 'nieuwe berichten'), stil && 'meldingen uit', klip && 'met bijlage'); if (gekozen) k.setAttribute('aria-current', 'true'); return k;
 }
 const voorproef = (b, prive) => {
   if (!b) return 'Nog geen berichten'; const ik = b.user_id === gr.ik, wie = ik ? 'Jij' : gr.namen[b.user_id] || 'Iemand';
@@ -254,7 +254,7 @@ function maakChat(g) {
       n.classList.add('bstuk'); if (b.wacht) n.classList.add('wacht_'); if (v.bekend && !v.bekend.has(b.id) && !b.stil_) { n.classList.add('vers_'); n.addEventListener('animationend', e => { if (e.animationName === 'bvers') n.classList.remove('vers_'); }); }
       if (b.wacht) continue;
       metMenu(n, () => chatActies(b, g));
-      if (n.matches('.bubbel')) { n.tabIndex = 0; n.setAttribute('role', 'button'); n.setAttribute('aria-label', `${eigen ? 'Jij' : gr.namen[b.user_id] || 'Iemand'} om ${uurVan(b.aangemaakt)}: ${b.tekst}`); const menu_ = () => n.isConnected && openMenu(n.getBoundingClientRect(), chatActies(b, g), n), open = () => { if (!document.documentElement.classList.contains('chattypt')) return menu_(); v.tekst.blur(); setTimeout(menu_, 620); }; n.onclick = e => { if (!e.target.closest('a') && !String(getSelection())) open(); }; n.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === n) { e.preventDefault(); open(); } }; }
+      if (n.matches('.bubbel')) { n.tabIndex = 0; n.setAttribute('role', 'button'); n.setAttribute('aria-label', `${b.tekst}, ${eigen ? 'jij' : gr.namen[b.user_id] || 'iemand'} om ${uurVan(b.aangemaakt)}`); const menu_ = () => n.isConnected && openMenu(n.getBoundingClientRect(), chatActies(b, g), n), open = () => { if (!document.documentElement.classList.contains('chattypt')) return menu_(); v.tekst.blur(); setTimeout(menu_, 620); }; n.onclick = e => { if (!e.target.closest('a') && !String(getSelection())) open(); }; n.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === n) { e.preventDefault(); open(); } }; }
     }
     return uit;
   };
@@ -372,7 +372,7 @@ function planDelen(g) {
       ...(v.gekozen ? [] : v.opties.map(o => {
         const wie = voor(o), ik = mijn.includes(o), b = knop('stemrij' + (ik ? ' aan' : ''), () => { v.stemmen = { ...st, [gr.ik]: ik ? mijn.filter(x => x !== o) : [...mijn, o] }; verversPaneel(); doe(async () => { const { error } = await db.rpc('groep_stem', { p_id: v.id, p_opties: v.stemmen[gr.ik] }); if (error) { v.stemmen = st; throw error; } }); },
           el('b', '', hoofdMoment(o)), el('span', 'stapel_', ...wie.slice(0, 3).map(u => persoon(u, 'mini_'))), el('span', 'stemtal' + (wie.length === meest ? ' meest' : ''), String(wie.length)));
-        b.setAttribute('aria-pressed', ik); b.setAttribute('aria-label', `${hoofdMoment(o)}, ${telTekst(wie.length, 'stem', 'stemmen')}${ik ? ', jij kan' : ''}`); return b;
+        b.setAttribute('aria-pressed', ik); zegNaam(b, wie.length === 1 ? 'stem' : 'stemmen', ik && 'jij kan'); return b;
       })));
   };
   const linkRij = x => { const a = el('a', 'glink', icoonTegel('M10 14a4 4 0 005.700 0l3-3A4 4 0 0013 5.300l-1 1M14 10a4 4 0 00-5.700 0l-3 3A4 4 0 0011 18.700l1-1', 'zacht'), el('span', 'groei', el('b', '', x.titel), el('span', 'knip', `${x.url.replace(/^https?:\/\/(www\.)?/, '').split('/')[0]}, van ${naamVan(x.door)}`))); a.href = veilig(x.url) ? x.url : '#'; a.target = '_blank'; a.rel = 'noopener noreferrer'; return el('div', 'glinkrij', a, meerKnop(() => [['Kopieer link', () => kopieer(x.url, 'Gekopieerd.')], kanWeg(g, x) && ['Verwijderen', () => grWeg('groep_links', x.id), true]], x.titel)); };

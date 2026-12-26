@@ -148,6 +148,7 @@ dialog{border:0;border-radius:var(--r5);background:var(--grond);color:var(--teks
 #timerpil{background:var(--nadruk);color:var(--opnadruk);font-weight:800}
 
 /* vaktegel */
+[data-l]::before{content:attr(data-l)}
 .vt{--s:40px;flex:none;display:grid;place-items:center;width:var(--s);height:var(--s);border-radius:calc(var(--s)*.32);background:#fff;color:var(--vd,var(--vk));font-size:calc(var(--s)*.44);font-weight:800;line-height:1}.vt .ikoon{width:calc(var(--s)*.62);height:calc(var(--s)*.62)}
 .vt.om{background:var(--vk);color:var(--op)}.vt.grijs{background:var(--nadruk);color:var(--opnadruk)}.vt.groot{--s:52px}.vt.rond_{border-radius:50%}
 
@@ -447,9 +448,9 @@ body:has(#venster.lade[open]) .regelrij.isopen{outline:none;border-radius:16px;b
 /* punten */
 .dwpw{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:4px}.dwpw>span{padding:7px 13px;border-radius:12px;background:var(--vlak);font-size:15px}
 .puntlijst,.bestandlijst{display:grid}
-.puntrij.toets{position:relative;display:flex;align-items:center;gap:10px;min-height:60px;margin:0;padding:8px 0;border:0;border-radius:0;background:var(--grond);box-shadow:none;cursor:pointer}.puntrij+.puntrij,.bestandlijst>*+*{border-top:1.5px solid var(--streep_)!important}.puntrij>.groei{display:grid;gap:1px;min-width:0}.puntrij>.groei b{font-size:17px;line-height:1.2;overflow-wrap:anywhere}.puntrij>.groei span{color:var(--zachttekst);font-size:var(--t1)}.puntfeed{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.puntrij .score{padding:0;background:none;color:var(--tekst);font-size:19px;white-space:nowrap}.puntrij .meerknop{margin-right:-8px}
-@media (max-width:820px){.puntrij .meerknop{margin:0 -12px 0 -8px}}
-.merkje.nieuw_{background:var(--groen);color:var(--inkt)}.merkje.vaag_{background:var(--vlak);color:var(--zachttekst)}@media (hover:hover){.puntrij:hover>.groei b,.tabtitel:hover{text-decoration:underline 2px;text-underline-offset:3px}}
+.puntopen{flex:1;align-self:stretch;min-width:0;display:flex;align-items:center;gap:10px;padding:8px 0;background:none;color:inherit;text-align:left}.puntopen:active{transform:none}.puntrij.toets{position:relative;display:flex;align-items:center;gap:10px;min-height:60px;margin:0;padding:0;border:0;border-radius:0;background:var(--grond);box-shadow:none;cursor:pointer}.puntrij+.puntrij,.bestandlijst>*+*{border-top:1.5px solid var(--streep_)!important}.puntopen>.groei{display:grid;gap:1px;min-width:0}.puntopen>.groei b{font-size:17px;line-height:1.2;overflow-wrap:anywhere}.puntopen>.groei span{color:var(--zachttekst);font-size:var(--t1)}.puntfeed{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.puntrij .score{padding:0;background:none;color:var(--tekst);font-size:19px;white-space:nowrap}.puntrij .meerknop{margin-right:-8px}
+@media (max-width:820px){.puntopen{min-height:60px}.puntrij .meerknop{margin:0 -12px 0 -8px}}
+.merkje.nieuw_{background:var(--groen);color:var(--inkt)}.merkje.vaag_{background:var(--vlak);color:var(--zachttekst)}@media (hover:hover){.puntrij:hover>.puntopen>.groei b,.tabtitel:hover{text-decoration:underline 2px;text-underline-offset:3px}}
 body:has(#venster.lade[open]) .puntrij.isopen{outline:none;border-radius:14px;background:var(--vlak);box-shadow:0 0 0 8px var(--vlak)}
 .vakvoet{display:flex;flex-wrap:wrap;align-items:center;gap:10px;color:var(--zachttekst);font-size:var(--t2)}.vakvoet .groei{display:block;flex:1 1 180px}#scherm .meldklein{min-height:44px;padding:0 4px;color:var(--zachttekst);opacity:1;font-size:15px;text-decoration:underline;text-underline-offset:3px}.vakvoet b{color:var(--tekst)}#scherm>.vakvoet{margin-top:26px}
 .notities{display:grid;gap:6px;margin:0;padding:0;border:0}#scherm>.notities{margin-top:26px}.notities .rij{display:flex;align-items:baseline;justify-content:space-between;margin:0}.notities h3{margin:0;font-size:var(--t4)}.notities .mut{margin:0;font-size:var(--t2)}.notities .doelknop{position:relative;min-height:28px;padding:0;border:0;background:none;color:var(--tekst);font-weight:800;font-size:15px}.notities .doelknop::after{content:"";position:absolute;inset:-10px -12px}.notitie.item{min-height:58px;padding:6px 0;border:0;border-radius:0;background:none}.notitie .type{display:grid;place-items:center;width:40px;height:40px;border-radius:13px;background:var(--geel);color:var(--inkt);font-size:18px}
@@ -501,8 +502,8 @@ body:has(#venster.lade[open]) .puntrij.isopen{outline:none;border-radius:14px;ba
 .rijtekst b,.tasnaam{text-decoration:none;transition:opacity .35s}.taakrij.af .rijtekst b,.tasrij.af .tasnaam{text-decoration:line-through 2px currentColor;animation:schrap .4s ease-out}@keyframes schrap{from{text-decoration-color:transparent}}
 @media (hover:hover){.taakrij:not(.af) .rijtekst:hover b{text-decoration:underline 2px;text-underline-offset:3px}}
 /* punten in woorden */
-:is(.puntrij>.groei,.regelrij>.groei) .puntwoord{color:var(--tekst);font-weight:700}.tabwoord{font-weight:700;font-size:14px;line-height:1.25}
-.puntrij>.groei,.bestandopen .groei,.regelrij .groei,.maprij .groei{flex:1 1 0;min-width:0}.score{max-width:50%}
+:is(.puntopen>.groei,.regelrij>.groei) .puntwoord{color:var(--tekst);font-weight:700}.tabwoord{font-weight:700;font-size:14px;line-height:1.25}
+.puntopen>.groei,.bestandopen .groei,.regelrij .groei,.maprij .groei{flex:1 1 0;min-width:0}.score{max-width:50%}
 /* zijbalk: titel hoort bij zijn lijst, maar plakt er niet tegen */
 @media (min-width:821px){#zij h2{padding-bottom:7px}}@media (min-width:821px) and (max-height:760px){#zij h2{padding-bottom:5px}}
 /* schuifbalk naast de cijfers, niet ertegen */
