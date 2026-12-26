@@ -50,7 +50,7 @@
       zoek.onkeydown = toets;
     }
     lijst.append(rol);
-    if (matchMedia('(max-width:820px)').matches) return toonBlad(s, k, lijst, rol, zoek, toets, () => merk(rijen.findIndex(x => x.o.selected)), () => rijen[nr]?.r);
+    if (smal()) return toonBlad(s, k, lijst, rol, zoek, toets, () => merk(rijen.findIndex(x => x.o.selected)), () => rijen[nr]?.r);
     // Binnen een open venster moet de lijst in dat venster zitten, anders kan je er niet op klikken.
     ([...document.querySelectorAll('dialog[open]')].pop() || document.body).append(lijst);
     if ('showPopover' in lijst) { lijst.popover = 'manual'; lijst.showPopover(); }

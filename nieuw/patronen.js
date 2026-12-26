@@ -86,7 +86,7 @@ function tekenPlus() {
   const n = el('div', '', waas, lijst_, rond); n.id = 'snelplus'; n.dataset.sleutel = sleutel; document.body.append(n);
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('snelplus')?.classList.contains('open')) { e.preventDefault(); sluitPlus(true); } });
-matchMedia('(max-width:820px)').addEventListener('change', () => { if (typeof geladen !== 'undefined' && geladen) tekenPlus(); });
+matchMedia(SMAL_).addEventListener('change', () => { if (typeof geladen !== 'undefined' && geladen) tekenPlus(); });
 
 // ---------- kaartenrij: opzij vegen, met bolletjes; op de laptop ook met pijlen ----------
 

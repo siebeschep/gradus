@@ -450,7 +450,7 @@ function berichtDelen(b) {
 // iOS duwt anders de hele pagina omhoog: de kop verdwijnt en er blijft een gat. Daarom krimpt het gesprek zelf, op het moment dat je
 // tikt, met de hoogte van de vorige keer. Zo staat het veld al boven het toetsenbord en hoeft iOS niets te verschuiven.
 let kbHoogte = 0; try { kbHoogte = Number(localStorage.getItem('gradus-kb')) || 0; } catch (_) {}
-const kbNu = () => window.visualViewport ? Math.max(0, Math.round(innerHeight - visualViewport.height)) : 0;
+const kbNu = () => window.visualViewport ? Math.max(0, Math.round(innerHeight - visualViewport.height * visualViewport.scale)) : 0;
 const chatTypt = () => !!gr.vak && document.activeElement === gr.vak.tekst && gr.vak.tekst.isConnected;
 function zetKb(h) {
   const r = document.documentElement; r.style.setProperty('--kbh', h + 'px'); r.classList.toggle('chattypt', h > 0);

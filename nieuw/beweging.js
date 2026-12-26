@@ -1,3 +1,12 @@
+// ---------- hoe groot is het scherm, en de tekst ----------
+// Breekpunten in em: wie grote letters instelt op zijn laptop, krijgt vanzelf de opmaak van een smaller scherm. Een gsm die plat ligt, blijft een gsm.
+const LIG_ = '(orientation:landscape) and (pointer:coarse) and (max-height:32.5em)', SMAL_ = '(max-width:51.25em),' + LIG_, smal = () => matchMedia(SMAL_).matches, liggend = () => matchMedia(LIG_).matches && tekstMaat() < 1.3;
+// 1 = gewone tekst, 2 = dubbel zo groot. De maat van je iPhone of Android zelf staat al goed door het script bovenaan de pagina.
+const tekstMaat = () => (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16;
+let maatWas = 0; const volgMaat = () => { zetTekstmaat(); const m = tekstMaat(); if (m === maatWas) return false; const eerst = !maatWas; maatWas = m; document.documentElement.classList.toggle('groteletter', m >= 1.3); return !eerst; };
+volgMaat(); document.addEventListener('visibilitychange', () => { if (!document.hidden && volgMaat() && typeof teken === 'function' && typeof gebruiker !== 'undefined' && gebruiker) teken(); });
+// Je gsm draaien: de week in plaats van de dag, en alles op zijn nieuwe plek.
+matchMedia(LIG_).addEventListener('change', () => { if (typeof teken === 'function' && typeof gebruiker !== 'undefined' && gebruiker) requestAnimationFrame(() => teken()); });
 // Beweging: shared element, rollende cijfers en de opslaan-knop die van vorm verandert.
 // Wordt vóór app.js geladen: hier staan enkel functies en luisteraars.
 // Koos je zelf iets bij Uitzicht ('vol' of 'rustig'), dan telt dat. Anders volgt Gradus de instelling "minder beweging" van je toestel.

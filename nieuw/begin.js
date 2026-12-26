@@ -34,7 +34,9 @@ function podWeg(n, kant, meteen, verwijder) {
 const podKom = (l, kant, op, na) => l.slice(0, 14).forEach((n, i) => n.animate([{ opacity: 0, transform: op ? 'translateY(40px)' : `translateX(${kant * 52}px)` }, { opacity: 1, transform: 'none' }], { duration: 620, delay: na + i * 55, easing: PVEER, fill: 'backwards' }));
 const podGroei = () => $('pstaven').querySelectorAll('i').forEach((n, i) => n.animate([{ transform: 'scaleY(0)' }, { transform: 'none' }], { duration: 900, delay: 120 + i * 110, easing: PVEER, fill: 'backwards' }));
 // De nieuwe kleur vloeit als een cirkel open vanuit de knop. Kleuren mengen nooit.
-const podRand = () => smal() ? [$('pvlak').clientWidth / 2, pod.ph || 200] : [$('pvlak').clientWidth * (pod.vorm === 'stap' ? .42 : 1), $('pvlak').clientHeight * .86]; // waar de kleur binnenkomt: midden onderaan op gsm, rechts op laptop
+// Liggend staat het gekleurde vlak links, zoals op een laptop.
+const podSmal = () => smal() && !liggend();
+const podRand = () => podSmal() ? [$('pvlak').clientWidth / 2, pod.ph || 200] : [$('pvlak').clientWidth * (pod.vorm === 'stap' ? .42 : 1), $('pvlak').clientHeight * .86]; // waar de kleur binnenkomt: midden onderaan op gsm, rechts op laptop
 function podGolf(kleur, meteen, plek) {
   const V = $('pvlak'), nr = pod.nr; pod.kleur = kleur; const zet = () => { pod.balk = kleur; balkKleur(); };
   if (meteen) { V.style.backgroundColor = kleur; V.replaceChildren(); return zet(); }
@@ -62,19 +64,19 @@ const vloeiMee = doe => podAan() ? podFlip(() => { doe(); podMeet(); }) : doe();
 // Maten van het gekleurde vlak en de balkjes. Alles hangt af van de hoogte van de titel en de knoppen.
 function podMeet() {
   const P = $('aanmelden'); if (P.hidden || !pod.titel) return; const W = P.clientWidth, H = P.clientHeight, vorm = pod.vorm, voet = $('pvoet'), vh = pod.vh = voet.offsetHeight, px = v => Math.round(v * 10) / 10 + 'px'; pod.th = pod.titel.offsetHeight;
-  P.classList.toggle('krap', smal() && document.documentElement.classList.contains('klavier') && H - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--kb')) || 0) < 390); // klein scherm met het toetsenbord open: enkel de titel blijft
+  P.classList.toggle('krap', podSmal() && document.documentElement.classList.contains('klavier') && H - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--kb')) || 0) < 390); // klein scherm met het toetsenbord open: enkel de titel blijft
   P.style.setProperty('--voet', vh + 'px'); let clip, B; const kop = $('pkop').offsetTop + 34;
-  if (smal()) {
+  if (podSmal()) {
     const ph = vorm === 'stap' ? pod.titel.offsetTop + pod.titel.offsetHeight + 22 : H - vh; pod.ph = ph; if (pod.laag) pod.laag.style.setProperty('--t', ph + 'px');
     clip = [0, 0, H - ph, 0, 0, 32]; const vrij = Math.max(90, ph - pod.titel.offsetTop - pod.titel.offsetHeight - 40), u = Math.min(W, 460) / 390, x0 = (W - Math.min(W, 460)) / 2;
     B = vorm === 'start' ? { x: [49, 153, 257].map(x => x0 + x * u), w: 84 * u, y: ph, h: [.38, .68, 1].map(f => f * Math.min(420, vrij)), r: '30px 30px 0 0' }
       : { x: [57, 43, 29].map(x => W - x), w: 9, y: kop, h: [12, 22, 32], r: '3px 3px 3px 3px' };
   } else {
-    pod.ph = H; clip = vorm === 'stap' ? [16, W * .58, 16, 16, 36, 36] : [0, 0, 0, 0, 0, 0];
+    pod.ph = H; clip = vorm === 'stap' ? liggend() ? [0, W * .58, 0, 0, 0, 0] : [16, W * .58, 16, 16, 36, 36] : [0, 0, 0, 0, 0, 0];
     B = vorm === 'stap' ? { x: [72, 57, 42].map(x => W * .42 - x), w: 10, y: kop + 2, h: [14, 25, 36], r: '3px 3px 3px 3px' } : { x: [.56, .69, .82].map(f => f * W), w: W * .11, y: H, h: [.31, .57, .84].map(f => f * H), r: '46px 46px 0px 0px' };
   }
   const [bo, re, on, li, r1, r2] = clip; // Op gsm hangt de onderrand vast aan de bovenkant: gaat het toetsenbord dicht, dan verandert de hoogte van het scherm en mag de kop niet mee uitrekken.
-  $('pvlak').style.clipPath = `inset(${px(bo)} ${px(re)} ${smal() ? `calc(100% - ${px(pod.ph)})` : px(on)} ${px(li)} round ${r1}px ${r1}px ${r2}px ${r2}px)`;
+  $('pvlak').style.clipPath = `inset(${px(bo)} ${px(re)} ${podSmal() ? `calc(100% - ${px(pod.ph)})` : px(on)} ${px(li)} round ${r1}px ${r1}px ${r2}px ${r2}px)`;
   $('pstaven').querySelectorAll('i').forEach((n, i) => { Object.assign(n.style, { left: px(B.x[i]), top: px(B.y - B.h[i]), width: px(B.w), height: px(B.h[i]), borderRadius: B.r, backgroundColor: PKLEUR.inkt }); });
 }
 // Klaar: het gekleurde vlak krimpt tot de kop van de app, die er al achter staat.

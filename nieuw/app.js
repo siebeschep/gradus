@@ -15,7 +15,6 @@ const leeg = (t, ...acties) => el('div', 'leeg mut', el('span', 'leegtekst', t),
 const kaart = (titel, ...inhoud) => el('section', 'kaart', titel && el('h3', '', titel), ...inhoud);
 const stip = naam => { const s = el('i', 'stip'); s.style.background = kleurVan(naam); return s; };
 
-const smal = () => matchMedia('(max-width:820px)').matches;
 const aanraak = () => matchMedia('(pointer:coarse)').matches;
 let detail = false, lijstStand = 0; // op gsm: lijst of inhoud
 // Standaard de periode waarin je nu zit (volgens de semesterdata van jezelf, je school of de beheerder).
@@ -396,7 +395,7 @@ const zetKlaar = (t, naar) => t.groepTaak ? grKlaar(t) : doe(async () => { const
 const volDatum = d => new Date(d).toLocaleDateString('nl-BE', { weekday: 'long', day: 'numeric', month: 'long' });
 const tijdvak = e => e.heleDag ? 'hele dag' : uur(e.van) + (metDuur(e) ? '–' + uur(e.tot) : '');
 
-matchMedia('(max-width:820px)').addEventListener('change', () => { if (scherm === 'agenda' && gebruiker) teken(); });
+for (const q of [SMAL_, LIG_]) matchMedia(q).addEventListener('change', () => { if (['agenda', 'vandaag'].includes(scherm) && gebruiker) teken(); });
 // De rode nu-lijn schuift mee.
 setInterval(() => { if (['agenda', 'examens'].includes(scherm) && gebruiker && geladen && !document.hidden && !document.querySelector('dialog[open]') && !$('scherm').contains(document.activeElement)) tekenInhoud(); }, 60000);
 
