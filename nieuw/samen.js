@@ -211,6 +211,25 @@ function gesprekken() {
 }
 const lijstVak = () => el('div', 'gesprekken blijfstaan', ...gesprekken());
 
+// ---------- organiseren, op laptop ----------
+// De kolom staat er vanzelf zodra er iets in zit. Anders open je ze met de knop in de kop van de groep. Je keuze blijft tot je Gradus sluit.
+let orgKeuze = {};
+const orgVol = () => grPlan.taken.length + grPlan.voorstellen.length + grPlan.links.length + (grPlan.notities || []).length > 0;
+function orgIsOpen(g) { planLaadt(g); if (orgKeuze[g.id] === undefined && grPlan.g === g.id && orgVol()) orgKeuze[g.id] = true; return !!orgKeuze[g.id]; }
+function orgKnop(g) {
+  const open = orgIsOpen(g), k = knop('orgknop' + (open ? ' aan' : ''), () => orgWissel(g), ikoon('M4 5h16v14H4zM14.500 5v14'), el('span', '', 'Organiseren')); k.setAttribute('aria-label', 'Organiseren');
+  k.setAttribute('aria-expanded', open); if (document.activeElement?.matches('.orgknop')) queueMicrotask(() => k.focus({ preventScroll: true })); return k;
+}
+function orgWissel(g) {
+  const k = document.querySelector('.samenkolommen'), van = getComputedStyle(k).gridTemplateColumns, v = gr.vak, onder = v.onder; orgKeuze[g.id] = !orgKeuze[g.id]; teken(); document.querySelector('.orgknop')?.focus({ preventScroll: true });
+  if (rustig()) return;
+  const naar = getComputedStyle(k).gridTemplateColumns.split(' '), p = k.querySelector('.gpaneel'), begin = van.split(' '), opt = { duration: GEWOON, easing: 'cubic-bezier(.22,1,.36,1)' };
+  // Openen: de chat maakt plaats terwijl de kolom van rechts komt. Staan ze onder elkaar, dan verschijnt ze gewoon.
+  if (p && getComputedStyle(p).gridRowStart === 'auto') begin.push(naar[2]);
+  if (begin.length === naar.length) { const a = k.animate([{ gridTemplateColumns: begin.join(' ') }, { gridTemplateColumns: naar.join(' ') }], opt); k.classList.add('schuift_'); const mee = () => { if (onder) v.lijst.scrollTop = v.lijst.scrollHeight; if (a.playState === 'running') requestAnimationFrame(mee); }; mee(); a.onfinish = a.oncancel = () => { k.classList.remove('schuift_'); if (onder) v.lijst.scrollTop = v.lijst.scrollHeight; }; }
+  p?.animate([{ opacity: 0 }, { opacity: 1 }], opt);
+}
+
 // ---------- het scherm ----------
 let samenWas = '';
 function samenScherm() {
@@ -223,16 +242,16 @@ function samenScherm() {
   }
   const sleutel = o?.g?.id || (o?.w ? 'klaswacht' : o?.b?.id) || '', delen = [lijstVak()];
   if (o?.g) {
-    const g = o.g, meer = meerKnop(() => groepActies(g), grNaam(g));
-    const hoofd = el('header', 'chathoofd', groepRond(g), el('div', 'groei', el('h3', '', grNaam(g)), el('span', 'knip', ledenTekst(g, 6))), meer), vak = chatVak(g), midden = gr.vak.midden ||= el('section', 'chatkader'); zetKinderen(midden, [hoofd, ...vak]);
-    const paneel = el('div', 'gpaneel blijfstaan', samenSeg([['plan', 'Organiseren'], ['bestanden', 'Bestanden'], ['leden', 'Leden']], samenPaneel, k => { samenPaneel = k; teken(); }), ...({ plan: planDelen, bestanden: bestandDelen, leden: ledenDelen }[samenPaneel](g)));
-    delen.push(midden, paneel);
+    const g = o.g, meer = meerKnop(() => groepActies(g), grNaam(g)), org = orgKnop(g);
+    const hoofd = el('header', 'chathoofd', groepRond(g), el('div', 'groei', el('h3', '', grNaam(g)), el('span', 'knip', ledenTekst(g, 6))), org, meer), vak = chatVak(g), midden = gr.vak.midden ||= el('section', 'chatkader'); zetKinderen(midden, [hoofd, ...vak]);
+    delen.push(midden);
+    if (orgIsOpen(g)) delen.push(el('div', 'gpaneel blijfstaan', samenSeg([['plan', 'Organiseren'], ['bestanden', 'Bestanden'], ['leden', 'Leden']], samenPaneel, k => { samenPaneel = k; teken(); }), ...({ plan: planDelen, bestanden: bestandDelen, leden: ledenDelen }[samenPaneel](g))));
   } else if (o?.w) delen.push(el('section', 'chatkader leegkader', klasWacht(o.w)));
   else if (o?.b) delen.push(el('section', 'chatkader leesvak blijfstaan', ...berichtDelen(o.b)));
   else delen.push(el('section', 'chatkader leegkader', leeg(metGroepen() && !gr.geladen && !gr.fout ? 'Even geduld.' : metGroepen() && !gr.lijst.length && gr.geladen ? 'Nog geen gesprekken. Maak een groep of vul een code in.' : 'Kies een gesprek.', ...(metGroepen() && gr.geladen ? [knop('knop', nieuweGroep, '+ Nieuwe groep'), knop('knop stil', toetreden, 'Ik heb een code')] : []))));
   if (samenWas && samenWas !== sleutel && !rustig()) delen.slice(1).forEach(n => queueMicrotask(() => n.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: GEWOON, easing: 'cubic-bezier(.22,1,.36,1)' })));
   samenWas = sleutel;
-  if (o?.g) { const k = gr.vak.kolommen ||= el('div', 'samenkolommen'); zetKinderen(k, delen); return [k]; }
+  if (o?.g) { const k = gr.vak.kolommen ||= el('div', 'samenkolommen'); zetKinderen(k, delen); k.classList.toggle('zonder_', delen.length < 3); return [k]; }
   return [el('div', 'samenkolommen twee_', ...delen)];
 }
 // Ververst zonder je tekst of je plaats te storen: enkel de lijst en de berichten worden vervangen.
@@ -367,7 +386,7 @@ const planLaadt = g => {
   return grPlan.leeg ? [el('div', 'gskel', el('i'), el('i'), el('i'))] : null;
 };
 // Enkel het paneel vervangen, zodat de chat en je tekst blijven staan.
-function verversPaneel() { const p = document.querySelector('.gpaneel'); if (p) { vergeet(); const g = gr.lijst.find(x => x.id === gr.open); if (g) p.replaceChildren(p.firstChild, ...({ plan: planDelen, bestanden: bestandDelen, leden: ledenDelen }[samenPaneel](g))); balken(); } else teken(); }
+function verversPaneel() { const p = document.querySelector('.gpaneel'); if (p) { vergeet(); const g = gr.lijst.find(x => x.id === gr.open); if (g) p.replaceChildren(p.firstChild, ...({ plan: planDelen, bestanden: bestandDelen, leden: ledenDelen }[samenPaneel](g))); balken(); } else { const g = gr.lijst.find(x => x.id === gr.open); if (smal() || !g || orgIsOpen(g)) teken(); } }
 const hoofdMoment = o => grMoment(o).replace(/^./, c => c.toUpperCase()).replace(/\./g, '');
 const plusKnop = (t, f) => knop('deelknop', f, '+ ' + t);
 function planDelen(g) {
