@@ -361,7 +361,7 @@ a.knop{display:inline-flex;align-items:center;justify-content:center;text-decora
 @media (max-width:360px){
  #kop{padding-left:var(--s16);padding-right:var(--s16)}.kopknoppen{gap:var(--s4)}.kopknoppen .rondknop{width:var(--k44);height:var(--k44)}.koprij{gap:var(--s8)}
  #menu{left:8px;right:84px}#menu button{font-size:var(--t13);letter-spacing:-.03em}#menu .teller{right:4px}
- .lestegel{gap:var(--s8);padding:var(--s8) var(--s8) var(--s8) var(--s8)}.lestegel b{font-size:var(--t17)}.lestegel .label,.lestegel .merk{padding:var(--s4) var(--s8);font-size:var(--t13)}.nunaam{font-size:var(--t20)}
+ .lestegel{gap:var(--s8);padding:var(--s8) var(--s8) var(--s8) var(--s8)}.lestegel b{font-size:var(--t15);letter-spacing:-.03em}.lestegel .label,.lestegel .merk{padding:var(--s4) var(--s8);font-size:var(--t13)}.nunaam{font-size:var(--t20)}
 }
 .koprij,.koprij .groei,#koponder,#kop{min-width:0;max-width:100%}
 a{color:inherit}
@@ -1004,4 +1004,4 @@ dialog.bevestig{width:min(400px,calc(100vw - 32px));max-width:none;padding:var(-
 @media (min-width:821px){.zijkeus:has(.vt){gap:var(--s8)}}
 /* smalle gsm: alles past nog, met dezelfde maten */
 @media (max-width:374px){#menu{padding:var(--s4)}#menu button,#menu .schuifbalk{border-radius:calc(var(--h28) - var(--s4))}#menu button{letter-spacing:-.04em}#kopsub,#koponder .seg button{font-size:var(--t13)}}
-:is(.lestegel,.rijtekst,.regelrij) b{overflow-wrap:break-word;-webkit-hyphens:auto;hyphens:auto;hyphenate-limit-chars:9 4 4}
+:is(.lestegel,.rijtekst,.regelrij) b{overflow-wrap:break-word;-webkit-hyphens:auto;hyphens:auto;hyphenate-limit-chars:8 4 4}
