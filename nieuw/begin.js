@@ -245,7 +245,7 @@ async function instelKlaar() {
   catch (e) { return podStatus('Niet gelukt: ' + e.message, true); }
   // Je klasgroep: op de achtergrond, het mag het instellen nooit tegenhouden. Lukt het niet, dan staat de kaart bij Samen.
   if (!hoger && w.klasgroep && klasKan() && !klasZelfde(klasGroep())) klasVraag(!!klasGroep(), true).then(() => { if (!podAan()) isSamen() ? verversSamen() : menu(); }).catch(() => {});
-  const einde = () => { wizard = null; periode = huidigSemester(); scherm = hoger && !mijnVakken().length ? 'punten' : 'vandaag'; teken(); podDicht(); };
+  const einde = () => { wizard = null; zetHuidig(); scherm = hoger && !mijnVakken().length ? 'punten' : 'vandaag'; teken(); podDicht(); };
   if (wizard.zelf) return einde(); Object.assign(wizard, { eind: true, geldig: null, tekst: 'Naar Gradus', verder: async () => einde() });
   podium({ vorm: 'eind', kleur: PKLEUR.inkt, titel: `${naam}, je bent klaar.`, sub: hoger ? 'Voeg je vakken toe en Gradus rekent de rest uit.' : gekoppeld ? 'Je rooster en je punten staan voor je klaar.' : 'Je rooster en je punten staan er zodra Smartschool gekoppeld is.' }); podKnop(); $('ptitel').focus({ preventScroll: true });
 }

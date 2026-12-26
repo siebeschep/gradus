@@ -20,6 +20,13 @@ const aanraak = () => matchMedia('(pointer:coarse)').matches;
 let detail = false, lijstStand = 0; // op gsm: lijst of inhoud
 // Standaard de periode waarin je nu zit (volgens de semesterdata van jezelf, je school of de beheerder).
 const huidigSemester = () => String(semesterOp(new Date().toLocaleDateString('sv-SE')));
+// Een open tabblad volgt de semesterwissel. Koos je zelf een andere periode, dan blijft die staan.
+let semWas = '1', dagWas = '';
+const zetHuidig = () => { periode = semWas = huidigSemester(); };
+function volgDag() {
+  const d = new Date().toLocaleDateString('sv-SE'); if (!geladen || d === dagWas) return; const eerst = !dagWas; dagWas = d; if (eerst) return;
+  const n = huidigSemester(); if (n !== semWas) { if (periode === semWas) periode = n; semWas = n; } tekenNodig = !magTekenen(); if (!tekenNodig) teken();
+}
 let scherm = 'vandaag', week = 0, weergave = 'overzicht', periode = '1', gekozenVak = '', gekozenBericht = '', gekozenMap = '', pad = [], zoek = '';
 
 // ---------- melding en fouten ----------
@@ -500,11 +507,11 @@ function semesterVelden(w) {
     if ((s1 && s2 && s2 <= s1)) return toast('Semester 2 moet na semester 1 beginnen.');
     if (!s1 !== !s2) return; // pas bewaren als beide ingevuld zijn
     const zelfde = basis && s1 === basis.start1 && s2 === basis.start2;
-    doe(async () => { await bewaarInst({ sem1: zelfde ? '' : s1, sem2: zelfde ? '' : s2 }); periode = huidigSemester(); });
+    doe(async () => { await bewaarInst({ sem1: zelfde ? '' : s1, sem2: zelfde ? '' : s2 }); zetHuidig(); });
   };
   i1.onchange = i2.onchange = bewaar;
   const uitleg = el('p', 'mut', basis ? `Ingesteld door ${basis.bron === 'school' ? 'je school' : 'Gradus'}. Pas aan als het bij jou anders is.` : 'Zonder datums loopt semester 2 van februari tot en met augustus.');
-  return [uitleg, el('div', 'tweekol', l1, l2), (inst.sem1 || inst.sem2) && !w ? knop('knop stil', () => doe(async () => { await bewaarInst({ sem1: '', sem2: '' }); periode = huidigSemester(); }), 'Terug naar standaard') : null];
+  return [uitleg, el('div', 'tweekol', l1, l2), (inst.sem1 || inst.sem2) && !w ? knop('knop stil', () => doe(async () => { await bewaarInst({ sem1: '', sem2: '' }); zetHuidig(); }), 'Terug naar standaard') : null];
 }
 function semWaarden(w) {
   const basis = semesterRegel(new Date().toLocaleDateString('sv-SE'), false, w);
@@ -789,7 +796,7 @@ async function ververs() {
     await laadKern();
     if (eerstKeer) { tekenNodig = !magTekenen(); if (!tekenNodig) teken(); }
     await rest; await koppeling;
-    if (eerstKeer) periode = huidigSemester(); // pas nu zijn de semesterdata van je school bekend
+    if (eerstKeer) zetHuidig(); // pas nu zijn de semesterdata van je school bekend
     const stand = await standVraag;
     zetLaadFout('');
     gezienStand = stand;
@@ -811,10 +818,10 @@ async function kijk() {
   } catch (_) {} // even geen verbinding: volgende keer beter
   kijkt = false;
 }
-setInterval(kijk, 15000);
+setInterval(() => { volgDag(); kijk(); }, 15000);
 // Terug in de app: eerst vragen of er iets nieuws is, enkel dan alles ophalen. Alles opnieuw laden deed de app haperen.
 let volLaad = Date.now();
-const weerHier = () => { if (!geladen || !gezienStand || Date.now() - volLaad > 6e5) { volLaad = Date.now(); return ververs(); } return kijk(); };
+const weerHier = () => { volgDag(); if (!geladen || !gezienStand || Date.now() - volLaad > 6e5) { volLaad = Date.now(); return ververs(); } return kijk(); };
 addEventListener('focus', weerHier);
 addEventListener('online', ververs);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { weerHier(); kijkVersie(); } });
