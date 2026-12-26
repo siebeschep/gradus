@@ -543,9 +543,9 @@ async function exporteer() {
 
 // ---------- account instellen (eerste keer) ----------
 // Verander deze datum enkel als de verklaring wezenlijk wijzigt: iedereen geeft dan opnieuw akkoord.
-const PRIVACY = '2026-12-26.1';
+const PRIVACY = '2026-12-26.2';
 // Wat er bij de laatste wijziging veranderde, in één zin. Samen met PRIVACY aanpassen.
-const PRIVACY_NIEUW = 'Nieuw: vul je je klas in, dan kan je bij de klasgroep van je school. Je klasgenoten in die groep zien dan je voornaam en beslissen of je erbij mag. Je kiest zelf of je dat wil.';
+const PRIVACY_NIEUW = 'Nieuw: verwijdert iemand zijn account, dan blijft zijn groep bestaan bij het lid dat er het langst in zit. Zet een eigenaar iemand uit de groep, dan onthoudt Gradus diens voornaam bij die groep. Van elke computer die je koppelt, bewaren we de naam van de browser en het systeem.';
 const privacyLink = () => Object.assign(el('a', '', 'privacyverklaring'), { href: '../privacy.html', target: '_blank' });
 const NIVEAUS = { secundair: ['Secundair', 'Punten uit Smartschool, rooster en taken'], hogeschool: ['Hogeschool', 'Studiepunten, punten op 20, 2e zit'], universiteit: ['Universiteit', 'Studiepunten, punten op 20, 2e zit'] };
 const hogerUitleg = () => [el('p', '', el('b', '', 'Gemiddelde: '), 'op 20, elk vak weegt volgens zijn studiepunten. Een 2e zit vervangt de 1e.'),
@@ -918,7 +918,7 @@ $('wwaf').onclick = () => db.auth.signOut();
 $('codeopnieuw').onclick = stuurCode;
 // Een verlopen of al gebruikte link uit de mail: de uitleg komt pas als het startscherm er staat, anders wist dat ze meteen weer.
 let linkFout = /[#&?]error(_code|_description)?=/.test(location.hash + location.search);
-if (linkFout) history.replaceState(null, '', location.pathname + (DEMO ? '?demo' : ''));
+if (linkFout) history.replaceState(null, '', location.pathname + (/[?&]error(_code|_description)?=/.test(location.search) ? '' : location.search));
 const toonLinkFout = () => { if (!linkFout) return; linkFout = false; gebruiker ? toast('Die aanmeldlink werkt niet meer. Je was al aangemeld.') : podStatus('Die link werkt niet meer. Tik op Begin en vraag een nieuwe code.', true); };
 let hadWachtwoord = false;
 // Een ander account op hetzelfde toestel mag niets zien of gebruiken van het vorige: groepen, chats, foto's, bestanden, keuzes en wat nog bewaard moest worden.

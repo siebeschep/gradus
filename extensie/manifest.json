@@ -1,7 +1,7 @@
 {
  "manifest_version": 3,
  "name": "Gradus",
- "version": "0.9.0",
+ "version": "0.10.0",
  "description": "Zet je Smartschool-punten, rooster, taken, berichten en cursussen automatisch in je Gradus-account.",
  "permissions": [
   "storage",
