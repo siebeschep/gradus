@@ -5,8 +5,10 @@ const LIG_ = '(orientation:landscape) and (pointer:coarse) and (max-height:32.5e
 const tekstMaat = () => (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16;
 let maatWas = 0; const volgMaat = () => { zetTekstmaat(); const m = tekstMaat(); if (m === maatWas) return false; const eerst = !maatWas; maatWas = m; document.documentElement.classList.toggle('groteletter', m >= 1.3); return !eerst; };
 volgMaat(); document.addEventListener('visibilitychange', () => { if (!document.hidden && volgMaat() && typeof teken === 'function' && typeof gebruiker !== 'undefined' && gebruiker) teken(); });
-// Je gsm draaien: de week in plaats van de dag, en alles op zijn nieuwe plek.
-matchMedia(LIG_).addEventListener('change', () => { if (typeof teken === 'function' && typeof gebruiker !== 'undefined' && gebruiker) requestAnimationFrame(() => teken()); });
+// Je gsm draaien of het venster smaller maken: alles op zijn nieuwe plek.
+// Een tabel past pas vanaf 1000 px. Smaller krijg je de lijst van de gsm.
+const TABEL_ = '(max-width:62.4375em),' + LIG_, tabelSmal = () => matchMedia(TABEL_).matches;
+for (const q of [LIG_, SMAL_, TABEL_]) matchMedia(q).addEventListener('change', () => { if (typeof teken === 'function' && typeof gebruiker !== 'undefined' && gebruiker) requestAnimationFrame(() => typeof magTekenen !== 'function' || magTekenen() ? teken() : 0); });
 // Beweging: shared element, rollende cijfers en de opslaan-knop die van vorm verandert.
 // Wordt vóór app.js geladen: hier staan enkel functies en luisteraars.
 // Koos je zelf iets bij Uitzicht ('vol' of 'rustig'), dan telt dat. Anders volgt Gradus de instelling "minder beweging" van je toestel.
