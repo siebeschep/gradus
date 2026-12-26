@@ -663,7 +663,7 @@ const skelet = () => skeletVan(scherm);
 let laatAf = false, laatNodig = false;
 const tekenKopKaal = () => { $('titel').textContent = SCHERMEN[scherm].titel; $('kopsub').hidden = $('koponder').hidden = true; $('acties').replaceChildren(); };
 function teken() {
-  vergeet();
+  vergeet(); if (geladen) voorTeken();
   if (!geladen) { // nog niets binnen: geen lege cijfers tonen
     menu(); tekenKop(); $('acties').replaceChildren(); $('wwmelding').hidden = true; $('koponder').hidden = false; $('koponder').replaceChildren(el('div', 'laadpaneel'));
     $('scherm').replaceChildren(skelet()); getekend = null; $('bel').hidden = true; return;
@@ -683,7 +683,7 @@ function teken() {
   tekenInhoud();
   tekenBel(); kleineTitel(); tekenPlus();
   tekenOnderhoud();
-  loopTimer(); queueMicrotask(toetsVraag);
+  loopTimer(); naTeken(); queueMicrotask(toetsVraag);
   // Knoppen die zichzelf hertekenen (pijlen, + en −) houden de aandacht.
   if (blijf && !document.querySelector('dialog[open]')) document.querySelector(`[data-blijf="${CSS.escape(blijf)}"]`)?.focus({ preventScroll: true });
 }
@@ -862,6 +862,7 @@ let hadWachtwoord = false;
 // Een ander account op hetzelfde toestel mag niets zien of gebruiken van het vorige: groepen, chats, foto's, bestanden, keuzes en wat nog bewaard moest worden.
 let accountVan = null;
 function wisAccount() {
+  wisStapel();
   vergeetStand(); kijkt = null; uitKopie = false; wisKopie(); toetsVraagOpen?.remove(); toetsVraagOpen = null;
   db.removeAllChannels(); for (const t of [standTijd, leerTijd]) clearTimeout(t); leerTijd = null; leerWacht.clear(); instRij.zet({}, true); instBasis = {};
   gr = { geladen: false, lijst: [], leden: {}, namen: {}, open: null, berichten: [], kanaal: null, ik: null }; grPlan = { g: null, taken: [], voorstellen: [], links: [], klaar: false }; grAgendaItems = []; grUrls = {}; for (const k in grPlannen) delete grPlannen[k]; grBeelden.clear(); samenBezig = null; standWacht = {}; samenWas = ''; samenPaneel = 'plan'; samenToon = 'alles';
@@ -886,7 +887,7 @@ db.auth.onAuthStateChange((_, sessie) => setTimeout(async () => {
   // Een account heeft altijd een wachtwoord: eerst dat kiezen, dan pas de app.
   if (gebruiker && !BEKIJK && !viaWachtwoord && (nieuwWw || !heeftWachtwoord())) { wachtOpWw = true; $('app').hidden = true; toonLoginStap(4, true); return; }
   const vanAanmelden = podAan(); $('app').hidden = !gebruiker; if (!gebruiker) { wizard = null; toonLoginStap(beginZelf ? 1 : 0); beginZelf = false; demoKlaar(); } toonLinkFout();
-  if (!gebruiker) { vergeetStand(); uitKopie = false; wisKopie(); viaWachtwoord = wachtOpWw = nieuwWw = false; notis = []; volgPush(); $('bel').hidden = true; activiteit = []; notities = []; schakel = []; onderhoud = { aan: false, tekst: '' }; timerGeheugen = undefined; $('timerpil').hidden = $('onderhoud').hidden = true; meldingen = []; beheerder = false; scholen = null; geladen = false; rijen = []; inst = { methode: 'punten', aandeel: 40, pw: {}, thema: '' }; gekoppeld = null; koppelingen = []; laatstOpgehaald = null; $('venster').close(); return; }
+  if (!gebruiker) { wisStapel(); vergeetStand(); uitKopie = false; wisKopie(); viaWachtwoord = wachtOpWw = nieuwWw = false; notis = []; volgPush(); $('bel').hidden = true; activiteit = []; notities = []; schakel = []; onderhoud = { aan: false, tekst: '' }; timerGeheugen = undefined; $('timerpil').hidden = $('onderhoud').hidden = true; meldingen = []; beheerder = false; scholen = null; geladen = false; rijen = []; inst = { methode: 'punten', aandeel: 40, pw: {}, thema: '' }; gekoppeld = null; koppelingen = []; laatstOpgehaald = null; $('venster').close(); return; }
   const kopie_ = uitKopie && !standVers; if (gebruiker.id === vorige && !wachtOpWw && !(kopie_ && !kopieGezien)) { if (hadWachtwoord !== heeftWachtwoord()) { hadWachtwoord = heeftWachtwoord(); teken(); } return; }
   if (kopie_) kopieGezien = true; hadWachtwoord = heeftWachtwoord(); wachtOpWw = false;
   // Het aanmeldscherm blijft staan tot je gegevens er zijn en vloeit dan over in Vandaag, of in de eerste instelling.

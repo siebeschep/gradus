@@ -112,7 +112,7 @@ let startMelding = ['melding', 'scherm'].some(k => new URLSearchParams(location.
 function volgStartMelding() {
   if (!startMelding || !geladen) return;
   const p = startMelding; startMelding = null;
-  history.replaceState(null, '', location.pathname);
+  history.replaceState(history.state, '', location.pathname);
   openScherm(p.get('scherm'), p.get('melding'));
 }
 

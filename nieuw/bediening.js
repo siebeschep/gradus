@@ -348,6 +348,7 @@ const n_open = () => !!document.querySelector('.rijacties'); // een punt staat o
   document.addEventListener('touchstart', e => {
     s = null; const n = e.target;
     if (!smal() || e.touches.length !== 1 || !n.closest?.('#scherm') || document.querySelector('dialog[open]') || pop || n.closest('input,textarea,select,.ptaak,.kaart.taak') || schuift(n)) return;
+    if (e.touches[0].clientX < 24 || e.touches[0].clientX > innerWidth - 24) return; // de rand is van de gsm zelf: terug en vooruit
     const t = terug(); if (!t && n.closest('.dagvlak,.agenda-vlak,.dagkeuze,.chat,.gvlak')) return;
     s = { x: e.touches[0].clientX, y: e.touches[0].clientY, dx: 0, t, rij: !!n.closest('.toets') };
   }, { passive: true });

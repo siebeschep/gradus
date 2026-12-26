@@ -260,7 +260,7 @@ function toonInfo(o) {
   const d = $('venster'); delete d.dataset.uitleg; delete d.dataset.haal;
   const buren = ladeBuren(o.sleutel), pijl = (t, naar, naam) => { const k = knop('detailknop ladeknop', () => naar && naar._open(), ikoon(t)); k.setAttribute('aria-label', naam); k.dataset.stap = naam; k.disabled = !naar; return k; };
   d.replaceChildren(el('div', 'detail', ...detailDelen(o, () => d.close(), buren ? [pijl('M6 15l6-6 6 6', buren.vorige, 'Vorige'), pijl('M6 9l6 6 6-6', buren.volgende, 'Volgende')] : [])));
-  toonDialoog(d, true); d.scrollTop = 0; merkOpen(o.sleutel);
+  d._sleutel = o.sleutel; toonDialoog(d, true); d.scrollTop = 0; merkOpen(o.sleutel);
 }
 const detailVenster = (titel, kleur, onder, gegevens, extra, knoppen, sleutel, vak) => toonInfo({ titel, kleur, onder, gegevens, extra, knoppen, sleutel, vak });
 const sluitDetail = () => { if ($('venster').open) $('venster').close(); };
