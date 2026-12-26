@@ -1046,4 +1046,4 @@ dialog.bevestig{width:min(400px,calc(100vw - 32px));max-width:none;padding:var(-
 .deelknop::after{content:"";position:absolute;inset:-4px 0}.deelknop .ikoon{width:16px;height:16px;stroke-width:3}.deelknoppen{gap:var(--s8);align-items:center}
 /* op een donker of gekleurd vlak is de knop wit */
 :is(.doelblok,.vakband,.nupaneel,.puntvlak) .deelknop{background:#fff;color:var(--inkt)}
-@container (max-width:140px){.wtegel>b.lang_{display:block;white-space:nowrap;hyphens:none;-webkit-hyphens:none;text-overflow:ellipsis;font-size:var(--t15);letter-spacing:-.04em}}@container (max-width:120px){.wtegel>b.lang_{font-size:var(--t13)}}
+@container (max-width:150px){.wtegel>b.lang_{display:block;white-space:nowrap;hyphens:none;-webkit-hyphens:none;text-overflow:ellipsis;font-size:var(--t15);letter-spacing:-.04em}}@container (max-width:120px){.wtegel>b.lang_{font-size:var(--t13)}}
