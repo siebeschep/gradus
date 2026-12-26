@@ -1005,3 +1005,4 @@ dialog.bevestig{width:min(400px,calc(100vw - 32px));max-width:none;padding:var(-
 /* smalle gsm: alles past nog, met dezelfde maten */
 @media (max-width:374px){#menu{padding:var(--s4)}#menu button,#menu .schuifbalk{border-radius:calc(var(--h28) - var(--s4))}#menu button{letter-spacing:-.04em}#kopsub,#koponder .seg button{font-size:var(--t13)}}
 :is(.lestegel,.rijtekst,.regelrij) b{overflow-wrap:break-word;-webkit-hyphens:auto;hyphens:auto;hyphenate-limit-chars:8 4 4}
+@media (max-width:374px){:is(.lestegel,.dagtegelkop){gap:var(--s8);padding-left:var(--s8);padding-right:var(--s8)}:is(.lestegel,.dagtegelkop) .groei b{font-size:var(--t15);letter-spacing:-.04em}}
