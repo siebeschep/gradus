@@ -107,7 +107,7 @@ navigator.serviceWorker?.addEventListener('message', async e => {
   await laadNotis(); openScherm(e.data.scherm, e.data.id);
 });
 // Geopend vanuit een melding terwijl Gradus dicht was.
-let startMelding = new URLSearchParams(location.search).has('melding') ? new URLSearchParams(location.search) : null;
+let startMelding = ['melding', 'scherm'].some(k => new URLSearchParams(location.search).has(k)) ? new URLSearchParams(location.search) : null;
 function volgStartMelding() {
   if (!startMelding || !geladen) return;
   const p = startMelding; startMelding = null;

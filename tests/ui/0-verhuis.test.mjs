@@ -1,0 +1,16 @@
+// Stap 0: de hoofdmap stuurt door, en niets wat de app, de beheerapp of privacy.html nodig heeft ontbreekt.
+import test, { before, after } from 'node:test'; import assert from 'node:assert/strict'; import { bouw } from '../hulp/nep.mjs'; import { browser, open, akkoord, GSM, LAPTOP, APP } from '../hulp/scherm.mjs';
+let N, b, ik, baas, sch;
+before(async () => { N = await bouw(); b = await browser(); sch = (await N.sql("select id from scholen where afkorting='KvRi'"))[0].id; ik = await N.gebruiker('lotte@test.be', { school: sch, klas: '5A' }, { akkoord }); baas = await N.gebruiker('baas@test.be', { school: sch }, { akkoord, beheerder: true });
+  await N.koppel(ik).then(s => N.rpc(null, 'gradus_sync', { p_sleutel: s, p_soort: 'punt', p_items: [{ id: 'p1', bron: { titel: 'Toets', vak: 'Wiskunde', score: '7/10', onderdeel: 'DW', datum: '2026-12-10T00:00:00+01:00', periode: 'Semester 1' } }] })); });
+after(async () => { await b.close(); await N.stop(); });
+for (const [naam, toestel] of [['gsm', GSM], ['laptop', LAPTOP]]) {
+  test(`${naam}: /gradus/ komt uit bij de app en je blijft aangemeld`, async () => { const s = await open(b, N, { toestel, wie: ik, pad: '/' }); assert.equal(new URL(s.pg.url()).pathname, '/gradus/nieuw/'); assert.equal(await s.pg.evaluate('!!gebruiker && geladen && !document.getElementById("app").hidden'), true); assert.deepEqual(s.ontbreekt, []); assert.deepEqual(s.fouten, []); await s.sluit(); });
+  test(`${naam}: ?scherm=punten opent de punten`, async () => { const s = await open(b, N, { toestel, wie: ik, pad: '/?scherm=punten' }); assert.equal(await s.pg.evaluate('scherm'), 'punten'); await s.sluit(); });
+}
+test('een link uit een mail behoudt alles achter #', async () => { const s = await open(b, N, { pad: '/?x=1#error=access_denied&error_description=Email+link+is+invalid' }); const u = new URL(s.pg.url()); assert.equal(u.pathname + u.search, '/gradus/nieuw/?x=1'); await s.sluit();
+  const h = N.sessie(ik, 'lotte@test.be'), t = await open(b, N, { pad: `/#access_token=${h.access_token}&refresh_token=${h.refresh_token}&expires_in=3600&token_type=bearer&type=magiclink` }); assert.equal(await t.pg.evaluate('gebruiker?.id'), ik); await t.sluit(); });
+test('privacyverklaring staat en gebruikt niets dat weg is', async () => { const s = await open(b, N, { pad: '/privacy.html' }); assert.match(await s.pg.innerText('body'), /Welke gegevens/); assert.deepEqual(s.ontbreekt, []); assert.equal(await s.pg.getAttribute('.terug', 'href'), 'nieuw/'); await s.sluit(); });
+test('beheerapp laadt en kan meekijken', async () => { const s = await open(b, N, { wie: baas, pad: '/beheer/' }); assert.deepEqual(s.ontbreekt, []); assert.deepEqual(s.fouten, []); assert.equal(await s.pg.evaluate('gebruikers.length'), 2); await s.sluit();
+  const k = await open(b, N, { wie: baas, pad: '/nieuw/index.html?bekijk=' + ik }); assert.equal(await k.pg.evaluate('lijst("punt").length'), 1); assert.deepEqual(k.ontbreekt, []); await k.sluit(); });
+test('formules (katex) laden', async () => { const s = await open(b, N, { wie: ik }); for (const f of ['../katex/katex.min.js', '../katex/katex.min.css', '../sw.js', '../icoon192.png', '../icoon48.png', '../versie.json']) assert.equal(await s.pg.evaluate(f => fetch(f).then(r => r.status), f), 200, f); await s.sluit(); });

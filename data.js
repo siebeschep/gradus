@@ -36,25 +36,22 @@ const zonder = o => o && Object.fromEntries(Object.entries(o).filter(([k]) => !I
 let vakRegels = []; // andere vaknamen van de beheerder
 const wieBenIk = () => ({ id: BEKIJK || gebruiker?.id, school: inst.school, niveau: inst.niveau });
 const waardeVers = (r, wie) => ({ ...vakInItem(vakRegels, r.soort, r, { ...r.bron, ...r.eigen }, wie), id: r.id, rij: r, toegevoegd: r.bijgewerkt || null });
-// Snel (nieuwe app): een item wordt pas opnieuw opgebouwd als er iets aan veranderd is, en binnen één tekening
-// wordt elke lijst maar één keer gemaakt. De oude app zet SNEL niet aan en werkt zoals voorheen.
+// Een item wordt pas opnieuw opgebouwd als er iets aan veranderd is, en binnen één tekening wordt elke lijst maar één keer gemaakt.
 const rijGeheugen = new WeakMap(); let tikGeheugen = null;
 const vergeet = () => { tikGeheugen = null; };
 function perTik(sleutel, maak) {
-  if (!globalThis.SNEL) return maak();
   if (!tikGeheugen) { tikGeheugen = new Map(); queueMicrotask(vergeet); }
   const g = tikGeheugen; if (g.has(sleutel)) return g.get(sleutel);
   const w = maak(); g.set(sleutel, w); return w;
 }
 function waarde(r) {
-  if (!globalThis.SNEL) return waardeVers(r, wieBenIk());
   const wie = perTik('wie', wieBenIk), o = rijGeheugen.get(r);
   if (o && o.b === r.bron && o.e === r.eigen && o.t === r.bijgewerkt && o.v === vakRegels && o.id === wie.id && o.s === wie.school && o.n === wie.niveau) return o.uit;
   const uit = waardeVers(r, wie); rijGeheugen.set(r, { b: r.bron, e: r.eigen, t: r.bijgewerkt, v: vakRegels, id: wie.id, s: wie.school, n: wie.niveau, uit }); return uit;
 }
 const haalVakRegels = async () => { const v = await db.from('vaknamen').select('id,van,sleutel,naar,bereik,doel'); if (!v.error && Array.isArray(v.data)) vakRegels = v.data; };
 const lijstVers = soort => [...rijen.filter(r => r.soort === soort && !r.verwijderd).map(waarde), ...(soort === 'agenda' ? grAgendaItems : [])];
-const lijst = soort => globalThis.SNEL ? perTik('l|' + soort, () => lijstVers(soort)).slice() : lijstVers(soort); // altijd een eigen kopie: wie hem sorteert, stoort niemand
+const lijst = soort => perTik('l|' + soort, () => lijstVers(soort)).slice(); // altijd een eigen kopie: wie hem sorteert, stoort niemand
 const fout = e => { if (e) throw new Error(e.message); };
 // Na herladen (bv. bij terugkeren naar het tabblad) zijn de rijen nieuw: altijd de huidige nemen.
 const actueel = r => r && (rijen.find(x => x.soort === r.soort && x.id === r.id) || r);

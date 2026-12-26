@@ -1,0 +1,10 @@
+{
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "stempel": "python3 stempel.py",
+    "test": "node --test --test-concurrency=1 tests/*.test.mjs",
+    "test:ui": "node --test --test-concurrency=1 tests/ui/*.test.mjs"
+  },
+  "devDependencies": { "jsdom": "^26.0.0", "pg": "^8.13.0", "playwright": "1.63.0" }
+}
