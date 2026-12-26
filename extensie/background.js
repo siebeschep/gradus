@@ -29,7 +29,7 @@ async function ophalen(volledig) {
       // De pdf-lezer (groot) laden we enkel wanneer er rapporten opgehaald worden.
       if (volledig) {
         const [c] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: () => typeof pdfjsLib }).catch(() => [{}]);
-        if (c?.result === 'undefined') await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['pdf.min.js', 'pdf.worker.min.js'] }).catch(() => {});
+        if (c?.result === 'undefined') await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['pdflezer.js'] }).catch(() => {});
       }
       try { await chrome.tabs.sendMessage(tab.id, { type: 'haal', opdracht }); }
       catch (_) { // tabblad stond al open voor de extensie geladen werd

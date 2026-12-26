@@ -3,8 +3,16 @@
   "type": "commonjs",
   "scripts": {
     "stempel": "python3 stempel.py",
+    "pdflezer": "node extensie/bouw-pdflezer.mjs",
     "test": "node --test --test-concurrency=1 tests/*.test.mjs",
     "test:ui": "node --test --test-concurrency=1 tests/ui/*.test.mjs"
   },
-  "devDependencies": { "jsdom": "^26.0.0", "pg": "^8.13.0", "playwright": "1.63.0" }
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "jsdom": "^26.0.0",
+    "katex": "^0.19.2",
+    "pdfjs-dist": "^6.5.438",
+    "pg": "^8.13.0",
+    "playwright": "1.63.0"
+  }
 }

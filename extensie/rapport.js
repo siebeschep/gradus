@@ -69,8 +69,7 @@ function leesRapportItems(paginas) {
 }
 // Leest de pdf met pdf.js (staat al geladen als globalThis.pdfjsLib).
 async function leesRapportPdf(bytes) {
-  pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdf.worker.min.js';
-  const doc = await pdfjsLib.getDocument({ data: bytes, isEvalSupported: false, useSystemFonts: false, disableFontFace: true }).promise;
+  const doc = await pdfjsLib.getDocument({ data: bytes, verbosity: 0, useSystemFonts: false, disableFontFace: true }).promise;
   const paginas = [];
   for (let p = 1; p <= doc.numPages; p++) {
     const tc = await (await doc.getPage(p)).getTextContent();
