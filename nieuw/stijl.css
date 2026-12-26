@@ -1039,3 +1039,11 @@ dialog.bevestig{width:min(400px,calc(100vw - 32px));max-width:none;padding:var(-
  :root:not(.zijopen) #wieknop .teller{position:absolute;right:2px;top:0}
  :root:not(.zijopen) #sync{justify-content:center;width:56px;padding:0}
 }
+@media (min-width:1000px) and (max-width:1239px){.vakband .groei b{font-size:var(--t20)}}
+/* ---------- 18: een knop naast een titel lijkt op een knop ---------- */
+.deelkop{align-items:center;min-height:var(--k36)}.doelblok .deelkop{align-items:center}
+.deelknop,.deel>.deelknop,.detaillijf .deelknop,.pgtoets .deelknop,.pgwis,.deelkop>.deelknoppen .deelknop{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:var(--s4);min-height:var(--k36);padding:0 var(--s12);border-radius:var(--h12);background:var(--vlak);color:var(--tekst);font-size:var(--t15);font-weight:800}
+.deelknop::after{content:"";position:absolute;inset:-4px 0}.deelknop .ikoon{width:16px;height:16px;stroke-width:3}.deelknoppen{gap:var(--s8);align-items:center}
+/* op een donker of gekleurd vlak is de knop wit */
+:is(.doelblok,.vakband,.nupaneel,.puntvlak) .deelknop{background:#fff;color:var(--inkt)}
+@container (max-width:140px){.wtegel>b.lang_{display:block;white-space:nowrap;hyphens:none;-webkit-hyphens:none;text-overflow:ellipsis;font-size:var(--t15);letter-spacing:-.04em}}@container (max-width:120px){.wtegel>b.lang_{font-size:var(--t13)}}

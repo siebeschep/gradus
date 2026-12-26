@@ -66,7 +66,7 @@ let tip = null, tipTijd;
 function tipWeg() { clearTimeout(tipTijd); tip?.remove(); tip = null; }
 function tipTekst(n) {
   const zij_ = n.closest?.('aside') && balkSmal() && n.closest('button'); // smalle zijbalk: de naam naast het icoon
-  if (zij_ && !zij_.getAttribute('aria-label')) { const s = zij_.querySelector('.groei') || zij_.querySelector('span:not(.teller,.vt,.wie)'); return [zij_, (s || { textContent: [...zij_.childNodes].filter(x => x.nodeType === 3).map(x => x.data).join('') }).textContent.trim()]; }
+  if (zij_) { const s = zij_.querySelector('.groei') || zij_.querySelector('span:not(.teller,.vt,.wie)'); return [zij_, (s || { textContent: [...zij_.childNodes].filter(x => x.nodeType === 3).map(x => x.data).join('') }).textContent.trim() || zij_.getAttribute('aria-label')]; }
   for (let x = n, i = 0; x && x.nodeType === 1 && i < 4; x = x.parentElement, i++) {
     if (x.title) { if (!x.textContent.trim() && !x.getAttribute('aria-label')) x.setAttribute('aria-label', x.title); x.dataset.tip = x.title; x.removeAttribute('title'); }
     if (x.dataset.tip && x.dataset.tip !== x.textContent.trim()) return [x, x.dataset.tip];

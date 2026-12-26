@@ -79,7 +79,7 @@ function vandaagKop() {
 
 // ---------- rijen ----------
 const deel = (titel, rechts, ...inhoud) => { const n = el('section', 'deel', el('div', 'deelkop', el('h3', '', titel), typeof rechts === 'string' ? el('span', '', rechts) : rechts), ...inhoud); return n; };
-const deelKnop = (tekst, actie) => knop('deelknop', actie, tekst);
+const deelKnop = (tekst, actie) => knop('deelknop', actie, tekst, tekst === 'Alles' ? ikoon('M9 6l6 6-6 6') : null);
 function lesTegel(b) {
   const toets = isToetsBlok(b), k = knop('lestegel' + (toets ? ' toets_' : ''), () => detailLes(b), b.les.vak ? vakTegel(b.les.vak, false) : icoonTegel('kalender'),
     el('span', 'groei', el('b', '', toets && b.les.vak ? kortVak(b.les.vak) : naamBlok(b)), infoBlok(b) ? el('span', 'knip', infoBlok(b)) : null), toets ? el('span', 'merkje', b.examen ? 'Examen' : 'Toets') : null, el('span', 'tijden', el('b', '', klok(b.van)), klok(b.tot)));
