@@ -861,7 +861,7 @@ const meldAan = async e => {
 };
 // Een account maak je met een code uit je e-mail. Vergat je je wachtwoord, dan kies je na de code een nieuw.
 async function stuurCode() {
-  if (!mailGoed()) { podStatus('Vul eerst je e-mailadres in.', true); schud($('email')); if (muis()) $('email').focus(); return; }
+  if (!mailGoed()) { podStatus('Vul eerst je e-mailadres in.', true); schud($('email')); $('email').setAttribute('aria-invalid', 'true'); $('email').setAttribute('aria-describedby', 'loginstatus'); $('email').addEventListener('input', function klopt() { if (!mailGoed()) return; for (const a of ['aria-invalid', 'aria-describedby']) this.removeAttribute(a); podStatus(''); this.removeEventListener('input', klopt); }); if (muis()) $('email').focus(); return; }
   // De mail versturen duurt enkele seconden: het volgende scherm staat er intussen al.
   const van = loginStap; if (van !== 3) { codeVan = van; $('code').value = demoMail() ? $('code').value : ''; toonLoginStap(3, true); } if (demoMail()) return; podStatus('Code versturen…');
   const { error } = await db.auth.signInWithOtp({ email: $('email').value.trim(), options: { emailRedirectTo: location.origin + location.pathname, shouldCreateUser: true } });

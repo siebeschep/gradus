@@ -167,7 +167,7 @@ function toonVeldFout(i, tekst) {
   if (!al) vak === i ? i.after(f) : vak.append(f);
   i.setAttribute('aria-invalid', 'true'); i.setAttribute('aria-describedby', f.id);
 }
-document.addEventListener('input', e => { const i = e.target; if (!i.validity) return; i.dataset.aan = '1'; if (i.getAttribute('aria-invalid')) toonVeldFout(i, ''); }, true); // typ je verder, dan verdwijnt de fout; pas als je het veld verlaat kijken we opnieuw
+document.addEventListener('input', e => { const i = e.target; if (!i.validity) return; i.dataset.aan = '1'; if (i.getAttribute('aria-invalid') && !i.closest('.nfveld')) toonVeldFout(i, i.dataset.eigenfout ? '' : foutTekst(i)); }, true); // zodra het klopt, verdwijnt de fout
 document.addEventListener('focusout', e => { const i = e.target; if (i.matches?.('form input, form textarea') && i.dataset.aan && !i.closest('.chatvorm')) toonVeldFout(i, foutTekst(i)); });
 let eersteFout = null;
 document.addEventListener('invalid', e => {

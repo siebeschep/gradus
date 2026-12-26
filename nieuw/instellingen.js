@@ -236,7 +236,7 @@ function periodeVenster(p) {
   const zet = nieuw => doe(async () => { const rest = (inst.examen?.periodes || []).filter(x => x.sleutel !== (p?.sleutel ?? nieuw?.sleutel)); await bewaarExamen({ periodes: nieuw ? [...rest, nieuw] : rest }); delete d.dataset.vuil; d.close(); });
   const N = nfVeld('Naam', nfTekst(naam, { maxLength: 60 }, w => { naam = w; })), T = datumRij('Laatste dag', '', tot, x => { tot = x; T.nfGoed?.(); }), V = datumRij('Eerste dag', '', van, x => { van = x; if (tot < van) { tot = van; T.zet(tot); } });
   vormVenster({ kleur: '#FF9E8A', titel: p ? 'Examenperiode' : 'Nieuwe periode', sub: p?.beheer ? 'Ingesteld door je school' : p?.auto ? 'Uit Smartschool' : 'Van jezelf', inhoud: [N, el('div', 'ilijst', V, T), nfSchakel('Gebruik deze periode', 'Zet uit als je geen examens hebt', mee, v => { mee = v; })],
-    verwijder: p && !p.auto ? () => zet(null) : null, opslaan: () => !naam.trim() ? nfFout(N, 'Geef een naam.') : tot < van ? nfFout(T, 'De laatste dag ligt voor de eerste.') : zet({ sleutel: p?.sleutel || 'eigen-' + crypto.randomUUID(), naam: naam.trim(), van: dagSleutel(van), tot: dagSleutel(tot), uit: !mee, auto: !!p?.auto, beheer: !!p?.beheer }) });
+    verwijder: p && !p.auto ? () => zet(null) : null, opslaan: () => !nfKlopt([N, () => naam.trim() ? '' : 'Geef een naam.'], [T, () => tot < van ? 'De laatste dag ligt voor de eerste.' : '']) ? false : zet({ sleutel: p?.sleutel || 'eigen-' + crypto.randomUUID(), naam: naam.trim(), van: dagSleutel(van), tot: dagSleutel(tot), uit: !mee, auto: !!p?.auto, beheer: !!p?.beheer }) });
 }
 
 // De verdeling tussen dagelijks werk en proefwerken: slepen volgt je vinger vloeiend, het getal gaat per 5 en bij loslaten schuift de grens op zijn plaats.

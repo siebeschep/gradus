@@ -22,11 +22,22 @@ function nfSchakel(naam, sub, aan_, zet) {
   const s = el('small', '', sub || ''), k = knop('gschakel nfschakel', () => { const v = k.getAttribute('aria-checked') !== 'true'; k.setAttribute('aria-checked', v); zet(v); }, el('span', 'groei', el('span', '', naam), s), el('i', 'schuifje'));
   k.setAttribute('role', 'switch'); k.setAttribute('aria-checked', !!aan_); s.hidden = !sub; k.zegt = t => { s.textContent = t || ''; s.hidden = !t; }; return k;
 }
-// Een fout staat bij het veld zelf en verdwijnt zodra je het aanpast.
-function nfFout(veld, tekst) {
-  veld.querySelector('.nfmis')?.remove(); const n = el('small', 'nfmis', tekst); n.setAttribute('role', 'alert'); veld.append(n); veld.classList.add('mis_');
-  veld.nfGoed = () => { n.remove(); veld.classList.remove('mis_'); }; veld.scrollIntoView({ block: 'nearest', behavior: rustig() ? 'auto' : 'smooth' }); schud(veld); const i = veld.querySelector('input,textarea'); if (i && muis()) i.focus({ preventScroll: true }); return false;
+// 26: een fout staat bij het veld zelf. kijk = geeft de fout, of '' als het klopt: zodra dat zo is, verdwijnt ze.
+let nfFoutNr = 0;
+function nfMerk(veld, tekst, kijk, welk) {
+  const l = [...veld.querySelectorAll('input:not([type=checkbox]),textarea,select')], doel = welk ? welk(l) : l.length ? l : [veld]; let n = [...veld.children].find(x => x.classList.contains('nfmis'));
+  if (!n) { n = el('small', 'nfmis'); n.id = 'nfmis' + ++nfFoutNr; veld.append(n); } n.textContent = tekst; veld.classList.add('mis_'); if (!l.length) veld.setAttribute('role', 'group');
+  for (const i of doel) { i.setAttribute('aria-invalid', 'true'); i.setAttribute('aria-describedby', n.id); }
+  const weg = () => { n.remove(); veld.classList.remove('mis_'); veld.nfGoed = null; for (const i of doel) { i.removeAttribute('aria-invalid'); i.removeAttribute('aria-describedby'); } };
+  veld.nfGoed = kijk ? () => queueMicrotask(() => { if (!n.isConnected) return; const t = kijk(); if (t) n.textContent = t; else weg(); }) : weg;
 }
+// Toont alle fouten tegelijk en gaat naar de eerste. Klopt alles, dan is het antwoord ja.
+function nfKlopt(...regels) {
+  const mis = regels.filter(Boolean).map(([veld, kijk, welk]) => [veld, kijk(), kijk, welk]).filter(x => x[0] && x[1]).sort((a, b) => a[0].compareDocumentPosition(b[0]) & 4 ? -1 : 1); for (const [veld] of regels.filter(Boolean)) if (veld && !mis.some(x => x[0] === veld)) veld.nfGoed?.();
+  if (!mis.length) return true; mis.forEach(x => nfMerk(...x)); const veld = mis[0][0], n = veld.querySelector('.nfmis'); n.setAttribute('role', 'alert'); veld.scrollIntoView({ block: 'nearest', behavior: rustig() ? 'auto' : 'smooth' }); mis.forEach(x => schud(x[0]));
+  const i = veld.querySelector('input,textarea') || veld.querySelector('button'); if (i && muis()) i.focus({ preventScroll: true }); return false;
+}
+const nfFout = (veld, tekst, kijk) => { nfMerk(veld, tekst, kijk); return nfKlopt([veld, () => tekst]) || false; };
 // Een maand om een dag in te kiezen.
 function nfKalender({ dag, min, merk = () => '', kies }) {
   let m = new Date(dag || min || new Date()); m = new Date(m.getFullYear(), m.getMonth(), 1); const v = el('div', 'nfkal'), nu = dag0(new Date());
@@ -90,7 +101,7 @@ function vormVenster(o) {
   const bewaar = el('button', 'knop', o.bewaar || 'Opslaan'), fout_ = el('div', 'nffout'), weg = knop('knop stil nfannuleer', () => sluitRustig(d), o.sluitTekst || 'Annuleer'), rood = o.verwijder ? knop('knop stil rood', o.verwijder, o.verwijderTekst || 'Verwijder') : null;
   const f = el('form', 'nf' + (tabs ? '' : ' zondertabs') + (o.klein ? ' klein_' : ''), kop, lijf, el('div', 'nfonder', o.balk || null, fout_, el('div', 'nfknoppen' + (o.opslaan ? '' : ' enkel_'), rood, weg, o.opslaan ? bewaar : null))); f.noValidate = true; kop.style.background = kleur; kop.style.color = tekstOp(kleur);
   const zetTab = () => { if (!tabs) return; for (const k of tabs.querySelectorAll('button')) k.setAttribute('aria-pressed', k.dataset.id === nu); const a = tabs.querySelector('[aria-pressed=true]'); if (a) Object.assign(schuif.style, { width: a.offsetWidth + 'px', height: a.offsetHeight + 'px', transform: `translate(${a.offsetLeft}px,${a.offsetTop}px)` }); };
-  let bezig = false; f.onsubmit = e => { e.preventDefault(); if (bezig || !o.opslaan) return; fout_.replaceChildren(); const doe_ = o.opslaan(); if (!doe_) return knopTerug(); bezig = true; Promise.resolve(doe_).finally(() => { bezig = false; }); };
+  for (const wat of ['input', 'click']) f.addEventListener(wat, () => f.querySelectorAll('.nfveld.mis_').forEach(v => v.nfGoed?.())); let bezig = false; f.onsubmit = e => { e.preventDefault(); if (bezig || !o.opslaan) return; fout_.replaceChildren(); const doe_ = o.opslaan(); if (!doe_) return knopTerug(); bezig = true; Promise.resolve(doe_).finally(() => { bezig = false; }); };
   // Een ander tabblad: de nieuwe kleur vloeit open vanaf je vinger, de velden wisselen zacht.
   f.wissel = (n, inhoud) => {
     const was = kleur, ord = o.tabs.map(t => t[0]), kant = Math.sign(ord.indexOf(n.tab) - ord.indexOf(nu)); nu = n.tab; kleur = n.kleur; titel.textContent = n.titel; titel.className = tk(n.titel); zetTab(); lijf.replaceChildren(...inhoud); lijf.scrollTop = 0; fout_.replaceChildren(); nfRand = smal() ? kleur : null; balkKleur();
@@ -191,17 +202,19 @@ function toevoegen(soort, item, start = {}) {
   function velden() {
     const tekst = st.tekst.trim();
     if (st.tab === 'punt') {
-      if (!st.vak) return nfFout(V.vak, 'Kies eerst een vak.'); if (st.sFout || st.maxFout) return nfFout(V.score, 'Typ een getal, bv. 14,5.'); if (st.s === null) return nfFout(V.score, 'Vul je punt in.'); const max = st.max ?? 20; if (!max) return nfFout(V.score, 'Vul in op hoeveel de toets staat.');
+      if (!nfKlopt([V.vak, () => st.vak ? '' : 'Kies eerst een vak.'], [V.score, () => st.sFout || st.maxFout ? 'Typ een getal, bv. 14,5.' : st.s === null ? 'Vul je punt in.' : (st.max ?? 20) ? '' : 'Vul in op hoeveel de toets staat.', l => [l[st.s === null || st.sFout ? 0 : 1]]])) return false; const max = st.max ?? 20;
       if (st.s > max && !magHoger(max)) return false;
       return { titel: tekst || (st.pw ? 'Proefwerk' : 'Toets'), vak: st.vak, score: `${cijf(st.s)}/${cijf(max)}`, datum: dagSleutel(st.datum), onderdeel: st.onderdeel || (st.pw ? 'PW' : 'DW'), periode: st.periode.trim(), leerkracht: st.leerkracht.trim(), feedback: st.feedback.trim(), formatief: st.telt ? (r && huidig.formatief === 'nee' || herkendFormatief({ titel: tekst, feedback: st.feedback, beschrijving: huidig.beschrijving }) ? 'nee' : '') : 'ja' };
     }
-    if (st.tab === 'taak' && !tekst && !st.vak) return nfFout(V.tekst, 'Schrijf wat je moet doen of kies een vak.'); if (st.tab === 'toets' && !st.vak && !tekst) return nfFout(V.vak, 'Kies eerst een vak.');
-    if (st.tab === 'afspraak') { if (!tekst && !['vrij', 'les'].includes(st.afs) && !(st.afs === 'examen' && st.vak)) return nfFout(V.tekst, 'Schrijf wat er is.'); if (st.afs === 'les' && !st.vak) return nfFout(V.vak, 'Kies eerst een vak.'); }
-    if (!st.dag) return nfFout(V.wanneer, st.tab === 'toets' ? 'Kies een les of een dag.' : 'Kies een dag.');
+    // Alles wat ontbreekt in één keer.
+    const uurNodig = () => !!st.dag && !(st.tab === 'taak' && !st.tijdZelf) && !(st.tab === 'afspraak' && st.heleDag), T = () => st.tekst.trim();
+    const vakMis = () => st.tab === 'toets' && !st.vak && !T() || st.tab === 'afspraak' && st.afs === 'les' && !st.vak ? 'Kies eerst een vak.' : '', tekstMis = () => st.tab === 'taak' && !T() && !st.vak ? 'Schrijf wat je moet doen of kies een vak.' : st.tab === 'afspraak' && !T() && !['vrij', 'les'].includes(st.afs) && !(st.afs === 'examen' && st.vak) ? 'Schrijf wat er is.' : '';
+    const uurMis = () => { if (!uurNodig()) return ''; if (nfMin(st.van) === null) return 'Vul het beginuur in.'; const e = nfMin(st.tot) ?? nfMin(st.van) + 50; return +(st.dagTot || st.dag) === +st.dag && e < nfMin(st.van) ? 'Het einde ligt voor het begin. Kies een later einde.' : ''; }, dagMis = () => st.dag ? '' : st.tab === 'toets' ? 'Kies een les of een dag.' : 'Kies een dag.';
+    if (!nfKlopt([V.vak, vakMis], [V.tekst, tekstMis], V.tijden ? [V.wanneer, dagMis] : [V.wanneer, () => dagMis() || uurMis()], V.tijden && [V.tijden, uurMis])) return false;
     const keuze_ = st.tab === 'toets' ? 'toets' : st.tab === 'taak' ? (st.tas ? 'meebrengen' : 'taak') : st.afs, [s, type] = AGENDASOORT[keuze_]; let van, tot, heel = false, lk = st.leerkracht.trim(), lok = st.lokaal.trim();
     if (st.tab === 'taak' && !st.tijdZelf) { const b = nfLesOp(st.vak, st.dag); if (b) { van = nfOp(st.dag, klok(b.van)); tot = nfOp(st.dag, klok(b.tot)); lk ||= b.les.leerkracht || ''; } else heel = true; }
     else if (st.tab === 'afspraak' && st.heleDag) heel = true;
-    else { if (nfMin(st.van) === null) return nfFout(V.tijden || V.wanneer, 'Vul het beginuur in.'); const e = nfMin(st.tot) ?? nfMin(st.van) + 50, dt = st.dagTot || st.dag; if (+dt === +st.dag && e < nfMin(st.van)) return nfFout(V.tijden || V.wanneer, 'Het einde ligt voor het begin. Kies een later einde.'); van = nfOp(st.dag, st.van); tot = nfOp(dt, klok(e)); if (nieuw_ && st.tab === 'toets' && st.les) { lk ||= st.les.leerkracht || ''; lok ||= st.les.lokaal || ''; } }
+    else { const e = nfMin(st.tot) ?? nfMin(st.van) + 50, dt = st.dagTot || st.dag; van = nfOp(st.dag, st.van); tot = nfOp(dt, klok(e)); if (nieuw_ && st.tab === 'toets' && st.les) { lk ||= st.les.leerkracht || ''; lok ||= st.les.lokaal || ''; } }
     if (heel) { const dt = st.tab === 'afspraak' && st.dagTot && st.dagTot >= st.dag ? st.dagTot : st.dag; van = nfOp(st.dag, '00:00'); tot = nfOp(dt, '23:59'); }
     return { soort: s, type, vak: metVak() ? st.vak : '', naam: tekst, heleDag: heel, van, tot, lokaal: lok, leerkracht: lk };
   }
@@ -232,7 +245,7 @@ function nieuweTaak(g) {
   let tekst = '', wie = '', dag = null, uur_ = ''; const wieRij = el('div', 'nfwie'), T = nfVeld('Wat moet er gebeuren', nfTekst('', { maxLength: 120, placeholder: 'Bv. bronnen zoeken' }, w => { tekst = w; })), uurKlap = nfKlap(false, nfUur('Tegen hoe laat', '', w => { uur_ = w; }));
   const toon = () => wieRij.replaceChildren(...[['', 'Iedereen'], ...(gr.leden[g.id] || []).map(x => [x.user_id, x.user_id === gr.ik ? 'Ik' : gr.namen[x.user_id] || 'Lid'])].map(([u, n]) => { const k = knop('nfpersoon' + (u === wie ? ' aan' : ''), () => { wie = u; toon(); }, u ? persoon(u) : el('span', 'vt grijs rond_', teken_('praat')), el('span', '', String(n).split(' ')[0])); k.setAttribute('aria-pressed', u === wie); k.setAttribute('aria-label', n); return k; })); toon();
   nfSamen(g, { titel: 'Nieuwe taak', inhoud: [T, nfVeld('Voor wie', wieRij), nfVeld('Tegen (niet verplicht)', nfDagen({ dag: null, leeg: true, min: new Date(), dagen: () => nfVolgende(5, x => ![0, 6].includes(x.getDay()), 1), kies: x => { dag = x; uurKlap.zet(!!x); } })), uurKlap],
-    opslaan: () => !tekst.trim() ? nfFout(T, 'Schrijf wat er moet gebeuren.') : () => db.from('groep_taken').insert({ groep_id: g.id, titel: tekst.trim(), wie: wie || null, deadline: dag ? dagSleutel(dag) : null, uur: dag && uur_ ? uur_ : null, door: gr.ik }) });
+    opslaan: () => !nfKlopt([T, () => tekst.trim() ? '' : 'Schrijf wat er moet gebeuren.']) ? false : () => db.from('groep_taken').insert({ groep_id: g.id, titel: tekst.trim(), wie: wie || null, deadline: dag ? dagSleutel(dag) : null, uur: dag && uur_ ? uur_ : null, door: gr.ik }) });
 }
 function nieuwVoorstel(g) {
   let tekst = '', l = []; const T = nfVeld('Waarvoor', nfTekst('', { maxLength: 120, placeholder: 'Bv. samen werken aan de presentatie' }, w => { tekst = w; })), rij = el('div', 'nfdagen'), gekozen = el('div', 'nfmomenten'); let open = false;
@@ -243,9 +256,9 @@ function nieuwVoorstel(g) {
     const meer = knop('nfkies' + (open ? ' aan' : ''), () => { open = !open; if (open) kal.zet(null); klap.zet(open); toon(); }, open ? 'Sluit' : 'Kies'); meer.setAttribute('aria-expanded', open); rij.replaceChildren(...dagen.map(d => nfDagKnop(d, is(d), () => zet(d))), meer);
     gekozen.hidden = !l.length; gekozen.replaceChildren(...l.map(x => { const i = nfUurIn(x.u, w => { x.u = w; }); i.setAttribute('aria-label', 'Uur op ' + nfDag(x.d)); const w = knop('nfwegje', () => zet(x.d), ikoon('M6 6l12 12M18 6L6 18')); w.setAttribute('aria-label', nfDag(x.d) + ' weglaten'); return el('div', 'nfmoment', el('b', 'groei', hoofd(nfDag(x.d))), i, w); }));
   }; const M = nfVeld('Duid een paar dagen aan', rij, klap, gekozen); toon();
-  nfSamen(g, { titel: 'Afspraak voorstellen', bewaar: 'Stel voor', inhoud: [T, M], opslaan: () => !tekst.trim() ? nfFout(T, 'Schrijf waarvoor jullie afspreken.') : !l.length ? nfFout(M, 'Kies minstens één dag.') : l.some(x => !x.u) ? nfFout(M, 'Vul bij elke dag een uur in.') : () => db.from('groep_voorstellen').insert({ groep_id: g.id, titel: tekst.trim(), opties: [...new Set(l.map(x => `${dagSleutel(x.d)}T${x.u}`))], door: gr.ik }) });
+  nfSamen(g, { titel: 'Afspraak voorstellen', bewaar: 'Stel voor', inhoud: [T, M], opslaan: () => !nfKlopt([T, () => tekst.trim() ? '' : 'Schrijf waarvoor jullie afspreken.'], [M, () => !l.length ? 'Kies minstens één dag.' : l.some(x => !x.u) ? 'Vul bij elke dag een uur in.' : '']) ? false : () => db.from('groep_voorstellen').insert({ groep_id: g.id, titel: tekst.trim(), opties: [...new Set(l.map(x => `${dagSleutel(x.d)}T${x.u}`))], door: gr.ik }) });
 }
 function nieuweLink(g) {
   let titel_ = '', url_ = ''; const net = () => { const u = url_.trim(); return u && !/^[a-z]+:/i.test(u) ? 'https://' + u : u; }, U = nfVeld('Link', nfTekst('', { type: 'url', inputMode: 'url', maxLength: 500, placeholder: 'Plak hier de link', autocapitalize: 'off' }, w => { url_ = w; })), T = nfVeld('Titel', nfTekst('', { maxLength: 120, placeholder: 'Bv. onze presentatie' }, w => { titel_ = w; }));
-  nfSamen(g, { titel: 'Link delen', bewaar: 'Deel', inhoud: [U, T], opslaan: () => { const u = net(); let h = ''; try { h = new URL(u).hostname; } catch (_) {} if (!h.includes('.') || !veilig(u)) return nfFout(U, 'Dit is geen geldige link.'); return () => db.from('groep_links').insert({ groep_id: g.id, titel: titel_.trim() || h.replace(/^www\./, ''), url: u, door: gr.ik }); } });
+  nfSamen(g, { titel: 'Link delen', bewaar: 'Deel', inhoud: [U, T], opslaan: () => { const u = net(), host = () => { try { return new URL(net()).hostname; } catch (_) { return ''; } }; if (!nfKlopt([U, () => host().includes('.') && veilig(net()) ? '' : 'Dit is geen geldige link.'])) return false; const h = host(); return () => db.from('groep_links').insert({ groep_id: g.id, titel: titel_.trim() || h.replace(/^www\./, ''), url: u, door: gr.ik }); } });
 }

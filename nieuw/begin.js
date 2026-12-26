@@ -188,7 +188,7 @@ function schoolFormulier(hoger) {
 }
 async function voegSchoolToe() {
   const n = wizard.nieuw, niveau = wizard.w.niveau, naam = n.naam.trim(), dw = String(n.dw).trim() === '' ? null : Math.round(Number(String(n.dw).replace(',', '.'))), mis = t => podStatus(t, true);
-  if (naam.length < 2) return mis('Vul de naam van je school in.'); if (dw !== null && !(dw >= 0 && dw <= 100)) return mis('Het aandeel moet tussen 0 en 100 liggen.');
+  const [iN, , iD] = [...pod.laag.querySelectorAll('.pveld input')], fout = [[iN, naam.length < 2 && 'Vul de naam van je school in.'], [iD, dw !== null && !(dw >= 0 && dw <= 100) && 'Het aandeel moet tussen 0 en 100 liggen.']].filter(x => x[0] && x[1]); for (const [i, t] of fout) { i.dataset.eigenfout = 1; toonVeldFout(i, t); schud(i); } if (fout.length) return void fout[0][0].focus();
   let s = scholen.find(x => x.niveau === niveau && x.naam.toLowerCase() === naam.toLowerCase());
   if (!s) {
     const { data, error } = await db.from('scholen').insert({ naam, gemeente: n.gemeente.trim(), niveau, dw: niveau === 'secundair' ? dw : null }).select('id,naam,afkorting,gemeente,niveau,dw,status').single();
