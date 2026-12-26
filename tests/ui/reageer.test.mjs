@@ -17,7 +17,7 @@ const meet = p => p.evaluate(() => {
 });
 for (const thema of ['licht', 'donker']) for (const w of [390, 1440]) test(`19: alles reageert en blijft leesbaar, ${thema}, ${w}`, async () => {
   const x = await open(b, N, { toestel: LAPTOP, pad: '/nieuw/?voorbeeld' }), p = x.pg, mis = []; await p.setViewportSize({ width: w, height: 900 }); await p.evaluate(`inst.thema='${thema}';teken()`);
-  for (const [n, js] of S) { await p.evaluate(js); await p.waitForTimeout(550); for (const m of await meet(p)) mis.push(n + ': ' + m); }
+  for (const [n, js] of S) { await p.evaluate(js); await p.evaluate(`if (inst.thema !== '${thema}') { inst.thema = '${thema}'; teken(); }`); await p.waitForTimeout(550); for (const m of await meet(p)) mis.push(n + ': ' + m); }
   assert.deepEqual(mis, []); assert.deepEqual(x.fouten, []); await x.sluit();
 });
 test('19: met de muis: aanwijzen, indrukken en loslaten, op elke breedte', async () => {
