@@ -42,3 +42,9 @@ test('6: de databank weigert ongeldige waarden bij het bewaren', async () => {
   for (const w of [{ aandeel: 'veertig' }, { aandeel: 140 }, { school: 'x' }, { school: baas }, { niveau: 'kleuter' }, { sem1: 'morgen' }, { meld: { uur: 'vroeg' } }, { meld: { nieuw: 'misschien' } }, { naam: { a: 1 } }, { naam: 'x'.repeat(200) }]) await assert.rejects(N.rpc(a, 'bewaar_instellingen', { p_velden: w }), /Ongeldige waarde/, JSON.stringify(w));
   await N.rpc(a, 'bewaar_instellingen', { p_velden: { aandeel: 40, school: sch, niveau: 'hogeschool', sem1: '', sem2: '2027-02-01', thema: 'donker', meld: { uur: '16:15', nieuw: false, dagen: 2, weekDag: 7 } } });
 });
+test('16: grenzen op grootte en aantal, met een begrijpelijke uitleg', async () => {
+  const a = await nieuw(), s = await N.koppel(a), groot = 'x'.repeat(60000);
+  await assert.rejects(N.als(a, "insert into items (soort, id, eigen) values ('agenda', 'eigen-1', $1)", [{ naam: groot }]), /te groot/); await N.als(a, "insert into items (soort, id, eigen) values ('agenda', 'eigen-1', '{\"naam\":\"kort\"}')"); await assert.rejects(N.rpc(a, 'wijzig_item', { p_soort: 'agenda', p_id: 'eigen-1', p_ops: [{ p: ['naam'], w: groot }] }), /te groot/);
+  await assert.rejects(N.rpc(a, 'wijzig_instellingen', { p_ops: [{ p: ['lesnotitie', 'x'], w: 'y'.repeat(260000) }] }), /instellingen zijn te groot/); await N.sql("insert into items (user_id, soort, id, eigen) select $1, 'agenda', 'eigen-x' || n, '{}' from generate_series(1, 4999) n", [a]); await assert.rejects(N.als(a, "insert into items (soort, id, eigen) values ('agenda', 'eigen-te-veel', '{}')"), /5000 eigen items/);
+  await sync(s, 'bericht', [{ id: 'ok', bron: { onderwerp: 'gewoon' } }, { id: 'reus', bron: { tekst: 'z'.repeat(210000) } }]); assert.ok(await item(a, 'ok')); assert.equal(await item(a, 'reus'), undefined); assert.equal((await N.sql("select 1 from notificaties where user_id=$1 and sleutel like 'tegroot:%'", [baas])).length, 1);
+});
