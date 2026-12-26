@@ -3,7 +3,7 @@ function el(tag, klas, ...inhoud) { const e = document.createElement(tag); if (k
 const knop = (klas, klik, ...inhoud) => { const k = el('button', klas, ...inhoud); k.type = 'button'; k.onclick = klik; return k; };
 const veilig = u => /^https:\/\//i.test(u || '');
 function buiten(tekst, url, klas) { const a = el('a', klas, tekst); if (veilig(url)) Object.assign(a, { href: url, target: '_blank', rel: 'noopener noreferrer' }); return a; }
-const pct = x => x === null || x === undefined ? '–' : Math.round(x) + '%';
+const pct = (x, doel) => x === null || x === undefined ? '–' : String(rondVeilig(x, doel)).replace('.', ',') + '%';
 const getal = x => String(Math.round(x * 10) / 10).replace('.', ',');
 // Kleuren en tekens per vak staan in vorm.js.
 const kleurVan = n => vakStijl(n).kleur;
@@ -288,9 +288,9 @@ const zetDoelTotaal = sleutel => w => bewaarInst({ doelen: { ...doelen(), [sleut
 // Klein en weggewerkt: in de beheerweergave is er niets in te stellen.
 const doelKnop = (huidig, eenheid, open) => BEKIJK || stand('doelen') === 'weg' ? null : !aan('doelen') ? Object.assign(knop('doelknop', null, '◎ Doel: binnenkort'), { disabled: true }) : knop('doelknop', e => { e.stopPropagation(); open(); }, huidig ? `◎ Doel ${getal(huidig)}${eenheid}` : '◎ Doel');
 
-const pct1 = x => x === null || x === undefined ? '–' : getal(x) + '%';
+const pct1 = (x, doel) => x === null || x === undefined ? '–' : String(rondVeilig(x, doel, 1)).replace('.', ',') + '%';
 
-const vakAlarmen = c => c.vakken.filter(alarmVak).map(v => ({ naam: v.naam, waarde: pct(v.totaal), alarm: alarmVak(v),
+const vakAlarmen = c => c.vakken.filter(alarmVak).map(v => ({ naam: v.naam, waarde: pct(v.totaal, doelVak(v.naam)), alarm: alarmVak(v),
   open: () => openVak(v.naam) }));
 
 // ---------- grafieken ----------
@@ -1015,7 +1015,7 @@ function revIntro(c, open, volg) {
 function revKaarten(titel, lijst_, kleur) {
   const s = el('section', 'revslide kaarten ' + kleur, el('div', 'wachtvlek'));
   const rij = el('div', 'revrij');
-  lijst_.forEach(v => rij.append(el('article', 'revkaart', el('h3', '', v.naam), el('b', '', pct(v.totaal)), el('p', '', trendTekst(v)))));
+  lijst_.forEach(v => rij.append(el('article', 'revkaart', el('h3', '', v.naam), el('b', '', pct(v.totaal, doelVak(v.naam))), el('p', '', trendTekst(v)))));
   const dots = el('div', 'revkdots', ...lijst_.map(() => el('i')));
   rij.addEventListener('scroll', () => { const k = Math.round(rij.scrollLeft / (rij.scrollWidth / lijst_.length)); [...dots.children].forEach((d, i) => d.classList.toggle('aan', i === k)); }, { passive: true });
   dots.firstChild?.classList.add('aan');
@@ -1032,11 +1032,11 @@ function reveal() {
   const secties = [
     revIntro(c, open, volg),
     tekstSlide(['Dit is je schooljaar tot nu toe.', 'Je overzicht', 'oranje', n ? `${n} punten in ${c.vakken.length} vakken` : 'Nog geen punten binnen']),
-    sterk && tekstSlide([`${sterk.naam} is je sterkste vak.`, 'Sterkste vak', 'groen', pct(sterk.totaal)]),
+    sterk && tekstSlide([`${sterk.naam} is je sterkste vak.`, 'Sterkste vak', 'groen', pct(sterk.totaal, doelVak(sterk.naam))]),
     c.rang.length > 1 && revKaarten('Je sterktes', c.rang.slice(0, 3), 'groen'),
-    zwak && tekstSlide([`Bij ${zwak.naam} valt de meeste winst te halen.`, 'Meeste winst', 'paars', pct(zwak.totaal)]),
+    zwak && tekstSlide([`Bij ${zwak.naam} valt de meeste winst te halen.`, 'Meeste winst', 'paars', pct(zwak.totaal, doelVak(zwak.naam))]),
     c.rang.length > 1 && revKaarten('Hier valt winst te halen', [...c.rang].slice(-3).reverse(), 'paars'),
-    c.totaal !== null && tekstSlide([`Samen sta je op ${pct(c.totaal)}.`, 'Totaal', 'blauw', 'gemiddelde van al je vakken']),
+    c.totaal !== null && tekstSlide([`Samen sta je op ${pct(c.totaal, doelVan('totaal'))}.`, 'Totaal', 'blauw', 'gemiddelde van al je vakken']),
     tekstSlide([open ? `Nog ${open} ${open === 1 ? 'taak' : 'taken'} te doen.` : 'Je hebt niets meer open staan.', 'Taken', 'oranje', open ? 'Vink ze af in je agenda' : 'Geniet ervan']),
   ].filter(Boolean);
   secties.forEach((s, i) => { s.dataset.i = i; pager.append(s); });

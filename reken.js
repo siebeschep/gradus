@@ -53,6 +53,11 @@ function nodigVoor(lijst, aandeelDW, toets, doel) {
 }
 // 'tekort' onder de helft, 'onder' onder je doel, anders niets.
 const alarm = (waarde, half, doel) => waarde === null || waarde === undefined ? '' : waarde < half - 1e-9 ? 'tekort' : doel && waarde < doel - 1e-9 ? 'onder' : '';
+// Een percentage om te tonen. Springt afronden over 50 of over je doel, dan staat er één cijfer na de komma: 49,6 blijft 49,6 en wordt geen 50.
+function rondVeilig(x, doel, cijfers = 0) {
+  const grenzen = [50, doel].filter(g => typeof g === 'number' && Number.isFinite(g)); if (grenzen.some(g => Math.abs(x - g) < 1e-9)) return Math.round(x * 10) / 10;
+  const over = w => grenzen.some(g => x < g !== w < g); let w = cijfers ? Math.round(x * 10) / 10 : Math.round(x); if (over(w)) w = Math.round(x * 10) / 10; if (over(w)) w = (x < w ? Math.floor(x * 10) : Math.ceil(x * 10)) / 10; return w;
+}
 // Streak: aaneengesloten actieve dagen. Per week (ma-zo) mag je één dag overslaan; vandaag telt nog niet als gemist.
 function streak(dagen, vandaag) {
   const d = new Date(vandaag + 'T12:00:00Z'), vrij = new Set();
@@ -84,4 +89,4 @@ function hogerOverzicht(lijst) {
     tweedeZit: alle.filter(v => v.status === 'tweedezit').length
   };
 }
-if (typeof module !== 'undefined') module.exports = { leesScore, isProefwerk, percent, berekenVak, semesterVan, isPWpunt, vakTotaal, verloop, nodigVoor, alarm, streak, hogerVak, hogerOverzicht };
+if (typeof module !== 'undefined') module.exports = { rondVeilig, leesScore, isProefwerk, percent, berekenVak, semesterVan, isPWpunt, vakTotaal, verloop, nodigVoor, alarm, streak, hogerVak, hogerOverzicht };

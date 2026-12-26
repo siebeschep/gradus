@@ -181,7 +181,7 @@ const VDELEN = {
     if (!aan('punten')) return null;
     if (isHoger()) { const o = hogerOverzicht(hVakken()); return o.gemiddelde === null ? null : deel('Overzicht', '', rij_(icoonTegel('punt'), 'Gemiddelde', `${getal(o.spBehaald)} van ${getal(o.spTotaal)} studiepunten`, el('b', 'score', `${getal(o.gemiddelde)}/20`), () => gaNaar('punten'))); }
     const c = cijfers(); if (c.totaal === null) return null; const a = c.rang[0], z = c.rang.at(-1);
-    return deel('Overzicht', '', rij_(icoonTegel('punt'), 'Totaal', `Gemiddelde van ${c.vakken.filter(v => v.totaal !== null).length} vakken`, el('b', 'score', pct(c.totaal)), () => gaNaar('punten')), ...(a && z && a !== z ? [[a, 'Je sterkste vak'], [z, 'Je zwakste vak']].map(([v, t]) => rij_(vakTegel(v.naam), vakKaal(v.naam), t, el('b', 'score', pct(v.totaal)), () => openVak(v.naam))) : []));
+    return deel('Overzicht', '', rij_(icoonTegel('punt'), 'Totaal', `Gemiddelde van ${c.vakken.filter(v => v.totaal !== null).length} vakken`, el('b', 'score', pct(c.totaal, doelVan('totaal'))), () => gaNaar('punten')), ...(a && z && a !== z ? [[a, 'Je sterkste vak'], [z, 'Je zwakste vak']].map(([v, t]) => rij_(vakTegel(v.naam), vakKaal(v.naam), t, el('b', 'score', pct(v.totaal)), () => openVak(v.naam))) : []));
   }
 };
 function vrijRij() {
@@ -191,7 +191,7 @@ function vrijRij() {
 }
 const rondje = van => { const r = el('span', 'vt rond_ om', (van || '?').trim()[0]?.toUpperCase() || '?'); r.setAttribute('aria-hidden', 'true'); r.style.setProperty('--vk', RESTKLEUR[[...(van || '?')].reduce((a, c) => a + c.charCodeAt(0), 0) % RESTKLEUR.length]); r.style.setProperty('--op', '#FFFFFF'); return r; };
 function puntRij(p, nieuw_) {
-  const v = nieuw_ && cijfers().vakken.find(x => x.eigen.some(y => y.id === p.id)), r = rij_(vakTegel(p.vak), p.titel || 'Toets', [vakKaal(p.vak), v?.totaal !== null && v ? `je staat nu op ${pct(v.totaal)}` : kort(p.datum)].filter(Boolean).join(', '), inWoorden(p) ? null : el('b', 'score', p.score || '–'), () => detailPunt(p)); if (inWoorden(p)) r.querySelector('.groei').append(el('span', 'puntwoord', p.score));
+  const v = nieuw_ && cijfers().vakken.find(x => x.eigen.some(y => y.id === p.id)), r = rij_(vakTegel(p.vak), p.titel || 'Toets', [vakKaal(p.vak), v?.totaal !== null && v ? `je staat nu op ${pct(v.totaal, doelVak(v.naam))}` : kort(p.datum)].filter(Boolean).join(', '), inWoorden(p) ? null : el('b', 'score', p.score || '–'), () => detailPunt(p)); if (inWoorden(p)) r.querySelector('.groei').append(el('span', 'puntwoord', p.score));
   r.dataset.flip = 'k' + p.id; return metOpen(metMenu(r, () => puntActies(p)), 'p' + p.id, () => detailPunt(p));
 }
 

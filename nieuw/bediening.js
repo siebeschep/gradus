@@ -245,7 +245,7 @@ function paletBron() {
   zet('Doen', 'Meldingen bekijken', () => $('bel').onclick());
   zet('Doen', 'App vernieuwen', () => $('vernieuw').onclick());
   for (const [t, p] of [['Mijn gegevens', 'gegevens'], ['Kleuren en iconen', 'kleuren'], ['Semesters', 'semesters'], ['Examenmodus', 'examens'], ['Meldingen instellen', 'meldingen'], ['Thema en beweging', 'uitzicht'], ['Boekentas instellen', 'boekentas'], ['Smartschool', 'extensie'], ['Account en wachtwoord', 'account'], ['Verwijderde items', 'verwijderd']]) zet('Instellingen', t, naar('profiel', () => { profielPagina = p; }));
-  if (aan('punten') && !isHoger()) for (const v of cijfers().vakken) zet('Vakken', vakKaal(v.naam), () => openVak(v.naam), pct(v.totaal));
+  if (aan('punten') && !isHoger()) for (const v of cijfers().vakken) zet('Vakken', vakKaal(v.naam), () => openVak(v.naam), pct(v.totaal, doelVak(v.naam)));
   if (aan('agenda')) for (const t of agenda().filter(e => e.soort === 'taak').sort((a, b) => Math.abs(new Date(a.van) - Date.now()) - Math.abs(new Date(b.van) - Date.now()))) zet('Taken en toetsen', titelTaak(t), () => detailItem(t), [soortTaak(t), vakKaal(t.vak), kort(t.van)].filter(Boolean).join(', '));
   if (aan('punten')) for (const p of lijst('punt')) zet('Punten', p.titel || 'Toets', () => detailPunt(p), [vakKaal(p.vak), p.score].filter(Boolean).join(', '));
   if (aan('berichten')) for (const b of lijst('bericht')) zet('Berichten', b.onderwerp || '(geen onderwerp)', naar('berichten', () => { gekozenBericht = b.id; detail = true; }), b.van);
