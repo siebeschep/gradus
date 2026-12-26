@@ -462,7 +462,7 @@ function begin() {
     if ($('venster').open && $('venster').dataset.haal) vensterOphalen(0, 'De extensie antwoordt niet', 'Herlaad ze in chrome://extensions en herlaad daarna deze pagina.', 'fout', knop('knop', () => location.reload(), 'Pagina herladen'));
   }, 10000);
 }
-const haalFout = v => v.fouten.some(f => /iemand anders/i.test(f)) ? ['Iemand anders is aangemeld', 'Op Smartschool is niet dezelfde leerling aangemeld als bij het koppelen. Er is niets veranderd. Meld je daar aan met je eigen account, of koppel de extensie opnieuw bij Profiel.', 'Andere leerling'] : v.fouten.some(f => /meld je aan|aangemeld/i.test(f)) ? ['Je bent afgemeld bij Smartschool', 'Open Smartschool in Chrome en meld je aan. Probeer het daarna opnieuw.', 'Niet aangemeld'] : v.fouten.some(f => /onderbroken/i.test(f)) ? ['Het ophalen is gestopt', 'Laat Chrome open tot alles binnen is.', 'Ophalen gestopt'] : ['Niet alles is binnen', v.fouten.join('. '), 'Niet alles is binnen'];
+const haalFout = v => v.fouten.some(f => /ongeldige koppeling/i.test(f)) ? ['Deze computer is losgekoppeld', 'De koppeling van deze computer is verwijderd. Koppel opnieuw bij Profiel, Smartschool.', 'Niet gekoppeld'] : v.fouten.some(f => /iemand anders/i.test(f)) ? ['Iemand anders is aangemeld', 'Op Smartschool is niet dezelfde leerling aangemeld als bij het koppelen. Er is niets veranderd. Meld je daar aan met je eigen account, of koppel de extensie opnieuw bij Profiel.', 'Andere leerling'] : v.fouten.some(f => /meld je aan|aangemeld/i.test(f)) ? ['Je bent afgemeld bij Smartschool', 'Open Smartschool in Chrome en meld je aan. Probeer het daarna opnieuw.', 'Niet aangemeld'] : v.fouten.some(f => /onderbroken/i.test(f)) ? ['Het ophalen is gestopt', 'Laat Chrome open tot alles binnen is.', 'Ophalen gestopt'] : ['Niet alles is binnen', v.fouten.join('. '), 'Niet alles is binnen'];
 const toonHaalfout = v => vensterOphalen(0, ...haalFout(v).slice(0, 2), 'fout', knop('knop', haalNu, 'Opnieuw proberen'));
 function haalNu() { begin(); window.postMessage({ gradus: 'haal' }, location.origin); }
 function volgOphalen(v) {
@@ -476,11 +476,14 @@ function volgOphalen(v) {
 
 // ---------- profiel en koppelen ----------
 let extensie = false, gebruiker = null, beheerder = false;
+const KOPPEL = 'gradus-koppel:', mijnKoppel = () => { try { return localStorage.getItem(KOPPEL + gebruiker?.id) || ''; } catch (_) { return ''; } };
+const computerNaam = () => { const u = navigator.userAgent; return `${/Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : 'Chrome'} op ${/CrOS/.test(u) ? 'Chromebook' : /Mac/.test(u) ? 'Mac' : /Windows/.test(u) ? 'Windows' : /Linux/.test(u) ? 'Linux' : 'computer'}`; };
 async function koppel() {
   const sleutel = [...crypto.getRandomValues(new Uint8Array(32))].map(x => x.toString(16).padStart(2, '0')).join('');
   const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(sleutel)))].map(x => x.toString(16).padStart(2, '0')).join('');
-  const { error } = await db.from('koppelingen').upsert({ user_id: gebruiker.id, hash });
+  const { error } = await db.rpc('koppel', { p_hash: hash, p_naam: computerNaam(), p_vorige: mijnKoppel() || null });
   if (error) return meldFout('Koppelen mislukt: ' + error.message);
+  try { localStorage.setItem(KOPPEL + gebruiker.id, hash); } catch (_) {}
   begin();
   window.postMessage({ gradus: 'koppel', sleutel }, location.origin);
 }
@@ -563,15 +566,15 @@ const hogerUitleg = () => [el('p', '', el('b', '', 'Gemiddelde: '), 'op 20, elk 
 // ---------- uitleg bij het openen ----------
 const WEG = 'gradus-uitleg-weg';
 const uitlegWeg = () => { try { return localStorage.getItem(WEG) === '1'; } catch (_) { return false; } };
-let laatstOpgehaald = null, gekoppeld = null; // null = nog niet gekend
+let laatstOpgehaald = null, gekoppeld = null, koppelingen = []; // null = nog niet gekend
 function wanneer(s) {
   const d = new Date(s), dagen = Math.round((dag0(new Date()) - dag0(d)) / 864e5);
   return (dagen === 0 ? 'vandaag' : dagen === 1 ? 'gisteren' : d.toLocaleDateString('nl-BE', { day: 'numeric', month: 'long' })) + ' om ' + klok(minuten(d));
 }
 async function leesKoppeling() {
-  const { data, error } = await db.from('koppelingen').select('laatst').maybeSingle();
+  const { data, error } = await db.from('koppelingen').select('hash,naam,gemaakt,laatst').order('gemaakt');
   if (error) return;
-  gekoppeld = !!data; laatstOpgehaald = data?.laatst || null;
+  koppelingen = data; gekoppeld = data.length > 0; laatstOpgehaald = data.map(k => k.laatst).filter(Boolean).sort().at(-1) || null;
 }
 async function toonUitleg() {
   await leesKoppeling();
@@ -758,7 +761,7 @@ function voortgang(v) {
 addEventListener('message', e => {
   if (BEKIJK || e.source !== window || e.origin !== location.origin) return;
   if (e.data?.gradus === 'extensie') { const nieuw = !extensie; extensie = true; if (e.data.voortgang) voortgang(e.data.voortgang); if (nieuw && gebruiker && scherm === 'profiel') teken(); if (nieuw && $('venster').open && $('venster').dataset.uitleg) tekenUitleg(); if (nieuw && wizard) tekenInstel(0); }
-  if (e.data?.gradus === 'gekoppeld') { gekoppeld = true; teken(); if (wizard) tekenInstel(0); }
+  if (e.data?.gradus === 'gekoppeld') { gekoppeld = true; leesKoppeling().then(() => magTekenen() && teken(), () => {}); teken(); if (wizard) tekenInstel(0); }
   if (e.data?.gradus === 'gekoppeld') { toast('Gekoppeld.'); if ($('venster').dataset.uitleg) $('venster').close(); }
   if (e.data?.gradus === 'voortgang') voortgang(e.data.voortgang);
 });
@@ -768,11 +771,11 @@ async function peil() {
   const [a, b, c, d, e, f] = await Promise.all([
     db.from('items').select('bijgewerkt', { count: 'exact' }).order('bijgewerkt', { ascending: false }).limit(1),
     db.from('instellingen').select('data').maybeSingle(),
-    db.from('koppelingen').select('laatst').maybeSingle(),
+    db.from('koppelingen').select('laatst').order('gemaakt'),
     db.from('schakelaars').select('bereik,doel,functie,stand'),
     db.from('app_info').select('onderhoud,onderhoud_tekst').maybeSingle(),
     db.from('notificaties').select('id,gelezen').order('id', { ascending: false }).limit(5)]);
-  return a.error || b.error || c.error ? null : vast([a.count, a.data?.[0]?.bijgewerkt, b.data?.data, !!c.data, c.data?.laatst, d.data, e.data, f.data]);
+  return a.error || b.error || c.error ? null : vast([a.count, a.data?.[0]?.bijgewerkt, b.data?.data, c.data, d.data, e.data, f.data]);
 }
 // Niet hertekenen onder je vingers: wacht tot het venster dicht is en je niet typt.
 const magTekenen = () => !pop && !document.querySelector('body[data-scherm=profiel] #scherm .nfklap.open,#scherm .nfvakveld .nfklap.open,.sleept_') && (!keuzelijstOpen() && !document.querySelector('.rijacties,.veegt,#snelplus.open') && (!$('venster').open || $('venster').dataset.haal) && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName));
@@ -933,7 +936,7 @@ function wisAccount() {
   db.removeAllChannels(); for (const t of [standTijd, leerTijd]) clearTimeout(t); leerTijd = null; leerWacht.clear(); instRij.zet({}, true); instBasis = {};
   gr = { geladen: false, lijst: [], leden: {}, namen: {}, open: null, berichten: [], kanaal: null, ik: null }; grPlan = { g: null, taken: [], voorstellen: [], links: [], klaar: false }; grAgendaItems = []; grUrls = {}; for (const k in grPlannen) delete grPlannen[k]; grBeelden.clear(); samenBezig = null; standWacht = {}; samenWas = ''; samenPaneel = 'plan'; samenToon = 'alles';
   schoolBewaard.clear(); schoolVragen.clear(); koppels = new Map(); alsStand = new Map(); alsExtra = null; nodigKeuze = {}; tabWeg = new Set(); typeWeg = new Set(); tabVak = ''; lijnVak = null; leerCache = null; vakRegels = []; gezienGemigreerd = false; gekozenRapport = ''; kiesAan = null; agBeeld = null; maandNr = 0; dagNr = null; lesOpen = paneelOpen = null; balkStand.clear();
-  notis = []; activiteit = []; notities = []; schakel = []; onderhoud = { aan: false, tekst: '' }; timerGeheugen = undefined; meldingen = []; beheerder = false; scholen = null; geladen = false; rijen = []; inst = { methode: 'punten', aandeel: 40, pw: {}, thema: '' }; gekoppeld = null; laatstOpgehaald = null; vergeet();
+  notis = []; activiteit = []; notities = []; schakel = []; onderhoud = { aan: false, tekst: '' }; timerGeheugen = undefined; meldingen = []; beheerder = false; scholen = null; geladen = false; rijen = []; inst = { methode: 'punten', aandeel: 40, pw: {}, thema: '' }; gekoppeld = null; koppelingen = []; laatstOpgehaald = null; vergeet();
   scherm = 'vandaag'; detail = false; week = 0; weergave = 'overzicht'; gekozenVak = gekozenBericht = gekozenMap = zoek = ''; pad = []; profielPagina = null; getekend = '';
 }
 // Al aangemeld geweest op dit toestel: meteen het skelet tonen in plaats van een leeg scherm.
@@ -945,7 +948,7 @@ db.auth.onAuthStateChange((_, sessie) => setTimeout(async () => {
   // Een account heeft altijd een wachtwoord: eerst dat kiezen, dan pas de app.
   if (gebruiker && !BEKIJK && !viaWachtwoord && !heeftWachtwoord()) { wachtOpWw = true; $('app').hidden = true; toonLoginStap(4, true); return; }
   const vanAanmelden = podAan(); $('app').hidden = !gebruiker; if (!gebruiker) { wizard = null; toonLoginStap(0); demoKlaar(); }
-  if (!gebruiker) { viaWachtwoord = wachtOpWw = false; notis = []; volgPush(); $('bel').hidden = true; activiteit = []; notities = []; schakel = []; onderhoud = { aan: false, tekst: '' }; timerGeheugen = undefined; $('timerpil').hidden = $('onderhoud').hidden = true; meldingen = []; beheerder = false; scholen = null; geladen = false; rijen = []; inst = { methode: 'punten', aandeel: 40, pw: {}, thema: '' }; gekoppeld = null; laatstOpgehaald = null; $('venster').close(); return; }
+  if (!gebruiker) { viaWachtwoord = wachtOpWw = false; notis = []; volgPush(); $('bel').hidden = true; activiteit = []; notities = []; schakel = []; onderhoud = { aan: false, tekst: '' }; timerGeheugen = undefined; $('timerpil').hidden = $('onderhoud').hidden = true; meldingen = []; beheerder = false; scholen = null; geladen = false; rijen = []; inst = { methode: 'punten', aandeel: 40, pw: {}, thema: '' }; gekoppeld = null; koppelingen = []; laatstOpgehaald = null; $('venster').close(); return; }
   if (gebruiker.id === vorige && !wachtOpWw) { if (hadWachtwoord !== heeftWachtwoord()) { hadWachtwoord = heeftWachtwoord(); teken(); } return; }
   hadWachtwoord = heeftWachtwoord(); wachtOpWw = false;
   // Het aanmeldscherm blijft staan tot je gegevens er zijn en vloeit dan over in Vandaag, of in de eerste instelling.

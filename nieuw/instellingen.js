@@ -57,6 +57,12 @@ function datumRij(naam, sub, dag, zet, extra = {}) {
 }
 const ikol = (...n) => el('div', 'ikol', ...n.filter(Boolean));
 const itel = (getal, naam, sub) => el('div', 'itel', getal instanceof Node ? getal : el('b', 'iscore', getal), el('span', '', naam), sub ? el('small', '', sub) : null);
+// Verwijder je een computer, dan kan die extensie niets meer doorsturen. Wat al in Gradus staat, blijft.
+function koppelRij(k) {
+  const hier = k.hash === mijnKoppel(), naam = (k.naam || 'Chrome') + (hier ? ', deze computer' : ''), weg = iknop('Verwijder', async () => {
+    if (await bevestig(`${k.naam || 'Deze computer'} loskoppelen? Er komt dan niets meer binnen via die computer. Wat al in Gradus staat, blijft.`, 'Loskoppelen')) doe(async () => { const { error } = await db.from('koppelingen').delete().eq('hash', k.hash); fout(error); await leesKoppeling(); teken(); toast('Losgekoppeld.'); });
+  }); weg.setAttribute('aria-label', naam + ' loskoppelen'); return irij(naam, k.laatst ? 'Laatst opgehaald ' + wanneer(k.laatst) : 'Gekoppeld ' + wanneer(k.gemaakt), weg);
+}
 const ileeg = (titel, sub, ...n) => el('div', 'ikaart', el('div', 'groei', el('b', '', titel), sub ? el('span', '', sub) : null), ...n);
 // Je schooljaar als balk: twee semesters, met je vakanties en examens erin en een streep op vandaag.
 function jaarBalk() {
@@ -171,6 +177,7 @@ const IPAGINA = {
     const [titel, sub] = !gekoppeld ? ['Nog niet gekoppeld', extensie ? 'De extensie staat klaar. Koppel ze, dan komen je punten, rooster en taken vanzelf.' : 'Open Gradus op je laptop in Chrome, met de Gradus-extensie aan.'] : a ? ['Gekoppeld en actief', `${laatst} Dat gebeurt om de 10 minuten zolang Chrome openstaat.`] : ['Gekoppeld, nu niet actief', `${laatst} Chrome staat dicht, of de extensie is uit.`];
     return [el('div', 'ikaart groot_ ' + (a ? 'goed_' : 'let_'), el('div', 'groei', el('b', '', titel), el('span', '', sub)), extensie ? el('div', 'iknoppen', gekoppeld ? knop('knop klein', haalNu, 'Nu ophalen') : knop('knop klein', koppel, 'Koppel extensie'), gekoppeld ? knop('knop stil klein', koppel, 'Opnieuw koppelen') : null) : null),
       gekoppeld ? deel('Uit Smartschool', knop('deelknop', () => toonUitleg(), 'Hoe werkt het?'), el('div', 'itels', ...[[n('punt') + n('rapport'), 'Punten en rapport'], [n('agenda'), 'Lessen en taken'], [n('bericht'), 'Berichten'], [n('bestand'), 'Bestanden']].map(([x, t]) => itel(x.toLocaleString('nl-BE'), t)))) : knop('ilink', () => toonUitleg(), 'Hoe werkt de extensie?'),
+      koppelingen.length ? deel('Gekoppelde computers', `${koppelingen.length} van 5`, el('div', 'ilijst', ...koppelingen.map(koppelRij))) : null,
       aan('melden') ? deel('Klopt er iets niet?', knop('deelknop', () => meldVenster('', null), '+ Fout melden'), ...(meldingen.length ? meldingen.slice(0, 10).map(m => el('div', 'irij', el('div', 'groei', el('b', '', m.titel), el('span', '', m.antwoord ? 'Antwoord: ' + m.antwoord : m.tekst)), el('span', 'ilabel' + (m.status === 'klaar' ? ' goed_' : ''), m.status === 'klaar' ? 'Klaar' : 'Open'))) : [el('p', 'glegetekst', 'Tik een punt, les of taak aan die niet klopt, of meld het hier. De beheerder kijkt ernaar.')])) : null];
   },
   examens() {
