@@ -4,7 +4,7 @@ export const APP = 'https://siebeschep.github.io/gradus', DB = 'https://ngcmkmyy
 const SOORT = { html: 'text/html', js: 'text/javascript', mjs: 'text/javascript', css: 'text/css', png: 'image/png', svg: 'image/svg+xml', json: 'application/json', webmanifest: 'application/json', woff2: 'font/woff2', wasm: 'application/wasm' };
 export const GSM = (() => { const { defaultBrowserType, ...d } = devices['iPhone 14 Pro']; return { ...d, viewport: { width: 393, height: 852 } }; })(), LAPTOP = { viewport: { width: 1408, height: 760 } };
 export const akkoord = /const PRIVACY = '([^']+)'/.exec(fs.readFileSync(path.join(WORTEL, 'nieuw/app.js'), 'utf8'))[1];
-export async function browser() { return chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}); }
+export async function browser(letter) { return chromium.launch({ ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}), args: letter ? ["--blink-settings=defaultFontSize=" + letter] : [] }); }
 export async function open(b, N, { toestel = LAPTOP, wie, email, pad = '/nieuw/', tijd, uitleg = false, beginscherm = true, voor, traag } = {}) {
   const c = await b.newContext({ ...toestel, locale: 'nl-BE', timezoneId: 'Europe/Brussels' }), S = { fouten: [], ontbreekt: [], vragen: [], stuk: null, traag, c };
   await c.route(/^https?:/, r => r.abort());

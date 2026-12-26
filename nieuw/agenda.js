@@ -65,17 +65,22 @@ function bladerKnop(weg, wat, stap) {
   const nu = knop('nupil bladernu', naarNu, 'Vandaag'); nu.disabled = !weg;
   const n = el('div', 'bladeren', kopPijl(-1, 'Vorige ' + wat, () => stap(-1)), nu, kopPijl(1, 'Volgende ' + wat, () => stap(1))); n.setAttribute('role', 'group'); n.setAttribute('aria-label', 'Bladeren'); return n;
 }
+// Gsm, Maand: de maand ervoor en erna, met hun naam.
+function maandKnop(m, stap) {
+  const d = new Date(m.getFullYear(), m.getMonth() + stap, 1), naam = d.toLocaleDateString('nl-BE', { month: 'long' }), kort = liggend() || tekstMaat() >= 1.3 ? d.toLocaleDateString('nl-BE', { month: 'short' }) : naam, pijl = ikoon(stap < 0 ? 'M14.5 5l-7 7 7 7' : TEKEN.pijl), k = knop('maandknop', () => stapMaand(stap), ...(stap < 0 ? [pijl, el('span', '', hoofd(kort))] : [el('span', '', hoofd(kort)), pijl]));
+  k.setAttribute('aria-label', (stap < 0 ? 'Vorige maand, ' : 'Volgende maand, ') + naam); k.dataset.blijf = 'pijl' + stap; return k;
+}
 function agendaKop() {
   const b = beeld(), gsm = smal(), start = weekStart(), hoofd_ = d => d.toLocaleDateString('nl-BE', { day: 'numeric', month: gsm && innerWidth <= 360 ? 'short' : 'long' });
-  const delen = gsm ? el('div', 'seg delen', ...[['week', liggend() ? 'Week' : 'Dag'], ['maand', 'Maand'], ['lijst', 'Te doen'], ...(kanLeren() ? [['planner', 'Planner']] : [])].map(([w, n]) => { const k = knop('', () => zetBeeld(w), n); k.setAttribute('aria-pressed', b === w); return k; })) : null;
+  // Op gsm staan de tabs onderaan, net boven het menu: daar kan je duim bij.
+  const balk = gsm ? [['week', liggend() ? 'Week' : 'Dag'], ['maand', 'Maand'], ['lijst', 'Te doen'], ...(kanLeren() ? [['planner', 'Planner']] : [])].map(([w, n]) => { const k = knop('', () => zetBeeld(w), n); k.setAttribute('aria-pressed', b === w); k.dataset.blijf = 'tab' + w; return k; }) : null;
   const nu_ = weg => weg ? knop('nupil', naarNu, 'Vandaag') : null;
   if (b === 'maand') {
     const m = maandStart(), eind = new Date(m.getFullYear(), m.getMonth() + 1, 1), l = zichtbareAgenda().filter(e => new Date(e.van) >= m && new Date(e.van) < eind);
-    const pijlen = [kopPijl(-1, 'Vorige maand', () => stapMaand(-1)), kopPijl(1, 'Volgende maand', () => stapMaand(1))];
-    return { titel: hoofd(m.toLocaleDateString('nl-BE', gsm && m.getFullYear() === new Date().getFullYear() ? { month: 'long' } : { month: 'long', year: 'numeric' })), sub: gsm && maandNr ? telTekst(l.filter(isToets).length, 'toets', 'toetsen') : telItems(l) || 'Geen toetsen of taken', knoppen: gsm ? [] : [bladerKnop(maandNr, 'maand', stapMaand)], subknop: gsm ? nu_(maandNr) : null, delen: gsm ? el('div', 'maandpijlen', pijlen[0], delen, pijlen[1]) : null };
+    return { titel: hoofd(m.toLocaleDateString('nl-BE', gsm && m.getFullYear() === new Date().getFullYear() ? { month: 'long' } : { month: 'long', year: 'numeric' })), sub: gsm && maandNr ? telTekst(l.filter(isToets).length, 'toets', 'toetsen') : telItems(l) || 'Geen toetsen of taken', knoppen: gsm ? [] : [bladerKnop(maandNr, 'maand', stapMaand)], subknop: gsm ? nu_(maandNr) : null, balk, onder: gsm ? el('div', 'maandpijlen', ...[-1, 1].map(s => maandKnop(m, s))) : null };
   }
-  if (b === 'lijst') { const l = lijstItems().filter(t => !t.klaar); return { titel: 'Te doen', sub: telItems(l) || 'Niets te doen', delen, knoppen: [] }; }
-  if (b === 'planner' && gsm) { const n = leerTaken().length, k = plannerKnoppen(); return { titel: 'Planner', sub: !n ? 'Geen toetsen op komst' : k.nog >= 5 ? `Nog ${duurKort(k.nog)} te plannen` : 'Alles is gepland', delen, knoppen: [] }; }
+  if (b === 'lijst') { const l = lijstItems().filter(t => !t.klaar); return { titel: 'Te doen', sub: telItems(l) || 'Niets te doen', balk, knoppen: [] }; }
+  if (b === 'planner' && gsm) { const n = leerTaken().length, k = plannerKnoppen(); return { titel: 'Planner', sub: !n ? 'Geen toetsen op komst' : k.nog >= 5 ? `Nog ${duurKort(k.nog)} te plannen` : 'Alles is gepland', balk, knoppen: [] }; }
   if (b === 'planner') { const n = leerTaken().length, k = plannerKnoppen(); return { titel: 'Planner', sub: n ? telTekst(n, 'toets', 'toetsen') + ' op komst' + (k.nog >= 5 ? `, nog ${duurKort(k.nog)} te plannen` : k.komend ? ', alles staat in je week' : '') : 'Geen toetsen op komst', knoppen: [...k.knoppen, bladerKnop(week, 'week', stapWeek)] }; }
   if (!gsm) {
     const eind = plusDagen(start, 7), l = zichtbareAgenda().filter(e => new Date(e.van) >= start && new Date(e.van) < eind), t = telItems(l);
@@ -83,11 +88,11 @@ function agendaKop() {
   }
   if (liggend()) {
     const start = maandagVan(dagKeuze()), eind = plusDagen(start, 7), l = zichtbareAgenda().filter(e => new Date(e.van) >= start && new Date(e.van) < eind), laatste = dagenVan(start).at(-1).d, over = Math.round((start - maandagVan(new Date())) / 6048e5);
-    return { titel: over === 0 ? 'Deze week' : over === 1 ? 'Volgende week' : over === -1 ? 'Vorige week' : 'Week van ' + start.toLocaleDateString('nl-BE', { day: 'numeric', month: 'short' }), sub: (start.getMonth() === laatste.getMonth() ? start.getDate() : hoofd_(start)) + ' tot ' + hoofd_(laatste), delen, knoppen: [], onder: el('div', 'lwonder', el('p', '', telItems(l) || 'Niets te doen'), el('div', 'weekblader', kopPijl(-1, 'Vorige week', () => stapWeek_(-1)), kopPijl(1, 'Volgende week', () => stapWeek_(1)), nu_(over && !(over === 1 && new Date().getDay() % 6 === 0)))) };
+    return { titel: over === 0 ? 'Deze week' : over === 1 ? 'Volgende week' : over === -1 ? 'Vorige week' : 'Week van ' + start.toLocaleDateString('nl-BE', { day: 'numeric', month: 'short' }), sub: (start.getMonth() === laatste.getMonth() ? start.getDate() : hoofd_(start)) + ' tot ' + hoofd_(laatste), balk, knoppen: [], onder: el('div', 'lwonder', el('p', '', telItems(l) || 'Niets te doen'), el('div', 'weekblader', kopPijl(-1, 'Vorige week', () => stapWeek_(-1)), kopPijl(1, 'Volgende week', () => stapWeek_(1)), nu_(over && !(over === 1 && new Date().getDay() % 6 === 0)))) };
   }
   const d = dagKeuze(), x = dagInhoud(d), lessen = x.blokken.filter(schoolBlok_), nu = isVandaag(d), rest = lessen.filter(q => q.tot > nuMin()).length;
   const stand_ = x.vrij ? x.vrij.naam : !lessen.length ? 'geen lessen' : nu ? (rest ? `nog ${telTekst(rest, 'les', 'lessen')}` : 'lessen voorbij') : telTekst(lessen.length, 'les', 'lessen');
-  return { titel: hoofd(weekdag(d)), sub: nu && !x.vrij ? [hoofd_(d), stand_].join(', ') : hoofd_(d), subknop: nu ? null : nu_(true), delen, knoppen: [], onder: dagStrip(d) };
+  return { titel: hoofd(weekdag(d)), sub: nu && !x.vrij ? [hoofd_(d), stand_].join(', ') : hoofd_(d), subknop: nu ? null : nu_(true), balk, knoppen: [], onder: dagStrip(d) };
 }
 const schoolBlok_ = b => !b.leer && schoolBlok(b);
 // De week als strook in de kop. Bolletjes in de kleur van het vak: wat er die dag nog moet.

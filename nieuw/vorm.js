@@ -90,6 +90,14 @@ function paginaNaam(k) {
   if (scherm === 'profiel') return instelNu() ? k.titel || IPAG[instelNu()]?.[0] : 'Profiel';
   return plekVan(scherm) === 'samen' && k.terug ? k.titel : SCHERMEN[scherm].titel;
 }
+// De tabs van de Agenda op gsm. Hun plek volgt het menu, hoe groot dat ook is, en de pagina krijgt onderaan evenveel plaats bij.
+function zetTabbalk(knoppen) { const t = $('tabbalk'), aan_ = !!knoppen; t.hidden = !aan_; t.replaceChildren(...(knoppen || [])); document.documentElement.classList.toggle('mettab', aan_); if (!aan_) return; meetTabbalk(); if (!tabKijker && window.ResizeObserver) { tabKijker = new ResizeObserver(meetTabbalk); tabKijker.observe($('menu')); tabKijker.observe(t); } }
+function meetTabbalk() {
+  const t = $('tabbalk'), m = $('menu'); if (t.hidden || !m.offsetHeight) return;
+  t.style.setProperty('--tabonder', liggend() ? 'calc(.5rem + env(safe-area-inset-bottom)*.4)' : (parseFloat(getComputedStyle(m).bottom) || 0) + Math.max(m.offsetHeight, $('snelplus')?.offsetHeight && tekstMaat() < 1.3 ? $('snelplus').offsetHeight : 0) + 8 + 'px');
+  document.documentElement.style.setProperty('--tabhoog', t.offsetHeight + 'px');
+}
+let tabKijker = null; addEventListener('resize', () => meetTabbalk());
 function tekenKop() {
   const s = SCHERMEN[scherm], k = geladen && s.kop ? s.kop() : {}, plek = plekVan(scherm);
   $('titel').textContent = k.titel || s.titel; $('kopsub').textContent = k.sub || ''; $('kopsub').hidden = !k.sub;
@@ -99,6 +107,7 @@ function tekenKop() {
   if (delen.length > 1) { const seg = el('div', 'seg delen', ...delen.map(x => { const b = knop('', () => gaNaar(x), DEELNAAM[x]); b.setAttribute('aria-pressed', x === scherm); return b; })); onder.push(seg); }
   if (k.delen) onder.push(k.delen);
   if (k.onder) onder.push(k.onder);
+  zetTabbalk(k.balk);
   $('koponder').replaceChildren(...onder); $('koponder').hidden = !onder.length;
   const kop = $('kop'), sleutel = k.kleur || plek, kleur_ = k.kleur || KOPKLEUR[plek]; kop.dataset.scherm = scherm;
   // Een vak open op gsm: de kop krijgt de kleur van het vak, met een knop terug.

@@ -208,7 +208,7 @@ label.heledag input{order:2;-webkit-appearance:none;appearance:none;flex:none;po
 .dagkies.aan{background:var(--inkt);color:#fff}.dagkies.nu:not(.aan){box-shadow:inset 0 0 0 3px var(--inkt)}.dagkies:active{transform:scale(.95)}
 .stippen{display:flex;gap:3px;height:8px;align-items:center}.stippen i{width:8px;height:8px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--vk)}.stippen i.vol{background:var(--vk)}
 .dagkies{--frans:#1B1D24;--frans-op:#fff}.dagkies.aan .stippen i{box-shadow:0 0 0 1.5px #fff}.dagkies.aan .stippen i:not(.vol){background:var(--vk)}.dagkies.aan .stippen{gap:6px}
-.maandpijlen{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:6px}
+.maandpijlen{display:grid;grid-template-columns:1fr 1fr;gap:8px}.maandknop{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:44px;padding:4px 10px;border-radius:16px;background:#fff;color:var(--inkt);font-size:15px;font-weight:800}.maandknop .ikoon{flex:none;width:18px;height:18px}
 /* gsm: de dag */
 .dagvlak{display:grid;align-content:start;gap:26px;touch-action:pan-y}.daglessen{display:grid;align-content:start;gap:8px}
 .voorbijkaart{display:grid;padding:4px 12px;border-radius:20px;background:var(--vlak)}.voorbijkaart button{display:flex;align-items:center;gap:11px;min-height:44px;padding:0;background:none;text-align:left;color:var(--zachttekst)}.voorbijkaart .vt{--s:28px;margin:0 6px 0 5px}.voorbijkaart b{font-size:var(--t2)}.voorbijkaart span:last-child{font-size:var(--t1)}
@@ -921,3 +921,14 @@ dialog.bevestig{width:min(400px,calc(100vw - 32px));max-width:none;padding:26px 
 /* ---------- 8: een vinkje dat nog moet vertrekken ---------- */
 #toast.grijs{background:#555A66;color:#fff}#toast.grijs .toastknop{background:#fff;color:#16181D}
 @media (max-width:820px){#toast.grijs{flex-direction:column;align-items:flex-start;gap:12px}#toast.grijs .toastknop{margin:0 0 0 -4px}}
+
+/* ---------- Agenda op gsm: de tabs in duimbereik, 8 px boven het menu ---------- */
+#tabbalk[hidden]{display:none!important}
+#tabbalk{position:fixed;z-index:5;left:12px;right:12px;bottom:var(--tabonder,86px);padding:0 4px;border-radius:18px;background:var(--grond);color:var(--tekst);box-shadow:0 0 0 2px var(--vlak),0 6px 20px rgba(22,24,29,.16);-webkit-user-select:none;user-select:none}
+#tabbalk button{min-height:48px}#tabbalk button[aria-pressed=true]{color:var(--opnadruk)}#tabbalk .schuifbalk{clip-path:inset(4px 0 round 14px)}
+:root.klavier #tabbalk,:root.ingesprek #tabbalk{display:none}
+.mettab main{padding-bottom:calc(var(--tabhoog,48px) + 8px)}
+.mettab :is(#toast,#timerpil){translate:0 calc(-1*(var(--tabhoog,48px) + 8px))}
+@media (max-width:820px){.mettab .kiesbalk{bottom:calc(92px + var(--tabhoog,48px) + 8px + env(safe-area-inset-bottom))}}
+.groteletter #tabbalk{display:grid;grid-auto-columns:auto}.groteletter #tabbalk button{padding:0 2px;font-size:min(1.05rem,4.7vw);min-height:calc(56px)}
+@media (max-width:28em){.groteletter.mettab #snelplus{translate:0 calc(-1*(var(--tabhoog,56px) + 8px))}.groteletter.mettab main{padding-bottom:calc(var(--tabhoog,56px) + 30px)}}
