@@ -1,8 +1,8 @@
 // Draait apart van de app (worker): een vreemd bestand kan hier niets aan Gradus veranderen.
 // Leest rekenbladen (xlsx, xls, ods, csv) en haalt de tekst uit oude Word- en PowerPoint-bestanden.
 importScripts('xlsx.min.js', 'jszip.min.js');
-// SheetJS 0.18.5 heeft twee bekende zwaktes bij kwaadaardige bestanden. Tot er een nieuwere versie in staat, sluit dit ze af: niets kan nog aan de basis van JavaScript iets toevoegen,
-// en een bestand dat blijft rekenen wordt na een minuut gestopt (docWerker). De werker heeft ook geen toegang tot je account.
+// SheetJS 0.20.3, van cdn.sheetjs.com (op npm staat enkel de oude 0.18.5). Extra voorzorg bij vreemde bestanden: niets kan aan de basis van JavaScript iets toevoegen,
+// een bestand dat blijft rekenen wordt na een minuut gestopt (docWerker), en de werker heeft geen toegang tot je account.
 delete Object.prototype.__proto__; for (const x of [Object, Array, Function, String, Number]) Object.preventExtensions(x.prototype);
 const MAXRIJ = 2000, MAXKOL = 100, MAXCEL = 40000;
 const kenmerk = (s, n) => new RegExp(`\\b${n}="([^"]*)"`).exec(s)?.[1];
