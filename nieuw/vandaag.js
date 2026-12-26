@@ -87,8 +87,9 @@ function lesTegel(b) {
 }
 // kort = de titel erboven zegt al welke dag het is.
 const taakRijKort = t => taakRij(t, true);
-function taakRij(t, kort) {
-  kort = kort === true;
+// vast = in een les of een venster: dan klapt de rij niet open, maar toont ze het blad.
+function taakRij(t, kort, vast) {
+  kort = kort === true; vast = vast === true;
   const soort = soortTaak(t), toets = isToetsTaak(t); const merk = toets ? toetsMerk(t) : soort === 'Toets' ? el('span', 'merkje s-toets', soort) : null, v = knop('vinkje' + (t.klaar ? ' aan' : ''), async () => {
     if (v._bezig) return; v._bezig = true;
     const wordt = !v.classList.contains('aan'); v.classList.toggle('aan', wordt); v.setAttribute('aria-checked', wordt); if (toets) { const m = toetsMerk({ klaar: wordt }); rij.querySelector('.merkje')?.replaceWith(m); } else rij.classList.toggle('af', wordt);
@@ -97,7 +98,10 @@ function taakRij(t, kort) {
   }, teken_('vink'));
   v.setAttribute('role', 'checkbox'); v.setAttribute('aria-checked', !!t.klaar); v.setAttribute('aria-label', titelTaak(t) + (toets ? ' geleerd' : ' afvinken')); v.disabled = !!BEKIJK;
   const d = new Date(t.van), laat = !t.klaar && !t.heleDag && d < new Date() && inDagen(d) === 0, wanneer_ = laat ? `was voor ${uur(t.van)}` : [(!kort || t.heleDag && inDagen(d) !== 0) && dagTekst(d), !t.heleDag && uur(t.van)].filter(Boolean).join(' '); // de dag eerst: die mag nooit wegvallen
-  const rij = el('div', 'taakrij' + (t.klaar && !toets ? ' af' : ''), v, knop('groei rijtekst', () => detailItem(t), el('b', '', titelTaak(t)), el('span', 'knip', hoofd([soort === 'Meebrengen' && 'meebrengen', wanneer_, kortVak(t.vak)].filter(Boolean).join(', ')))), merk);
+  const onder = el('span', 'knip'), dicht_ = hoofd([soort === 'Meebrengen' && 'meebrengen', wanneer_, kortVak(t.vak)].filter(Boolean).join(', ')), open_ = hoofd([soort, t.vak && 'voor ' + vakKaal(t.vak)].filter(Boolean).join(' ')), klapt = !vast && smal(), open = klapt && lesOpen === 'a' + t.id;
+  const tekst = knop('groei rijtekst', () => { if (!klapt || !smal()) return detailItem(t); klap(rij, tekst, 'a' + t.id, () => { onder.textContent = open_; return taakMeer(t, kort); }); }, el('b', '', titelTaak(t)), onder); onder.textContent = open ? open_ : dicht_;
+  const rij = el('div', 'taakrij' + (t.klaar && !toets ? ' af' : ''), v, tekst, merk);
+  if (klapt) { const dicht = maakDicht(rij, tekst); rij._dicht = () => { onder.textContent = dicht_; dicht(); }; tekst.setAttribute('aria-expanded', open); if (open) { rij.classList.add('klapt', 'open'); rij.append(taakMeer(t, kort)); } }
   if (t.rij?.id !== undefined) rij.dataset.flip = 'k' + t.rij.id;
   return metOpen(metMenu(vakKleur(rij, t.vak), () => taakActies(t)), 'a' + t.id, () => detailItem(t));
 }
@@ -128,11 +132,11 @@ const VDELEN = {
   les: () => {
     if (!aan('agenda')) return onderdeel('agenda', () => null);
     const s = vandaagStaat(), rest = s.bezig ? s.rest : s.rest.slice(1);
-    if (rest.length) return deel('Hierna', 'Uit om ' + klok(Math.max(...s.l.map(b => b.tot))), ...rest.map(lesTegel));
+    if (rest.length) return deel('Hierna', 'Uit om ' + klok(Math.max(...s.l.map(b => b.tot))), ...rest.map(b => smal() ? dagTegel(b) : lesTegel(b)));
     if ((s.bezig || s.straks) && !rest.length) return null; // je laatste les: dat staat al in de kaart bovenaan
     if (!s.volg) return deel('Je lessen', '', el('p', 'stil_', 'Er staan nog geen lessen in je agenda.'));
     const l = s.volg.l, toetsen = l.filter(isToetsBlok);
-    return deel(hoofd(dagNaam(s.volg.d)), `${klok(l[0].van)} tot ${klok(Math.max(...l.map(b => b.tot)))}`, dagStrook(l, s.volg.d), ...toetsen.slice(0, 2).map(lesTegel));
+    return deel(hoofd(dagNaam(s.volg.d)), `${klok(l[0].van)} tot ${klok(Math.max(...l.map(b => b.tot)))}`, dagStrook(l, s.volg.d), ...toetsen.slice(0, 2).map(b => smal() ? dagTegel(b) : lesTegel(b)));
   },
   binnenkort: (stuk = laterApart() ? 'eerst' : 'alles') => {
     if (!aan('agenda')) return null;

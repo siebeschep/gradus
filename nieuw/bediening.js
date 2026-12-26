@@ -310,7 +310,7 @@ const NAAM = n => ['groepen', 'berichten'].includes(n) ? 'Samen' : n === 'bestan
 // Vegen gaat van plek naar plek: Vandaag, Agenda, Vakken, Samen.
 const alleTabs = () => plekken().map(p => plekVan(scherm) === p ? scherm : deelVan(p));
 function gaNaar(n, kant = 0) {
-  sluitPop(); if (n === 'profiel' && scherm !== 'profiel') profielVan = scherm; scherm = n; zoek = ''; detail = false; profielPagina = null; gr.open = null; gr.tab = 'chat'; teken(); naarHoogte(0);
+  sluitPop(); if (n === 'profiel' && scherm !== 'profiel') profielVan = scherm; scherm = n; lesOpen = null; zoek = ''; detail = false; profielPagina = null; gr.open = null; gr.tab = 'chat'; teken(); naarHoogte(0);
   if (kant && !rustig()) $('scherm').animate([{ opacity: .3, transform: `translateX(${kant * 60}px)` }, { opacity: 1, transform: 'none' }], { duration: SNEL, easing: GLAD });
 }
 const snelTaak = ['Taak toevoegen', () => bewerk('agenda', null, { soort: 'taak' })];

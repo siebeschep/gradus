@@ -285,23 +285,24 @@ function leerNu(t, min) {
 }
 const detailDeel = (naam, rechts, ...x) => el('section', '', el('div', 'detailkop_', el('h4', '', naam), rechts ? el('span', '', rechts) : null), ...x);
 const dagUur = b => `${hoofd(dagNaam(b.les.van))} ${klok(b.van)}`;
+const naarBestanden = v => { sluitDetail(); gekozenMap = v.id; pad = []; detail = true; scherm = 'bestanden'; teken(); naarHoogte(0); };
 function lesInfo(b) {
   const e = b.les, uniek = s => [...new Set(b.alle.map(x => x[s]).filter(Boolean))].join(', '), af = b.taken.filter(t => t.klaar).length;
   const v = e.vak && lijst('vak').find(x => vakSleutel(x.naam) === vakSleutel(e.vak)), bst = v && aan('vakken') ? lijst('bestand').filter(f => f.vak === v.id && veilig(f.url)).sort((x, y) => String(y.datum || '').localeCompare(String(x.datum || ''))) : [];
   const stand_ = e.vak && aan('punten') && !isHoger() ? cijfers().vakken.find(x => vakSleutel(x.naam) === vakSleutel(e.vak)) : null, toets = leerTaken().find(t => vakSleutel(t.vak) === vakSleutel(e.vak));
   return { titel: naamBlok(b), kleur: vakStijl(e.vak || e.naam).kleur, vak: e.vak, onder: [`${dagUur(b)} tot ${klok(b.tot)}`, uniek('lokaal') && plaats(uniek('lokaal')).replace(/^Lokaal/, 'lokaal')].filter(Boolean).join(', '), sleutel: 'l' + e.id,
     gegevens: [['Onderwerp', e.vak && uniek('naam')], ['Leerkracht', uniek('leerkracht')]],
-    extra: [b.taken.length ? detailDeel('Taken en toetsen', b.taken.length > 1 ? `${af} van ${b.taken.length} klaar` : '', ...b.taken.map(taakRijKort)) : null,
-      bst.length ? detailDeel('Bestanden', '', ...bst.slice(0, 2).map(f => { const a = buiten(f.naam, f.url, 'bestandlink'); return a; }), knop('deelknop', () => { sluitDetail(); gekozenMap = v.id; pad = []; detail = true; scherm = 'bestanden'; teken(); naarHoogte(0); }, 'Alles van dit vak')) : null,
+    extra: [b.taken.length ? detailDeel('Taken en toetsen', b.taken.length > 1 ? `${af} van ${b.taken.length} klaar` : '', ...b.taken.map(t => taakRij(t, true, true))) : null,
+      bst.length ? detailDeel('Bestanden', '', ...bst.slice(0, 2).map(f => { const a = buiten(f.naam, f.url, 'bestandlink'); return a; }), knop('deelknop', () => naarBestanden(v), 'Alles van dit vak')) : null,
       BEKIJK ? null : notitieVeld(e),
       stand_ && stand_.totaal !== null || toets ? el('div', 'detailstand', el('div', 'groei', stand_ && stand_.totaal !== null ? el('b', '', 'Je staat op ' + pct(stand_.totaal, doelVak(stand_.naam))) : el('b', '', titelTaak(toets)), toets ? el('span', '', `${isExamenNu(toets) ? 'Examen' : 'Toets'} ${dagTekst(toets.van)}`) : null), toets && kanLeren() ? knop('knop', () => leerNu(toets), ikoon(TEKEN.klok), 'Leren') : null) : null],
     knoppen: [wijzigKnop(e)] };
 }
-// Je eigen notitie bij een les. Bewaart vanzelf als je stopt met typen.
-function notitieVeld(e) {
-  const i = el('textarea'); i.rows = 2; i.maxLength = 1000; i.value = inst.lesnotitie?.[e.id] || ''; i.placeholder = 'Schrijf iets op bij deze les'; i.setAttribute('aria-label', 'Jouw notitie');
+// Je eigen notitie bij een les of taak. Bewaart vanzelf als je stopt met typen.
+function notitieVeld(e, bij = 'deze les') {
+  const i = el('textarea'); i.rows = 2; i.maxLength = 1000; i.value = inst.lesnotitie?.[e.id] || ''; i.placeholder = 'Schrijf iets op bij ' + bij; i.setAttribute('aria-label', 'Jouw notitie');
   const zegt = el('span', '', ''); let t = null, was = i.value;
-  const bewaar = () => { clearTimeout(t); const w = i.value.trim(); if (w === was) return; was = w; const l = { ...inst.lesnotitie }; if (w) l[e.id] = w; else delete l[e.id]; bewaarInst({ lesnotitie: l }).then(() => { zegt.textContent = 'Bewaard'; }, x => { was = null; meldFout('Je notitie is niet bewaard: ' + x.message); }); };
+  const bewaar = () => { clearTimeout(t); const w = i.value.trim(); if (w === was) return; was = w; const l = { ...inst.lesnotitie }; if (w) l[e.id] = w; else delete l[e.id]; bewaarInst({ lesnotitie: l }).then(() => { zegt.textContent = 'Bewaard'; if (lesOpen && smal()) teken(); }, x => { was = null; meldFout('Je notitie is niet bewaard: ' + x.message); }); };
   i.oninput = () => { zegt.textContent = ''; clearTimeout(t); t = setTimeout(bewaar, 900); }; i.onblur = bewaar;
   const s = detailDeel('Jouw notitie', ' ', i); s.querySelector('.detailkop_ span').replaceWith(zegt); zegt.setAttribute('role', 'status'); return s;
 }
@@ -312,7 +313,7 @@ function itemInfo(e) {
   const komt = new Date(e.tot || e.van) > new Date(), klaarKnop = taak ? knop(e.klaar || toets ? 'knop stil' : 'knop', () => { sluitDetail(); zetKlaar(e); }, e.klaar ? toets ? 'Toch niet geleerd' : 'Toch niet af' : toets ? 'Geleerd' : 'Klaar') : null;
   const leer = toets && komt && !e.klaar && !e.groepTaak && kanLeren() ? leerDeel(e) : null;
   return { titel: examen ? examenTitel(e) : taak ? titelTaak(e) : e.naam || e.vak || soort, kleur: e.vak ? vakStijl(e.vak).kleur : '#555A66', vak: e.vak, teken: taak ? 'vink' : 'kalender', onder: [soort, taak && vakKaal(e.vak)].filter(Boolean).join(', '), sleutel: 'a' + e.id,
-    gegevens: [['Wanneer', wanneer_], ['Leerkracht', e.leerkracht], ['Lokaal', e.lokaal], ['Omschrijving', e.beschrijving && String(e.beschrijving).slice(0, 1500)], ['Over', examen && e.vak && e.naam]], extra: [leer],
+    gegevens: [['Wanneer', wanneer_], ['Leerkracht', e.leerkracht], ['Lokaal', e.lokaal], ['Omschrijving', e.beschrijving && String(e.beschrijving).slice(0, 1500)], ['Over', examen && e.vak && e.naam]], extra: [leer, e.soort === 'taak' && !e.groepTaak && !BEKIJK ? notitieVeld(e, toets ? 'deze toets' : 'deze taak') : null],
     knoppen: [examen && e.rij?.bron && !BEKIJK && !examenVoorbij(e) ? knop('knop stil', () => { sluitDetail(); verbergExamen(e); }, 'Geen examen') : null, klaarKnop, taak && !toets && !e.klaar && !e.groepTaak && kanLeren() ? knop('knop stil', () => leerNu(e), 'Focus') : null, wijzigKnop(e)] };
 }
 const detailLes = b => toonInfo(lesInfo(b));
@@ -348,30 +349,52 @@ function dagBeeld() {
 const dagVan = d => { const x = new Date(d); x.setHours(8, 25, 0, 0); return x.toISOString(); };
 // Een les op de gsm. Tikken klapt ze open, met wat je ervoor nodig hebt.
 function dagTegel(b, bezig) {
-  const soort = soortBlok(b), toets = isToetsBlok(b), open = lesOpen === b.les.id, merk = merkVan(b), id = 'les' + b.les.id;
-  const kop = knop('dagtegelkop', () => { if (soort !== 'les' && soort !== 'examen') return openBlok(b)(); lesOpen = open ? null : b.les.id; klapLes(tegel_, b, bezig); },
+  const soort = soortBlok(b), toets = isToetsBlok(b), open = lesOpen === 'l' + b.les.id, merk = merkVan(b), id = 'les' + b.les.id;
+  const kop = knop('dagtegelkop', () => { if (soort !== 'les' && soort !== 'examen') return openBlok(b)(); klap(tegel_, kop, 'l' + b.les.id, () => dagTegelMeer(b)); },
     b.les.vak ? vakTegel(b.les.vak, soort === 'leer') : icoonTegel('kalender'), el('span', 'groei', el('b', '', b.examen && b.les.vak ? kortVak(b.les.vak) : merk ? blokNaam(b).replace(/^Lichamelijke opvoeding$/i, 'LO') : blokNaam(b)), el('span', 'knip', [soort === 'leer' ? 'Leren, ' + duurKort(b.leer.min) : plaats(b.les.lokaal), bezig ? nogTijd(b.tot - nuMin()) : soort === 'leer' ? vakKaal(b.les.vak) : b.les.vak && b.les.naam].filter(Boolean).join(', '))), merk ? el('span', 'merkje', merk) : null, el('span', 'tijden', el('b', '', klok(b.van)), klok(b.tot)));
   if (soort === 'les' || soort === 'examen') kop.setAttribute('aria-expanded', open);
   const tegel_ = el('div', ['dagtegel', toets && 'toets_', bezig && 'bezig', soort === 'leer' && 'leer', soort === 'afspraak' && 'afspraak', open && 'open'].filter(Boolean).join(' '), kop);
   vakKleur(tegel_, b.les.vak || ''); tegel_.dataset.les = id; metMenu(tegel_, () => blokActies(b));
-  if (open) tegel_.append(dagTegelMeer(b));
+  tegel_._dicht = maakDicht(tegel_, kop); if (open) { tegel_.classList.add('klapt'); tegel_.append(dagTegelMeer(b)); }
   if (bezig) { const l = el('span', 'nustreep' + lijnKlas(b), el('b', '', klok(nuMin()))), deel_ = (nuMin() - b.van) / (b.tot - b.van); l.style.setProperty('--p', deel_); l.setAttribute('aria-hidden', 'true'); tegel_.append(el('span', 'nubaan', l)); }
   return tegel_;
 }
+// Uur, lokaal en leerkracht staan altijd bovenaan, bij een les en bij een taak.
+const feiten = l => { const x = l.filter(([, v]) => v); return x.length ? el('dl', 'feiten', ...x.map(([n, v]) => el('div', '', el('dt', '', n), el('dd', '', v)))) : null; };
+const meerRijen = l => { const x = l.filter(([, v]) => v); return x.length ? el('dl', '', ...x.map(([n, v]) => el('div', '', el('dt', '', n), el('dd', '', v)))) : null; };
+const naarNotitie = info => { toonInfo(info); const i = $('venster').querySelector('.detaillijf textarea'); i?.focus(); i?.scrollIntoView({ block: 'center' }); };
 function dagTegelMeer(b) {
   const e = b.les, uniek = s => [...new Set(b.alle.map(x => x[s]).filter(Boolean))].join(', '), toets = b.examen ? e : b.taken.find(t => soortTaak(t) === 'Toets' && !t.klaar), g = toets ? Math.round(geleerdVoor(toets.id) / 60) : 0;
-  const rijen = [['Onderwerp', uniek('naam')], ['Leerkracht', uniek('leerkracht')], ...b.taken.map(t => [soortTaak(t) + (t.klaar ? ', klaar' : ''), titelTaak(t)]), ['Geleerd', toets && kanLeren() ? (g ? duurKort(g) : 'Nog niets') : ''], ['Jouw notitie', inst.lesnotitie?.[e.id]]].filter(([, v]) => v);
-  return el('div', 'dagmeer', el('div', '', el('dl', '', ...rijen.map(([n, v]) => el('div', '', el('dt', '', n), el('dd', '', v)))), el('div', 'dagmeerknoppen', knop('', openBlok(b), 'Alles bekijken'), toets && kanLeren() ? knop('', () => leerNu(toets), 'Leren') : null)));
+  const v = e.vak && lijst('vak').find(x => vakSleutel(x.naam) === vakSleutel(e.vak)), bst = v && aan('vakken') && lijst('bestand').some(f => f.vak === v.id && veilig(f.url));
+  return el('div', 'dagmeer', el('div', '', feiten([['Uur', `${klok(b.van)} tot ${klok(b.tot)}`], ['Lokaal', plaats(uniek('lokaal')).replace(/^Lokaal /, '')], ['Leerkracht', uniek('leerkracht')]]),
+    meerRijen([['Onderwerp', uniek('naam')], ['Geleerd', toets && kanLeren() ? (g ? duurKort(g) : 'Nog niets') : ''], ['Jouw notitie', inst.lesnotitie?.[e.id]]]), ...b.taken.map(t => taakRij(t, true, true)),
+    el('div', 'dagmeerknoppen', toets && kanLeren() ? knop('', () => leerNu(toets), 'Leren') : null, BEKIJK || soortBlok(b) !== 'les' ? null : knop('', () => naarNotitie(lesInfo(b)), 'Notitie'), bst ? knop('', () => naarBestanden(v), 'Bestanden') : null, knop('', openBlok(b), 'Meer'))));
 }
-// Openklappen zonder dat de rest springt: enkel deze tegel wordt vervangen, de rij eronder glijdt mee.
-function klapLes(tegel_, b, bezig) {
-  const vlak = tegel_.closest('.dagvlak'), oud = vlak.querySelector('.dagtegel.open'), kl = [...vlak.querySelectorAll('.dagtegel,.voorbijkaart,.deel')], voor = new Map(kl.map(n => [n, n.getBoundingClientRect().top]));
-  if (oud && oud !== tegel_) { oud.classList.remove('open'); oud.querySelector('.dagmeer')?.remove(); oud.querySelector('.dagtegelkop').setAttribute('aria-expanded', 'false'); }
-  const nieuw_ = dagTegel(b, bezig); voor.set(nieuw_, voor.get(tegel_)); const h0 = tegel_.offsetHeight; tegel_.replaceWith(nieuw_); nieuw_.querySelector('.dagtegelkop').focus({ preventScroll: true });
+function taakMeer(t, kort) {
+  const toets = isToets(t), uur_ = t.heleDag ? '' : uur(t.van) + (kort && metDuur(t) ? ' tot ' + uur(t.tot) : '');
+  return el('div', 'dagmeer taakmeer', el('div', '', feiten([kort && uur_ ? ['Uur', uur_] : ['Wanneer', hoofd([dagTekst(t.van), uur_].filter(Boolean).join(' '))], ['Lokaal', t.lokaal && plaats(t.lokaal).replace(/^Lokaal /, '')], ['Leerkracht', t.leerkracht]]),
+    meerRijen([['Omschrijving', t.beschrijving && String(t.beschrijving).slice(0, 300)], ['Jouw notitie', inst.lesnotitie?.[t.id]]]),
+    el('div', 'dagmeerknoppen', !t.klaar && !t.groepTaak && kanLeren() ? knop('', () => leerNu(t), toets ? 'Leren' : 'Focus') : null, BEKIJK || t.groepTaak ? null : knop('', () => naarNotitie(itemInfo(t)), 'Notitie'), knop('', () => detailItem(t), 'Meer'))));
+}
+// Een les of taak openklappen op gsm. Er staat er één tegelijk open, en wat eronder staat glijdt mee.
+function klap(n, kop, sleutel, meer) {
+  const open = !n.classList.contains('open'), oud = open ? $('scherm').querySelector('.klapt.open') : null, h0 = n.offsetHeight; lesOpen = open ? sleutel : null;
+  glijMee([n, oud].filter(Boolean), () => { oud?._dicht(); n._dicht(); if (open) { n.classList.add('klapt', 'open'); kop.setAttribute('aria-expanded', 'true'); n.append(meer()); } });
+  if (!open) return;
+  const h1 = n.offsetHeight, over = n.getBoundingClientRect().bottom + 12 - (innerHeight - ruimteOnder()), hoog = n.getBoundingClientRect().top - ($('kop').classList.contains('klein') ? 0 : 60);
+  if (over > 0) schuiver().scrollBy({ top: Math.min(over, Math.max(0, hoog)), behavior: rustig() ? 'auto' : 'smooth' });
   if (rustig()) return;
-  const h1 = nieuw_.offsetHeight, opt = { duration: GEWOON, easing: 'cubic-bezier(.22,1,.36,1)' };
-  nieuw_.animate([{ clipPath: `inset(-6px -6px ${Math.max(-6, h1 - h0)}px -6px round 24px)` }, { clipPath: 'inset(-6px -6px -6px -6px round 24px)' }], opt); nieuw_.querySelector('.dagmeer>div')?.animate([{ opacity: 0, transform: 'translateY(-8px)' }, { opacity: 1, transform: 'none' }], opt);
-  for (const [n, y] of voor) if (n !== nieuw_ && n.isConnected) { const dy = y - n.getBoundingClientRect().top; if (Math.abs(dy) > 1) n.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], opt); }
+  const opt = { duration: GEWOON, easing: 'cubic-bezier(.22,1,.36,1)' };
+  n.animate([{ clipPath: `inset(-6px -6px ${Math.max(-6, h1 - h0)}px -6px round 24px)` }, { clipPath: 'inset(-6px -6px -6px -6px round 24px)' }], opt); n.querySelector('.dagmeer>div')?.animate([{ opacity: 0, transform: 'translateY(-8px)' }, { opacity: 1, transform: 'none' }], opt);
+}
+const ruimteOnder = () => { const t = $('tabbalk'), m = t.hidden ? $('menu') : t; return m.offsetHeight ? Math.max(0, ...[m, $('snelplus')].filter(n => n.offsetHeight).map(n => innerHeight - n.getBoundingClientRect().top)) : 0; };
+const maakDicht = (n, kop) => () => { n.classList.remove('open'); kop.setAttribute('aria-expanded', 'false'); n.querySelector(':scope>.dagmeer')?.remove(); };
+// Alles wat na deze blokken komt, glijdt naar zijn nieuwe plek. Zit een blok in een ander dat ook schuift, dan telt enkel het verschil.
+function glijMee(blokken, doe_) {
+  const na = new Set(); for (const b of blokken) for (let n = b; n && n.id !== 'scherm'; n = n.parentElement) for (let m = n.nextElementSibling; m; m = m.nextElementSibling) na.add(m);
+  for (const b of blokken) na.add(b); const voor = new Map([...na].map(n => [n, n.getBoundingClientRect()])); doe_(); if (rustig()) return;
+  const weg = new Map([...voor].filter(([n]) => n.isConnected).map(([n, r]) => { const q = n.getBoundingClientRect(); return [n, [r.left - q.left, r.top - q.top]]; }));
+  for (const [n, [x, y]] of weg) { let o = n.parentElement; while (o && !weg.has(o)) o = o.parentElement; const [ox, oy] = o ? weg.get(o) : [0, 0], dx = x - ox, dy = y - oy; if (Math.abs(dx) > 1 || Math.abs(dy) > 1) n.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: GEWOON, easing: 'cubic-bezier(.22,1,.36,1)' }); }
 }
 
 // ---------- maand ----------
