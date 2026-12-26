@@ -5,9 +5,15 @@ on:
 permissions:
   contents: read
 jobs:
-  tests:
+  # De schermtests lopen in vier groepen tegelijk: node verdeelt de bestanden zelf.
+  schermen:
+    name: Schermen ${{ matrix.deel }} van 4
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        deel: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -20,8 +26,22 @@ jobs:
         run: |
           sudo systemctl start postgresql.service
           sudo -u postgres createuser --superuser "$USER"
-      - run: npm test
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:ui
+      - run: node --test --test-concurrency=1 --test-shard=${{ matrix.deel }}/4 tests/ui/*.test.mjs
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Postgres starten
+        run: |
+          sudo systemctl start postgresql.service
+          sudo -u postgres createuser --superuser "$USER"
+      - run: npm test
       - name: Wat online staat, is gemaakt van deze bronnen
         run: python3 stempel.py && git diff --exit-code -- nieuw/index.html nieuw/versie.json nieuw/pak beheer/index.html beheer/versie.json
