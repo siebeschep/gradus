@@ -14,3 +14,7 @@ for (const [naam, toestel] of [['gsm', GSM], ['laptop', LAPTOP]]) {
   });
   test('aanmelden met wachtwoord, ' + naam, async () => { const x = await open(b, N, { toestel }), p = x.pg; await tot2(p, `bestaat${naam}@test.be`); await p.locator('#wachtwoord').fill('goed genoeg'); await p.locator('#lvolg').click(); await p.waitForTimeout(3000); assert.ok(await p.locator('#aanmelden').isHidden()); assert.ok(await p.locator('#scherm').isVisible()); await x.sluit(); });
 }
+for (const [naam, toestel] of [['gsm', GSM], ['laptop', LAPTOP]]) test('21: een verlopen link uit de mail krijgt uitleg op het startscherm, ' + naam, async () => {
+  const x = await open(b, N, { toestel, pad: '/nieuw/#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired' }), p = x.pg; await p.waitForTimeout(800); assert.match(await p.locator('#loginstatus').innerText(), /link werkt niet meer/); assert.ok(await p.locator('#loginstatus').isVisible()); if (process.env.FOTO) await p.screenshot({ path: `${process.env.FOTO}/link_${naam}.png` });
+  await p.locator('#lvolg').click(); await p.waitForTimeout(700); assert.ok(await p.locator('#email').isVisible()); assert.equal(await p.locator('#loginstatus').innerText(), ''); assert.doesNotMatch(p.url(), /error/); assert.deepEqual(x.fouten, []); await x.sluit();
+});

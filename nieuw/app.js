@@ -935,7 +935,10 @@ async function stuurCode() {
 }
 $('wwaf').onclick = () => db.auth.signOut();
 $('codeopnieuw').onclick = stuurCode;
-if (new URLSearchParams(location.hash.slice(1)).get('error_description')) $('loginstatus').textContent = 'Deze aanmeldlink werkt niet meer. Vraag een nieuwe aan.';
+// Een verlopen of al gebruikte link uit de mail: de uitleg komt pas als het startscherm er staat, anders wist dat ze meteen weer.
+let linkFout = /[#&?]error(_code|_description)?=/.test(location.hash + location.search);
+if (linkFout) history.replaceState(null, '', location.pathname + (DEMO ? '?demo' : ''));
+const toonLinkFout = () => { if (!linkFout) return; linkFout = false; gebruiker ? toast('Die aanmeldlink werkt niet meer. Je was al aangemeld.') : podStatus('Die link werkt niet meer. Tik op Begin en vraag een nieuwe code.', true); };
 let hadWachtwoord = false;
 // Een ander account op hetzelfde toestel mag niets zien of gebruiken van het vorige: groepen, chats, foto's, bestanden, keuzes en wat nog bewaard moest worden.
 let accountVan = null;
@@ -954,7 +957,7 @@ db.auth.onAuthStateChange((_, sessie) => setTimeout(async () => {
   toonUpdate();
   // Een account heeft altijd een wachtwoord: eerst dat kiezen, dan pas de app.
   if (gebruiker && !BEKIJK && !viaWachtwoord && !heeftWachtwoord()) { wachtOpWw = true; $('app').hidden = true; toonLoginStap(4, true); return; }
-  const vanAanmelden = podAan(); $('app').hidden = !gebruiker; if (!gebruiker) { wizard = null; toonLoginStap(0); demoKlaar(); }
+  const vanAanmelden = podAan(); $('app').hidden = !gebruiker; if (!gebruiker) { wizard = null; toonLoginStap(0); demoKlaar(); } toonLinkFout();
   if (!gebruiker) { viaWachtwoord = wachtOpWw = false; notis = []; volgPush(); $('bel').hidden = true; activiteit = []; notities = []; schakel = []; onderhoud = { aan: false, tekst: '' }; timerGeheugen = undefined; $('timerpil').hidden = $('onderhoud').hidden = true; meldingen = []; beheerder = false; scholen = null; geladen = false; rijen = []; inst = { methode: 'punten', aandeel: 40, pw: {}, thema: '' }; gekoppeld = null; koppelingen = []; laatstOpgehaald = null; $('venster').close(); return; }
   if (gebruiker.id === vorige && !wachtOpWw) { if (hadWachtwoord !== heeftWachtwoord()) { hadWachtwoord = heeftWachtwoord(); teken(); } return; }
   hadWachtwoord = heeftWachtwoord(); wachtOpWw = false;
