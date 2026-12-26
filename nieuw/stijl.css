@@ -970,3 +970,4 @@ dialog.bevestig{width:min(400px,calc(100vw - 32px));max-width:none;padding:26px 
 @media (min-width:1241px){.samenkolommen{grid-template-columns:340px minmax(0,1fr) 280px}.samenkolommen.twee_{grid-template-columns:380px minmax(0,1fr)}}
 @media (min-width:821px) and (max-width:1240px){.gesprek .gmerk{padding:1px 5px;font-size:12px}}
 .gnaam b{display:block!important;white-space:nowrap;text-overflow:ellipsis}.samenkolommen:not(.twee_) .gnaam{flex-wrap:wrap;gap:1px 8px}
+#tabbalk{grid-auto-columns:auto}@media (max-width:350px){#tabbalk{padding:0 2px;gap:2px}#tabbalk button{padding:0 2px;font-size:14px;letter-spacing:-.02em}.maandknop{gap:4px;padding:4px 6px;font-size:14px}}
