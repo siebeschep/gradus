@@ -8,18 +8,12 @@ self.addEventListener('push', e => {
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();
-  const { scherm, id } = e.notification.data || {};
-  const naarBeheer = String(scherm || '').startsWith('admin:');
+  const { scherm = 'vandaag', id = 0 } = e.notification.data || {}, map = String(scherm).startsWith('admin:') ? 'beheer/' : 'nieuw/', basis = self.registration.scope + map;
   e.waitUntil((async () => {
-    if (naarBeheer) {
-      const b = (await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).find(c => c.url.startsWith(self.registration.scope + 'beheer/'));
-      if (!b) return self.clients.openWindow(`beheer/?scherm=${encodeURIComponent(scherm)}&melding=${Number(id) || 0}`);
-      b.postMessage({ gradus: 'open', scherm, id });
-      return b.focus();
-    }
-    const open = (await self.clients.matchAll({ type: 'window', includeUncontrolled: true }))
-      .find(c => c.url.startsWith(self.registration.scope) && !/\/beheer\/|privacy\.html|[?&](bekijk=|demo)/.test(c.url));
-    if (!open) return self.clients.openWindow(`./?scherm=${encodeURIComponent(scherm || 'vandaag')}&melding=${Number(id) || 0}`);
+    // Staat de app al open, dan gaat dat venster voor: eerst wat je ziet. Een leerling bekijken of een demo in de beheerapp telt niet.
+    const open = (await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).filter(c => c.frameType !== 'nested' && c.url.startsWith(basis) && !/[?&](bekijk=|demo\b)/.test(c.url))
+      .sort((a, b) => (b.focused - a.focused) || (b.visibilityState === 'visible') - (a.visibilityState === 'visible'))[0];
+    if (!open) return self.clients.openWindow(`${map}?scherm=${encodeURIComponent(scherm)}&melding=${Number(id) || 0}`);
     open.postMessage({ gradus: 'open', scherm, id });
     return open.focus();
   })());
