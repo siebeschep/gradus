@@ -14,7 +14,7 @@ function tekenBel() {
   b.querySelector('i').textContent = n > 9 ? '9+' : n || '';
   b.querySelector('i').hidden = !n;
   b.setAttribute('aria-label', n ? `${n > 9 ? '9+' : n} ongelezen ${n === 1 ? 'melding' : 'meldingen'}` : 'Meldingen');
-  if (gebruiker && !BEKIJK && 'setAppBadge' in navigator) (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {});
+  if (gebruiker && !BEKIJK && !VOORBEELD && 'setAppBadge' in navigator) (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {});
 }
 async function markeer(lijst_) {
   const ids = lijst_.filter(n => !n.gelezen).map(n => n.id);
@@ -58,6 +58,7 @@ async function meldAanServer(sub) {
   fout(error);
 }
 async function zetPushAan() {
+  if (VOORBEELD) return toast('Dit is een voorbeeld. Dat kan met je eigen account.');
   // Eerst de toestemming vragen: dat mag alleen meteen na een tik.
   if (await Notification.requestPermission() !== 'granted') { teken(); return toast('Meldingen staan uit op je toestel. Zet ze aan bij de instellingen van je browser.'); }
   try {
@@ -86,7 +87,7 @@ async function zetPushUit() {
 }
 // Na het aanmelden: nagaan of dit toestel al meldingen krijgt. Afgemeld of ander account: stoppen.
 async function volgPush() {
-  if (DEMO) return;
+  if (DEMO || VOORBEELD) return;
   if (!kanPush() || BEKIJK) return;
   try {
     const reg = await navigator.serviceWorker.getRegistration(), sub = await reg?.pushManager.getSubscription();

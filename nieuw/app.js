@@ -723,7 +723,7 @@ function voortgang(v) {
   bezig = actief;
 }
 addEventListener('message', e => {
-  if (BEKIJK || e.source !== window || e.origin !== location.origin) return;
+  if (BEKIJK || VOORBEELD || e.source !== window || e.origin !== location.origin) return;
   if (e.data?.gradus === 'extensie') { const nieuw = !extensie; extensie = true; if (e.data.voortgang) voortgang(e.data.voortgang); if (nieuw && gebruiker && scherm === 'profiel') teken(); if (nieuw && $('venster').open && $('venster').dataset.uitleg) tekenUitleg(); if (nieuw && wizard) tekenInstel(0); }
   if (e.data?.gradus === 'gekoppeld') { gekoppeld = true; leesKoppeling().then(() => magTekenen() && teken(), () => {}); teken(); if (wizard) tekenInstel(0); }
   if (e.data?.gradus === 'gekoppeld') { toast('Gekoppeld.'); if ($('venster').dataset.uitleg) $('venster').close(); }
@@ -854,6 +854,8 @@ async function stuurCode() {
 $('wwaf').onclick = () => db.auth.signOut();
 $('codeopnieuw').onclick = $('wwvergeten').onclick = stuurCode;
 // Een verlopen of al gebruikte link uit de mail: de uitleg komt pas als het startscherm er staat, anders wist dat ze meteen weer.
+// Vanuit het voorbeeld meteen naar een account maken.
+let beginZelf = location.hash === '#begin'; if (beginZelf) history.replaceState(null, '', location.pathname);
 let linkFout = /[#&?]error(_code|_description)?=/.test(location.hash + location.search);
 if (linkFout) history.replaceState(null, '', location.pathname + (/[?&]error(_code|_description)?=/.test(location.search) ? '' : location.search));
 const toonLinkFout = () => { if (!linkFout) return; linkFout = false; gebruiker ? toast('Die aanmeldlink werkt niet meer. Je was al aangemeld.') : podStatus('Die link werkt niet meer. Vul je e-mailadres in voor een nieuwe code.', true); };
@@ -884,7 +886,7 @@ db.auth.onAuthStateChange((_, sessie) => setTimeout(async () => {
   toonUpdate();
   // Een account heeft altijd een wachtwoord: eerst dat kiezen, dan pas de app.
   if (gebruiker && !BEKIJK && !viaWachtwoord && (nieuwWw || !heeftWachtwoord())) { wachtOpWw = true; $('app').hidden = true; toonLoginStap(4, true); return; }
-  const vanAanmelden = podAan(); $('app').hidden = !gebruiker; if (!gebruiker) { wizard = null; toonLoginStap(0); demoKlaar(); } toonLinkFout();
+  const vanAanmelden = podAan(); $('app').hidden = !gebruiker; if (!gebruiker) { wizard = null; toonLoginStap(beginZelf ? 1 : 0); beginZelf = false; demoKlaar(); } toonLinkFout();
   if (!gebruiker) { vergeetStand(); uitKopie = false; wisKopie(); viaWachtwoord = wachtOpWw = nieuwWw = false; notis = []; volgPush(); $('bel').hidden = true; activiteit = []; notities = []; schakel = []; onderhoud = { aan: false, tekst: '' }; timerGeheugen = undefined; $('timerpil').hidden = $('onderhoud').hidden = true; meldingen = []; beheerder = false; scholen = null; geladen = false; rijen = []; inst = { methode: 'punten', aandeel: 40, pw: {}, thema: '' }; gekoppeld = null; koppelingen = []; laatstOpgehaald = null; $('venster').close(); return; }
   const kopie_ = uitKopie && !standVers; if (gebruiker.id === vorige && !wachtOpWw && !(kopie_ && !kopieGezien)) { if (hadWachtwoord !== heeftWachtwoord()) { hadWachtwoord = heeftWachtwoord(); teken(); } return; }
   if (kopie_) kopieGezien = true; hadWachtwoord = heeftWachtwoord(); wachtOpWw = false;
@@ -901,7 +903,7 @@ db.auth.onAuthStateChange((_, sessie) => setTimeout(async () => {
 // ---------- op het beginscherm zetten (enkel in de browser van een gsm of tablet) ----------
 // null als dit geen gsm-browser is (of Gradus al als app openstaat).
 function installStappen() {
-  if (DEMO) return null; const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), android = /Android/.test(ua);
+  if (DEMO || VOORBEELD) return null; const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), android = /Android/.test(ua);
   if ((!ios && !android) || navigator.standalone || matchMedia('(display-mode: standalone)').matches) return null;
   return android
     ? ['Tik rechtsboven op ⋮ (het menu van je browser).', 'Kies "App installeren" of "Toevoegen aan startscherm".', 'Open Gradus via het nieuwe icoon.']
@@ -918,7 +920,7 @@ function vraagInstallatie() {
   d.onclose = () => { if (gebruiker) naStart(); };
   toonDialoog(d);
 }
-vraagInstallatie();
+if (!beginZelf) vraagInstallatie();
 
 // Focusrand alleen bij toetsenbordgebruik: na een klik (en het sluiten van een venster) geen kader.
 document.addEventListener('pointerdown', () => document.documentElement.classList.add('muis'), true);

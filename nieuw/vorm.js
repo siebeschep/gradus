@@ -134,7 +134,7 @@ function metWaas(k) {
 }
 new MutationObserver(() => { if (smal()) balkKleur(); }).observe(document.documentElement, { attributes: true, subtree: true, attributeFilter: ['open'] });
 let nfRand = null; // op gsm neemt de balk bij de klok de kleur van het formulier over
-function balkKleur() { const z = zonderKop(), vol = z && typeof pod !== 'undefined' && (smal() || pod.vorm !== 'stap'); const k = vol ? metWaas(pod.balk) : smal() && !z ? nfRand || metWaas(kopEcht) : getComputedStyle(document.documentElement).getPropertyValue('--grond').trim(); document.querySelectorAll('meta[name=theme-color]').forEach(m => { if (m.content !== k) m.content = k; }); randKleur(k); }
+function balkKleur() { const z = zonderKop(), vol = z && typeof pod !== 'undefined' && (smal() || pod.vorm !== 'stap'); const k = vol ? metWaas(pod.balk) : smal() && !z ? nfRand || metWaas(VOORBEELD ? '#16181D' : kopEcht) : getComputedStyle(document.documentElement).getPropertyValue('--grond').trim(); document.querySelectorAll('meta[name=theme-color]').forEach(m => { if (m.content !== k) m.content = k; }); randKleur(k); }
 new MutationObserver(balkKleur).observe(document.documentElement, { attributes: true, attributeFilter: ['data-thema'] });
 for (const [id, wat] of [['app', 'hidden'], ['aanmelden', 'hidden']]) new MutationObserver(balkKleur).observe(document.getElementById(id), { attributes: true, attributeFilter: [wat] });
 for (const q of ['(prefers-color-scheme:dark)', '(max-width:820px)']) matchMedia(q).addEventListener('change', balkKleur);

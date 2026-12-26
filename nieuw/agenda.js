@@ -188,7 +188,7 @@ function weekBeeld() {
     x.uit = Math.max(0, ...x.blokken.filter(schoolBlok_).map(b => b.tot));
     x.blokken = x.blokken.filter(b => { const s = soortBlok(b); return s === 'les' ? t.les || merkVan(b) : s === 'examen' ? t.toets : s === 'leer' ? t.leer : t.afspraak; }); x.los = x.los.filter(e => toonItem(e, t));
   }
-  const paneel = paneelOpen ? paneelNode() : null, losN = Math.max(0, ...dagen.map(x => Math.min(3, x.los.length))), ruimte = innerHeight - 32 - ($('kop').offsetHeight || 112) - 22 - 62 - losN * 36 - 24;
+  const paneel = paneelOpen ? paneelNode() : null, losN = Math.max(0, ...dagen.map(x => Math.min(3, x.los.length))), ruimte = innerHeight - 32 - (VOORBEELD ? 72 : 0) - ($('kop').offsetHeight || 112) - 22 - 62 - losN * 36 - 24;
   const S = uurSchaal(dagen.flatMap(x => x.blokken), uren, ruimte), n = dagen.length;
   const raster = el('div', 'week'); raster.style.setProperty('--n', n);
   raster.append(el('span', 'weekhoek'), ...dagen.map(x => {

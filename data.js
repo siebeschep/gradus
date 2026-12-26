@@ -1,7 +1,9 @@
 // Gegevens: bron = wat uit Smartschool komt, eigen = wat jij aanpaste. Jij ziet de combinatie.
 // ?demo opent een demo-account vanuit de beheerapp: met een eigen sessie, zodat je zelf aangemeld blijft.
 const DEMO = new URLSearchParams(location.search).has('demo');
-const db = DEMO ? supabase.createClient(GRADUS.url, GRADUS.sleutel, { auth: { storage: sessionStorage, storageKey: 'gradus-demo' } }) : supabase.createClient(GRADUS.url, GRADUS.sleutel);
+// ?voorbeeld: rondkijken met verzonnen gegevens. nieuw/voorbeeld.js is dan geladen en speelt databank; er vertrekt of blijft niets.
+const VOORBEELD = typeof voorbeeldDb === 'function';
+const db = VOORBEELD ? voorbeeldDb() : DEMO ? supabase.createClient(GRADUS.url, GRADUS.sleutel, { auth: { storage: sessionStorage, storageKey: 'gradus-demo' } }) : supabase.createClient(GRADUS.url, GRADUS.sleutel);
 // Beheerapp: ?bekijk=<gebruiker> toont Gradus met de gegevens van die leerling. De database laat dat enkel aan de beheerder toe.
 const BEKIJK = new URLSearchParams(location.search).get('bekijk');
 const viaBeheer = async (naam, velden) => { const { data, error } = await db.rpc(naam, velden); fout(error); return data; };
