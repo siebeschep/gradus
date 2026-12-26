@@ -34,6 +34,10 @@
 .groteletter .maandkop,.groteletter .maandkop *{font-size:clamp(calc(13px),calc(4.4vw),1.2rem);letter-spacing:-.03em}
 /* voorbeeldbalk */
 :root.groteletter.alsvoorbeeld{--vbh:calc(env(safe-area-inset-top) + 78px)}@media (max-width:28em){:root.groteletter.alsvoorbeeld{--vbh:calc(env(safe-area-inset-top) + 98px)}}.groteletter #vbalk{min-height:var(--vbh);box-sizing:border-box}
+/* melding onderaan, en titels van vensters */
+.groteletter #toast{flex-wrap:wrap;gap:12px}.groteletter #toast .toastknop{margin:0}.groteletter .nftitel h3{font-size:min(1.7rem,calc(9.5vw));overflow-wrap:break-word;hyphens:auto}
+/* planner */
+@media (max-width:28em){.groteletter .pgtoets,.groteletter .pgblok{flex-wrap:wrap}.groteletter .pgrij{flex:1 1 100%}.groteletter .pgtoets .deelknop,.groteletter .pgok{margin-left:52px}.groteletter .pgblok .groei{flex:1 1 calc(100% - 90px)}.groteletter .pgblok .tijden{display:flex;gap:10px;align-items:baseline;margin-left:54px}.groteletter .pgvrij{grid-template-columns:1fr 1fr}.groteletter .pgacties{flex-wrap:wrap}.groteletter .pgacties .knop{flex:1 1 40%}}
 /* profiel */
 .groteletter .bnamen{gap:12px}.groteletter .bnamen>*,.groteletter .bbalk{min-width:0;max-width:100%}.groteletter .bnamen span{font-size:min(1rem,calc(4.6vw))}
 .groteletter #scherm>*{min-width:0;max-width:100%}.groteletter :is(.itels,.itel,.verdeel,.verdeel *,.iuitleg){min-width:0;overflow-wrap:break-word;hyphens:auto}
@@ -58,7 +62,7 @@
  .groteletter #snelplus{bottom:calc(16px + env(safe-area-inset-bottom))}
  .groteletter #scherm{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
  .groteletter .vandaagrij{display:block;columns:2;column-gap:28px}.groteletter .vandaagrij>*,.groteletter .vandaagrij>.deelgroep>*{break-inside:avoid;margin-bottom:28px}.groteletter .vandaagrij>.deelgroep{display:block;break-inside:auto;margin:0}
- .groteletter .vakrij_ .vakgetal{width:auto;min-width:3.7rem}.groteletter .vaklijst{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .groteletter .vakrij_ .vakgetal{width:auto;min-width:3.7rem}.groteletter .planner_{grid-template-columns:repeat(2,minmax(0,1fr))}.groteletter .vaklijst{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 /* ---------- gsm liggend: het menu staat links, de kop is een kolom, de inhoud krijgt de rest ---------- */
 .lwonder{display:grid;gap:10px}.lwonder p{margin:0;font-weight:700}#kop .weekblader{display:flex;gap:8px;align-items:center}
@@ -81,6 +85,7 @@
  :root:not(.groteletter) main{padding-left:calc(var(--rail) + var(--kol))}
  :root:not(.groteletter) #scherm{padding:16px calc(16px + env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom))!important}
  :root:not(.groteletter) .npvlak b{font-size:17px;overflow-wrap:break-word;hyphens:auto}:root:not(.groteletter) .npvlak{padding:12px;gap:10px}
+ :root:not(.groteletter) .planner_{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:18px}:root:not(.groteletter) .planner_ .vt{--s:34px}:root:not(.groteletter) .pgtoets,:root:not(.groteletter) .pgrij,:root:not(.groteletter) .pgblok{gap:9px}:root:not(.groteletter) :is(.pgrij,.pgblok) b{font-size:15.5px}:root:not(.groteletter) .pgblok{padding:8px 10px 8px 8px;min-height:56px}:root:not(.groteletter) .pgblok .vt{--s:30px}:root:not(.groteletter) .pgblok .groei{flex:1}:root:not(.groteletter) .pgblok .groei b{font-size:14px;letter-spacing:-.03em}:root:not(.groteletter) .pgblok .groei span,:root:not(.groteletter) .pgblok .tijden{font-size:13px}:root:not(.groteletter) .pgtoets .deelknop{padding:0 10px;font-size:14px}
  :root:not(.groteletter) .vandaagrij{display:block;columns:2;column-gap:20px}:root:not(.groteletter) .vandaagrij>*,:root:not(.groteletter) .vandaagrij>.deelgroep>*{break-inside:avoid;margin-bottom:20px}:root:not(.groteletter) .vandaagrij>.deelgroep{display:block;break-inside:auto;margin:0}
  /* aanmelden: titel links, invullen rechts */
  :root:not(.groteletter) #pkop{left:calc(20px + env(safe-area-inset-left));top:18px;right:auto;width:calc(42vw - 100px - env(safe-area-inset-left))}

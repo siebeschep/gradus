@@ -1,10 +1,10 @@
-// Agenda: week, maand, lijst en studieplanner op de laptop; dag, maand en lijst op de gsm.
+// Agenda: week, maand, lijst en studieplanner op de laptop; dag, maand, lijst en planner op de gsm.
 // Wordt vóór app.js geladen: hier staan enkel functies, die pas later lopen.
 
 // ---------- stand ----------
 let agBeeld = null; // week (op gsm: dag), maand, lijst of planner
 let maandNr = 0, dagNr = null, schuif = 0, lesOpen = null, paneelOpen = null;
-const beeld = () => { agBeeld ||= bewaard('gradus-agenda')?.beeld || 'week'; return smal() && agBeeld === 'planner' ? 'lijst' : agBeeld; };
+const beeld = () => { agBeeld ||= bewaard('gradus-agenda')?.beeld || 'week'; return smal() && agBeeld === 'planner' && !kanLeren() ? 'lijst' : agBeeld; };
 function zetBeeld(b) { if (beeld() === b) return; sluitPop(); agBeeld = b; schuif = 0; paneelOpen = lesOpen = null; kiesAan = null; zetBewaard('gradus-agenda', { beeld: b }); teken(); naarHoogte(0); }
 const toont = () => ({ leer: true, les: true, toets: true, taak: true, afspraak: true, klaar: false, sorteer: 'datum', vak: '', ...bewaard('gradus-tonen') });
 const zetToont = w => { zetBewaard('gradus-tonen', { ...toont(), ...w }); teken(); };
@@ -67,7 +67,7 @@ function bladerKnop(weg, wat, stap) {
 }
 function agendaKop() {
   const b = beeld(), gsm = smal(), start = weekStart(), hoofd_ = d => d.toLocaleDateString('nl-BE', { day: 'numeric', month: gsm && innerWidth <= 360 ? 'short' : 'long' });
-  const delen = gsm ? el('div', 'seg delen', ...[['week', liggend() ? 'Week' : 'Dag'], ['maand', 'Maand'], ['lijst', 'Lijst']].map(([w, n]) => { const k = knop('', () => zetBeeld(w), n); k.setAttribute('aria-pressed', b === w); return k; })) : null;
+  const delen = gsm ? el('div', 'seg delen', ...[['week', liggend() ? 'Week' : 'Dag'], ['maand', 'Maand'], ['lijst', 'Lijst'], ...(kanLeren() ? [['planner', 'Planner']] : [])].map(([w, n]) => { const k = knop('', () => zetBeeld(w), n); k.setAttribute('aria-pressed', b === w); return k; })) : null;
   const nu_ = weg => weg ? knop('nupil', naarNu, 'Vandaag') : null;
   if (b === 'maand') {
     const m = maandStart(), eind = new Date(m.getFullYear(), m.getMonth() + 1, 1), l = zichtbareAgenda().filter(e => new Date(e.van) >= m && new Date(e.van) < eind);
@@ -75,7 +75,8 @@ function agendaKop() {
     return { titel: hoofd(m.toLocaleDateString('nl-BE', gsm && m.getFullYear() === new Date().getFullYear() ? { month: 'long' } : { month: 'long', year: 'numeric' })), sub: gsm && maandNr ? telTekst(l.filter(isToets).length, 'toets', 'toetsen') : telItems(l) || 'Geen toetsen of taken', knoppen: gsm ? [] : [bladerKnop(maandNr, 'maand', stapMaand)], subknop: gsm ? nu_(maandNr) : null, delen: gsm ? el('div', 'maandpijlen', pijlen[0], delen, pijlen[1]) : null };
   }
   if (b === 'lijst') { const l = lijstItems().filter(t => !t.klaar); return { titel: gsm ? 'Te doen' : 'Wat er aankomt', sub: telItems(l) || 'Niets te doen', delen, knoppen: [] }; }
-  if (b === 'planner') { const n = leerTaken().length, k = plannerKnoppen(); return { titel: 'Studieplanner', sub: n ? telTekst(n, 'toets', 'toetsen') + ' op komst' + (k.nog >= 5 ? `, nog ${duurKort(k.nog)} te plannen` : k.komend ? ', alles staat in je week' : '') : 'Geen toetsen op komst', knoppen: gsm ? [...k.knoppen, nu_(week), kopPijl(-1, 'Vorige week', () => stapWeek(-1)), kopPijl(1, 'Volgende week', () => stapWeek(1))] : [...k.knoppen, bladerKnop(week, 'week', stapWeek)] }; }
+  if (b === 'planner' && gsm) { const n = leerTaken().length, k = plannerKnoppen(); return { titel: 'Planner', sub: !n ? 'Geen toetsen op komst' : k.nog >= 5 ? `Nog ${duurKort(k.nog)} te plannen` : 'Alles is gepland', delen, knoppen: [] }; }
+  if (b === 'planner') { const n = leerTaken().length, k = plannerKnoppen(); return { titel: 'Studieplanner', sub: n ? telTekst(n, 'toets', 'toetsen') + ' op komst' + (k.nog >= 5 ? `, nog ${duurKort(k.nog)} te plannen` : k.komend ? ', alles staat in je week' : '') : 'Geen toetsen op komst', knoppen: [...k.knoppen, bladerKnop(week, 'week', stapWeek)] }; }
   if (!gsm) {
     const eind = plusDagen(start, 7), l = zichtbareAgenda().filter(e => new Date(e.van) >= start && new Date(e.van) < eind), t = telItems(l);
     return { titel: 'Week van ' + hoofd_(start), sub: t ? t + ' deze week' : 'Geen toetsen of taken deze week', knoppen: [bladerKnop(week, 'week', stapWeek)] };
@@ -117,7 +118,7 @@ function veeg(n, stap) {
 
 // ---------- scherm ----------
 function agendaTeken() {
-  const b = beeld(), uit = b === 'maand' ? maandBeeld() : b === 'lijst' ? lijstBeeld() : b === 'planner' ? plannerBeeld() : liggend() ? weekKlein() : smal() ? dagBeeld() : weekBeeld();
+  const b = beeld(), uit = b === 'maand' ? maandBeeld() : b === 'lijst' ? lijstBeeld() : b === 'planner' ? (smal() ? plannerGsm() : plannerBeeld()) : liggend() ? weekKlein() : smal() ? dagBeeld() : weekBeeld();
   if (schuif) uit.classList.add(schuif > 0 ? 'van-rechts' : 'van-links');
   schuif = 0;
   return [b === 'week' ? examenNotitie(weekStart()) : null, uit].filter(Boolean);
