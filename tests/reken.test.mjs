@@ -19,3 +19,8 @@ test('11: welke punten van dit schooljaar zijn', () => {
 });
 test('semester volgens de datums van de school, anders vanaf februari', () => { const c = regels(dit); assert.equal(c.semesterOp('2027-01-03'), 1); assert.equal(c.semesterOp('2027-01-04'), 2); assert.equal(regels([]).semesterOp('2027-01-20'), 1); assert.equal(regels([]).semesterOp('2027-02-01'), 2); });
 test('22: afronden springt nooit over 50% of over je doel', () => { const t = (x, d, c) => R.rondVeilig(x, d, c); assert.equal(t(49.6), 49.6); assert.equal(t(49.96), 49.9); assert.equal(t(49.4), 49); assert.equal(t(50), 50); assert.equal(t(50.4), 50); assert.equal(t(50 - 1e-12), 50); assert.equal(t(69.7, 70), 69.7); assert.equal(t(69.97, 70), 69.9); assert.equal(t(69.7), 70); assert.equal(t(70.2, 70), 70); assert.equal(t(72.45, 72.5), 72); assert.equal(t(72.2, 72.1), 72.2); assert.equal(t(49.96, undefined, 1), 49.9); assert.equal(t(61.26, undefined, 1), 61.3); });
+test('26: zonder datums voor dit schooljaar gelden dezelfde dag en maand als vorig jaar', () => {
+  const c = regels(dit); assert.equal(c.semesterOp('2027-10-01'), 1); assert.equal(c.semesterOp('2028-01-03'), 1); assert.equal(c.semesterOp('2028-01-04'), 2); assert.equal(c.semesterRegel('2028-02-01').geschat, true); assert.equal(c.semesterRegel('2027-02-01').geschat, undefined); assert.equal(c.schooljaarVan('2027-10-01'), '2027-09-01');
+  const met = regels([...dit, { start1: '2027-09-01', start2: '2028-01-10', bereik: 'iedereen', doel: null }]); assert.equal(met.semesterOp('2028-01-05'), 1); // echte datums gaan voor
+  const zelf = regels([], { school: 's', sem1: '2026-09-01', sem2: '2027-01-20' }); assert.equal(zelf.semesterOp('2028-01-19'), 1); assert.equal(zelf.semesterOp('2028-01-20'), 2);
+});

@@ -10,8 +10,15 @@ const taakVan = {
   rapport: r => ({ t: 'rapport', id: r.id, kleur: 'var(--blauw)', teken: 'praat', titel: RAPSOORT[r.soort] || 'Gemeld', sub: `Door ${naamVan(wieIs(r.melder))}, ${geleden(r.aangemaakt)}`, tekst: r.reden, op: r.aangemaakt }),
   school: s => ({ t: 'school', id: s.id, kleur: 'var(--groen)', teken: 'school', titel: 'Nieuwe school', sub: [s.naam, s.gemeente].filter(Boolean).join(' in ') + (s.door ? `, door ${naamVan(wieIs(s.door))}` : ''), op: s.aangemaakt })
 };
+// Semesterdatums die er vorig jaar wel waren en nu (of vanaf augustus: voor september) ontbreken. Intussen gebruikt de app die van vorig jaar.
+function semesterMist(nu = vandaagS()) {
+  const start = nu.slice(5) >= '08-01' ? nu.slice(0, 4) : String(nu.slice(0, 4) - 1), jaarVan = x => x.start1.slice(5) >= '07-01' ? x.start1.slice(0, 4) : String(x.start1.slice(0, 4) - 1), uit = new Map();
+  for (const x of semesters) { const k = x.bereik + ':' + (x.doel || ''); if (jaarVan(x) >= start) uit.set(k, null); else if (uit.get(k) !== null && (!uit.get(k) || uit.get(k).start1 < x.start1)) uit.set(k, x); }
+  return [...uit.values()].filter(Boolean).map(x => ({ t: 'semester', id: x.id, x, kleur: 'var(--blauw)', teken: 'kalender', titel: 'Semesterdatums ontbreken', sub: `${voorWie(x)}, schooljaar ${start}-${+start + 1}. Tot dan gelden de datums van vorig jaar.`, op: `${start}-08-01`, jaar: +start }));
+}
+const vulSemester = t => { const n = (s, i) => (t.jaar + i) + s.slice(4), v = Number(t.x.start2.slice(0, 4)) - Number(t.x.start1.slice(0, 4)); periodeVenster('semester', { start1: n(t.x.start1, 0), start2: n(t.x.start2, v), bereik: t.x.bereik, doel: t.x.doel }); };
 const taken = (f = 'alles') => f === 'klaar' ? [...meldingen.filter(m => m.status !== 'open').map(taakVan.fout), ...rapporten.filter(r => r.status !== 'open').map(taakVan.rapport)].sort((a, b) => new Date(b.op) - new Date(a.op)).slice(0, 60)
-  : [...(f === 'alles' || f === 'fout' ? openFouten().map(taakVan.fout) : []), ...(f === 'alles' || f === 'rapport' ? openRapporten().map(taakVan.rapport) : []), ...(f === 'alles' || f === 'school' ? wachtScholen().map(taakVan.school) : [])].sort((a, b) => new Date(b.op) - new Date(a.op));
+  : [...(f === 'alles' || f === 'fout' ? openFouten().map(taakVan.fout) : []), ...(f === 'alles' || f === 'rapport' ? openRapporten().map(taakVan.rapport) : []), ...(f === 'alles' || f === 'school' ? wachtScholen().map(taakVan.school) : []), ...(f === 'alles' ? semesterMist() : [])].sort((a, b) => new Date(b.op) - new Date(a.op));
 function cijfers() {
   const e = echt(), week = Date.now() - 7 * 864e5, l = [[e.length, 'accounts', 'alles'], [e.filter(g => new Date(g.aangemaakt) > week).length, 'nieuw', 'alles'], [e.filter(g => g.actief && new Date(g.actief) > week).length, 'actief', 'alles'], [e.filter(g => g.gekoppeld).length, 'gekoppeld', 'alles']];
   return el('div', 'cijf', ...l.map(([n, t, f]) => knop('', () => ga('mensen', f), el('b', '', n), el('span', '', t))));
@@ -23,6 +30,7 @@ function taakKaart(x) {
   if (m) kns = [knop('kn', naar, m.item_id ? 'Verbeter' : 'Bekijk'), knop('kn s', () => antwoordVenster(m), 'Antwoorden')];
   if (r) kns = [knop('kn', naar, 'Bekijk'), knop('kn s', e => rapportKlaar(r, e.currentTarget), 'Niets aan de hand')];
   if (s) kns = [knop('kn', e => keurGoed(s, e.currentTarget), 'Goedkeuren'), knop('kn s', () => schoolVenster(s), 'Bekijk')];
+  if (x.t === 'semester') kns = [knop('kn', () => vulSemester(x), 'Vul in')];
   return kleed(el('div', 'wk', rij(tegel(x.teken), x.titel, x.sub), x.tekst ? el('p', '', `"${x.tekst}"`) : null, el('div', 'kns', ...kns)), x.kleur);
 }
 function antwoordVenster(m) {
@@ -68,7 +76,7 @@ function rapportDetail(r) {
   const reden = el('p', '', r.reden); return el('div', smal() ? 'kform' : 'kk', kleed(el('div', 'wk', smal() ? null : rij(tegel('praat'), RAPSOORT[r.soort] || 'Gemeld', `Door ${naamVan(wieIs(r.melder))}, ${geleden(r.aangemaakt)}`), reden), 'var(--blauw)'), plaats, onder);
 }
 const schoolDetail = s => el('div', 'kk', rij(tegel('school', '#2B8315'), s.naam, [NIVEAUS[s.niveau], s.gemeente].filter(Boolean).join(', ')), s.door ? el('p', '', `Toegevoegd door ${naamVan(wieIs(s.door))}. Zolang ze wacht, ziet enkel die persoon ze in de lijst.`) : null, s.dw !== null ? el('p', 'uitleg', `Dagelijks werk telt voor ${s.dw}%.`) : null, el('div', 'rijtje', knop('kn', e => { open_ = null; keurGoed(s, e.currentTarget); }, 'Goedkeuren'), knop('kn s', () => schoolVenster(s), 'Aanpassen'), knop('kn r', () => wisSchool(s), 'Weigeren')));
-const detailVan = o => { if (!o) return null; if (o.t === 'fout') { const m = meldingen.find(x => x.id === o.id); return m && foutDetail(m); } if (o.t === 'rapport') { const r = rapporten.find(x => x.id === o.id); return r && rapportDetail(r); } if (o.t === 'school') { const s = schoolVan(o.id); return s && schoolDetail(s); } return null; };
+const detailVan = o => { if (!o) return null; if (o.t === 'fout') { const m = meldingen.find(x => x.id === o.id); return m && foutDetail(m); } if (o.t === 'rapport') { const r = rapporten.find(x => x.id === o.id); return r && rapportDetail(r); } if (o.t === 'school') { const s = schoolVan(o.id); return s && schoolDetail(s); } if (o.t === 'semester') { const t = semesterMist().find(x => x.id === o.id); return t && el('div', 'kk', rij(tegel(t.teken, t.kleur, '#16181D'), t.titel, t.sub), el('p', 'uitleg', 'Vul de datums van het nieuwe schooljaar in. Gradus stelt alvast dezelfde dagen voor.'), knop('kn', () => vulSemester(t), 'Vul in')); } return null; };
 const FILTERS = { alles: ['Alles', 'lijst'], fout: ['Fouten', 'vlag'], rapport: ['Gemeld', 'praat'], school: ['Scholen', 'school'], klaar: ['Afgehandeld', 'vink'] };
 function doenScherm() {
   const f = sub.doen, l = taken(f), n = taken().length, zin = n ? `${tel(n, 'ding wacht', 'dingen wachten')} op jou` : 'Alles is afgehandeld';
@@ -243,9 +251,9 @@ function periodeDelen(t, x) {
   const sem = t === 'semester', n = invoer(x?.naam || (t === 'examen' ? 'Examens' : ''), { maxLength: 60, placeholder: 'Bv. Facultatieve dag' }), v = datumIn(sem ? x?.start1 : x?.van), e = datumIn(sem ? x?.start2 : x?.tot), w = keuze('Voor wie', bereikOpties(), x ? `${x.bereik}:${x.bereik === 'iedereen' ? '' : x.doel}` : 'niveau:secundair'), T = PSOORT[t][2];
   const lees = () => { const [bereik, doel] = deelBereik(w.waarde); return sem ? { start1: v.value, start2: e.value, bereik, doel } : { naam: n.value.trim(), van: v.value, tot: e.value || v.value, bereik, doel }; };
   const wis = knop('kn r', async () => { if (!await bevestig(sem ? 'Deze semesterdatums verwijderen?' : `${x.naam} verwijderen?`, 'Dit verandert de agenda van iedereen voor wie het geldt.', 'Verwijder')) return; try { ok(await db.from(T).delete().eq('id', x.id)); sluit(); open_ = null; await laad(); teken(); toast('Verwijderd.'); } catch (er) { mis(er); } }, 'Verwijder');
-  return { inhoud: [sem ? null : veld('Naam', n), el('div', 'twee', veld(sem ? 'Semester 1 begint' : 'Van', v), veld(sem ? 'Semester 2 begint' : 'Tot en met', e)), veld('Voor wie', w)].filter(Boolean), extra: x ? [wis] : [],
+  return { inhoud: [sem ? null : veld('Naam', n), el('div', 'twee', veld(sem ? 'Semester 1 begint' : 'Van', v), veld(sem ? 'Semester 2 begint' : 'Tot en met', e)), veld('Voor wie', w)].filter(Boolean), extra: x?.id ? [wis] : [],
     meld: meldVak({ doelen: () => { const r = lees(); return [[r.bereik, r.doel]]; }, titel: sem ? 'Semesterdatums aangepast' : t === 'examen' ? (x ? 'Examenperiode aangepast' : 'Nieuwe examenperiode') : x ? 'Vakantie aangepast' : 'Nieuwe vrije periode', tekst: () => { const r = lees(); return sem ? (r.start1 && r.start2 ? `Semester 1 begint op ${dagKort(r.start1)}, semester 2 op ${dagKort(r.start2)}.` : '') : r.van ? `${r.naam}: ${periodeZin({ t, van: r.van, tot: r.tot })}.` : ''; }, scherm: sem ? 'punten' : t === 'examen' ? 'examens' : 'agenda' }),
-    opslaan: async () => { const r = lees(); if (sem) { if (!r.start1 || !r.start2) return 'Vul beide datums in.'; if (r.start2 <= r.start1) return 'Semester 2 moet na semester 1 beginnen.'; } else { if (!r.naam || !r.van) return 'Vul een naam en een datum in.'; if (r.tot < r.van) return 'Het einde ligt voor het begin.'; } ok(x ? await db.from(T).update(r).eq('id', x.id) : await db.from(T).insert(r)); } };
+    opslaan: async () => { const r = lees(); if (sem) { if (!r.start1 || !r.start2) return 'Vul beide datums in.'; if (r.start2 <= r.start1) return 'Semester 2 moet na semester 1 beginnen.'; } else { if (!r.naam || !r.van) return 'Vul een naam en een datum in.'; if (r.tot < r.van) return 'Het einde ligt voor het begin.'; } ok(x?.id ? await db.from(T).update(r).eq('id', x.id) : await db.from(T).insert(r)); } };
 }
 const periodeVenster = (t, x) => formulier({ titel: x ? (t === 'semester' ? 'Semesters' : x.naam) : PSOORT[t][3], kleur: PSOORT[t][1], ...periodeDelen(t, x) });
 function kalenderScherm() {
