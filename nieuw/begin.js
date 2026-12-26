@@ -200,7 +200,7 @@ const pakkoord = (naar, ...tekst) => { const i = el('input'); i.type = 'checkbox
 function tekenAkkoord() {
   let ja = false; const l = el('div', 'plaag', el('p', 'puitl_', PRIVACY_NIEUW), pakkoord(v => v === undefined ? ja : ja = v, 'Ik heb de ', privacyLink(), ' gelezen en ga akkoord.'));
   Object.assign(wizard, { geldig: () => ja, reden: () => 'Vink het akkoord aan', tekst: 'Akkoord', verder: async () => { try { await bewaarInst({ akkoord: PRIVACY }); teken(); sluitInstel(); } catch (e) { podStatus('Niet gelukt: ' + e.message, true); } } });
-  podium({ kleur: PKLEUR.blauw, titel: 'Onze privacyverklaring is aangepast', laag: l, stil: ['Afmelden', () => { wizard = null; db.auth.signOut({ scope: 'local' }); }] }); podKnop();
+  podium({ kleur: PKLEUR.blauw, titel: 'Onze privacyverklaring is aangepast', laag: l, stil: ['Afmelden', () => meldAf(() => { wizard = null; return db.auth.signOut({ scope: 'local' }); })] }); podKnop();
 }
 // Per stap: kleur, titel, uitleg en inhoud.
 const ISTAP = {

@@ -31,7 +31,7 @@ let scherm = 'vandaag', week = 0, weergave = 'overzicht', periode = '1', gekozen
 // ---------- melding en fouten ----------
 let toastTijd;
 function toast(t, actie, knopTekst = 'Ongedaan maken', blijft = false) {
-  const z = $('toast'); z.replaceChildren(t); z.classList.toggle('fout', blijft); z.setAttribute('role', blijft ? 'alert' : 'status');
+  const z = $('toast'); z.replaceChildren(t); z.classList.toggle('fout', blijft); z.classList.remove('grijs'); z.setAttribute('role', blijft ? 'alert' : 'status');
   if (blijft) { const x = el('button', 'toastweg', ikoon('M6 6l12 12M18 6L6 18')); x.type = 'button'; x.setAttribute('aria-label', 'Sluiten'); x.onclick = () => { z.hidden = true; }; z.append(x); }
   if (actie) { const k = el('button', 'toastknop', knopTekst); k.type = 'button'; k.onclick = () => { z.hidden = true; clearTimeout(toastTijd); actie(); }; z.append(k); }
   z.hidden = false; z.style.animation = 'none'; void z.offsetWidth; z.style.animation = '';
@@ -389,7 +389,7 @@ const pauzeNa = (uren, i) => { const a = uren[i], b = uren[i + 1]; return b && b
 const nuMin = () => minuten(new Date());
 const isVandaag = d => +d === +dag0(new Date());
 const titelTaak = t => hoofd(String(t.naam || t.type || soortTaak(t)));
-const zetKlaar = (t, naar) => t.groepTaak ? grKlaar(t) : doe(async () => { const klaar = naar ?? !t.klaar; await bewaarItem('agenda', t.rij, t.rij.bron ? { klaar } : { ...t.rij.eigen, klaar }); await noteerTaak(t, klaar); teken(); if (klaar) toast('Afgewerkt.', () => zetKlaar(t, false)); });
+const zetKlaar = (t, naar) => { const klaar = t.groepTaak ? true : naar ?? !t.klaar; return vinkAf([t], klaar, klaar && !t.groepTaak ? 'Afgewerkt.' : ''); };
 
 // ---------- meer info over een les of item (zoals in Krijt) ----------
 const volDatum = d => new Date(d).toLocaleDateString('nl-BE', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -707,7 +707,7 @@ function teken() {
   if (blijf && !document.querySelector('dialog[open]')) document.querySelector(`[data-blijf="${CSS.escape(blijf)}"]`)?.focus({ preventScroll: true });
 }
 $('timerpil').onclick = () => focusOpen();
-$('onderhoudafmelden').onclick = () => db.auth.signOut({ scope: 'local' });
+$('onderhoudafmelden').onclick = () => meldAf(() => db.auth.signOut({ scope: 'local' }));
 $('onderhoudopnieuw').onclick = () => ververs();
 $('wwmelding').onclick = naarWachtwoord;
 maakBlad($('venster'));
@@ -757,7 +757,7 @@ async function vraagStand() {
   if (!gebruiker) return;
   try {
     if (BEKIJK) { await laad(); tekenNodig = !magTekenen(); if (!tekenNodig) teken(); return; }
-    const eerst = !standVers; if ((bewaard(WACHTRIJ) || []).length) await bewaarWachtrij();
+    const eerst = !standVers; if ((bewaard(WACHTRIJ) || []).length) await bewaarWachtrij(); await afvinkBij();
     const nieuw = await haalStand(); zetLaadFout(''); if (!nieuw) return;
     if (eerst || nieuw.has('chat')) laadSamen(); // een nieuw chatbericht, of je opent de app
     if (eerst && !uitKopie) zetHuidig(); // pas nu zijn de semesterdata van je school bekend
@@ -868,7 +868,7 @@ async function stuurCode() {
   if (error) { if (van !== 3) toonLoginStap(van, true); return podStatus(vertaal(error.message), true); }
   podStatus(van === 3 ? 'Nieuwe code verstuurd.' : '');
 }
-$('wwaf').onclick = () => db.auth.signOut();
+$('wwaf').onclick = () => meldAf(() => db.auth.signOut());
 $('codeopnieuw').onclick = $('wwvergeten').onclick = stuurCode;
 // Een verlopen of al gebruikte link uit de mail: de uitleg komt pas als het startscherm er staat, anders wist dat ze meteen weer.
 // Vanuit het voorbeeld meteen naar een account maken.

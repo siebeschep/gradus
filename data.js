@@ -104,7 +104,7 @@ async function haalStand() {
     }
   }
   Object.assign(deelRauw, d.delen); for (const k of neemDelen(d.delen, wie)) nieuw.add(k);
-  standSinds = d.sinds; standVast = d.vast; geladen = standVers = true; vergeet(); if (l.length || Object.keys(d.delen).length || nieuw.size) kopieStraks(); return nieuw;
+  standSinds = d.sinds; standVast = d.vast; geladen = standVers = true; legAfvinkOp(); vergeet(); if (l.length || Object.keys(d.delen).length || nieuw.size) kopieStraks(); return nieuw;
 }
 const laad = () => BEKIJK ? laadBekijk() : haalStand();
 async function laadScholen() {

@@ -139,8 +139,8 @@ function neemGroepAgenda({ groepen, taken, voorstellen }, ik) {
   for (const x of taken || []) if (mijn(x) && x.deadline && !x.klaar && (!x.wie || x.wie === ik))
     grAgendaItems.push({ soort: 'taak', id: 'groep-' + x.id, groepTaak: x.id, vak: naam[x.groep_id] || 'Groep', naam: x.titel, van: x.deadline + 'T' + (x.uur ? x.uur.slice(0, 5) : '12:00') + ':00', type: 'Groepswerk', afkorting: 'GW', klaar: false, rij: rij('groep-' + x.id) });
   for (const x of voorstellen || []) if (mijn(x) && x.gekozen) { const b = new Date(x.gekozen); if (!isNaN(b)) grAgendaItems.push({ soort: 'andere', id: 'groepafspraak-' + x.id, vak: naam[x.groep_id] || 'Groep', naam: x.titel, van: b.toISOString(), tot: new Date(+b + 3600e3).toISOString(), type: 'Afspraak', rij: rij('groepafspraak-' + x.id) }); }
+  legAfvinkOp();
 }
-const grKlaar = t => doe(async () => { const { error } = await db.from('groep_taken').update({ klaar: true }).eq('id', t.groepTaak); if (error) throw error; await laadGroepAgenda(); if (grPlan.g) grPlan.klaar = false; });
 
 async function laadPlan(id) {
   await laadBestanden(id).catch(() => {});

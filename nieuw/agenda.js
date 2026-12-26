@@ -421,7 +421,7 @@ function kiesBalk(l) {
   const k = (klas, ic, naam, kan, f) => { const b = knop(klas, f, ikoon(ic), naam); b.disabled = !kan; return b; }, stop = () => { kiesAan = null; };
   if (!w.length) return el('div', 'kiesbalk leeg_', el('b', '', 'Duid een of meer dingen aan'));
   return el('div', 'kiesbalk', el('b', '', w.length + ' aangeduid'),
-    k('groen', TEKEN.vink, 'Klaar', taken.length, () => doe(async () => { stop(); for (const t of taken) { if (t.groepTaak) { await grKlaar(t); continue; } await bewaarItem('agenda', t.rij, t.rij.bron ? { klaar: true } : { ...t.rij.eigen, klaar: true }); await noteerTaak(t, true); } teken(); toast(taken.length + ' afgevinkt.', () => doe(async () => { for (const t of taken) if (!t.groepTaak) { await bewaarItem('agenda', t.rij, t.rij.bron ? { klaar: false } : { ...t.rij.eigen, klaar: false }); await noteerTaak(t, false); } teken(); })); })),
+    k('groen', TEKEN.vink, 'Klaar', taken.length, () => { stop(); vinkAf(taken, true, taken.length + ' afgevinkt.'); }),
     kanLeren() ? k('blauw', TEKEN.klok, 'Inplannen', leer.length, () => { stop(); planLeren(leer); }) : null,
     k('wit', TEKEN.kalender, 'Verplaats', eigen, () => verplaatsVenster(w)));
 }

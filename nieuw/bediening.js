@@ -188,7 +188,7 @@ async function metSlot(k, werk) {
 let laadFout = '';
 function netBalk() {
   const b = $('netbalk'); if (!b) return;
-  const uit = navigator.onLine === false, tekst = uit ? 'Geen internet. Wat je nu aanpast, wordt niet bewaard.' : laadFout ? 'Vernieuwen lukt niet. Je ziet de laatst geladen gegevens.' : '';
+  const uit = navigator.onLine === false, tekst = uit ? 'Geen internet. Afvinken kan, de rest wordt niet bewaard.' : laadFout ? 'Vernieuwen lukt niet. Je ziet de laatst geladen gegevens.' : '';
   b.hidden = !tekst; if (tekst) b.replaceChildren(el('span', 'groei', tekst), ...(uit ? [] : [knop('knop', () => ververs(), 'Opnieuw')]));
 }
 const zetLaadFout = t => { laadFout = t; netBalk(); };
