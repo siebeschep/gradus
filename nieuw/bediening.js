@@ -174,7 +174,7 @@ document.addEventListener('invalid', e => {
   const i = e.target; if (i.closest('.chatvorm')) return;
   e.preventDefault(); toonVeldFout(i, foutTekst(i));
   schud(i.type === 'checkbox' ? i.closest('label') : i.hidden ? i.parentElement : i);
-  if (!eersteFout) { eersteFout = i; queueMicrotask(() => { eersteFout.focus(); eersteFout.scrollIntoView({ block: 'center', behavior: 'smooth' }); eersteFout = null; }); }
+  if (!eersteFout) { eersteFout = i; queueMicrotask(() => { eersteFout.focus(); eersteFout.scrollIntoView({ block: 'center', behavior: zacht_() }); eersteFout = null; }); }
 }, true);
 
 // ---------- knop op slot tijdens het bewaren: zelfde breedte, niet twee keer te klikken ----------

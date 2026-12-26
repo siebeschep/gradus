@@ -1,6 +1,13 @@
 // Beweging: shared element, rollende cijfers en de opslaan-knop die van vorm verandert.
 // Wordt vóór app.js geladen: hier staan enkel functies en luisteraars.
-const rustig = () => document.documentElement.dataset.beweging === 'rustig';
+// Koos je zelf iets bij Uitzicht ('vol' of 'rustig'), dan telt dat. Anders volgt Gradus de instelling "minder beweging" van je toestel.
+const minderBeweging = matchMedia('(prefers-reduced-motion:reduce)'); let bewegingKeuze = '';
+const rustig = () => bewegingKeuze === 'rustig' || bewegingKeuze !== 'vol' && minderBeweging.matches;
+function zetBeweging(keuze = bewegingKeuze) { bewegingKeuze = keuze; document.documentElement.dataset.beweging = rustig() ? 'rustig' : 'vol'; }
+minderBeweging.addEventListener('change', () => zetBeweging()); zetBeweging();
+// Elke animatie loopt hierlangs: bij rustig springt ze meteen naar het einde, zodat wat erna komt gewoon doorgaat.
+{ const animeer = Element.prototype.animate; Element.prototype.animate = function (stappen, o) { return animeer.call(this, stappen, rustig() ? { ...(typeof o === 'number' ? {} : o), duration: 1, delay: 0, endDelay: 0, iterations: 1 } : o); }; }
+const zacht_ = () => rustig() ? 'auto' : 'smooth'; // scrollen
 const GLAD = 'cubic-bezier(.2,.8,.3,1)';
 
 // ---------- shared element: wat je aantikt, groeit uit tot het volgende scherm ----------
@@ -13,7 +20,7 @@ document.addEventListener('click', e => {
 function groeiUit(doel) {
   const b = tikBron; tikBron = null;
   if (!b || !doel || performance.now() - b.t > 700 || !doel.animate) return;
-  if (rustig()) return void doel.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: 'ease-out' });
+  if (rustig()) return;
   const r = doel.getBoundingClientRect();
   if (!r.width) return;
   // Eén schaal voor beide richtingen, zodat tekst niet uitgerekt wordt.

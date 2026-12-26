@@ -67,7 +67,7 @@
   }
   // Op gsm komt de lijst altijd als blad van onderaan: hij springt niet meer naar boven of onder en ligt nooit half achter het menu.
   function toonBlad(s, k, lijst, rol, zoek, toets, merkNu, gekozen) {
-    const laag = maak('div', 'ksblad'), kop = maak('div', 'ksbladkop'), x = maak('button', 'ksbladweg'), rust = document.documentElement.dataset.beweging === 'rustig'; lijst.className = 'ksbladlijst';
+    const laag = maak('div', 'ksblad'), kop = maak('div', 'ksbladkop'), x = maak('button', 'ksbladweg'), rust = rustig(); lijst.className = 'ksbladlijst';
     x.type = 'button'; x.setAttribute('aria-label', 'Sluiten'); x.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>'; x.onclick = e => { e.preventDefault(); e.stopPropagation(); sluit(); };
     kop.append(maak('b', '', k._naam || 'Kies'), x); lijst.prepend(kop); laag.append(lijst); laag.setAttribute('role', 'dialog'); laag.setAttribute('aria-modal', 'true'); laag.setAttribute('aria-label', k._naam || 'Kies');
     ([...document.querySelectorAll('dialog[open]')].pop() || document.body).append(laag); if ('showPopover' in laag) { laag.popover = 'manual'; laag.showPopover(); } window.balkKleur?.();

@@ -340,7 +340,7 @@ dialog[open]::backdrop{animation:wazig .25s ease-out}
 .seg button[aria-pressed=true],.seg button.actief{animation:segpop .3s var(--veer)}
 @keyframes segpop{from{transform:scale(.94)}to{transform:none}}
 /* chat: nieuwe berichten poppen op vanaf hun kant */
-.chatlijst{scroll-behavior:smooth}
+.chatlijst{scroll-behavior:smooth}:root[data-beweging=rustig] .chatlijst{scroll-behavior:auto}
 .bericht.nieuw{animation:bel .34s var(--veer) both;transform-origin:0 100%}.bericht.eigen.nieuw{transform-origin:100% 100%}
 @keyframes bel{from{opacity:0;transform:translateY(12px) scale(.9)}to{opacity:1;transform:none}}
 .chatdag{animation:op .4s var(--glad) both}

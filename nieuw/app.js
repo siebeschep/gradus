@@ -503,7 +503,7 @@ const heeftWachtwoord = () => !!gebruiker?.user_metadata?.wachtwoord;
 function naarWachtwoord() {
   scherm = 'profiel'; profielPagina = 'account'; teken();
   const k = $('wachtwoordkaart'); k.zet(true);
-  k.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  k.scrollIntoView({ behavior: zacht_(), block: 'center' });
   k.querySelector('input[name=nieuw]').focus({ preventScroll: true });
 }
 function wachtwoordFormulier() {
@@ -670,7 +670,7 @@ let modusTijd; zetModus(); addEventListener('load', zetModus); addEventListener(
 // Mac-app van Safari: staat de pagina helemaal bovenaan, dan legt macOS een grijze laag over de vensterbalk.
 // Daarom rust de pagina daar altijd op 1 pixel: dan krijgt de balk exact de kleur van #bovenrand.
 if (alsApp) {
-  let tijd = 0; const rust_ = zacht => { if (opRust() && scrollY < 1) scrollTo({ top: 1, behavior: zacht === true ? 'smooth' : 'auto' }); };
+  let tijd = 0; const rust_ = zacht => { if (opRust() && scrollY < 1) scrollTo({ top: 1, behavior: zacht === true ? zacht_() : 'auto' }); };
   addEventListener('scroll', () => { if (scrollY < 1) { clearTimeout(tijd); tijd = setTimeout(rust_, 160, true); } }, { passive: true });
   addEventListener('load', rust_); addEventListener('resize', rust_); setTimeout(rust_, 400); setTimeout(rust_, 1500);
 }
@@ -695,7 +695,7 @@ function teken() {
   if (!zichtbaar(scherm)) scherm = 'vandaag';
   if (scherm !== 'profiel') { profielPagina = null; instelVak = null; }
   zetThema(inst.thema || '');
-  document.documentElement.dataset.beweging = inst.beweging || '';
+  zetBeweging(inst.beweging || '');
   document.body.dataset.scherm = scherm;
   const blijf = document.activeElement?.dataset?.blijf;
   menu();
@@ -1008,7 +1008,7 @@ function reveal() {
   const tekstSlide = ([tekst, label, kleur, sub]) => el('section', 'revslide ' + kleur, el('div', 'wachtvlek'), el('div', 'revtekst', el('h2', '', tekst), el('span', 'revlabel', label), el('p', '', sub)));
   const o = el('div', 'reveal'); o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', 'Je overzicht');
   const pager = el('div', 'revpager');
-  const volg = () => pager.scrollTo({ top: pager.clientHeight, behavior: 'smooth' });
+  const volg = () => pager.scrollTo({ top: pager.clientHeight, behavior: zacht_() });
   const secties = [
     revIntro(c, open, volg),
     tekstSlide(['Dit is je schooljaar tot nu toe.', 'Je overzicht', 'oranje', n ? `${n} punten in ${c.vakken.length} vakken` : 'Nog geen punten binnen']),
