@@ -419,7 +419,8 @@ body:has(#venster.lade[open]) .regelrij.isopen{outline:none;border-radius:16px;b
 .nupil.licht_{background:#fff;color:var(--inkt)}a.nupil{display:inline-flex;align-items:center;text-decoration:none}.csvknop{display:inline-flex;align-items:center;gap:8px}.csvknop .ikoon{width:20px;height:20px}
 #koponder #zoek{width:100%;margin:0;background:#fff;color:var(--inkt)}#koponder #zoek::placeholder{color:#555A66}
 @media (min-width:821px){.periodeseg.kopextra{display:grid;background:#fff;border-radius:22px;padding:3px}.periodeseg button{min-height:38px;padding:0 16px;border-radius:19px;white-space:nowrap}.periodeseg .schuifbalk{border-radius:19px}#koponder #zoek{max-width:420px}}
-.vakchips{display:flex;gap:8px;margin:-4px calc(-1*var(--rand-x)) 18px;padding:0 var(--rand-x);overflow-x:auto;scrollbar-width:none}.vakchips::-webkit-scrollbar{display:none}.vakchips .kiesknop{flex:none}
+.vakseg{margin:0 0 18px;grid-auto-columns:auto}.vakseg button{padding:0 4px;min-height:44px;white-space:nowrap}@media (max-width:374px){.vakseg{gap:2px;padding:3px}.vakseg button{padding:0 2px;font-size:13px;letter-spacing:-.02em}}.puntenboven{display:grid;gap:10px;margin:0 0 18px}.grafiekknop{display:block;width:100%;padding:0;background:none;color:inherit;text-align:left;border-radius:20px;transition:transform var(--snel) var(--vloei)}.grafiekknop:active{transform:scale(.985)}.grafiekknop .lijngrafiek{pointer-events:none}.puntenboven .lijngrafiek{padding-top:18px}.watalsknop{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:52px;margin:0}.watalsknop .ikoon{width:22px;height:22px}
+.oudregel{margin:26px 0 0;font-size:14px;line-height:1.35;color:var(--zachttekst)}
 /* balk per vak */
 .vaklijst{display:grid;align-content:start;gap:8px;min-width:0}.vaklijst>.deel{margin-top:22px}
 .vakrij_{display:flex;align-items:center;gap:14px;width:100%;padding:0;background:none;border-radius:20px;text-align:left}

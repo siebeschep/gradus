@@ -574,7 +574,7 @@ function zetBalk(doos, sleutel, actief) {
 function balken() {
   const nav = $('menu');
   if (nav) zetBalk(nav, 'nav', nav.querySelector('button[aria-current]'));
-  document.querySelectorAll('main .seg').forEach((s, i) => zetBalk(s, `${s.classList.contains('delen') ? 'delen' + plekVan(scherm) : scherm + '#' + i}`, s.querySelector('button[aria-pressed=true]')));
+  document.querySelectorAll('main .seg').forEach((s, i) => zetBalk(s, `${s.classList.contains('delen') ? 'delen' + plekVan(scherm) : s.classList.contains('vakseg') ? 'vakseg' : scherm + '#' + i}`, s.querySelector('button[aria-pressed=true]')));
 }
 addEventListener('resize', () => { balkStand.delete('nav'); requestAnimationFrame(balken); });
 // Komt de plusknop erbij of gaat hij weg, dan worden de knoppen smaller of breder: de markering volgt.

@@ -209,13 +209,19 @@ const zetDeel = (k, wel) => { const weg = vandaagWeg(); wel ? weg.delete(k) : we
 const vandaagDelen = () => { const weg = vandaagWeg(); return vandaagVolgorde().filter(k => !weg.has(k)).map(k => { const n = VDELEN[k](); if (n) n.dataset.deel = k; return n; }).filter(Boolean); };
 const vandaagHoog = d => 1.3 + d.querySelectorAll('.lestegel,.taakrij,.regelrij,.dagstrook,.examenregel,p').length;
 const vandaagVerdeel = (delen, n) => { const kol = Array.from({ length: n }, () => []), h = Array(n).fill(0); for (const d of delen) { const i = h.indexOf(Math.min(...h)); kol[i].push(d); h[i] += vandaagHoog(d); } return kol; };
+// Kwam er langer dan een dag niets uit Smartschool? Dan staat dat helemaal onderaan, in het klein. Nooit gekoppeld of vakantie: niets.
+function oudRegel(nu = new Date()) {
+  if (isHoger() || BEKIJK || !gekoppeld || !laatstOpgehaald || nu - Date.parse(laatstOpgehaald) <= 864e5 || vrijOp(nu)) return null;
+  const d = new Date(laatstOpgehaald), n = Math.round((dag0(nu) - dag0(d)) / 864e5), dag = n <= 1 ? 'gisteren' : 'op ' + d.toLocaleDateString('nl-BE', n < 7 ? { weekday: 'long' } : { day: 'numeric', month: 'long' });
+  return el('p', 'oudregel', `Bijgewerkt ${dag}. Open Chrome op je laptop.`);
+}
 function vandaagTeken() {
   if (!agenda().length && !lijst('punt').length && !BEKIJK) return [legeStart()];
   const delen = vandaagDelen();
-  if (smal()) return [el('div', 'vandaagrij', ...delen)];
+  if (smal()) return [el('div', 'vandaagrij', ...delen), oudRegel()].filter(Boolean);
   // Laptop: elk deel komt in de kortste kolom, zo sluiten ze mooi aan.
   const breed_ = $('scherm').clientWidth || innerWidth - 280, n = breed_ > 900 ? 3 : breed_ > 560 ? 2 : 1;
-  return [el('div', 'vandaagkol k' + n, ...vandaagVerdeel(delen, n).map(k => el('div', '', ...k)))];
+  return [el('div', 'vandaagkol k' + n, ...vandaagVerdeel(delen, n).map(k => el('div', '', ...k))), oudRegel()].filter(Boolean);
 }
 function legeStart() {
   const stap = (n, t) => el('li', '', el('b', '', n), el('span', '', t));

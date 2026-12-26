@@ -62,15 +62,12 @@ function vakkenZij() {
   if (b === 'bestanden' && lijst('bestand').length) uit.push(['Tonen', ...Object.entries(BESTANDSOORT).map(([s, n]) => vink(n, typeWeg, s))]);
   return uit;
 }
-// Op gsm staan de beelden als rij onder de kop.
-let chipStand = 0;
+// Op gsm staan vier beelden als één balk onder de kop. De grafiek staat bovenaan Punten, Wat als zit achter een knop.
+const GSMBEELD = ['overzicht', 'tabel', 'rapport', 'bestanden'], achterPunten = b => smal() && ['grafiek', 'watals'].includes(b);
 function vakChips() {
-  const l = vakBeelden(), b = vakBeeldNu(); if (!smal() || l.length < 2) return null;
-  const orde = ['overzicht', 'bestanden', 'grafiek', 'watals', 'tabel', 'rapport'].filter(k => l.includes(k));
-  const n = el('nav', 'vakchips', ...orde.map(k => { const c = knop('kiesknop kies' + (k === b ? ' aan' : ''), () => vakNaar(k), k === 'overzicht' ? 'Punten' : VAKBEELD[k][0]); if (k === b) c.setAttribute('aria-current', 'page'); return c; }));
-  n.setAttribute('aria-label', 'Bekijken'); n.addEventListener('scroll', () => { chipStand = n.scrollLeft; }, { passive: true });
-  requestAnimationFrame(() => { n.scrollLeft = chipStand; const c = n.querySelector('.aan'); if (c && (c.offsetLeft - n.offsetLeft < n.scrollLeft || c.offsetLeft - n.offsetLeft + c.offsetWidth > n.scrollLeft + n.clientWidth)) n.scrollLeft = c.offsetLeft - n.offsetLeft - 20; });
-  return n;
+  const b = vakBeeldNu(), l = GSMBEELD.filter(k => vakBeelden().includes(k)); if (!smal() || l.length < 2 || achterPunten(b)) return null;
+  const n = el('nav', 'seg vakseg', ...l.map(k => { const c = knop('', () => vakNaar(k), k === 'overzicht' ? 'Punten' : VAKBEELD[k][0]); c.setAttribute('aria-pressed', k === b); return c; }));
+  n.setAttribute('aria-label', 'Bekijken'); return n;
 }
 
 // ---------- kop ----------
@@ -85,9 +82,10 @@ function vakkenKop() {
   const c = cijfers(), met = c.vakken.filter(v => v.totaal !== null);
   if (vakIsOpen()) { const v = vakNu(c); return { titel: vakKaal(v.naam), sub: vakOnder(v), kleur: kleurVan(v.naam), op: tekstOp(kleurVan(v.naam)), terug: terugNaarVakken, rechts: v.totaal === null ? null : el('b', 'kopgetal', pct(v.totaal, doelVak(v.naam))) }; }
   const deel_ = { delen: gsm ? periodeSeg() : null, knoppen: gsm ? [] : [periodeSeg()] };
-  if (b === 'grafiek') return { titel: 'Je evolutie', sub: hoofd(semNaam()), ...deel_ };
+  const terug = achterPunten(b) ? { terug: () => { lijnVak = null; vakNaar('overzicht'); } } : {};
+  if (b === 'grafiek') return { titel: 'Je evolutie', sub: hoofd(semNaam()), ...deel_, ...terug };
   if (b === 'tabel') { const n = tabPunten(c).length; return { titel: 'Alle punten', sub: telTekst(n, 'punt', 'punten') + ' van ' + semNaam(), delen: deel_.delen, knoppen: gsm ? [] : [n ? knop('nupil csvknop', naarExcel, ikoon('M12 4v11M7.500 11l4.500 4.500 4.500-4.500M5 20h14'), 'Naar Excel') : null, periodeSeg()] }; }
-  if (b === 'watals') return { titel: 'Wat als', sub: 'Probeer punten, er wordt niets bewaard', delen: null, knoppen: alsStand.size && !gsm ? [knop('nupil', () => { alsStand.clear(); teken(); }, 'Opnieuw')] : [] };
+  if (b === 'watals') return { titel: 'Wat als', sub: 'Probeer punten, er wordt niets bewaard', delen: null, knoppen: alsStand.size && !gsm ? [knop('nupil', () => { alsStand.clear(); teken(); }, 'Opnieuw')] : [], ...terug };
   if (b === 'rapport') { const r = rapportNu(); return { titel: r.naam || r.titel || 'Rapport', sub: [r.klas, r.schooljaar, r.datum && dagMaand(r.datum)].filter(Boolean).join(', '), knoppen: r.link && !gsm ? [isSchoolBestand({ url: r.link }) ? schoolLink(buiten('Origineel rapport', r.link, 'nupil'), schoolVanRapport(r)) : buiten('Origineel rapport', r.link, 'nupil')] : [], delen: null }; }
   if (!met.length) return { titel: 'Vakken', sub: 'Nog geen punten van ' + semNaam(), ...deel_ };
   const d = verandering(totaalVerloop(c.punten)), doel = doelVan('totaal'), metDoel = met.filter(v => doelVak(v.naam)), gehaald = metDoel.filter(v => v.totaal >= doelVak(v.naam) - 1e-9).length;
@@ -134,7 +132,14 @@ function vakkenOverzicht() {
   if (vakIsOpen()) return vakDelen(v);
   const lijst_ = el('div', 'vaklijst blijfstaan', ...(c.vakken.length ? vakVolgorde(c).map(vakRij) : [geenPunten()]),
     zonder.length ? el('section', 'deel', el('div', 'deelkop', el('h3', '', c.vakken.length ? 'Nog zonder punten' : 'Je vakken')), el('div', 'vakkenklein', ...zonder.map(x => knop('kleinvak' + (!smal() && x.naam === v.naam ? ' gekozen' : ''), () => { gekozenVak = x.naam; if (smal()) openVak(x.naam); else teken(); }, vakTegel(x.naam), el('b', '', kortVak(x.naam)))))) : null);
-  return smal() ? [vakChips(), lijst_] : [el('div', 'vakkolommen', lijst_, el('div', 'vakpaneel_', vakBand(v), ...vakDelen(v)))];
+  return smal() ? [vakChips(), puntenBoven(c), lijst_].filter(Boolean) : [el('div', 'vakkolommen', lijst_, el('div', 'vakpaneel_', vakBand(v), ...vakDelen(v)))];
+}
+// Bovenaan Punten op gsm: je gemiddelde als lijn, en één knop om punten te proberen.
+function puntenBoven(c) {
+  if (c.totaal === null) return null; const reeks = aan('grafieken') ? totaalVerloop(c.punten) : [], uit = [];
+  if (reeks.length > 1) { const k = knop('grafiekknop', () => vakNaar('grafiek'), lijnGrafiek([{ naam: 'Gemiddelde', kleur: 'var(--tekst)', punten: reeks }], 'Gemiddelde', doelVan('totaal'), true)); k.setAttribute('aria-label', `Grafiek groot bekijken. Je gemiddelde ging van ${pct(reeks[0].totaal)} naar ${pct(reeks.at(-1).totaal)}`); uit.push(k); }
+  if (aan('halen')) uit.push(knop('knop watalsknop', () => vakNaar('watals'), ikoon(VAKBEELD.watals[1]), 'Wat als ik een punt haal?'));
+  return uit.length ? el('div', 'puntenboven', ...uit) : null;
 }
 function geenPunten() {
   const ander = jaarPunten().length > 0;
@@ -269,7 +274,7 @@ function grafiekScherm() {
   const m0 = (g.punten[0].datum || '').slice(0, 7), eerst = g.punten.filter(p => (p.datum || '').slice(0, 7) === m0).at(-1), top = g.punten.reduce((a, p) => p.totaal > a.totaal ? p : a), n = rond1(g.nu) - rond1(eerst.totaal), m = MAAND(eerst.datum);
   const zin = g.punten.length < 2 ? `Nog maar één punt voor ${vakKaal(g.naam)}` : `${gem ? 'Je gemiddelde' : vakKaal(g.naam)} ${n ? `was ${pct(eerst.totaal, doel)} in ${m}` : `is gelijk met ${m}`}${gem ? '' : rond1(top.totaal) > rond1(g.nu) ? `, je beste moment was ${pct(top.totaal)}` : ', je beste moment is nu'}`;
   const keus = r => { const k = knop('lijnkeus' + (r === g ? ' aan' : ''), () => { lijnVak = r.naam; teken(); }, r.naam === GEM ? icoonTegel('punt') : vakTegel(r.naam, r !== g || kleurVan(r.naam).startsWith('var')), el('b', 'groei', r.naam === GEM ? GEM : vakKaal(r.naam)), el('b', '', pct(r.nu))); if (r.naam !== GEM) vakKleur(k, r.naam); else { k.style.setProperty('--vk', 'var(--nadruk)'); k.style.setProperty('--op', 'var(--opnadruk)'); } k.setAttribute('aria-pressed', r === g); return k; };
-  return [vakChips(), el('div', 'grafiekvak', el('div', 'groei', lijnGrafiek(reeksen, g.naam, doel), el('p', 'grafiekzin', zin), gem ? doelDeel('', doel, c.totaal, zetDoelTotaal('totaal')) : null), el('div', 'lijnkeuzes', ...reeksen.map(keus)))];
+  return [vakChips(), el('div', 'grafiekvak', el('div', 'groei', lijnGrafiek(reeksen, g.naam, doel), el('p', 'grafiekzin', zin), gem && !aan('halen') ? doelDeel('', doel, c.totaal, zetDoelTotaal('totaal')) : null), el('div', 'lijnkeuzes', ...reeksen.map(keus)))];
 }
 
 // ---------- tabel ----------
@@ -333,7 +338,7 @@ function watAlsScherm() {
     uit.replaceChildren(...[el('div', 'nodigtekst', el('b', 'nodiggetal' + (dT < 0 ? ' oranje_' : ''), pct1(totaal, doelVan('totaal'))), el('p', '', alsStand.size ? `wordt je gemiddelde, nu ${pct1(c.totaal, doelVan('totaal'))}.` : 'is je gemiddelde. Kies hierboven een punt en zie wat het doet.')), alsStand.size ? el('b', '', dT > 0 ? 'Je gaat erop vooruit' : dT < 0 ? 'Je gaat erop achteruit' : 'Je blijft gelijk') : null].filter(Boolean));
   }
   const lijst_ = rijen_.map(rij); reken();
-  return [vakChips(), vakDeel('Wat als je dit haalt?', el('span', 'deelknoppen', opnieuw, plus), el('div', 'alslijst', ...lijst_)), uit];
+  return [vakChips(), vakDeel('Wat als je dit haalt?', el('span', 'deelknoppen', opnieuw, plus), el('div', 'alslijst', ...lijst_)), uit, doelDeel('', doelVan('totaal'), c.totaal, zetDoelTotaal('totaal'))].filter(Boolean);
 }
 
 // ---------- rapport ----------

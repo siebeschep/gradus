@@ -194,7 +194,7 @@ const IPAGINA = {
       const { error } = await db.rpc('gradus_verwijder_account'); if (error) return meldFout(error.message); await db.auth.signOut({ scope: 'local' });
     }, link = (t, href, nieuw) => Object.assign(el('a', 'knop stil klein', t), { href, ...(nieuw ? { target: '_blank' } : {}) });
     return [ikol(deel('Aanmelden', '', el('div', 'ilijst', irij('E-mailadres', gebruiker?.email || ''), el('div', 'iwacht', irij('Wachtwoord', klaar ? 'Ingesteld' : 'Nog niet ingesteld. Handig op je gsm.', w), klap), irij('Afmelden', 'Enkel op dit toestel', iknop('Afmelden', async () => { if (await bevestig('Afmelden op dit toestel?', 'Afmelden')) db.auth.signOut({ scope: 'local' }); })))),
-      deel('App', '', el('div', 'ilijst', irij('App vernieuwen', 'Versie ' + VERSIE.slice(0, 7), iknop('Vernieuw', () => $('vernieuw').onclick())), beheerder ? irij('Beheerapp', 'Scholen, gebruikers en meldingen', link('Open', '../beheer/')) : null, irij('Oude versie', 'Blijft nog even bestaan', link('Open', '../')))),
+      deel('App', '', el('div', 'ilijst', irij('App vernieuwen', 'Versie ' + VERSIE.slice(0, 7), iknop('Vernieuw', () => $('vernieuw').onclick())), beheerder ? irij('Beheerapp', 'Scholen, gebruikers en meldingen', link('Open', '../beheer/')) : null)),
       deel('Je gegevens', '', el('div', 'ilijst', irij('Kopie bewaren', 'Alles in één bestand', iknop('Download', exporteer)), irij('Privacyverklaring', 'Wat Gradus bewaart en waarom', link('Lees', '../privacy.html', true)), irij('Account verwijderen', 'Wist alles, voor altijd', iknop('Verwijder', weg, 'rood')))))];
   },
   verwijderd() {
