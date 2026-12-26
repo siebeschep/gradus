@@ -595,7 +595,7 @@ dialog{border-radius:28px;background:color-mix(in srgb,var(--venster,var(--bg)) 
 .revslide.intro{background:#141211}
 .revvlot{position:absolute;inset:0;z-index:1;pointer-events:none}
 .revchip{position:absolute;padding:6px 12px;border-radius:99px;background:rgba(255,255,255,.14);color:#f2eef8;font-size:13px;white-space:nowrap;box-shadow:var(--rim),0 8px 24px rgba(0,0,0,.3);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);transform:scale(var(--s));animation:chipdrijf var(--t) ease-in-out var(--d) infinite alternate}
-@keyframes chipdrijf{from{transform:translate(0,0) scale(var(--s));opacity:.35}50%{opacity:1}to{transform:translate(var(--dx),var(--dy)) scale(var(--s));opacity:.55}}
+@keyframes chipdrijf{from{transform:translate(0,0) scale(var(--s));opacity:.8}50%{opacity:1}to{transform:translate(var(--dx),var(--dy)) scale(var(--s));opacity:.8}}
 .revtype{position:relative;z-index:2;min-height:3.4em;max-width:340px;font-family:var(--lettertype);font-size:clamp(26px,7vw,38px);font-weight:600;line-height:1.15;color:#ece8f4;text-shadow:0 2px 20px rgba(0,0,0,.5)}
 .revtype::after{content:"";display:inline-block;width:2px;height:.95em;margin-left:3px;background:#ece8f4;vertical-align:-.1em;animation:knip 1s steps(1) infinite}
 @keyframes knip{50%{opacity:0}}
