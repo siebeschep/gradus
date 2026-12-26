@@ -835,32 +835,26 @@ async function demoKlaar() {
 }
 const meldAan = async e => {
   if (loginStap === 0) { toonLoginStap(1, true); return; }
-  if (loginStap === 1) {
-    if (!$('email').reportValidity()) return;
-    if (demoMail()) { if (!DEMO) $('code').value = ''; stuurCode(); } // demo-accounts melden aan met hun vaste code
-    // Voor elk adres hetzelfde scherm: zo kan niemand opzoeken wie een account heeft.
-    else toonLoginStap(2, true);
-    loginKnop();
-    return;
-  }
+  // Voor elk adres hetzelfde: zo kan niemand opzoeken wie een account heeft. Demo-accounts melden aan met hun vaste code.
+  if (loginStap === 1 || loginStap === 2 && demoMail()) { if (demoMail() && !DEMO) $('code').value = ''; return stuurCode(); }
   if (loginStap === 4) {
     if ($('nieuwww').value.length < 8) { $('loginstatus').textContent = 'Kies minstens 8 tekens.'; return; }
     if ($('nieuwww').value !== $('herhaalww').value) { $('loginstatus').textContent = 'De twee wachtwoorden zijn niet gelijk.'; return; }
-    $('loginstatus').textContent = 'Bewaren…';
+    $('loginstatus').textContent = 'Bewaren…'; const nieuw_ = nieuwWw; nieuwWw = false;
     let { error } = await db.auth.updateUser({ password: $('nieuwww').value, data: { wachtwoord: true } });
     if (error && /different from the old/i.test(error.message)) ({ error } = await db.auth.updateUser({ data: { wachtwoord: true } }));
-    $('loginstatus').textContent = error ? vertaal(error.message) : '';
+    $('loginstatus').textContent = error ? vertaal(error.message) : ''; if (error) nieuwWw = nieuw_;
     if (!error) setTimeout(() => { $('nieuwww').value = $('herhaalww').value = ''; $('wwmeter').hidden = true; }, 400); // pas als het scherm weg is
     return;
   }
   if (loginStap === 3) {
     $('loginstatus').textContent = 'Controleren…';
-    const { error } = demoMail() ? await demoAanmelden() : await db.auth.verifyOtp({ email: $('email').value.trim(), token: $('code').value.trim(), type: 'email' });
+    nieuwWw = codeVan === 2 && !demoMail(); const { error } = demoMail() ? await demoAanmelden() : await db.auth.verifyOtp({ email: $('email').value.trim(), token: $('code').value.trim(), type: 'email' });
     $('loginstatus').textContent = error ? (/expired|invalid/i.test(error.message) ? 'Die code klopt niet of is verlopen. Vraag een nieuwe aan.' : vertaal(error.message)) : '';
-    if (!error) $('code').value = '';
+    if (error) nieuwWw = false; else $('code').value = '';
     return;
   }
-  if (!$('wachtwoord').value) { $('loginstatus').textContent = 'Vul je wachtwoord in, of vraag een code per e-mail.'; return; }
+  if (!$('wachtwoord').value) { $('loginstatus').textContent = 'Vul je wachtwoord in.'; return; }
   $('loginstatus').textContent = 'Aanmelden…';
   viaWachtwoord = true;
   const { error } = await db.auth.signInWithPassword({ email: $('email').value.trim(), password: $('wachtwoord').value });
@@ -871,22 +865,22 @@ const meldAan = async e => {
     if (!heeftWachtwoord()) db.auth.updateUser({ data: { wachtwoord: true } });
   }
 };
-// Een account maak je overal aan met een code uit je e-mail; een wachtwoord is niet nodig.
+// Een account maak je met een code uit je e-mail. Vergat je je wachtwoord, dan kies je na de code een nieuw.
 async function stuurCode() {
-  if (!$('email').reportValidity()) return;
+  if (!mailGoed()) { podStatus('Vul eerst je e-mailadres in.', true); schud($('email')); if (muis()) $('email').focus(); return; }
   // De mail versturen duurt enkele seconden: het volgende scherm staat er intussen al.
-  const van = loginStap; if (van !== 3) toonLoginStap(3, true); if (demoMail()) return; podStatus('Code versturen…');
+  const van = loginStap; if (van !== 3) { codeVan = van; $('code').value = demoMail() ? $('code').value : ''; toonLoginStap(3, true); } if (demoMail()) return; podStatus('Code versturen…');
   const { error } = await db.auth.signInWithOtp({ email: $('email').value.trim(), options: { emailRedirectTo: location.origin + location.pathname, shouldCreateUser: true } });
   if (loginStap !== 3 || wizard) return;
   if (error) { if (van !== 3) toonLoginStap(van, true); return podStatus(vertaal(error.message), true); }
   podStatus(van === 3 ? 'Nieuwe code verstuurd.' : '');
 }
 $('wwaf').onclick = () => db.auth.signOut();
-$('codeopnieuw').onclick = stuurCode;
+$('codeopnieuw').onclick = $('wwvergeten').onclick = stuurCode;
 // Een verlopen of al gebruikte link uit de mail: de uitleg komt pas als het startscherm er staat, anders wist dat ze meteen weer.
 let linkFout = /[#&?]error(_code|_description)?=/.test(location.hash + location.search);
 if (linkFout) history.replaceState(null, '', location.pathname + (/[?&]error(_code|_description)?=/.test(location.search) ? '' : location.search));
-const toonLinkFout = () => { if (!linkFout) return; linkFout = false; gebruiker ? toast('Die aanmeldlink werkt niet meer. Je was al aangemeld.') : podStatus('Die link werkt niet meer. Tik op Begin en vraag een nieuwe code.', true); };
+const toonLinkFout = () => { if (!linkFout) return; linkFout = false; gebruiker ? toast('Die aanmeldlink werkt niet meer. Je was al aangemeld.') : podStatus('Die link werkt niet meer. Vul je e-mailadres in voor een nieuwe code.', true); };
 let hadWachtwoord = false;
 // Een ander account op hetzelfde toestel mag niets zien of gebruiken van het vorige: groepen, chats, foto's, bestanden, keuzes en wat nog bewaard moest worden.
 let accountVan = null;
@@ -913,9 +907,9 @@ db.auth.onAuthStateChange((_, sessie) => setTimeout(async () => {
   gebruiker = sessie?.user || null; if (accountVan && accountVan !== gebruiker?.id) wisAccount(); accountVan = gebruiker?.id || null;
   toonUpdate();
   // Een account heeft altijd een wachtwoord: eerst dat kiezen, dan pas de app.
-  if (gebruiker && !BEKIJK && !viaWachtwoord && !heeftWachtwoord()) { wachtOpWw = true; $('app').hidden = true; toonLoginStap(4, true); return; }
+  if (gebruiker && !BEKIJK && !viaWachtwoord && (nieuwWw || !heeftWachtwoord())) { wachtOpWw = true; $('app').hidden = true; toonLoginStap(4, true); return; }
   const vanAanmelden = podAan(); $('app').hidden = !gebruiker; if (!gebruiker) { wizard = null; toonLoginStap(0); demoKlaar(); } toonLinkFout();
-  if (!gebruiker) { vergeetStand(); uitKopie = false; wisKopie(); viaWachtwoord = wachtOpWw = false; notis = []; volgPush(); $('bel').hidden = true; activiteit = []; notities = []; schakel = []; onderhoud = { aan: false, tekst: '' }; timerGeheugen = undefined; $('timerpil').hidden = $('onderhoud').hidden = true; meldingen = []; beheerder = false; scholen = null; geladen = false; rijen = []; inst = { methode: 'punten', aandeel: 40, pw: {}, thema: '' }; gekoppeld = null; koppelingen = []; laatstOpgehaald = null; $('venster').close(); return; }
+  if (!gebruiker) { vergeetStand(); uitKopie = false; wisKopie(); viaWachtwoord = wachtOpWw = nieuwWw = false; notis = []; volgPush(); $('bel').hidden = true; activiteit = []; notities = []; schakel = []; onderhoud = { aan: false, tekst: '' }; timerGeheugen = undefined; $('timerpil').hidden = $('onderhoud').hidden = true; meldingen = []; beheerder = false; scholen = null; geladen = false; rijen = []; inst = { methode: 'punten', aandeel: 40, pw: {}, thema: '' }; gekoppeld = null; koppelingen = []; laatstOpgehaald = null; $('venster').close(); return; }
   const kopie_ = uitKopie && !standVers; if (gebruiker.id === vorige && !wachtOpWw && !(kopie_ && !kopieGezien)) { if (hadWachtwoord !== heeftWachtwoord()) { hadWachtwoord = heeftWachtwoord(); teken(); } return; }
   if (kopie_) kopieGezien = true; hadWachtwoord = heeftWachtwoord(); wachtOpWw = false;
   // Het aanmeldscherm blijft staan tot je gegevens er zijn en vloeit dan over in Vandaag, of in de eerste instelling.

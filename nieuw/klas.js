@@ -64,7 +64,7 @@ function klasVragen(g) {
 
 // ---------- bij de eerste instelling, onder je klas ----------
 function klasInstel(w) {
-  w.klasgroep ??= true; const sub = el('p', '', klasZin(null)), vlak = el('button', 'kaartk kschakel', el('div', 'rijk', klasTegel(HOED), el('div', '', el('b', '', 'Naar je klasgroep'), sub), el('i', 'schuifje')));
+  w.klasgroep ??= true; const sub = el('p', '', klasZin(null)), vlak = el('button', 'kaartk kschakel', el('div', 'rijk', klasTegel(HOED), el('div', '', el('b', '', 'Word lid van je klasgroep'), sub), el('i', 'schuifje')));
   vlak.type = 'button'; vlak.setAttribute('role', 'switch'); let nr = 0, tijd;
   const zet = () => { vlak.setAttribute('aria-checked', w.klasgroep); if (!w.klasgroep) sub.textContent = 'Je gaat niet in de groep. Dat kan later nog, bij Samen.'; };
   const kijk = async () => { const n = ++nr, t = await klasTel(w.school, w.klas); if (n === nr && w.klasgroep) sub.textContent = klasZin(t); };

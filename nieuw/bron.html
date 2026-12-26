@@ -11,12 +11,11 @@
 <div id="pkop"><button type="button" id="lterug" aria-label="Terug"><svg viewBox="0 0 24 24" class="ikoon" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div id="pbalk" role="progressbar" aria-label="Voortgang" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>
 <div id="ptitels" aria-live="polite"><div class="ptitel v-start"><h1>Gradus</h1><p>Je punten, je rooster en je taken op één plek.</p></div></div>
 <div id="pinhoud">
-<div class="plaag" data-s="1" hidden><label class="pveld"><span>E-mailadres</span><input id="email" name="email" type="email" autocomplete="username" autocapitalize="off" placeholder="naam@voorbeeld.be"></label></div>
-<div class="plaag" data-s="2" hidden><label class="pveld"><span>Wachtwoord</span><input id="wachtwoord" name="password" type="password" autocomplete="current-password"></label></div>
+<div class="plaag" data-s="1" hidden><label class="pveld"><span>E-mailadres</span><input id="email" name="email" type="email" autocomplete="username" autocapitalize="off" placeholder="naam@voorbeeld.be"></label><div id="wwblok" hidden><label class="pveld"><span>Wachtwoord</span><input id="wachtwoord" name="password" type="password" autocomplete="current-password"></label><button type="button" id="wwvergeten" class="plink">Wachtwoord vergeten?</button></div></div>
 <div class="plaag" data-s="3" hidden><label class="pveld"><span>Code uit je e-mail</span><input id="code" class="pcode" name="code" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" maxlength="10"></label><button type="button" id="codeopnieuw" class="plink">Stuur een nieuwe code</button></div>
 <div class="plaag" data-s="4" hidden><label class="pveld"><span>Wachtwoord, minstens 8 tekens</span><input id="nieuwww" name="nieuw" type="password" autocomplete="new-password" minlength="8"></label><div id="wwmeter" class="wwmeter" hidden><span><i></i></span><small></small></div><label class="pveld"><span>Nog eens</span><input id="herhaalww" name="herhaal" type="password" autocomplete="new-password" minlength="8"></label><button type="button" id="wwaf" class="plink">Ander account? Meld af</button></div>
 </div>
-<div id="pvoet"><p id="loginstatus" role="status"></p><button class="knop" id="lvolg">Begin</button><button type="button" class="knop stil" id="pstil" hidden></button><p id="pvanaf">Vanaf 13 jaar. Lees de <a href="../privacy.html">privacyverklaring</a>.</p></div>
+<div id="pvoet"><p id="loginstatus" role="status"></p><button class="knop" id="lvolg">Maak een account</button><button type="button" class="knop stil" id="pstil">Ik heb al een account</button><p id="pvanaf">Vanaf 13 jaar. Lees de <a href="../privacy.html">privacyverklaring</a>.</p></div>
 </form>
 </section>
 <div class="app" id="app" hidden>

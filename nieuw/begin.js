@@ -129,25 +129,29 @@ function podStatus(tekst, fout) { const s = $('loginstatus'); s.textContent = fo
 let podTijd; addEventListener('resize', () => { if (podAan()) { $('aanmelden').classList.add('meteen'); podMeet(); clearTimeout(podTijd); podTijd = setTimeout(() => $('aanmelden').classList.remove('meteen'), 120); } });
 
 // ---------- aanmelden ----------
-let loginStap = 0, wachtOpWw = false, viaWachtwoord = false;
+// Stap 1 maakt een account, stap 2 is voor wie er al een heeft: hetzelfde veld voor je e-mailadres, met je wachtwoord erbij.
+// Geen enkel scherm zegt of een adres al een account heeft.
+let loginStap = 0, codeVan = 1, nieuwWw = false, wachtOpWw = false, viaWachtwoord = false;
+const loginLaag = n => $('login').querySelector(`.plaag[data-s="${n === 2 ? 1 : n}"]`) || null, mailGoed = () => $('email').validity.valid && !!$('email').value.trim();
 const LSTAP = [
-  () => ({ vorm: 'start', kleur: PKLEUR.geel, titel: 'Gradus', sub: 'Je punten, je rooster en je taken op één plek.' }),
-  () => ({ kleur: PKLEUR.blauw, titel: 'Wat is je e-mailadres?', sub: 'Nieuw of al een account, begin gewoon hier.', deel: .1 }),
-  () => ({ kleur: PKLEUR.blauw, titel: 'Vul je wachtwoord in', sub: 'Nieuw hier, of vergeten? Vraag dan een code.', deel: .2, stil: ['Stuur me een code', () => stuurCode()] }),
-  () => ({ kleur: PKLEUR.blauw, titel: 'Vul de code in', sub: demoMail() ? 'Je demo-code staat in de beheerapp.' : `Ze staat in de mail naar ${$('email').value.trim()}.`, deel: .2 }),
-  () => ({ kleur: PKLEUR.blauw, titel: 'Kies een wachtwoord', sub: 'Daarmee meld je je de volgende keer aan.', deel: .3 }),
+  () => ({ vorm: 'start', kleur: PKLEUR.geel, titel: 'Gradus', sub: 'Je punten, je rooster en je taken op één plek.', stil: ['Ik heb al een account', () => toonLoginStap(2, true)] }),
+  () => ({ kleur: PKLEUR.blauw, titel: 'Wat is je e-mailadres?', sub: 'We sturen je een code. Zo weten we dat het van jou is.', deel: .12, stil: ['Ik heb al een account', () => toonLoginStap(2, true)] }),
+  () => ({ kleur: PKLEUR.blauw, titel: 'Welkom terug', sub: 'Meld je aan met je e-mailadres.', stil: ['Maak een account', () => toonLoginStap(1, true)] }),
+  () => ({ kleur: PKLEUR.blauw, titel: 'Vul de code in', sub: demoMail() ? 'Je demo-code staat in de beheerapp.' : `Ze staat in de mail naar ${$('email').value.trim()}.`, deel: codeVan === 2 ? null : .24 }),
+  () => ({ kleur: PKLEUR.blauw, titel: nieuwWw ? 'Kies een nieuw wachtwoord' : 'Kies een wachtwoord', sub: 'Daarmee meld je je de volgende keer aan.', deel: nieuwWw ? null : .36 }),
 ];
-function loginGeldig() { return loginStap === 0 || (loginStap === 1 ? $('email').validity.valid && !!$('email').value.trim() : loginStap === 3 ? /^\d{6,10}$/.test($('code').value.trim()) : loginStap === 4 ? $('nieuwww').value.length >= 8 && $('nieuwww').value === $('herhaalww').value : !!$('wachtwoord').value); }
+function loginGeldig() { return loginStap === 0 || (loginStap === 1 ? mailGoed() : loginStap === 3 ? /^\d{6,10}$/.test($('code').value.trim()) : loginStap === 4 ? $('nieuwww').value.length >= 8 && $('nieuwww').value === $('herhaalww').value : mailGoed() && (demoMail() || !!$('wachtwoord').value)); }
 function toonLoginStap(n, focus) {
-  const kant = n < loginStap ? -1 : 1, open_ = !!document.activeElement?.closest?.('#aanmelden .plaag input'); if (podAan() && pod.vorm && loginStap === n && !wizard && pod.laag === ($('login').querySelector(`.plaag[data-s="${n}"]`) || null)) return loginKnop();
-  loginStap = n; wizard = null; podium({ ...LSTAP[n](), kant, laag: $('login').querySelector(`.plaag[data-s="${n}"]`), terug: n && n !== 4 ? () => toonLoginStap(n === 3 ? 1 : n - 1, true) : null }); loginKnop();
+  const kant = n < loginStap ? -1 : 1, laag = loginLaag(n), open_ = !!document.activeElement?.closest?.('#aanmelden .plaag input'); if (podAan() && pod.vorm && loginStap === n && !wizard && pod.laag === laag) return loginKnop();
+  if (n === 1 || n === 2) { const w = $('wwblok'), toon = n === 2; if (toon && w.hidden && pod.laag === laag && !rustig()) w.animate([{ opacity: 0, transform: 'translateY(-10px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: PVEER }); w.hidden = !toon; }
+  loginStap = n; wizard = null; podium({ ...LSTAP[n](), kant, laag, terug: n && n !== 4 ? () => toonLoginStap(n === 3 ? codeVan : 0, true) : null }); loginKnop();
   // Op gsm komt het toetsenbord pas als je zelf op het veld tikt. Staat het al open, dan blijft het open voor het volgende veld.
-  if (focus && n && (muis() || open_)) $(['', 'email', 'wachtwoord', 'code', 'nieuwww'][n]).focus({ preventScroll: true });
+  if (focus && n && (muis() || open_)) $(['', 'email', mailGoed() ? 'wachtwoord' : 'email', 'code', 'nieuwww'][n]).focus({ preventScroll: true });
 }
 // Een grijze knop zegt zelf wat er nog ontbreekt.
 function loginKnop() {
   if (wizard) return; const n = loginStap, k = $('lvolg'); k.disabled = !loginGeldig();
-  k.textContent = !k.disabled ? ['Begin', 'Volgende', 'Aanmelden', 'Volgende', 'Volgende'][n] : ['', 'Vul je e-mailadres in', 'Vul je wachtwoord in', 'Vul de code uit je mail in', $('nieuwww').value.length < 8 ? 'Kies minstens 8 tekens' : 'Herhaal hetzelfde wachtwoord'][n];
+  k.textContent = !k.disabled ? ['Maak een account', 'Stuur me een code', demoMail() ? 'Volgende' : 'Aanmelden', 'Volgende', nieuwWw ? 'Bewaar' : 'Volgende'][n] : n < 3 && !mailGoed() ? 'Vul je e-mailadres in' : n === 2 ? 'Vul je wachtwoord in' : n === 3 ? 'Vul de code uit je mail in' : $('nieuwww').value.length < 8 ? 'Kies minstens 8 tekens' : 'Herhaal hetzelfde wachtwoord';
 }
 
 // ---------- de eerste keer instellen ----------
