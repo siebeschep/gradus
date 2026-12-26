@@ -5,7 +5,7 @@ const SOORT = { html: 'text/html', js: 'text/javascript', mjs: 'text/javascript'
 export const GSM = (() => { const { defaultBrowserType, ...d } = devices['iPhone 14 Pro']; return { ...d, viewport: { width: 393, height: 852 } }; })(), LAPTOP = { viewport: { width: 1408, height: 760 } };
 export const akkoord = /const PRIVACY = '([^']+)'/.exec(fs.readFileSync(path.join(WORTEL, 'nieuw/app.js'), 'utf8'))[1];
 export async function browser() { return chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}); }
-export async function open(b, N, { toestel = LAPTOP, wie, email, pad = '/nieuw/', tijd, uitleg = false, voor } = {}) {
+export async function open(b, N, { toestel = LAPTOP, wie, email, pad = '/nieuw/', tijd, uitleg = false, beginscherm = true, voor } = {}) {
   const c = await b.newContext({ ...toestel, locale: 'nl-BE', timezoneId: 'Europe/Brussels' }), S = { fouten: [], ontbreekt: [], vragen: [], stuk: null, c };
   await c.route(/^https?:/, r => r.abort());
   await c.route(APP + '/**', r => { let p = decodeURIComponent(new URL(r.request().url()).pathname.replace(/^\/gradus/, '')); if (p.endsWith('/')) p += 'index.html'; const f = path.join(WORTEL, p); if (!fs.existsSync(f) || !fs.statSync(f).isFile()) { S.ontbreekt.push(p); return r.fulfill({ status: 404, body: '' }); } return r.fulfill({ body: fs.readFileSync(f), contentType: SOORT[p.split('.').pop()] || 'text/plain' }); });
@@ -15,5 +15,6 @@ export async function open(b, N, { toestel = LAPTOP, wie, email, pad = '/nieuw/'
     const a = await N.antwoord({ methode: v.method(), url: v.url(), kop: v.headers(), lijf }); await r.fulfill({ status: a.status, body: a.body, headers: { ...a.headers, ...H } }).catch(() => {});
   });
   await c.addInitScript(([k, s, u]) => { if (s && !sessionStorage.getItem('gezet')) { localStorage.setItem(k, s); sessionStorage.setItem('gezet', '1'); } if (!u) localStorage.setItem('gradus-uitleg-weg', '1'); }, [SLEUTEL, wie ? JSON.stringify(N.sessie(wie, email || Object.entries(N.gebruikers).find(x => x[1] === wie)?.[0])) : null, uitleg]);
+  if (beginscherm) await c.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true })); // op een gsm staat Gradus op het beginscherm
   if (voor) await voor(c); const pg = await c.newPage(); pg.on('pageerror', e => S.fouten.push(e.message)); if (tijd) await pg.clock.install({ time: new Date(tijd) }); await pg.goto(APP + pad); await pg.waitForTimeout(300); if (tijd) await pg.clock.runFor(2500); await pg.waitForTimeout(tijd ? 500 : 1800); return Object.assign(S, { pg, sluit: () => c.close() });
 }

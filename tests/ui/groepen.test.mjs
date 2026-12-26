@@ -1,0 +1,11 @@
+// Samen, met echte klikken op gsm en laptop.
+import test, { before, after } from 'node:test'; import assert from 'node:assert/strict'; import { bouw } from '../hulp/nep.mjs'; import { browser, open, akkoord, GSM, LAPTOP } from '../hulp/scherm.mjs';
+let N, b, sch; before(async () => { N = await bouw(); b = await browser(); sch = (await N.sql("select id from scholen where afkorting='KvRi'"))[0].id; }); after(async () => { await b.close(); await N.stop(); });
+for (const [naam, toestel] of [['gsm', GSM], ['laptop', LAPTOP]]) test('8: iemand uit de groep zetten en weer toelaten, ' + naam, async () => {
+  const a = await N.gebruiker(`a${naam}@test.be`, { school: sch, naam: 'Ann' }, { akkoord }), l = await N.gebruiker(`l${naam}@test.be`, { school: sch, naam: 'Lien' }, { akkoord }); for (const [u, n] of [[a, 'Ann'], [l, 'Lien']]) await N.sql('insert into profielen (user_id, naam) values ($1, $2)', [u, n]);
+  const g = await N.rpc(a, 'groep_maak', { p_naam: 'Fysica', p_soort: 'groep' }); await N.rpc(l, 'groep_toetreden', { p_code: g.code }); const x = await open(b, N, { wie: a, toestel }), p = x.pg;
+  await p.evaluate("(async()=>{ gaNaar('groepen'); await laadGroepen(); openGroep(gr.lijst[0].id); samenPaneel='leden'; gr.tab='leden'; teken(); })()"); await p.waitForTimeout(700);
+  if (process.env.FOTO) await p.screenshot({ path: `${process.env.FOTO}/voor_${naam}.png` }); await p.locator('.glid', { hasText: 'Lien' }).locator('button').click(); await p.waitForTimeout(300); await p.getByText('Uit de groep zetten').click(); await p.waitForTimeout(300); await p.locator('dialog[open] button', { hasText: 'Uit de groep' }).last().click(); await p.waitForTimeout(900);
+  assert.equal((await N.sql('select 1 from groep_leden where user_id=$1', [l])).length, 0); if (process.env.FOTO) await p.screenshot({ path: `${process.env.FOTO}/uit_${naam}.png` }); const k = p.getByRole('button', { name: 'Lien weer toelaten' }); await k.click(); await p.waitForTimeout(900); assert.equal(await k.count(), 0); assert.equal((await N.sql('select 1 from groep_geweerd where user_id=$1', [l])).length, 0);
+  assert.deepEqual(x.fouten, []); assert.ok(await p.evaluate('document.documentElement.scrollWidth <= innerWidth')); await x.sluit();
+});
