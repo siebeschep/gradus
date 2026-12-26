@@ -1,0 +1,7 @@
+-- Kopieën van bestanden die niet meer in je Gradus staan, mogen weg (de trigger zet ze op de wislijst).
+create or replace function intern.school_snoei() returns void language sql security definer set search_path to '' as $$
+  delete from public.school_bestanden b where b.id not like 'msg:%' and b.id not like 'rap:%' and coalesce(b.gezet, b.gevraagd) < now() - interval '1 day'
+    and not exists (select 1 from public.items i where i.user_id = b.user_id and i.soort = 'bestand' and i.id = b.id and not i.verwijderd);
+$$;
+revoke all on function intern.school_snoei() from public, anon, authenticated;
+select cron.schedule('gradus-opruimen', '*/10 * * * *', $c$ select intern.school_snoei(); select net.http_post(url := 'https://ngcmkmyybqgtjmcjgpjo.supabase.co/functions/v1/opruimen', headers := jsonb_build_object('Content-Type','application/json','x-cron',(select waarde from intern.geheim where naam='cron')), body := '{}'::jsonb) where exists (select 1 from intern.bestand_wees) or exists (select 1 from intern.school_wees) or exists (select 1 from storage.objects o where o.bucket_id='groepbestanden' and o.created_at < now()-interval '1 day' and not exists (select 1 from public.groep_bestanden b where b.pad=o.name)) or exists (select 1 from storage.objects o where o.bucket_id='schoolbestanden' and o.created_at < now()-interval '1 day' and not exists (select 1 from public.school_bestanden b where b.pad=o.name)); $c$);

@@ -1,0 +1,10 @@
+revoke update on public.groep_leden from authenticated, anon;
+grant update (stil) on public.groep_leden to authenticated;
+revoke update on public.berichten from authenticated, anon;
+grant update (verwijderd) on public.berichten to authenticated;
+revoke update on public.groep_voorstellen from authenticated, anon;
+grant update (gekozen) on public.groep_voorstellen to authenticated;
+revoke update on public.groep_taken from authenticated, anon;
+grant update (klaar, wie, deadline, titel) on public.groep_taken to authenticated;
+revoke update on public.groepen from authenticated, anon;
+grant update (naam) on public.groepen to authenticated;

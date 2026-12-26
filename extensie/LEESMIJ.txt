@@ -1,0 +1,7 @@
+Gradus 0.9.0
+
+1. Verwijder alle oude bestanden in je map gradus-extensie en zet de nieuwe erin.
+2. Klik op het herlaadpijltje in chrome://extensions en herlaad Smartschool.
+3. Open Gradus, meld je aan, ga naar Profiel en klik op "Koppel extensie".
+
+Daarna haalt de extensie vanzelf op zolang Chrome openstaat en je bij Smartschool aangemeld bent.

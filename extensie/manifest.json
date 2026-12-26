@@ -1,0 +1,60 @@
+{
+ "manifest_version": 3,
+ "name": "Gradus",
+ "version": "0.9.0",
+ "description": "Zet je Smartschool-punten, rooster, taken, berichten en cursussen automatisch in je Gradus-account.",
+ "permissions": [
+  "storage",
+  "alarms",
+  "offscreen",
+  "scripting"
+ ],
+ "action": {
+  "default_title": "Gradus",
+  "default_popup": "popup.html",
+  "default_icon": {
+   "16": "icoon16.png",
+   "32": "icoon32.png",
+   "48": "icoon48.png",
+   "128": "icoon128.png"
+  }
+ },
+ "icons": {
+  "16": "icoon16.png",
+  "32": "icoon32.png",
+  "48": "icoon48.png",
+  "128": "icoon128.png"
+ },
+ "content_scripts": [
+  {
+   "matches": [
+    "https://*.smartschool.be/*"
+   ],
+   "js": [
+    "basis.js",
+    "lees.js",
+    "meer.js",
+    "rapport.js",
+    "haal.js",
+    "meld.js"
+   ],
+   "run_at": "document_idle"
+  },
+  {
+   "matches": [
+    "https://siebeschep.github.io/gradus/*"
+   ],
+   "js": [
+    "koppel.js"
+   ],
+   "run_at": "document_idle"
+  }
+ ],
+ "host_permissions": [
+  "https://*.smartschool.be/*",
+  "https://ngcmkmyybqgtjmcjgpjo.supabase.co/*"
+ ],
+ "background": {
+  "service_worker": "background.js"
+ }
+}
