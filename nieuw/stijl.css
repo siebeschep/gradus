@@ -419,7 +419,7 @@ body:has(#venster.lade[open]) .regelrij.isopen{outline:none;border-radius:16px;b
 .nupil.licht_{background:#fff;color:var(--inkt)}a.nupil{display:inline-flex;align-items:center;text-decoration:none}.csvknop{display:inline-flex;align-items:center;gap:8px}.csvknop .ikoon{width:20px;height:20px}
 #koponder #zoek{width:100%;margin:0;background:#fff;color:var(--inkt)}#koponder #zoek::placeholder{color:#555A66}
 @media (min-width:821px){.periodeseg.kopextra{display:grid;background:#fff;border-radius:22px;padding:3px}.periodeseg button{min-height:38px;padding:0 16px;border-radius:19px;white-space:nowrap}.periodeseg .schuifbalk{border-radius:19px}#koponder #zoek{max-width:420px}}
-.vakseg{margin:0 0 18px;grid-auto-columns:auto}.vakseg button{padding:0 4px;min-height:44px;white-space:nowrap}@media (max-width:374px){.vakseg{gap:2px;padding:3px}.vakseg button{padding:0 2px;font-size:13px;letter-spacing:-.02em}}.puntenboven{display:grid;gap:10px;margin:0 0 18px}.grafiekknop{position:relative;transition:transform var(--snel) var(--vloei)}.grafiekknop>button{position:absolute;inset:0;width:100%;border-radius:20px;background:none}.grafiekknop:active{transform:scale(.985)}.puntenboven .lijngrafiek{padding-top:18px}.watalsknop{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:52px;margin:0}.watalsknop .ikoon{width:22px;height:22px}
+.vakseg{margin:0 0 14px;grid-auto-columns:auto}.vakseg button{padding:0 4px;min-height:44px;white-space:nowrap}@media (max-width:374px){.vakseg{gap:2px;padding:3px}.vakseg button{padding:0 2px;font-size:13px;letter-spacing:-.02em}}
 .oudregel{margin:26px 0 0;font-size:14px;line-height:1.35;color:var(--zachttekst)}
 /* balk per vak */
 .vaklijst{display:grid;align-content:start;gap:8px;min-width:0}.vaklijst>.deel{margin-top:22px}
@@ -937,3 +937,9 @@ dialog.bevestig{width:min(400px,calc(100vw - 32px));max-width:none;padding:26px 
 .taakrij .merkje.geleerd{display:inline-flex;align-items:center;gap:5px;padding-left:7px;background:#DDF6E5;color:#1B6B35}.merkje.geleerd .ikoon{width:15px;height:15px;stroke-width:3.6}
 :root[data-thema=donker] .taakrij .merkje.geleerd{background:#173D24;color:#7BE09A}@media (prefers-color-scheme:dark){:root:not([data-thema=licht]) .taakrij .merkje.geleerd{background:#173D24;color:#7BE09A}}
 @media (min-width:821px){#toast{max-width:min(92vw,680px)}}
+
+/* ---------- 3: Punten op gsm: je vakken eerst ---------- */
+.semrij{display:flex;align-items:center;gap:8px;min-width:0}.semrij .seg{flex:1;min-width:0;grid-auto-columns:auto}.semrij .seg button{padding:0 4px;white-space:nowrap}
+.watalsknop{flex:none;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 14px;border-radius:16px;background:var(--inkt);color:#fff;font-size:15px;font-weight:800;white-space:nowrap}.watalsknop .ikoon{width:19px;height:19px}@media (max-width:350px){.watalsknop{width:44px;padding:0}.watalsknop span{display:none}}
+.evorij{display:flex;align-items:center;gap:14px;width:100%;min-height:64px;margin-top:14px;padding:8px 16px;border-radius:22px;background:var(--vlak);color:var(--tekst);text-align:left;transition:transform var(--snel) var(--vloei)}.evorij:active{transform:scale(.985)}.evorij b{display:block;font-size:17px;font-weight:800;line-height:1.2}.evorij .groei span{display:block;color:var(--zachttekst);font-size:15px}.evorij>.ikoon{flex:none;width:22px;height:22px;stroke-width:3}
+.evolijn{flex:none;width:96px;height:34px;overflow:visible}.evolijn polyline{fill:none;stroke:currentColor;stroke-width:4;stroke-linejoin:round;stroke-linecap:round}.evolijn circle{fill:currentColor}

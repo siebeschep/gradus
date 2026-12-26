@@ -91,6 +91,7 @@ function vakkenKop() {
   if (b === 'tabel') { const n = tabPunten(c).length; return { titel: 'Alle punten', sub: telTekst(n, 'punt', 'punten') + ' van ' + semNaam(), delen: deel_.delen, knoppen: gsm ? [] : [n ? knop('nupil csvknop', naarExcel, ikoon('M12 4v11M7.500 11l4.500 4.500 4.500-4.500M5 20h14'), 'Naar Excel') : null, periodeSeg()] }; }
   if (b === 'watals') return { titel: 'Wat als', sub: 'Probeer punten, er wordt niets bewaard', delen: null, knoppen: alsStand.size && !gsm ? [knop('nupil', () => { alsStand.clear(); teken(); }, 'Opnieuw')] : [], ...terug };
   if (b === 'rapport') { const r = rapportNu(); return { titel: r.naam || r.titel || 'Rapport', sub: [r.klas, r.schooljaar, r.datum && dagMaand(r.datum)].filter(Boolean).join(', '), knoppen: r.link && !gsm ? [isSchoolBestand({ url: r.link }) ? schoolLink(buiten('Origineel rapport', r.link, 'nupil'), schoolVanRapport(r)) : buiten('Origineel rapport', r.link, 'nupil')] : [], delen: null }; }
+  if (gsm) deel_.delen = semMetWatAls(c);
   if (!met.length) return { titel: 'Vakken', sub: 'Nog geen punten van ' + semNaam(), ...deel_ };
   const d = verandering(totaalVerloop(c.punten)), doel = doelVan('totaal'), metDoel = met.filter(v => doelVak(v.naam)), gehaald = metDoel.filter(v => v.totaal >= doelVak(v.naam) - 1e-9).length;
   const zinnen = [d && (d.n ? `was ${pct(d.was, doel)} in ${d.maand}` : `Gelijk met ${d.maand}`), doel ? `doel ${getal(doel)}%` : metDoel.length ? `${gehaald} van je ${metDoel.length} ${metDoel.length === 1 ? 'doel' : 'doelen'} gehaald` : !d && telTekst(met.length, 'vak', 'vakken')].filter(Boolean);
@@ -136,14 +137,19 @@ function vakkenOverzicht() {
   if (vakIsOpen()) return vakDelen(v);
   const lijst_ = el('div', 'vaklijst blijfstaan', ...(c.vakken.length ? vakVolgorde(c).map(vakRij) : [geenPunten()]),
     zonder.length ? el('section', 'deel', el('div', 'deelkop', el('h3', '', c.vakken.length ? 'Nog zonder punten' : 'Je vakken')), el('div', 'vakkenklein', ...zonder.map(x => knop('kleinvak' + (!smal() && x.naam === v.naam ? ' gekozen' : ''), () => { gekozenVak = x.naam; if (smal()) openVak(x.naam); else teken(); }, vakTegel(x.naam), el('b', '', kortVak(x.naam)))))) : null);
-  return smal() ? [vakChips(), puntenBoven(c), lijst_].filter(Boolean) : [el('div', 'vakkolommen', lijst_, el('div', 'vakpaneel_', vakBand(v), ...vakDelen(v)))];
+  return smal() ? [vakChips(), lijst_, evolutieRij(c)].filter(Boolean) : [el('div', 'vakkolommen', lijst_, el('div', 'vakpaneel_', vakBand(v), ...vakDelen(v)))];
 }
-// Bovenaan Punten op gsm: je gemiddelde als lijn, en één knop om punten te proberen.
-function puntenBoven(c) {
-  if (c.totaal === null) return null; const reeks = aan('grafieken') ? totaalVerloop(c.punten) : [], uit = [];
-  if (reeks.length > 1) { const k = knop('', () => vakNaar('grafiek')); k.setAttribute('aria-label', 'Grafiek groot bekijken'); uit.push(el('div', 'grafiekknop', lijnGrafiek([{ naam: 'Gemiddelde', kleur: 'var(--tekst)', punten: reeks }], 'Gemiddelde', doelVan('totaal'), true), k)); }
-  if (aan('halen')) uit.push(knop('knop watalsknop', () => vakNaar('watals'), ikoon(VAKBEELD.watals[1]), 'Wat als ik een punt haal?'));
-  return uit.length ? el('div', 'puntenboven', ...uit) : null;
+// Gsm: onder je vakken één rij naar je evolutie, met een klein lijntje.
+function evolutieRij(c) {
+  const reeks = c.totaal !== null && aan('grafieken') ? totaalVerloop(c.punten) : []; if (reeks.length < 2) return null;
+  const w = reeks.map(p => p.totaal), laag = Math.min(...w), hoog = Math.max(...w), y = v => hoog - laag < .5 ? 17 : 30 - (v - laag) / (hoog - laag) * 26, x = i => 3 + i / (w.length - 1) * 88;
+  const s = svgEl('svg', { viewBox: '0 0 96 34', class: 'evolijn', 'aria-hidden': 'true' }); s.append(svgEl('polyline', { points: w.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ') }), svgEl('circle', { cx: 91, cy: y(w.at(-1)).toFixed(1), r: 5 }));
+  return knop('evorij', () => vakNaar('grafiek'), s, el('span', 'groei', el('b', '', 'Je evolutie'), el('span', '', pct(w[0]) === pct(w.at(-1)) ? `Je blijft op ${pct(w[0])}` : `Van ${pct(w[0])} naar ${pct(w.at(-1))}`)), ikoon(TEKEN.pijl));
+}
+// "Wat als" staat op gsm naast je semester, zo duwt het je vakken niet naar beneden.
+function semMetWatAls(c) {
+  const seg = periodeSeg(); if (!aan('halen') || c.totaal === null) return seg; const l = [...seg.children]; if (l.length > 2) l.forEach(k => { const v = k.textContent; if (/^Semester/.test(v)) { k.setAttribute('aria-label', v); k.textContent = v.replace('Semester', 'Sem.'); } });
+  const k = knop('watalsknop', () => vakNaar('watals'), ikoon(VAKBEELD.watals[1]), el('span', '', 'Wat als')); k.setAttribute('aria-label', 'Wat als ik een punt haal?'); return el('div', 'semrij', seg, k);
 }
 function geenPunten() {
   const ander = jaarPunten().length > 0;
