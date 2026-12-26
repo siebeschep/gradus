@@ -83,7 +83,6 @@
   }
 
   // Indrukken: elke knop zakt evenveel pixels in. Anders krimpt een brede knop zichtbaar van de randen weg.
-  document.addEventListener('pointerdown', e => { const b = e.target.closest?.('button'); if (b) b.style.setProperty('--druk', Math.max(.95, 1 - 7 / Math.max(b.offsetWidth, 1)).toFixed(4)); }, true);
   document.addEventListener('pointerdown', e => { if (open && !open.lijst.contains(e.target) && !open.k.contains(e.target)) sluit(); }, true);
   document.addEventListener('scroll', e => { if (open && !open.lijst.contains(e.target) && performance.now() - open.t > 300) sluit(); }, true);
   addEventListener('resize', () => { if (open && !open.blad && !open.lijst.contains(document.activeElement)) sluit(); });
