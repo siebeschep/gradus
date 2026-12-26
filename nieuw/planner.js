@@ -43,7 +43,7 @@ let leerVers = null; const versLeer = () => { const b = document.activeElement?.
 let leerTijd = null; const leerWacht = new Set();
 function bewaarStraks(...velden) {
   velden.forEach(v => leerWacht.add(v)); clearTimeout(leerTijd);
-  leerTijd = setTimeout(() => { const w = Object.fromEntries([...leerWacht].map(v => [v, inst[v]])); leerWacht.clear(); bewaarInst(w).catch(e => meldFout('Niet bewaard: ' + e.message)); }, 450);
+  leerTijd = setTimeout(() => { const w = Object.fromEntries([...leerWacht].map(v => [v, inst[v]])); leerWacht.clear(); bewaarInst(w).catch(e => { if (Object.keys(w).some(k => k !== 'chatgelezen')) meldFout('Niet bewaard: ' + e.message); }); }, 450);
 }
 function zetBlokken(l, tekst) {
   const grens = plusDagen(new Date(), -30).toISOString(), was = inst.leerblokken || [];

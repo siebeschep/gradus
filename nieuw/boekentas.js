@@ -29,7 +29,6 @@ function tasDag(nu = new Date()) {
 }
 const tasPunten = vakken => vakken.flatMap(v => ['v:' + v.s, ...(v.l || []).map(x => `s:${v.s}:${x}`)]);
 
-let tasBewaar = null;
 function boekentasKaart() {
   const dag = tasDag(), vakken = dag ? tasVakken(dag) : []; if (!vakken.length) return null;
   const nodig = tasPunten(vakken), af = new Set((tasVan().af?.dag === dag ? tasVan().af.l : []).filter(x => nodig.includes(x)));
@@ -39,8 +38,8 @@ function boekentasKaart() {
   const zet = (sleutels, wel) => {
     sleutels.forEach(x => wel ? af.add(x) : af.delete(x)); k.querySelectorAll('[data-tas]').forEach(n => { n.checked = af.has(n.dataset.tas); n.closest('.tasrij').classList.toggle('af', n.checked); });
     const was = klaar.hidden; stand(); if (was && !klaar.hidden) { navigator.vibrate?.(12); if (!rustig()) klaar.animate([{ transform: 'scale(.9)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 260, easing: 'ease-out' }); }
-    const nieuw_ = inst.boekentas = { ...tasVan(), af: { dag, l: [...af], klaar: af.size >= nodig.length } }; // vasthouden: een verversing mag dit niet terugdraaien
-    clearTimeout(tasBewaar); tasBewaar = setTimeout(() => { tasBewaar = null; bewaarInst({ boekentas: nieuw_ }).catch(e => meldFout('Niet gelukt: ' + e.message)); }, 500);
+    inst.boekentas = { ...tasVan(), af: { dag, l: [...af], klaar: af.size >= nodig.length } }; // vasthouden: een verversing mag dit niet terugdraaien
+    bewaarStraks('boekentas');
   };
   const rij = (sleutel, naam, extra, klas = '') => {
     const i = el('input'); Object.assign(i, { type: 'checkbox', checked: af.has(sleutel), disabled: !!BEKIJK }); i.dataset.tas = sleutel; i.onchange = () => zet([sleutel], i.checked);
@@ -73,7 +72,6 @@ function tasVenster(naam, oud) {
   vormVenster({ kleur: st.startsWith('var') ? '#8FD3FF' : tekstOp(st) === INKT ? st : '#8FD3FF', titel: kortVak(naam), sub: 'Wat moet er altijd mee?', inhoud: [lijst_, nfVeld('Nog iets', el('div', 'tasnieuw', veld, knop('knop stil', () => { voeg(); veld.focus(); }, 'Voeg toe')), ideeen), nfSchakel('Niet in mijn boekentas', 'Voor een vak waar je nooit iets voor nodig hebt', geen, v => { geen = v; })], opslaan: () => {
     voeg(); const spullen = { ...tasVan().spullen }; if (oud) delete spullen[vakSleutel(oud)]; delete spullen[vakSleutel(naam)];
     if (l.length || geen) spullen[vakSleutel(naam)] = { vak: naam, ...(l.length ? { l } : {}), ...(geen ? { geen: true } : {}) };
-    clearTimeout(tasBewaar); tasBewaar = null;
     const nieuw_ = inst.boekentas = { ...tasVan(), spullen };
     // Kwam er iets bij of viel er iets weg: is de tas dan nog (of nu net) klaar?
     if (nieuw_.af) { const nodig = tasPunten(tasVakken(nieuw_.af.dag)); nieuw_.af = { ...nieuw_.af, klaar: nodig.length > 0 && nodig.every(x => nieuw_.af.l.includes(x)) }; }

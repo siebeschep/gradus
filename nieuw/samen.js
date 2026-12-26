@@ -30,7 +30,6 @@ const nieuwIn = g => g.id in (inst.chatgelezen || {}) ? (gr.recent || []).filter
 const nieuwInGroepen = () => metGroepen() && gr.geladen ? gr.lijst.filter(g => !grMij(g)?.stil).reduce((n, g) => n + nieuwIn(g), 0) : 0;
 const nieuweVragen = () => metGroepen() && gr.geladen ? gr.lijst.filter(g => !grMij(g)?.stil).reduce((n, g) => n + vragenVan(g).length, 0) : 0;
 const nieuwSamen = () => ongelezenBerichten().length + nieuwInGroepen() + nieuweVragen();
-let gelezenTijd;
 // Aan de anderen doorgeven wat hier aankwam en wat je zag. Dat laatste kan je uitzetten; je eigen teller blijft dan gewoon werken.
 const toontGezien = () => inst.leesbevestiging !== false;
 let standWacht = {}, standTijd;
@@ -66,7 +65,7 @@ async function laadStand() {
 function zetGelezen(id, tot) {
   if (BEKIJK || !id || !tot || id in (inst.chatgelezen || {}) && gelezenTot(id) >= tot) return;
   inst.chatgelezen = { ...inst.chatgelezen, [id]: tot };
-  clearTimeout(gelezenTijd); gelezenTijd = setTimeout(() => bewaarInst({ chatgelezen: inst.chatgelezen }).catch(() => {}), 1200);
+  bewaarStraks('chatgelezen');
 }
 async function laadRecent() {
   const mijn = gr;

@@ -72,7 +72,7 @@ const uitDag = s => s ? dag0(new Date(s + 'T12:00')) : null;
 const VAKKLEUREN = [['Blauw', '#2264DC'], ['Hemelsblauw', '#0073B8'], ['Nachtblauw', '#1E3A8A'], ['Turkoois', '#00798F'], ['Zeegroen', '#007A64'], ['Groen', '#2B8315'], ['Donkergroen', '#1F5A2E'], ['Olijf', '#6E6E22'], ['Oker', '#8A6A00'], ['Bruin', '#8A4B1F'], ['Oranje', '#C2440C'], ['Rood', '#E00000'], ['Bordeaux', '#8C1230'], ['Roze', '#D6006F'], ['Magenta', '#C81E98'], ['Aubergine', '#6B1F5C'], ['Lila', '#9A55C8'], ['Paars', '#7440E0'], ['Indigo', '#4B3BC4'], ['Grijs', '#5F6675'], ['Zwart', '#1B1D24']];
 const naarHsv = hex => { const [r, g, b] = [1, 3, 5].map(n => parseInt(hex.slice(n, n + 2), 16) / 255), v = Math.max(r, g, b), d = v - Math.min(r, g, b); let h = 0; if (d) h = v === r ? ((g - b) / d + 6) % 6 : v === g ? (b - r) / d + 2 : (r - g) / d + 4; return { h: h * 60, s: v ? d / v : 0, v }; };
 const naarHex = ({ h, s, v }) => '#' + [5, 3, 1].map(n => { const k = (n + h / 60) % 6; return Math.round(255 * (v - v * s * Math.max(0, Math.min(k, 4 - k, 1)))).toString(16).padStart(2, '0'); }).join('').toUpperCase();
-let stijlTijd = 0; const bewaarStijl = () => { clearTimeout(stijlTijd); stijlTijd = setTimeout(() => stilBewaar({ vakstijl: inst.vakstijl }), 500); };
+const bewaarStijl = () => bewaarStraks('vakstijl');
 function zetVakstijl(naam, k, i) {
   const s = vakSleutel(naam), basis = vakBasis(naam), w = { ...inst.vakstijl }, eigen = {}, bk = basis.kleur.startsWith('var') ? '#1B1D24' : basis.kleur.toUpperCase();
   if (k && k.toUpperCase() !== bk) eigen.k = k.toUpperCase(); if (i && i !== basis.teken) eigen.i = i; if (Object.keys(eigen).length) w[s] = eigen; else delete w[s]; inst.vakstijl = w; vergeet(); bewaarStijl();

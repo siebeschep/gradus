@@ -33,6 +33,14 @@ const IGNOREER = ['ongelezen'];
 const vast = x => JSON.stringify(x, (_, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v);
 const gelijk = (a, b) => vast(a ?? null) === vast(b ?? null);
 const zonder = o => o && Object.fromEntries(Object.entries(o).filter(([k]) => !IGNOREER.includes(k)));
+// Instellingen: enkel wijzigingen gaan weg, en wat een ander toestel veranderde komt mee terug. Wat nog moet vertrekken blijft staan.
+const instRij = maakWachtrij(async ops => { const { data, error } = await db.rpc('wijzig_instellingen', { p_ops: ops }); fout(error); return data; });
+let instBasis = {};
+function neemInst() {
+  const nu = instRij.straks();
+  for (const k of Object.keys(nu)) { const w = leerWacht.has(k) ? pasToe({ [k]: nu[k] }, verschil({ [k]: instBasis[k] }, { [k]: inst[k] }))[k] : nu[k]; if (!wGelijk(w, inst[k])) inst[k] = wKopie(w); }
+  instBasis = wKopie(nu); vergeet();
+}
 let vakRegels = []; // andere vaknamen van de beheerder
 const wieBenIk = () => ({ id: BEKIJK || gebruiker?.id, school: inst.school, niveau: inst.niveau });
 const waardeVers = (r, wie) => ({ ...vakInItem(vakRegels, r.soort, r, { ...r.bron, ...r.eigen }, wie), id: r.id, rij: r, toegevoegd: r.bijgewerkt || null });
@@ -84,7 +92,7 @@ async function laadKern() {
   if (wie !== gebruiker?.id) return; // intussen een ander account op dit toestel
   if (!s.error && Array.isArray(s.data)) schakel = s.data;
   rijen = alles;
-  inst = { ...inst, ...data?.data };
+  instRij.zet(data?.data); neemInst();
   geladen = true;
 }
 // De rest (scholen, vakanties, meldingen, ...) heeft de items niet nodig: tegelijk laden.
@@ -116,8 +124,16 @@ async function zetRij(r, w) {
     fout(error);
   } catch (e) { Object.assign(r, oud); vergeet(); throw e; }
 }
+async function wijzigRij(r, ops) {
+  if (!ops.length) return;
+  if (BEKIJK) return zetRij(r, { eigen: pasToe(r.eigen || {}, ops) });
+  const oud = r.eigen; r.eigen = pasToe(oud || {}, ops); vergeet();
+  try { const { data, error } = await db.rpc('wijzig_item', { p_soort: r.soort, p_id: r.id, p_ops: ops }); fout(error); Object.assign(r, data); vergeet(); }
+  catch (e) { r.eigen = oud; vergeet(); throw e; }
+}
 // velden = de volledige inhoud uit het formulier; enkel wat afwijkt van Smartschool wordt bewaard.
 async function bewaarItem(soort, r, velden) {
+  const toen = r?.eigen || {}; // zoals het was toen je begon: enkel wat jij veranderde gaat weg
   r = actueel(r);
   if (!r) {
     const nieuw = { soort, id: 'eigen-' + crypto.randomUUID(), bron: null, eigen: velden, gezien: null, verwijderd: false };
@@ -126,13 +142,14 @@ async function bewaarItem(soort, r, velden) {
     rijen.push(nieuw); vergeet();
     return;
   }
-  if (!r.bron) return zetRij(r, { eigen: velden });
+  if (!r.bron) return wijzigRij(r, verschil(toen, { ...toen, ...Object.fromEntries(Object.entries(velden).filter(([k, v]) => k in toen || v !== '')) }));
   const nu = { ...r.bron, ...r.eigen };
   const eigen = { ...r.eigen };
   for (const [k, v] of Object.entries(velden)) {
     if (gelijk(v, r.bron[k] ?? (typeof v === 'boolean' ? false : Array.isArray(v) ? [] : '')) && !(k === (soort === 'vak' ? 'naam' : 'vak') && vakRegel(vakRegels, v, wieBenIk()))) delete eigen[k];
     else if (!gelijk(v, nu[k])) eigen[k] = v;
   }
+  if (!BEKIJK) return wijzigRij(r, verschil(r.eigen || {}, eigen));
   const leeg = !Object.keys(eigen).length;
   // Een openstaand verschil op een veld dat je nu niet aanraakte, blijft openstaan.
   const gezien = { ...r.bron };

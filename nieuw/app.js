@@ -419,8 +419,7 @@ setInterval(() => { if (['agenda', 'examens'].includes(scherm) && gebruiker && g
 async function bewaarInst(w) {
   Object.assign(inst, w); vergeet();
   if (BEKIJK) return viaBeheer('beheer_pas_gebruiker', { p_id: BEKIJK, p_velden: w });
-  const { error } = await db.rpc('bewaar_instellingen', { p_velden: JSON.parse(JSON.stringify(w, (_, v) => v === undefined ? null : v)) });
-  fout(error);
+  try { await instRij.bewaar(w); } finally { neemInst(); }
 }
 
 const SCHERMEN = {
@@ -935,7 +934,7 @@ let hadWachtwoord = false;
 // Een ander account op hetzelfde toestel mag niets zien of gebruiken van het vorige: groepen, chats, foto's, bestanden, keuzes en wat nog bewaard moest worden.
 let accountVan = null;
 function wisAccount() {
-  db.removeAllChannels(); for (const t of [gelezenTijd, standTijd, tasBewaar, leerTijd]) clearTimeout(t); tasBewaar = leerTijd = null; leerWacht.clear();
+  db.removeAllChannels(); for (const t of [standTijd, leerTijd]) clearTimeout(t); leerTijd = null; leerWacht.clear(); instRij.zet({}, true); instBasis = {};
   gr = { geladen: false, lijst: [], leden: {}, namen: {}, open: null, berichten: [], kanaal: null, ik: null }; grPlan = { g: null, taken: [], voorstellen: [], links: [], klaar: false }; grAgendaItems = []; grUrls = {}; for (const k in grPlannen) delete grPlannen[k]; grBeelden.clear(); samenBezig = null; standWacht = {}; samenWas = ''; samenPaneel = 'plan'; samenToon = 'alles';
   schoolBewaard.clear(); schoolVragen.clear(); koppels = new Map(); alsStand = new Map(); alsExtra = null; nodigKeuze = {}; tabWeg = new Set(); typeWeg = new Set(); tabVak = ''; lijnVak = null; leerCache = null; vakRegels = []; gezienGemigreerd = false; gekozenRapport = ''; kiesAan = null; agBeeld = null; maandNr = 0; dagNr = null; lesOpen = paneelOpen = null; balkStand.clear();
   notis = []; activiteit = []; notities = []; schakel = []; onderhoud = { aan: false, tekst: '' }; timerGeheugen = undefined; meldingen = []; beheerder = false; scholen = null; geladen = false; rijen = []; inst = { methode: 'punten', aandeel: 40, pw: {}, thema: '' }; gekoppeld = null; laatstOpgehaald = null; vergeet();
