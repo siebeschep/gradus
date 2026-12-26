@@ -407,14 +407,14 @@ async function bewaarInst(w) {
 }
 
 const SCHERMEN = {
-  vandaag: { titel: 'Vandaag', kop: () => vandaagKop(), teken: () => vandaagTeken(), zij: () => [...examenZij(), ...vandaagZij()] },
-  examens: { titel: 'Examens', kop: () => examenKop(), teken: () => examenScherm(), zij: () => examenZij() },
+  vandaag: { titel: 'Vandaag', kop: () => vandaagKop(), teken: () => vandaagTeken(), zij: () => meerZij() },
+  examens: { titel: 'Examens', kop: () => examenKop(), teken: () => examenScherm(), zij: () => meerZij() },
   punten: { titel: 'Vakken', kop: () => vakkenKop(), zij: () => vakkenZij(), teken() {
     if (isHoger()) return hogerPunten();
     return ({ grafiek: grafiekScherm, tabel: tabelScherm, watals: watAlsScherm, rapport: rapportScherm }[vakBeeldNu()] || vakkenOverzicht)();
   } },
   agenda: { titel: 'Agenda', kop: () => agendaKop(), teken: () => agendaTeken(), zij: () => agendaZij() },
-  focus: { titel: 'Focus', kop: () => focusKop(), teken: () => focusScherm() },
+  focus: { titel: 'Focus', kop: () => focusKop(), teken: () => focusScherm(), zij: () => meerZij() },
   groepen: { titel: 'Samen', kop: () => samenKop(), zij: () => samenZij(), teken: () => samenScherm() },
   berichten: { titel: 'Samen', kop: () => samenKop(), zij: () => samenZij(), teken: () => samenScherm() },
   bestanden: { titel: 'Bestanden', kop: () => bestandenKop(), zij: () => vakkenZij(), teken: () => bestandenScherm() },

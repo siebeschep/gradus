@@ -22,7 +22,7 @@ function focusBlokjes(w) {
 }
 
 // ---------- het beginscherm ----------
-const focusKop = () => { const w = focusWeek(); return { sub: hoofd(focusZin(w)) || 'Deze week 0 min' }; };
+const focusKop = () => { const w = focusWeek(); return { titel: 'Focus', sub: hoofd(focusZin(w)) || 'Deze week 0 min', ...(smal() ? { terug: () => gaNaar('vandaag') } : {}) }; };
 function focusScherm() { return [el('div', 'fkolommen', focusBegin(), focusCijfers())]; }
 function focusBegin() {
   const t = timer()?.wie === gebruiker?.id ? timer() : null; if (t) return focusLoopt(t);

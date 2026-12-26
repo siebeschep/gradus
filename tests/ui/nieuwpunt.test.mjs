@@ -7,8 +7,8 @@ async function leerling(mail, punten, inst = {}) {
   return id;
 }
 const oud = [['a', 'Chemie', 'Start', '64/100', 900], ['f', 'Frans', 'Start', '57/100', 900]], nieuw = [['b', 'Chemie', 'Zuren en basen', '15/20', 3]];
-test('21: gsm: het vlak bovenaan Vandaag, met het juiste effect, en weg na openen', async () => {
-  const id = await leerling('g@test.be', [...oud, ...nieuw]), x = await open(b, N, { wie: id, toestel: GSM }), p = x.pg; await rust(p); const v = p.locator('.npvlak'); assert.match((await v.innerText()).replace(/\s+/g, ' '), /Nieuw punt Zuren en basen 15\/20 Chemie gaat van 64% naar 66%/); assert.equal(await p.evaluate(() => document.querySelector('#scherm [data-deel]').dataset.deel), 'nieuwepunten', 'helemaal bovenaan'); await foto(x, 'np_gsm');
+test('21: gsm: het vlak op Vandaag, met het juiste effect, en weg na openen', async () => {
+  const id = await leerling('g@test.be', [...oud, ...nieuw]), x = await open(b, N, { wie: id, toestel: GSM }), p = x.pg; await rust(p); const v = p.locator('.npvlak'); assert.match((await v.innerText()).replace(/\s+/g, ' '), /Nieuw punt Zuren en basen 15\/20 Chemie gaat van 64% naar 66%/); assert.ok(await p.evaluate(() => { const l = [...document.querySelectorAll('#scherm [data-deel]')].map(n => n.dataset.deel), i = l.indexOf('nieuwepunten'); return i >= 0 && l.slice(0, i).every(k => ['les', 'binnenkort', 'leren', 'boekentas'].includes(k)); }), 'na wat vandaag en morgen telt'); await foto(x, 'np_gsm');
   assert.equal(await p.evaluate(() => pct(cijfers().vakken.find(v => v.naam === 'Chemie').totaal)), '66%', 'zelfde getal als bij Vakken'); assert.equal(await p.locator('[data-deel=punten]').getByText('Zuren en basen').count(), 0, 'niet dubbel');
   await v.click(); await rust(p); assert.ok(await p.locator('#venster').isVisible()); await p.keyboard.press('Escape'); await rust(p); assert.equal(await v.count(), 0); assert.ok(await p.locator('[data-deel=punten]').getByText('Zuren en basen').isVisible()); assert.deepEqual(x.fouten, []); await x.sluit();
 });

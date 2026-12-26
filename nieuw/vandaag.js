@@ -52,7 +52,8 @@ function vandaagKop() {
   const s = vandaagStaat(), naam = inst.naam ? ' ' + inst.naam.split(' ')[0] : '', datum = hoofd(s.nu.toLocaleDateString('nl-BE', { weekday: 'long', day: 'numeric', month: 'long' })), u = s.nu.getHours();
   const groet = u < 11 ? 'Goeiemorgen' : 'Dag' + (naam || '');
   const paneel = (klas, ...x) => el('div', 'nupaneel ' + klas, ...x);
-  const wat = (label, b, rechts, onder, nog) => { const k = knop('nupaneel', () => detailLes(b), el('span', 'nurij', b.les.vak ? vakTegel(b.les.vak, true, 'groot') : icoonTegel('kalender', 'groot'), el('span', 'groei', el('small', '', label, nog ? el('span', 'nunog', ', ' + nog) : null), el('b', 'nunaam', naamBlok(b)), infoBlok(b) ? el('span', 'nuinfo', infoBlok(b)) : null), rechts ? el('b', 'nutijd' + (nog ? ' enkelbreed' : ''), rechts) : null), onder); return b.les.vak ? vakKleur(k, b.les.vak) : k; };
+  const wat = (label, b, rechts, onder, nog) => { const k = knop('nupaneel', () => detailLes(b), el('span', 'nurij', b.les.vak ? vakTegel(b.les.vak, true, 'groot') : icoonTegel('kalender', 'groot'), el('span', 'groei', el('small', '', label, nog ? el('span', 'nunog', ', ' + nog) : null), el('b', 'nunaam', naamBlok(b)), nuInfo(b) ? el('span', 'nuinfo', nuInfo(b)) : null), rechts ? el('b', 'nutijd' + (nog ? ' enkelbreed' : ''), rechts) : null), onder); return b.les.vak ? vakKleur(k, b.les.vak) : k; };
+  const laatste = (s.bezig && !s.rest.length || s.straks && !s.bezig && s.rest.length === 1), nuInfo = b => laatste && !b.examen && schoolBlok(b) && (b === s.bezig || b === s.straks) ? hoofd([infoBlok(b), 'je laatste les'].filter(Boolean).join(', ')) : infoBlok(b); // 5: dat je laatste les bezig is, staat bij het lokaal
   const balk = (deel, van, tot, wat_) => { const i = el('i'); i.style.width = Math.max(2, Math.min(100, deel * 100)) + '%'; const b = el('span', 'nubalk', i); b.setAttribute('role', 'img'); b.setAttribute('aria-label', wat_); return el('span', 'nutijden', el('b', '', van), b, el('b', '', tot)); };
   if (s.vrij) {
     // Een halve dag of één dag vrij heeft geen balk nodig, een vakantie wel.
@@ -114,6 +115,10 @@ function dagStrook(l, d) {
 let tasOpen = false;
 // Een toets of iets dat mee moest, is geen werk meer zodra het moment voorbij is.
 const alGeweest = t => ['Toets', 'Meebrengen'].includes(soortTaak(t)) && !t.heleDag && new Date(t.tot || t.van) < new Date();
+const laterDeel = (l, kort, rechts) => deel(kort ? 'Later' : 'Binnenkort', rechts, ...l.slice(0, kort ? 3 : 5).map(taakRij), l.length > 5 ? deelKnop(`Nog ${l.length - (kort ? 3 : 5)} in je agenda`, () => { agBeeld = 'lijst'; gaNaar('agenda'); }) : null);
+// Wie enkel een deel aan- of uitzette, bewaarde vroeger de standaardvolgorde mee. Dat is geen eigen keuze.
+const eigenVolgorde = () => { const l = (inst.vandaag?.volgorde || []).filter(k => VDELEN[k] && k !== 'later'), s = l.join(); return s === VSTANDAARD.join() || s === ['nieuwepunten', ...VSTANDAARD.filter(k => k !== 'nieuwepunten')].join() ? [] : l; };
+const laterApart = () => smal() && !eigenVolgorde().length;
 const VDELEN = {
   alarm: () => {
     const l = !aan('punten') ? [] : isHoger() ? hAlarmen(hVakken()) : vakAlarmen(cijfers()); if (!l.length) return null;
@@ -124,23 +129,26 @@ const VDELEN = {
     if (!aan('agenda')) return onderdeel('agenda', () => null);
     const s = vandaagStaat(), rest = s.bezig ? s.rest : s.rest.slice(1);
     if (rest.length) return deel('Hierna', 'Uit om ' + klok(Math.max(...s.l.map(b => b.tot))), ...rest.map(lesTegel));
-    if ((s.bezig || s.straks) && !rest.length) return deel('Hierna', '', el('p', 'stil_', 'Dit is je laatste les van vandaag.'));
+    if ((s.bezig || s.straks) && !rest.length) return null; // je laatste les: dat staat al in de kaart bovenaan
     if (!s.volg) return deel('Je lessen', '', el('p', 'stil_', 'Er staan nog geen lessen in je agenda.'));
     const l = s.volg.l, toetsen = l.filter(isToetsBlok);
     return deel(hoofd(dagNaam(s.volg.d)), `${klok(l[0].van)} tot ${klok(Math.max(...l.map(b => b.tot)))}`, dagStrook(l, s.volg.d), ...toetsen.slice(0, 2).map(lesTegel));
   },
-  binnenkort: () => {
+  binnenkort: (stuk = laterApart() ? 'eerst' : 'alles') => {
     if (!aan('agenda')) return null;
     const p = examenNu(), bij = new Set(p ? examenLijst(p).flatMap(e => e.leden) : []), alle = takenOpen().filter(e => nogOpen(e) && !bij.has(e.id) && !alGeweest(e)), volg = volgendeSchooldag(), grens = volg ? +volg.d : +dag0(Date.now() + 864e5);
     const nu_ = alle.filter(e => tijdVan(e).dag === +dag0(new Date())), bijna = alle.filter(e => +dag0(e.van) > +dag0(new Date()) && +dag0(e.van) <= grens), later = alle.filter(e => +dag0(e.van) > grens);
     const nieuw_ = BEKIJK ? '' : deelKnop('+ Taak', () => bewerk('agenda', null, { soort: 'taak' })), uit = [];
+    if (stuk === 'later') return later.length && (nu_.length || bijna.length) ? laterDeel(later, true, '') : null;
     if (nu_.length) uit.push(deel('Vandaag nog', nieuw_, ...nu_.map(taakRijKort)));
     if (bijna.length) uit.push(deel('Tegen ' + (volg ? dagNaam(volg.d) : 'morgen'), uit.length ? '' : nieuw_, ...bijna.map(volg ? taakRijKort : taakRij)));
-    if (later.length) uit.push(deel(uit.length ? 'Later' : 'Binnenkort', uit.length ? '' : nieuw_, ...later.slice(0, uit.length ? 3 : 5).map(taakRij), later.length > 5 ? deelKnop(`Nog ${later.length - (uit.length ? 3 : 5)} in je agenda`, () => { agBeeld = 'lijst'; gaNaar('agenda'); }) : null));
+    if (later.length && (stuk === 'alles' || !uit.length)) uit.push(laterDeel(later, !!uit.length, uit.length ? '' : nieuw_));
     if (!uit.length && p) return null; // tijdens de examens geen leeg blok
     if (!uit.length) uit.push(deel('Te doen', nieuw_, el('p', 'stil_', 'Niets te doen. Geniet ervan.')));
     const doos = el('div', 'deelgroep', ...uit); return doos;
   },
+  // Op gsm, in de standaardvolgorde, komt Later pas na je punten en berichten.
+  later: () => VDELEN.binnenkort('later'),
   leren: () => leerVandaag(),
   boekentas: () => {
     if (!aan('agenda') || !aan('boekentas')) return null;
@@ -209,17 +217,19 @@ function puntRij(p, nieuw_) {
 
 // ---------- volgorde en tonen ----------
 const VSTANDAARD = ['les', 'leren', 'binnenkort', 'nieuwepunten', 'alarm', 'boekentas', 'examens', 'punten', 'berichten', 'aftellen', 'vakantie', 'streak', 'kpis'];
+// Gsm: eerst wat vandaag en morgen telt, dan je punten en berichten, en pas daarna wat later komt.
+const VGSM = ['les', 'binnenkort', 'leren', 'boekentas', 'nieuwepunten', 'punten', 'berichten', 'later', 'alarm', 'examens', 'aftellen', 'vakantie', 'streak', 'kpis'];
 const VNAAM = () => ({ les: 'Je lessen', binnenkort: 'Te doen', leren: 'Leren', nieuwepunten: 'Nieuwe punten', alarm: 'Let op', boekentas: 'Boekentas', examens: 'Examens', punten: isHoger() ? '2e zit' : 'Laatste punten', berichten: 'Nieuwe berichten', aftellen: 'Aftellen', vakantie: 'Vrije dagen', streak: 'Studeren', kpis: 'Overzicht' });
 const vandaagWeg = () => new Set([...(inst.vandaag?.uit || []), ...(inst.vandaag?.aan ? [] : ['kpis'])]); // het overzicht staat al bij Vakken: enkel als je het zelf aanzet
 function vandaagVolgorde() {
-  const eigen = (inst.vandaag?.volgorde || []).filter(k => VDELEN[k]), uit = [...eigen];
-  const x = eigen.length ? null : examenStand(); if (x?.volg && inDagen(x.alles[0].van) <= 3) return ['les', 'examens', ...VSTANDAARD.filter(k => k !== 'les' && k !== 'examens')]; // tijdens de examens komen ze naar voren
-  if (!eigen.length && smal()) return ['nieuwepunten', ...VSTANDAARD.filter(k => k !== 'nieuwepunten')];
+  const eigen = eigenVolgorde(), uit = [...eigen];
+  const x = eigen.length ? null : examenStand(); if (x?.volg && inDagen(x.alles[0].van) <= 3) return ['les', 'examens', ...(laterApart() ? VGSM : VSTANDAARD).filter(k => k !== 'les' && k !== 'examens')]; // tijdens de examens komen ze naar voren
+  if (laterApart()) return VGSM;
   VSTANDAARD.forEach((k, i) => { if (!uit.includes(k)) uit.splice(eigen.length ? Math.min(i, uit.length) : uit.length, 0, k); });
   return uit;
 }
 const zetDeel = (k, wel) => { const weg = vandaagWeg(); wel ? weg.delete(k) : weg.add(k); const w = { ...inst.vandaag, uit: [...weg], aan: true }; inst.vandaag = w; teken(); bewaarInst({ vandaag: w }).catch(e => meldFout('Niet gelukt: ' + e.message)); };
-const vandaagDelen = () => { const weg = vandaagWeg(); return vandaagVolgorde().filter(k => !weg.has(k)).map(k => { const n = VDELEN[k](); if (n) n.dataset.deel = k; return n; }).filter(Boolean); };
+const vandaagDelen = () => { const weg = vandaagWeg(); return vandaagVolgorde().filter(k => !weg.has(k === 'later' ? 'binnenkort' : k)).map(k => { const n = VDELEN[k](); if (n) n.dataset.deel = k; return n; }).filter(Boolean); };
 const vandaagHoog = d => 1.3 + d.querySelectorAll('.lestegel,.taakrij,.regelrij,.dagstrook,.examenregel,p').length;
 const vandaagVerdeel = (delen, n) => { const kol = Array.from({ length: n }, () => []), h = Array(n).fill(0); for (const d of delen) { const i = h.indexOf(Math.min(...h)); kol[i].push(d); h[i] += vandaagHoog(d); } return kol; };
 // Kwam er langer dan een dag niets uit Smartschool? Dan staat dat helemaal onderaan, in het klein. Nooit gekoppeld of vakantie: niets.
@@ -241,9 +251,17 @@ function legeStart() {
   if (isHoger()) return el('section', 'deel legestart', el('h3', '', 'Begin met je vakken'), el('p', '', 'Voeg je vakken en je deadlines toe. Dan zie je hier elke dag wat er telt.'), el('div', 'knoppen', knop('knop', nieuwVak, '+ Vak'), taak('knop stil')));
   return el('section', 'deel legestart', el('div', '', el('h3', '', 'Nog niets te doen'), el('p', 'stil_', 'Zet je eerste taak of toets erin.')), taak('knop'), koppelRegel());
 }
-// Op een laag scherm past de lijst niet in de zijbalk: dan staat ze achter één knop.
-const vandaagVinken = () => vandaagVolgorde().filter(k => k !== 'examens' || examenNu()).map(k => zijVink(VNAAM()[k], !vandaagWeg().has(k), w => zetDeel(k, w), 'rustig_'));
-const vandaagZij = () => { const k = knop('zijkeus zijindelen', () => { if (pop?.van === k) return sluitPop(); const l = el('div', 'indeelpop', el('b', '', 'Wat wil je op Vandaag?'), ...vandaagVinken()); l.addEventListener('click', e => { const v = e.target.closest('.zijvink'); if (v) v.setAttribute('aria-checked', v.getAttribute('aria-checked') !== 'true'); }); openPop(l, k.getBoundingClientRect(), { klas: 'indeelvak', van: k }); }, ikoon('M4 7h9M17 7h3M15 4.500v5M4 17h3M11 17h9M9 14.500v5'), 'Vandaag indelen'); return [['Op je Vandaag', k, ...vandaagVinken()]]; };
+// Laptop: wat bij Vandaag hoort, staat in de zijbalk. Wat je op Vandaag ziet, kies je op één plek: Profiel, Vandaag.
+function meerZij() {
+  if (BEKIJK) return []; const naar = (naam, d, doe_, hier) => { const k = knop('zijkeus', doe_, ikoon(d), naam); if (hier) k.setAttribute('aria-current', 'page'); return k; };
+  return [['Meer', ...[aan('focus') && naar('Focus', TEKEN.klok, () => gaNaar('focus'), scherm === 'focus'), aan('agenda') && aan('boekentas') && !isHoger() && naar('Boekentas', TEKEN.tas, naarBoekentas), zichtbaar('examens') && naar('Examens', TEKEN.potlood, () => gaNaar('examens'), scherm === 'examens'), naar('Vandaag indelen', 'M4 7h9M17 7h3M15 4.500v5M4 17h3M11 17h9M9 14.500v5', () => { gaNaar('profiel'); instelOpen('vandaag'); })].filter(Boolean)]];
+}
+// Staat je boekentas voor morgen op Vandaag, dan gaat ze daar open. Anders kies je wat er per vak in moet.
+function naarBoekentas() {
+  const er = !vandaagWeg().has('boekentas') && VDELEN.boekentas(); if (!er) { gaNaar('profiel'); return instelOpen('boekentas'); }
+  tasOpen = true; if (scherm === 'vandaag') teken(); else gaNaar('vandaag');
+  const n = $('scherm').querySelector('.tasdeel'); n?.scrollIntoView({ behavior: rustig() ? 'auto' : 'smooth', block: 'center' }); n?.querySelector('button')?.focus({ preventScroll: true });
+}
 
 // De kop loopt mee met de klok. Begint of eindigt er een les, dan tekent heel het scherm opnieuw.
 let vandaagStand = '';

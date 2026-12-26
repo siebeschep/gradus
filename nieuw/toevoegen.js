@@ -207,7 +207,7 @@ function toevoegen(soort, item, start = {}) {
   }
   let hogerOk = false; const magHoger = max => { if (hogerOk) return true; hogerOk = true; nfFout(V.score, `Meer dan ${cijf(max)} op ${cijf(max)}? Klopt dat, tik dan nog eens op Opslaan.`); return false; };
   function opslaan() {
-    const v = velden(); if (!v) return null; try { if (nieuw_) localStorage.setItem('gradus-laatstbij', st.tab); } catch (_) {} const wilLeren = kanPlannen() && st.leer, wat = NFNAAM[st.tab][0];
+    const v = velden(); if (!v) return null; const wilLeren = kanPlannen() && st.leer, wat = NFNAAM[st.tab][0];
     return doe(async () => {
       await bewaarItem(st.tab === 'punt' ? 'punt' : 'agenda', r, r ? { ...r.eigen, ...v } : { ...(({ soort: _, type: __, van: ___, tot: ____, heleDag: _____, ...rest }) => rest)(start), ...v }); delete d.dataset.vuil; d.close(); if (r) return;
       const rij = rijen.at(-1); if (wilLeren) { const t = waarde(rij); inst.leerdoel = { ...inst.leerdoel, [t.id]: st.leerMin }; bewaarStraks('leerdoel'); vergeet(); setTimeout(() => planLeren([t])); }

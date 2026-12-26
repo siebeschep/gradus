@@ -388,12 +388,12 @@ function knopZegt(k, tekst) {
   k.replaceChildren(ikoon('M5 12.5l4.5 4.5L19 7'), ' ' + tekst); k.classList.add('zegtok');
   setTimeout(() => { k.replaceChildren(...oud); k.classList.remove('zegtok'); k.style.minWidth = ''; k._zegt = false; }, 1800);
 }
-// + in de agenda: meteen kiezen wat je toevoegt.
-// + Toevoegen in de zijbalk op de laptop.
+// + Toevoegen in de zijbalk op de laptop: zelfde keuzes als de plusknop op gsm.
 function openToevoegen(k) {
-  if (!isHoger() && aan('agenda')) { let l = 'taak'; try { l = localStorage.getItem('gradus-laatstbij') || l; } catch (_) {} return kiesPlus(l === 'punt' && !aan('punten') ? 'taak' : l); } // één venster met tabbladen, zoals je het de vorige keer gebruikte
-  if (pop?.van === k) return sluitPop();
-  openMenu(k.getBoundingClientRect(), plusKeuzes().map(s => [s === 'punt' && isHoger() ? 'Vak' : PLUSJES[s][0], () => kiesPlus(s)]), k);
+  if (pop?.van === k) return sluitPop(); const l = plusKeuzes(), orde = ['taak', 'toets', 'punt', 'afspraak', 'focus'].filter(s => l.includes(s));
+  openMenu(k.getBoundingClientRect(), orde.map(s => [s === 'punt' && isHoger() ? 'Vak' : PLUSJES[s][0], () => kiesPlus(s)]), k); pop.n.classList.add('plusmenu');
+  [...pop.n.querySelectorAll('[role=menuitem]')].forEach((b, i) => { const t = el('span', 'plusicoon', ikoon(PLUSJES[orde[i]][1])), [vlak, op] = PLUSKLEUR[orde[i]] || []; if (vlak) { t.style.setProperty('--pk', vlak); t.style.setProperty('--pt', op); } b.prepend(t); });
+  plaatsBij(pop.n, k.getBoundingClientRect(), false);
 }
 document.addEventListener('keydown', e => {
   if (e.key.toLowerCase() !== 'n' || e.metaKey || e.ctrlKey || e.altKey || !geladen || smal() || pop || document.querySelector('dialog[open]') || e.target.closest?.('input,textarea,select,[contenteditable]')) return;
