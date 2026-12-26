@@ -209,7 +209,7 @@ async function kleineFoto(bestand) {
     const uit = c.toDataURL('image/jpeg', kwaliteit);
     if (uit.length <= 700000) return uit;
   }
-  throw new Error('Deze foto is te groot.');
+  throw new Error('Deze foto is te groot. Kies een kleinere.');
 }
 const notitiesVan = vakId => notities.filter(n => n.vak_id === vakId);
 function notitieBlok(vak) {

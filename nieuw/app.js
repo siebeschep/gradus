@@ -59,8 +59,6 @@ function meldFout(t) {
   (d.querySelector('.nffout') || d).append(el('p', 'fout-tekst rood', t));
 }
 const doe = async actie => { try { await actie(); teken(); } catch (e) { meldFout('Niet gelukt: ' + e.message); teken(); } };
-// Een technische fout van de databank zegt een leerling niets.
-const gewoneTaal = t => /row-level security|permission denied/i.test(t) ? 'Niet gelukt: je hebt hier geen toegang toe. Open Gradus opnieuw en probeer nog eens.' : /failed to fetch|load failed|networkerror/i.test(t) ? 'Niet gelukt: geen verbinding. Controleer je internet.' : t;
 
 // ---------- soort onderwijs ----------
 const isHoger = () => inst.niveau === 'hogeschool' || inst.niveau === 'universiteit';
@@ -147,7 +145,7 @@ function bewerk(soort, item, start = {}) {
   if (soort === 'agenda') {
     heleDagKeuze(form);
     const van = form.querySelector('[data-tijd=van]'), tot = form.querySelector('[data-tijd=tot]');
-    form.addEventListener('input', () => { tot.setCustomValidity(van.value && tot.value && tot.value < van.value ? 'Het einde ligt voor het begin.' : ''); if (tot.validity.valid) toonVeldFout(tot, ''); });
+    form.addEventListener('input', () => { tot.setCustomValidity(van.value && tot.value && tot.value < van.value ? 'Het einde ligt voor het begin. Kies een later einde.' : ''); if (tot.validity.valid) toonVeldFout(tot, ''); });
   }
   const sluit = () => d.close();
   form.append(el('div', 'knoppen',
@@ -160,7 +158,7 @@ function bewerk(soort, item, start = {}) {
     e.preventDefault();
     if (opslaan) return; // twee keer klikken maakt geen twee items
     const van = form.querySelector('[data-tijd=van]'), tot = form.querySelector('[data-tijd=tot]');
-    if (van?.value && tot?.value && tot.value < van.value) return meldFout('Het einde ligt voor het begin.');
+    if (van?.value && tot?.value && tot.value < van.value) return meldFout('Het einde ligt voor het begin. Kies een later einde.');
     const velden = {};
     for (const [k, lees] of Object.entries(invoer)) { const v = lees(); if (v !== undefined) velden[k] = v; }
     const nieuw_ = soort === 'agenda' ? naarSoort(velden) : velden;
@@ -524,7 +522,7 @@ function wachtwoordFormulier() {
     let { error } = await db.auth.updateUser({ password: een.value, data: { wachtwoord: true } });
     // "Zelfde als het vorige" betekent dat er al een was: dat enkel nog onthouden.
     if (error && /different from the old/i.test(error.message)) ({ error } = await db.auth.updateUser({ data: { wachtwoord: true } }));
-    if (error) { status.textContent = 'Niet gelukt: ' + vertaal(error.message); return; }
+    if (error) { status.textContent = vertaal(error.message); return; }
     form.reset();
     toast('Wachtwoord ingesteld. Meld je nu op je gsm aan.');
   };
@@ -831,15 +829,6 @@ setInterval(() => { if (!document.hidden) kijkVersie(); }, 60000);
 kijkVersie();
 
 // ---------- aanmelden ----------
-function vertaal(t) {
-  if (/rate limit/i.test(t)) return 'Er zijn te veel aanmeldmails verstuurd. Wacht een uur, of meld je aan met je wachtwoord.';
-  if (/invalid login/i.test(t)) return 'E-mailadres of wachtwoord klopt niet.';
-  if (/security purposes|only request this after/i.test(t)) return 'Wacht een minuut en probeer opnieuw.';
-  if (/banned/i.test(t)) return 'Dit account is geblokkeerd.';
-  if (/different from the old/i.test(t)) return 'Kies een ander wachtwoord dan je vorige.';
-  if (/failed to fetch|network|load failed/i.test(t)) return 'Geen verbinding. Controleer je internet.';
-  return t;
-}
 // Sterkte van het gekozen wachtwoord: balk + wat nog ontbreekt.
 function wwSterkte(w, m) {
   if (!m) return;
@@ -882,7 +871,7 @@ const meldAan = async e => {
     $('loginstatus').textContent = 'Bewaren…';
     let { error } = await db.auth.updateUser({ password: $('nieuwww').value, data: { wachtwoord: true } });
     if (error && /different from the old/i.test(error.message)) ({ error } = await db.auth.updateUser({ data: { wachtwoord: true } }));
-    $('loginstatus').textContent = error ? 'Niet gelukt: ' + vertaal(error.message) : '';
+    $('loginstatus').textContent = error ? vertaal(error.message) : '';
     if (!error) setTimeout(() => { $('nieuwww').value = $('herhaalww').value = ''; $('wwmeter').hidden = true; }, 400); // pas als het scherm weg is
     return;
   }

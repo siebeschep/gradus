@@ -123,7 +123,7 @@ function podVerder(i) { const l = podVelden(), n = l[l.indexOf(i) + 1]; n ? n.fo
     const v = s.v; v.style.transform = `translateY(${Math.round(90 - v.getBoundingClientRect().top)}px)`; v.style.opacity = 0; v.focus({ preventScroll: true }); requestAnimationFrame(() => { v.style.transform = v.style.opacity = ''; });
   });
 }
-function podStatus(tekst, fout) { const s = $('loginstatus'); s.textContent = tekst || ''; s.classList.toggle('rood', !!fout); }
+function podStatus(tekst, fout) { const s = $('loginstatus'); s.textContent = fout && tekst ? gewoneTaal(tekst) : tekst || ''; s.classList.toggle('rood', !!fout); }
 let podTijd; addEventListener('resize', () => { if (podAan()) { $('aanmelden').classList.add('meteen'); podMeet(); clearTimeout(podTijd); podTijd = setTimeout(() => $('aanmelden').classList.remove('meteen'), 120); } });
 
 // ---------- aanmelden ----------

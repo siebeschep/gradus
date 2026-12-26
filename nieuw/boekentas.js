@@ -62,7 +62,7 @@ function boekentasKaart() {
 const TASIDEE = [[/lichamelijke|\blo\b|sport|zwem/i, ['Turnzak', 'Sportschoenen', 'Drinkfles']], [/wiskunde/i, ['Rekenmachine', 'Geodriehoek', 'Passer']], [/fysica|chemie|biolog|labo|stem|btcsw|wetenschap/i, ['Labojas', 'Rekenmachine', 'Labobundel']], [/aardrijk/i, ['Atlas']], [/frans|engels|duits|nederlands|spaans|latijn|grieks/i, ['Woordenboek', 'Leesboek']]];
 function tasVenster(naam, oud) {
   const r = tasRegel(naam, oud), l = [...(r.l || [])], d = $('venster'), lijst_ = el('div', 'tasdingen'), ideeen = el('div', 'tipjes'); let geen = !!r.geen;
-  const erbij = t => { t = t.trim(); if (!t) return; if (l.length >= 12) return toast('Meer dan 12 spullen gaat niet.'); if (!l.some(x => x.toLowerCase() === t.toLowerCase())) l.push(t); toon(); };
+  const erbij = t => { t = t.trim(); if (!t) return; if (l.length >= 12) return toast('Je kan hoogstens 12 spullen toevoegen. Verwijder er eerst een.'); if (!l.some(x => x.toLowerCase() === t.toLowerCase())) l.push(t); toon(); };
   const toon = () => {
     lijst_.hidden = !l.length; lijst_.replaceChildren(...l.map((x, i) => { const w = knop('tasding', () => { l.splice(i, 1); toon(); }, x, ikoon('M6 6l12 12M18 6L6 18')); w.setAttribute('aria-label', x + ' weghalen'); return w; }));
     ideeen.replaceChildren(...[...(TASIDEE.find(([re]) => re.test(naam))?.[1] || []), 'Handboek', 'Map', 'Laptop'].filter(x => !l.some(y => y.toLowerCase() === x.toLowerCase())).slice(0, 5).map(x => knop('', () => erbij(x), '+ ' + x)));

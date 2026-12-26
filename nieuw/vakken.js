@@ -33,7 +33,7 @@ const rond1 = x => Math.round(x);
 function verandering(reeks) {
   const l = reeks.filter(p => p.datum); if (l.length < 2) return null;
   const m = l.at(-1).datum.slice(0, 7), oud = l.filter(p => p.datum.slice(0, 7) < m).at(-1);
-  return oud ? { n: rond1(l.at(-1).totaal) - rond1(oud.totaal), maand: MAAND(oud.datum) } : null;
+  return oud ? { n: rond1(l.at(-1).totaal) - rond1(oud.totaal), maand: MAAND(oud.datum), was: oud.totaal } : null;
 }
 const verschilTekst = n => n === 0 ? 'gelijk' : (n > 0 ? '+' : '−') + Math.abs(n) + '%';
 
@@ -91,7 +91,7 @@ function vakkenKop() {
   if (b === 'rapport') { const r = rapportNu(); return { titel: r.naam || r.titel || 'Rapport', sub: [r.klas, r.schooljaar, r.datum && dagMaand(r.datum)].filter(Boolean).join(', '), knoppen: r.link && !gsm ? [isSchoolBestand({ url: r.link }) ? schoolLink(buiten('Origineel rapport', r.link, 'nupil'), schoolVanRapport(r)) : buiten('Origineel rapport', r.link, 'nupil')] : [], delen: null }; }
   if (!met.length) return { titel: 'Vakken', sub: 'Nog geen punten van ' + semNaam(), ...deel_ };
   const d = verandering(totaalVerloop(c.punten)), doel = doelVan('totaal'), metDoel = met.filter(v => doelVak(v.naam)), gehaald = metDoel.filter(v => v.totaal >= doelVak(v.naam) - 1e-9).length;
-  const zinnen = [d && (d.n ? `${Math.abs(d.n)}% ${d.n > 0 ? 'hoger' : 'lager'} dan in ${d.maand}` : `Gelijk met ${d.maand}`), doel ? `doel ${getal(doel)}%` : metDoel.length ? `${gehaald} van je ${metDoel.length} ${metDoel.length === 1 ? 'doel' : 'doelen'} gehaald` : !d && telTekst(met.length, 'vak', 'vakken')].filter(Boolean);
+  const zinnen = [d && (d.n ? `was ${pct(d.was, doel)} in ${d.maand}` : `Gelijk met ${d.maand}`), doel ? `doel ${getal(doel)}%` : metDoel.length ? `${gehaald} van je ${metDoel.length} ${metDoel.length === 1 ? 'doel' : 'doelen'} gehaald` : !d && telTekst(met.length, 'vak', 'vakken')].filter(Boolean);
   return gsm ? { titel: pct(c.totaal, doel), sub: ['Gemiddeld', ...zinnen.slice(-1)].join(', ').replace('Gelijk', 'gelijk'), ...deel_ } : { titel: pct(c.totaal, doel) + ' gemiddeld', sub: hoofd(zinnen.join(', ')), ...deel_ };
 }
 
@@ -168,7 +168,7 @@ async function bewaarDoel(actie, w) {
 }
 function doelDeel(naam, doel, nu, actie, tijdens) {
   if (!aan('doelen') || BEKIJK) return null;
-  return vakDeel('Waar wil je naartoe?', doel ? knop('deelknop', () => bewaarDoel(actie, null), 'Doel wissen') : nu === null ? '' : 'geel is nu', doelBalk({ naam, doel, nu, zet: w => bewaarDoel(actie, w), tijdens }));
+  return vakDeel('Waar wil je naartoe?', doel ? knop('deelknop', () => bewaarDoel(actie, null), 'Doel wissen') : nu === null ? '' : 'gele streep = je gemiddelde nu', doelBalk({ naam, doel, nu, zet: w => bewaarDoel(actie, w), tijdens }));
 }
 // Een punt dat je zelf typt, met of zonder komma: 14,5 op 20. zet(s, max) krijgt altijd geldige getallen, of s = null als het leeg is.
 const cijf = x => String(Math.round(x * 100) / 100).replace('.', ',');
@@ -267,7 +267,7 @@ function grafiekScherm() {
   if (!reeksen.length || reeksen[0].punten.length < 2) return [vakChips(), reeksen.length ? el('div', 'deel legestart', el('h3', '', 'Nog te weinig punten'), el('p', 'stil_', 'De grafiek verschijnt zodra je punten van twee verschillende dagen hebt.')) : geenPunten()];
   const g = reeksen.find(r => r.naam === lijnVak) || reeksen[0], gem = g.naam === GEM, doel = gem ? doelVan('totaal') : doelVak(g.naam);
   const m0 = (g.punten[0].datum || '').slice(0, 7), eerst = g.punten.filter(p => (p.datum || '').slice(0, 7) === m0).at(-1), top = g.punten.reduce((a, p) => p.totaal > a.totaal ? p : a), n = rond1(g.nu) - rond1(eerst.totaal), m = MAAND(eerst.datum);
-  const zin = g.punten.length < 2 ? `Nog maar één punt voor ${vakKaal(g.naam)}` : `${gem ? 'Je gemiddelde' : vakKaal(g.naam)}: ${n ? `${Math.abs(n)}% ${n > 0 ? 'hoger' : 'lager'} dan eind ${m}` : `gelijk met eind ${m}`}${gem ? '' : rond1(top.totaal) > rond1(g.nu) ? `, je beste moment was ${pct(top.totaal)}` : ', je beste moment is nu'}`;
+  const zin = g.punten.length < 2 ? `Nog maar één punt voor ${vakKaal(g.naam)}` : `${gem ? 'Je gemiddelde' : vakKaal(g.naam)} ${n ? `was ${pct(eerst.totaal, doel)} in ${m}` : `is gelijk met ${m}`}${gem ? '' : rond1(top.totaal) > rond1(g.nu) ? `, je beste moment was ${pct(top.totaal)}` : ', je beste moment is nu'}`;
   const keus = r => { const k = knop('lijnkeus' + (r === g ? ' aan' : ''), () => { lijnVak = r.naam; teken(); }, r.naam === GEM ? icoonTegel('punt') : vakTegel(r.naam, r !== g || kleurVan(r.naam).startsWith('var')), el('b', 'groei', r.naam === GEM ? GEM : vakKaal(r.naam)), el('b', '', pct(r.nu))); if (r.naam !== GEM) vakKleur(k, r.naam); else { k.style.setProperty('--vk', 'var(--nadruk)'); k.style.setProperty('--op', 'var(--opnadruk)'); } k.setAttribute('aria-pressed', r === g); return k; };
   return [vakChips(), el('div', 'grafiekvak', el('div', 'groei', lijnGrafiek(reeksen, g.naam, doel), el('p', 'grafiekzin', zin), gem ? doelDeel('', doel, c.totaal, zetDoelTotaal('totaal')) : null), el('div', 'lijnkeuzes', ...reeksen.map(keus)))];
 }

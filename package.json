@@ -8,6 +8,7 @@
     "test:ui": "node --test --test-concurrency=1 tests/ui/*.test.mjs"
   },
   "devDependencies": {
+    "axe-core": "^4.14.1",
     "esbuild": "^0.28.2",
     "jsdom": "^26.0.0",
     "katex": "^0.19.2",

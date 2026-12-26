@@ -204,7 +204,7 @@ function toevoegen(soort, item, start = {}) {
     const keuze_ = st.tab === 'toets' ? 'toets' : st.tab === 'taak' ? (st.tas ? 'meebrengen' : 'taak') : st.afs, [s, type] = AGENDASOORT[keuze_]; let van, tot, heel = false, lk = st.leerkracht.trim(), lok = st.lokaal.trim();
     if (st.tab === 'taak' && !st.tijdZelf) { const b = nfLesOp(st.vak, st.dag); if (b) { van = nfOp(st.dag, klok(b.van)); tot = nfOp(st.dag, klok(b.tot)); lk ||= b.les.leerkracht || ''; } else heel = true; }
     else if (st.tab === 'afspraak' && st.heleDag) heel = true;
-    else { if (nfMin(st.van) === null) return nfFout(V.tijden || V.wanneer, 'Vul het beginuur in.'); const e = nfMin(st.tot) ?? nfMin(st.van) + 50, dt = st.dagTot || st.dag; if (+dt === +st.dag && e < nfMin(st.van)) return nfFout(V.tijden || V.wanneer, 'Het einde ligt voor het begin.'); van = nfOp(st.dag, st.van); tot = nfOp(dt, klok(e)); if (nieuw_ && st.tab === 'toets' && st.les) { lk ||= st.les.leerkracht || ''; lok ||= st.les.lokaal || ''; } }
+    else { if (nfMin(st.van) === null) return nfFout(V.tijden || V.wanneer, 'Vul het beginuur in.'); const e = nfMin(st.tot) ?? nfMin(st.van) + 50, dt = st.dagTot || st.dag; if (+dt === +st.dag && e < nfMin(st.van)) return nfFout(V.tijden || V.wanneer, 'Het einde ligt voor het begin. Kies een later einde.'); van = nfOp(st.dag, st.van); tot = nfOp(dt, klok(e)); if (nieuw_ && st.tab === 'toets' && st.les) { lk ||= st.les.leerkracht || ''; lok ||= st.les.lokaal || ''; } }
     if (heel) { const dt = st.tab === 'afspraak' && st.dagTot && st.dagTot >= st.dag ? st.dagTot : st.dag; van = nfOp(st.dag, '00:00'); tot = nfOp(dt, '23:59'); }
     return { soort: s, type, vak: metVak() ? st.vak : '', naam: tekst, heleDag: heel, van, tot, lokaal: lok, leerkracht: lk };
   }

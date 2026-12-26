@@ -59,7 +59,7 @@ async function meldAanServer(sub) {
 }
 async function zetPushAan() {
   // Eerst de toestemming vragen: dat mag alleen meteen na een tik.
-  if (await Notification.requestPermission() !== 'granted') { teken(); return toast('Meldingen zijn niet toegestaan.'); }
+  if (await Notification.requestPermission() !== 'granted') { teken(); return toast('Meldingen staan uit op je toestel. Zet ze aan bij de instellingen van je browser.'); }
   try {
     await navigator.serviceWorker.register('../sw.js');
     const reg = await navigator.serviceWorker.ready;

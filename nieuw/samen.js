@@ -87,7 +87,7 @@ function laadSamen(opnieuw) {
     for (let i = 0; !geladen && i < 150; i++) await new Promise(r => setTimeout(r, 100));
     const foto = () => JSON.stringify([gr.geladen, gr.recent, gr.lijst, gr.leden, gr.namen, gr.vragen, gr.fout, inst.chatgelezen]), was = foto();
     const wie_ = gebruiker?.id, mijn = gr; try { if (!gr.geladen || opnieuw || gr.ik !== wie_) await laadGroepen(); await laadRecent(); gr.fout = ''; luister(); }
-    catch (e) { if (gr === mijn) gr.fout = e.message || 'Geen verbinding.'; }
+    catch (e) { if (gr === mijn) gr.fout = gewoneTaal(e.message || 'Geen verbinding.'); }
     finally { if (gr === mijn) samenBezig = null; }
     if (gr !== mijn) return; // intussen een ander account
     if (foto() === was && !opnieuw) return; // niets nieuws: dan blijft alles staan
