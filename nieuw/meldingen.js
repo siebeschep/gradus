@@ -115,6 +115,23 @@ function volgStartMelding() {
   openScherm(p.get('scherm'), p.get('melding'));
 }
 
+// ---------- je eerste toets ----------
+// Bij het instellen vragen we niets over meldingen. Pas als er een toets in je agenda staat, weet je waarvoor het dient. Het blijft bij één keer.
+const eersteToets = () => zichtbareAgenda().filter(t => isToets(t) && !t.klaar && new Date(t.van) > new Date()).sort((a, b) => new Date(a.van) - new Date(b.van))[0];
+let toetsVraagOpen = null;
+function toetsVraag() {
+  if (toetsVraagOpen || inst.toetsvraag !== 'straks' || !laatAf || !geladen || !standVers || BEKIJK || DEMO || podAan() || wizard || pop || !aan('meldingen') || !['vandaag', 'agenda'].includes(scherm) || pushToestel() !== 'uit' || document.querySelector('dialog[open]')) return;
+  const t = eersteToets(); if (!t) return; const d = el(smal() ? 'dialog' : 'section', 'toetsvraag'), wie = document.activeElement, dag = dagTekst(t.van), uur = t.heleDag ? '' : ` om ${uurVan(t.van)}`;
+  const klaar = async ja => {
+    if (!toetsVraagOpen) return; toetsVraagOpen = null; d.close?.(); d.remove(); if (muis()) wie?.focus?.({ preventScroll: true });
+    const bewaar = bewaarInst({ toetsvraag: ja ? 'ja' : 'nee', ...(ja ? { meld: { ...meldKeuze(), taken: true, tas: false, studie: false, week: false } } : {}) }).catch(e => meldFout('Niet gelukt: ' + e.message)); // enkel aanzetten waar je ja op zei
+    if (ja) await zetPushAan(); await bewaar;
+  }, h = el('h3', '', 'Je eerste toets staat erin'), tegel_ = el('span', 'vt', ikoon('M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0')); h.id = 'tvkop_'; h.tabIndex = -1; d.setAttribute('aria-labelledby', 'tvkop_'); if (!smal()) d.setAttribute('role', 'dialog');
+  d.append(el('div', 'tvkop', tegel_, h), el('p', '', `${vakKaal(t.vak || '') || titelTaak(t)}, ${dag}${uur}. Wil je de dag voor een toets of taak een herinnering?`), el('small', '', 'Dan krijg je ook een melding bij nieuwe punten en berichten. De rest kies je bij Profiel.'), el('div', '', knop('knop', () => klaar(true), 'Ja, herinner me'), knop('knop stil', () => klaar(false), 'Nu niet')));
+  toetsVraagOpen = d; d.addEventListener('cancel', e => { e.preventDefault(); klaar(false); }); d.addEventListener('keydown', e => { if (e.key === 'Escape' && !smal()) { e.stopPropagation(); klaar(false); } });
+  document.body.append(d); if (smal()) d.showModal(); h.focus({ preventScroll: true });
+}
+
 // ---------- voorkeuren ----------
 const opBeginscherm = () => !(installStappen() && /iPhone|iPad/.test(navigator.userAgent));
 // Voor het instelscherm van de eerste keer.

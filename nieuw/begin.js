@@ -5,15 +5,15 @@ const PVEER = 'cubic-bezier(.22,1,.36,1)', PGOLF = 760;
 const pod = { vorm: '', kleur: '', balk: PKLEUR.geel, titel: null, laag: null, nr: 0 };
 const podAan = () => !$('aanmelden').hidden;
 
-// o: { vorm: start | stap | eind, kleur, titel, sub, laag, kant (1 verder, -1 terug), deel (0 tot 1), terug, stil: [naam, actie] }
+// o: { vorm: start | stap, kleur, titel, sub, laag, kant (1 verder, -1 terug), deel (0 tot 1), terug, stil: [naam, actie] }
 function podium(o) {
   zetPagina(wizard ? 'Instellen' : 'Aanmelden');
-  const P = $('aanmelden'), eerst = P.hidden || !pod.vorm, stilstaan = eerst || rustig(), kant = o.kant ?? 1, vorm = o.vorm || 'stap', oudT = pod.titel, oudL = pod.laag, van = pod.vorm, naarEind = vorm === 'eind' && smal() && !stilstaan;
+  const P = $('aanmelden'), eerst = P.hidden || !pod.vorm, stilstaan = eerst || rustig(), kant = o.kant ?? 1, vorm = o.vorm || 'stap', oudT = pod.titel, oudL = pod.laag, van = pod.vorm;
   if (P.hidden) { P.hidden = false; $('app').inert = true; if (!rustig() && !$('app').hidden) P.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220 }); }
   P.getAnimations().forEach(a => a.effect.getKeyframes().at(-1).opacity === '0' && a.cancel()); clearTimeout(pod.dicht); P.classList.remove('door', 'voor_'); P.inert = false; pod.nr++; $('pstaven').getAnimations().forEach(a => a.cancel());
   const h = el('h1', '', ...o.titel.split(/(\S+-\S+)/).map((x, i) => i % 2 ? el('span', 'heel_', x) : x)), t = el('div', 'ptitel v-' + vorm, h, o.sub ? el('p', '', o.sub) : null); h.tabIndex = -1; h.id = 'ptitel'; if (oudT) oudT.firstChild.removeAttribute('id');
   const klaarGezet = eerst && !oudT && vorm === 'start' && !!$('ptitels').firstChild; if (!oudT) $('ptitels').replaceChildren(); // het startscherm stond al in de pagina: dan komt de titel niet nog eens binnen
-  if (stilstaan) P.classList.add('meteen'); pod.rand = podRand(); $('pvlak').style.transitionDelay = naarEind ? '.15s' : ''; if (naarEind) podStaafWissel();
+  if (stilstaan) P.classList.add('meteen'); pod.rand = podRand(); $('pvlak').style.transitionDelay = '';
   podFlip(() => {
     P.dataset.vorm = vorm; $('ptitels').append(t); pod.titel = t; pod.vorm = vorm; pod.laag = o.laag || null;
     if (o.laag) { if (!o.laag.isConnected) $('pinhoud').append(o.laag); o.laag.getAnimations().forEach(a => a.cancel()); o.laag.hidden = false; o.laag.inert = false; o.laag.scrollTop = 0; }
@@ -23,25 +23,20 @@ function podium(o) {
   });
   if (o.kleur !== pod.kleur) podGolf(o.kleur, stilstaan);
   if (stilstaan) { void P.offsetWidth; P.classList.remove('meteen'); }
-  if (oudT) podWeg(oudT, kant, stilstaan, true, naarEind); if (oudL && oudL !== o.laag) podWeg(oudL, kant, stilstaan, !oudL.dataset.s, naarEind);
-  const na = naarEind ? 300 : van === 'start' && smal() ? 280 : 160; // de nieuwe tekst komt pas als het vlak en de balkjes voorbij zijn
+  if (oudT) podWeg(oudT, kant, stilstaan, true); if (oudL && oudL !== o.laag) podWeg(oudL, kant, stilstaan, !oudL.dataset.s);
+  const na = van === 'start' && smal() ? 280 : 160; // de nieuwe tekst komt pas als het vlak en de balkjes voorbij zijn
   if (!rustig()) { const op = vorm !== 'stap'; if (!klaarGezet) podKom([...t.children], kant, op, eerst ? 0 : na); if (o.laag && o.laag !== oudL) podKom([...o.laag.children], kant, op, eerst ? 60 : na + 40); if (eerst && vorm === 'start') podGroei(); }
 }
-// Naar 'je bent klaar' op gsm: de kleine balkjes verdwijnen in de kop en de grote groeien van onderaan, in plaats van dwars over het scherm te vliegen.
-function podStaafWissel() {
-  const S = $('pstaven'), k = S.cloneNode(true); k.removeAttribute('id'); k.querySelectorAll('i').forEach(n => Object.assign(n.style, { position: 'absolute', transition: 'none' })); S.after(k); k.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 110, fill: 'forwards' }).onfinish = () => k.remove();
-  const l = [...S.querySelectorAll('i')]; l.forEach((n, i) => { n.style.transition = 'none'; n.animate([{ transform: 'scaleY(0)' }, { transform: 'none' }], { duration: 820, delay: 330 + i * 90, easing: PVEER, fill: 'backwards' }); }); setTimeout(() => l.forEach(n => { n.style.transition = ''; }), 200);
-}
-function podWeg(n, kant, meteen, verwijder, snel) {
+function podWeg(n, kant, meteen, verwijder) {
   const klaar = () => { if (n === pod.laag || n === pod.titel) return; verwijder ? n.remove() : n.hidden = true; }; n.inert = true; if (meteen) return klaar();
-  const a = n.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: snel ? 'none' : `translateX(${-kant * 52}px)` }], { duration: snel ? 140 : 230, easing: snel ? 'linear' : 'ease-in', fill: 'forwards' }); a.onfinish = () => { klaar(); a.cancel(); };
+  const a = n.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateX(${-kant * 52}px)` }], { duration: 230, easing: 'ease-in', fill: 'forwards' }); a.onfinish = () => { klaar(); a.cancel(); };
 }
 const podKom = (l, kant, op, na) => l.slice(0, 14).forEach((n, i) => n.animate([{ opacity: 0, transform: op ? 'translateY(40px)' : `translateX(${kant * 52}px)` }, { opacity: 1, transform: 'none' }], { duration: 620, delay: na + i * 55, easing: PVEER, fill: 'backwards' }));
 const podGroei = () => $('pstaven').querySelectorAll('i').forEach((n, i) => n.animate([{ transform: 'scaleY(0)' }, { transform: 'none' }], { duration: 900, delay: 120 + i * 110, easing: PVEER, fill: 'backwards' }));
 // De nieuwe kleur vloeit als een cirkel open vanuit de knop. Kleuren mengen nooit.
 const podRand = () => smal() ? [$('pvlak').clientWidth / 2, pod.ph || 200] : [$('pvlak').clientWidth * (pod.vorm === 'stap' ? .42 : 1), $('pvlak').clientHeight * .86]; // waar de kleur binnenkomt: midden onderaan op gsm, rechts op laptop
 function podGolf(kleur, meteen, plek) {
-  const V = $('pvlak'), nr = pod.nr; pod.kleur = kleur; V.parentNode.classList.toggle('donker_', kleur === PKLEUR.inkt); const zet = () => { pod.balk = kleur; balkKleur(); };
+  const V = $('pvlak'), nr = pod.nr; pod.kleur = kleur; const zet = () => { pod.balk = kleur; balkKleur(); };
   if (meteen) { V.style.backgroundColor = kleur; V.replaceChildren(); return zet(); }
   // Kleurt iOS de balk bij de klok zelf, dan mengt het die in 7 beeldjes, elk ongeveer 15 % (gemeten in een opname). Een golf kan daar nooit gelijk mee lopen,
   // dus mengt het vlak beeldje per beeldje mee, vanaf exact hetzelfde beeldje. Een gewone animatie loopt voor als het toestel net druk is met tekenen.
@@ -70,18 +65,17 @@ function podMeet() {
   P.classList.toggle('krap', smal() && document.documentElement.classList.contains('klavier') && H - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--kb')) || 0) < 390); // klein scherm met het toetsenbord open: enkel de titel blijft
   P.style.setProperty('--voet', vh + 'px'); let clip, B; const kop = $('pkop').offsetTop + 34;
   if (smal()) {
-    const ph = vorm === 'stap' ? pod.titel.offsetTop + pod.titel.offsetHeight + 22 : vorm === 'start' ? H - vh : H; pod.ph = ph; if (pod.laag) pod.laag.style.setProperty('--t', ph + 'px');
-    clip = vorm === 'eind' ? [0, 0, 0, 0, 0, 0] : [0, 0, H - ph, 0, 0, 32]; const vrij = Math.max(90, ph - pod.titel.offsetTop - pod.titel.offsetHeight - 40), u = Math.min(W, 460) / 390, x0 = (W - Math.min(W, 460)) / 2;
+    const ph = vorm === 'stap' ? pod.titel.offsetTop + pod.titel.offsetHeight + 22 : H - vh; pod.ph = ph; if (pod.laag) pod.laag.style.setProperty('--t', ph + 'px');
+    clip = [0, 0, H - ph, 0, 0, 32]; const vrij = Math.max(90, ph - pod.titel.offsetTop - pod.titel.offsetHeight - 40), u = Math.min(W, 460) / 390, x0 = (W - Math.min(W, 460)) / 2;
     B = vorm === 'start' ? { x: [49, 153, 257].map(x => x0 + x * u), w: 84 * u, y: ph, h: [.38, .68, 1].map(f => f * Math.min(420, vrij)), r: '30px 30px 0 0' }
-      : vorm === 'eind' ? { x: [24, 142, 260].map(x => x0 + x * u), w: 106 * u, y: H - vh - 22, h: [.41, .69, 1].map(f => f * Math.min(330, Math.max(90, H - vh - 22 - pod.titel.offsetTop - pod.titel.offsetHeight - 36))), r: '32px 32px 32px 32px' }
-        : { x: [57, 43, 29].map(x => W - x), w: 9, y: kop, h: [12, 22, 32], r: '3px 3px 3px 3px' };
+      : { x: [57, 43, 29].map(x => W - x), w: 9, y: kop, h: [12, 22, 32], r: '3px 3px 3px 3px' };
   } else {
-    pod.ph = H; clip = vorm === 'stap' ? [16, W * .58, 16, 16, 36, 36] : [0, 0, 0, 0, 0, 0]; const e = vorm === 'eind';
-    B = vorm === 'stap' ? { x: [72, 57, 42].map(x => W * .42 - x), w: 10, y: kop + 2, h: [14, 25, 36], r: '3px 3px 3px 3px' } : { x: [.56, .69, .82].map(f => f * W), w: W * .11, y: e ? H - 56 : H, h: (e ? [.28, .49, .73] : [.31, .57, .84]).map(f => f * H), r: e ? '46px 46px 46px 46px' : '46px 46px 0px 0px' };
+    pod.ph = H; clip = vorm === 'stap' ? [16, W * .58, 16, 16, 36, 36] : [0, 0, 0, 0, 0, 0];
+    B = vorm === 'stap' ? { x: [72, 57, 42].map(x => W * .42 - x), w: 10, y: kop + 2, h: [14, 25, 36], r: '3px 3px 3px 3px' } : { x: [.56, .69, .82].map(f => f * W), w: W * .11, y: H, h: [.31, .57, .84].map(f => f * H), r: '46px 46px 0px 0px' };
   }
   const [bo, re, on, li, r1, r2] = clip; // Op gsm hangt de onderrand vast aan de bovenkant: gaat het toetsenbord dicht, dan verandert de hoogte van het scherm en mag de kop niet mee uitrekken.
-  $('pvlak').style.clipPath = `inset(${px(bo)} ${px(re)} ${smal() && vorm !== 'eind' ? `calc(100% - ${px(pod.ph)})` : px(on)} ${px(li)} round ${r1}px ${r1}px ${r2}px ${r2}px)`;
-  $('pstaven').querySelectorAll('i').forEach((n, i) => { Object.assign(n.style, { left: px(B.x[i]), top: px(B.y - B.h[i]), width: px(B.w), height: px(B.h[i]), borderRadius: B.r, backgroundColor: vorm === 'eind' ? [PKLEUR.geel, PKLEUR.blauw, PKLEUR.groen][i] : PKLEUR.inkt, transitionDelay: vorm === 'eind' ? i * .07 + 's' : '0s' }); });
+  $('pvlak').style.clipPath = `inset(${px(bo)} ${px(re)} ${smal() ? `calc(100% - ${px(pod.ph)})` : px(on)} ${px(li)} round ${r1}px ${r1}px ${r2}px ${r2}px)`;
+  $('pstaven').querySelectorAll('i').forEach((n, i) => { Object.assign(n.style, { left: px(B.x[i]), top: px(B.y - B.h[i]), width: px(B.w), height: px(B.h[i]), borderRadius: B.r, backgroundColor: PKLEUR.inkt }); });
 }
 // Klaar: het gekleurde vlak krimpt tot de kop van de app, die er al achter staat.
 function podDicht() {
@@ -156,7 +150,7 @@ function loginKnop() {
 
 // ---------- de eerste keer instellen ----------
 let wizard = null; // { stap, w: de keuzes }
-function naStartNodig() { if (wizard && inst.ingesteld && !wizard.zelf && !wizard.eind) sluitInstel(); } // op een ander toestel al gedaan
+function naStartNodig() { if (wizard && inst.ingesteld && !wizard.zelf) sluitInstel(); } // op een ander toestel al gedaan
 const moetInstellen = () => !inst.ingesteld || (!inst.school && scholen?.length) || inst.akkoord !== PRIVACY;
 async function naStart() {
   if (!geladen || $('installeer').open || BEKIJK) return;
@@ -165,13 +159,13 @@ async function naStart() {
 }
 function sluitInstel() { wizard = null; podDicht(); }
 function instellen() {
-  wizard = { stap: 0, zelf: !!inst.ingesteld, w: { niveau: inst.niveau || '', school: inst.school || '', naam: inst.naam || '', klas: inst.klas || '', jaar: inst.jaar || '', aandeel: inst.aandeel, thema: inst.thema || '', sem1: inst.sem1 || '', sem2: inst.sem2 || '', meld: { ...meldKeuze() }, akkoord: inst.akkoord === PRIVACY } };
+  wizard = { stap: 0, zelf: !!inst.ingesteld, gekoppeld: !!inst.ingesteld && gekoppeld, w: { niveau: inst.niveau || '', school: inst.school || '', naam: inst.naam || '', klas: inst.klas || '', jaar: inst.jaar || '', aandeel: inst.aandeel, thema: inst.thema || '', akkoord: inst.akkoord === PRIVACY } };
   if (wizard.zelf && inst.niveau && !inst.school) wizard.stap = 1; // enkel de school ontbreekt nog
   else if (wizard.zelf && inst.akkoord !== PRIVACY) wizard.enkelAkkoord = true; // enkel het akkoord ontbreekt nog
   wizard.enkelAkkoord ? tekenAkkoord() : tekenInstel(1);
 }
 const normaal = s => `${s.afkorting || s.naam} rekent normaal ${s.dw}% dagelijks werk en ${100 - s.dw}% proefwerken.`;
-function kiesSchool(s) { wizard.w.school = s.id; if (s.dw !== null && s.dw !== undefined) wizard.w.aandeel = s.dw; }
+function kiesSchool(s) { wizard.w.school = s.id; wizard.w.aandeel = s.dw ?? (s.id === inst.school ? inst.aandeel : 40); }
 const pkeus = (titel, uitleg, aan_, kies) => { const k = knop('pkeus', () => { const g = k.parentNode; kies(); g?.querySelectorAll('.pkeus').forEach(x => x.setAttribute('aria-pressed', x === k)); podKnop(); }, el('span', 'groei', el('b', '', titel), uitleg ? el('span', '', uitleg) : null), ikoon('M5 12.500l4.500 4.500L19 7.500')); k.setAttribute('aria-pressed', aan_); return k; };
 const pveld = (naam, i) => el('label', 'pveld', el('span', '', naam), i);
 const pstapje = (n, t) => el('div', 'pstapje', el('i', '', String(n)), el('span', '', t));
@@ -210,49 +204,41 @@ function tekenAkkoord() {
 const ISTAP = {
   niveau: (w) => ({ kleur: PKLEUR.geel, titel: 'Waar studeer je?', sub: 'Zo toont Gradus enkel wat je nodig hebt.', inhoud: [el('div', 'pkeuzes', ...Object.entries(NIVEAUS).map(([k, [t, u]]) => pkeus(t, u, w.niveau === k, () => { w.niveau = k; if (schoolVan(w.school)?.niveau !== k) w.school = ''; })))], geldig: () => !!w.niveau, reden: () => 'Kies waar je studeert' }),
   school: (w, hoger) => wizard.nieuw ? { kleur: PKLEUR.geel, titel: 'Voeg je school toe', inhoud: schoolFormulier(hoger), tekst: 'Toevoegen', geldig: () => wizard.nieuw?.naam.trim().length > 1, reden: () => 'Vul de naam in' }
-    : { kleur: PKLEUR.geel, titel: 'Op welke school zit je?', inhoud: schoolKeuze(), geldig: () => !(scholen && !w.school), reden: () => 'Kies je school' },
+    : { kleur: PKLEUR.geel, titel: 'Op welke school zit je?', sub: hoger ? null : 'We nemen meteen over hoe je school punten telt.', inhoud: schoolKeuze(), geldig: () => !(scholen && !w.school), reden: () => 'Kies je school' },
   jij: (w, hoger) => {
     const v = (sleutel, naam, extra) => { const i = el('input'); Object.assign(i, { type: 'text', value: w[sleutel], maxLength: 60, autocomplete: 'off', ...extra }); i.oninput = () => { w[sleutel] = i.value; podKnop(); if (sleutel === 'klas') kg?.toon(); }; return pveld(naam, i); };
     const kg = !hoger && w.school && stand('groepen') !== 'weg' && aan('groepen') && !(w.school === inst.school && klasZelfde(klasGroep())) ? klasInstel(w) : null;
     return { kleur: PKLEUR.groen, titel: 'Wie ben je?', inhoud: [v('naam', 'Voornaam', { autocomplete: 'given-name' }), ...(hoger ? [v('klas', 'Opleiding', { placeholder: 'Bv. Bio-ingenieur' }), v('jaar', 'Jaar', { placeholder: 'Bv. 1e bachelor' })] : [v('klas', 'Klas', { placeholder: 'Bv. 5BTCSW1' }), kg?.vlak]), pakkoord(x => x === undefined ? w.akkoord : w.akkoord = x, 'Ik ben 13 jaar of ouder, heb de ', privacyLink(), ' gelezen en ga akkoord.')],
       geldig: () => !!(w.naam.trim() && w.akkoord), reden: () => w.naam.trim() ? 'Vink het akkoord aan' : 'Vul je voornaam in' };
   },
-  punten: (w, hoger) => {
-    const sem = el('details', 'psem', el('summary', '', 'Semesterdatums nakijken', ikoon('M6 9l6 6 6-6')), el('div', 'psemin', ...semesterVelden(w))); if (hoger) return { kleur: PKLEUR.groen, titel: 'Zo tellen je punten', inhoud: [...hogerUitleg().map(n => { n.className = 'puitl_'; return n; }), sem] };
-    const s = schoolVan(w.school), norm = s?.dw !== null && s?.dw !== undefined; return { kleur: PKLEUR.groen, titel: 'Hoe tellen je punten?', sub: 'Sleep de grens tot het klopt voor jouw school.', inhoud: [verdeelBalk(w.aandeel, v => { w.aandeel = v; }).balk, pnoot(norm ? normaal(s) + ' Pas het enkel aan als het bij jou anders is.' : 'Weet je het niet? Laat het zo staan. Je kan dit later nog aanpassen.'), sem] };
-  },
+  // Enkel als Gradus nog niet weet hoe deze school telt.
+  punten: w => ({ kleur: PKLEUR.groen, titel: 'Hoe tellen je punten?', sub: 'Je school is nieuw in Gradus. Sleep tot het klopt.', inhoud: [verdeelBalk(w.aandeel, v => { w.aandeel = v; }).balk, pnoot('Weet je het niet? Laat het zo staan. Je past het later aan bij Profiel.')] }),
   smartschool: () => ({ kleur: PKLEUR.koraal, titel: 'Koppel Smartschool', sub: 'Dan komen je punten, rooster en taken vanzelf.', inhoud: gekoppeld ? [el('div', 'pgoed', ikoon('M5 12.500l4.500 4.500L19 7.500'), el('b', '', 'Je Smartschool is gekoppeld'))] : extensie ? [el('p', 'puitl_', 'De Gradus-extensie staat klaar in deze browser.'), knop('knop', koppel, 'Koppel nu')]
     : [...['Open Gradus op je laptop, in Chrome.', 'Zet de Gradus-extensie aan.', 'Meld je aan bij Smartschool. Klaar.'].map((t, i) => pstapje(i + 1, t)), pnoot('Nu geen laptop bij de hand? Dit kan ook later, bij Profiel.')] }),
-  uiterlijk: (w) => { const op = installStappen(); return { kleur: PKLEUR.koraal, titel: 'Hoe wil je Gradus zien?', inhoud: [themaKaartjes(() => w.thema, t => { w.thema = t; zetThema(t); }), ...(op ? [el('h2', 'ptussen', 'Zet Gradus op je beginscherm'), ...op.map((t, i) => pstapje(i + 1, t))] : [pnoot('Automatisch volgt je toestel.')])] }; },
-  meldingen: (w) => {
-    const t = pushToestel(), r = (k, naam, sub) => nfSchakel(naam, sub, w.meld[k], v => { w.meld[k] = v; }), kan = t === 'uit' || t === 'aan';
-    return { kleur: PKLEUR.blauw, titel: 'Waarvoor wil je een melding?', sub: kan ? 'Hoe laat kies je later, bij Profiel.' : null, inhoud: [kan ? null : el('div', 'plet', el('b', '', { beginscherm: 'Zet Gradus eerst op je beginscherm', geweigerd: 'Meldingen zijn geblokkeerd' }[t] || 'Deze browser kent geen meldingen'), el('span', '', { beginscherm: 'Op iPhone en iPad werken meldingen enkel vanuit die app. Je keuzes hieronder blijven bewaard.', geweigerd: 'Zet ze aan bij de instellingen van je toestel of browser.' }[t] || 'Je ziet ze wel in Gradus, bij het belletje.')),
-      r('taken', 'Taken en toetsen', 'De dag ervoor'), aan('boekentas') && w.niveau === 'secundair' ? r('tas', 'Boekentas', 'De avond voor een schooldag') : null, r('nieuw', 'Nieuwe punten en berichten', ''), r('studie', 'Studiemoment', 'Als je nog niets deed'), r('week', 'Weekoverzicht', 'Zondag')],
-      tekst: t === 'uit' ? 'Meldingen aanzetten' : 'Klaar', stil: t === 'uit' ? ['Nu niet', () => podSlot(() => instelKlaar())] : null, voor: t === 'uit' ? () => zetPushAan().catch(() => {}) : null };
-  },
 };
-const instelStappen = w => { const hoger = w.niveau === 'hogeschool' || w.niveau === 'universiteit'; return { hoger, l: ['niveau', 'school', 'jij', 'punten', ...(hoger ? [] : ['smartschool']), 'uiterlijk', ...(aan('meldingen') ? ['meldingen'] : [])] }; };
+// Enkel wat nodig is om te beginnen. De rest staat bij Profiel, en over herinneringen gaat het pas bij je eerste toets (zie toetsVraag).
+const schoolTelt = w => { const s = schoolVan(w.school); return !s || s.dw !== null && s.dw !== undefined; };
+const instelStappen = w => { const hoger = w.niveau === 'hogeschool' || w.niveau === 'universiteit'; return { hoger, l: ['niveau', 'school', ...(hoger || schoolTelt(w) ? [] : ['punten']), 'jij', ...(hoger || wizard?.gekoppeld ? [] : ['smartschool'])] }; };
 function podKnop() { if (!wizard) return; const k = $('lvolg'), mis = wizard.geldig && !wizard.geldig(); k.disabled = !!mis; k.textContent = mis ? wizard.reden() : wizard.tekst; }
 const podSlot = werk => metSlot($('lvolg'), werk);
 // richting: 1 verder, -1 terug, 0 enkel de inhoud van deze stap vernieuwen
 function tekenInstel(richting = 1) {
-  if (!wizard || wizard.enkelAkkoord || wizard.eind) return; const W = wizard, w = W.w, { hoger, l } = instelStappen(w), stap = l[W.stap], laatste = W.stap === l.length - 1, d = ISTAP[stap](w, hoger), inhoud = d.inhoud.filter(Boolean);
+  if (!wizard || wizard.enkelAkkoord) return; const W = wizard, w = W.w, { hoger, l } = instelStappen(w), stap = l[W.stap], laatste = W.stap === l.length - 1, d = ISTAP[stap](w, hoger), inhoud = d.inhoud.filter(Boolean);
   const ga = n => { W.stap += n; tekenInstel(n); };
-  Object.assign(W, { geldig: d.geldig || null, reden: d.reden || null, tekst: d.tekst || (laatste ? 'Klaar' : 'Volgende'), verder: async () => { if (W.geldig && !W.geldig()) return podKnop(); if (stap === 'school' && W.nieuw) return voegSchoolToe(); if (d.voor) await d.voor(); laatste ? await instelKlaar() : ga(1); } });
+  Object.assign(W, { geldig: d.geldig || null, reden: d.reden || null, tekst: d.tekst || (laatste ? 'Naar Gradus' : 'Volgende'), verder: async () => { if (W.geldig && !W.geldig()) return podKnop(); if (stap === 'school' && W.nieuw) return voegSchoolToe(); laatste ? await instelKlaar() : ga(1); } });
   if (!richting && pod.laag?.dataset.stap === stap) { pod.laag.replaceChildren(...inhoud); return podKnop(); }
   const laag = el('div', 'plaag', ...inhoud); laag.dataset.stap = stap; if (!muis()) document.activeElement?.blur?.();
-  podium({ kleur: d.kleur, titel: d.titel, sub: d.sub, laag, kant: richting || 1, deel: W.zelf ? (W.stap + 1) / l.length : .3 + .7 * (W.stap + 1) / l.length,
-    terug: W.nieuw ? () => { W.nieuw = null; tekenInstel(-1); } : W.stap > 0 ? () => ga(-1) : null, stil: d.stil || (W.zelf && !W.stap && !W.nieuw ? ['Annuleer', () => { zetThema(inst.thema || ''); sluitInstel(); }] : null) }); podKnop();
+  podium({ kleur: d.kleur, titel: d.titel, sub: d.sub, laag, kant: richting || 1, deel: W.zelf ? (W.stap + 1) / l.length : .5 + .5 * W.stap / (l.length - 1),
+    terug: W.nieuw ? () => { W.nieuw = null; tekenInstel(-1); } : W.stap > 0 ? () => ga(-1) : null, stil: (W.zelf && !W.stap && !W.nieuw ? ['Annuleer', () => { zetThema(inst.thema || ''); sluitInstel(); }] : null) }); podKnop();
   const i = laag.querySelector('input:not([type=checkbox],[type=range],[type=date])'); (muis() && i && stap !== 'school' ? i : $('ptitel')).focus({ preventScroll: true });
 }
 async function instelKlaar() {
   const w = wizard.w, { hoger } = instelStappen(w), naam = w.naam.trim();
-  try { await bewaarInst({ niveau: w.niveau, school: w.school, naam, klas: w.klas.trim(), jaar: hoger ? w.jaar.trim() : '', aandeel: w.aandeel, thema: w.thema, meld: { ...inst.meld, ...w.meld }, ...semWaarden(w), ...(!hoger && w.klasgroep === false && klasSleutel(w.klas) ? { klasgroep: `${w.school}:${klasSleutel(w.klas)}` } : {}), ingesteld: true, akkoord: PRIVACY }); }
+  try { await bewaarInst({ niveau: w.niveau, school: w.school, naam, klas: w.klas.trim(), jaar: hoger ? w.jaar.trim() : '', aandeel: w.aandeel, thema: w.thema, meld: meldKeuze(), ...(wizard.zelf ? {} : { toetsvraag: 'straks' }), ...(!hoger && w.klasgroep === false && klasSleutel(w.klas) ? { klasgroep: `${w.school}:${klasSleutel(w.klas)}` } : {}), ingesteld: true, akkoord: PRIVACY }); }
   catch (e) { return podStatus('Niet gelukt: ' + e.message, true); }
   // Je klasgroep: op de achtergrond, het mag het instellen nooit tegenhouden. Lukt het niet, dan staat de kaart bij Samen.
   if (!hoger && w.klasgroep && klasKan() && !klasZelfde(klasGroep())) klasVraag(!!klasGroep(), true).then(() => { if (!podAan()) isSamen() ? verversSamen() : menu(); }).catch(() => {});
   const einde = () => { wizard = null; zetHuidig(); scherm = hoger && !mijnVakken().length ? 'punten' : 'vandaag'; teken(); podDicht(); };
-  if (wizard.zelf) return einde(); Object.assign(wizard, { eind: true, geldig: null, tekst: 'Naar Gradus', verder: async () => einde() });
-  podium({ vorm: 'eind', kleur: PKLEUR.inkt, titel: `${naam}, je bent klaar.`, sub: hoger ? 'Voeg je vakken toe en Gradus rekent de rest uit.' : gekoppeld ? 'Je rooster en je punten staan voor je klaar.' : 'Je rooster en je punten staan er zodra Smartschool gekoppeld is.' }); podKnop(); $('ptitel').focus({ preventScroll: true });
+  einde();
 }
 addEventListener('keydown', e => { if (e.key === 'Escape' && wizard?.zelf && !wizard.enkelAkkoord && !document.querySelector('dialog[open]')) { zetThema(inst.thema || ''); sluitInstel(); } });

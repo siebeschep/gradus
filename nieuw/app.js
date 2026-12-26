@@ -472,30 +472,6 @@ async function koppel() {
   begin();
   window.postMessage({ gradus: 'koppel', sleutel }, location.origin);
 }
-// Begin van semester 1 en 2: jezelf > school > niveau > iedereen (beheerder). Leeg = standaard.
-function semesterVelden(w) {
-  const vandaag = new Date().toLocaleDateString('sv-SE'), basis = semesterRegel(vandaag, false, w || inst);
-  const eigen = w ? { s1: w.sem1, s2: w.sem2 } : { s1: inst.sem1 || '', s2: inst.sem2 || '' };
-  const lees = () => ({ s1: i1.value, s2: i2.value });
-  const maak = (naam, waarde, plaats) => { const i = el('input'); Object.assign(i, { type: 'date', value: waarde || plaats || '' }); return [i, el('label', '', naam, i)]; };
-  const [i1, l1] = maak('Begin semester 1', eigen.s1, basis?.start1), [i2, l2] = maak('Begin semester 2', eigen.s2, basis?.start2);
-  const bewaar = () => {
-    const { s1, s2 } = lees();
-    if (w) { w.sem1 = s1; w.sem2 = s2; return; }
-    if ((s1 && s2 && s2 <= s1)) return toast('Semester 2 moet na semester 1 beginnen.');
-    if (!s1 !== !s2) return; // pas bewaren als beide ingevuld zijn
-    const zelfde = basis && s1 === basis.start1 && s2 === basis.start2;
-    doe(async () => { await bewaarInst({ sem1: zelfde ? '' : s1, sem2: zelfde ? '' : s2 }); zetHuidig(); });
-  };
-  i1.onchange = i2.onchange = bewaar;
-  const uitleg = el('p', 'mut', basis ? `Ingesteld door ${basis.bron === 'school' ? 'je school' : 'Gradus'}. Pas aan als het bij jou anders is.` : 'Zonder datums loopt semester 2 van februari tot en met augustus.');
-  return [uitleg, el('div', 'tweekol', l1, l2), (inst.sem1 || inst.sem2) && !w ? knop('knop stil', () => doe(async () => { await bewaarInst({ sem1: '', sem2: '' }); zetHuidig(); }), 'Terug naar standaard') : null];
-}
-function semWaarden(w) {
-  const basis = semesterRegel(new Date().toLocaleDateString('sv-SE'), false, w);
-  const ok_ = w.sem1 && w.sem2 && w.sem2 > w.sem1 && !(basis && w.sem1 === basis.start1 && w.sem2 === basis.start2);
-  return { sem1: ok_ ? w.sem1 : '', sem2: ok_ ? w.sem2 : '' };
-}
 var profielPagina = null; // welke pagina van Profiel open staat (null = het menu)
 // Supabase zegt niet of een account een wachtwoord heeft, dus houden we dat zelf bij.
 const heeftWachtwoord = () => !!gebruiker?.user_metadata?.wachtwoord;
@@ -708,7 +684,7 @@ function teken() {
   tekenInhoud();
   tekenBel(); kleineTitel(); tekenPlus();
   tekenOnderhoud();
-  loopTimer();
+  loopTimer(); queueMicrotask(toetsVraag);
   // Knoppen die zichzelf hertekenen (pijlen, + en −) houden de aandacht.
   if (blijf && !document.querySelector('dialog[open]')) document.querySelector(`[data-blijf="${CSS.escape(blijf)}"]`)?.focus({ preventScroll: true });
 }
@@ -885,7 +861,7 @@ let hadWachtwoord = false;
 // Een ander account op hetzelfde toestel mag niets zien of gebruiken van het vorige: groepen, chats, foto's, bestanden, keuzes en wat nog bewaard moest worden.
 let accountVan = null;
 function wisAccount() {
-  vergeetStand(); kijkt = null; uitKopie = false; wisKopie();
+  vergeetStand(); kijkt = null; uitKopie = false; wisKopie(); toetsVraagOpen?.remove(); toetsVraagOpen = null;
   db.removeAllChannels(); for (const t of [standTijd, leerTijd]) clearTimeout(t); leerTijd = null; leerWacht.clear(); instRij.zet({}, true); instBasis = {};
   gr = { geladen: false, lijst: [], leden: {}, namen: {}, open: null, berichten: [], kanaal: null, ik: null }; grPlan = { g: null, taken: [], voorstellen: [], links: [], klaar: false }; grAgendaItems = []; grUrls = {}; for (const k in grPlannen) delete grPlannen[k]; grBeelden.clear(); samenBezig = null; standWacht = {}; samenWas = ''; samenPaneel = 'plan'; samenToon = 'alles';
   schoolBewaard.clear(); schoolVragen.clear(); koppels = new Map(); alsStand = new Map(); alsExtra = null; nodigKeuze = {}; tabWeg = new Set(); typeWeg = new Set(); tabVak = ''; lijnVak = null; leerCache = null; vakRegels = []; gezienGemigreerd = false; gekozenRapport = ''; kiesAan = null; agBeeld = null; maandNr = 0; dagNr = null; lesOpen = paneelOpen = null; balkStand.clear();
