@@ -150,10 +150,3 @@ async function verwijderItem(r) {
 }
 // Terugzetten behoudt wat je zelf had aangepast.
 const herstel = r => zetRij(r, { verwijderd: false, gezien: actueel(r).eigen ? actueel(r).bron : null });
-async function bewaarInst(w) {
-  Object.assign(inst, w);
-  if (BEKIJK) return viaBeheer('beheer_pas_gebruiker', { p_id: BEKIJK, p_velden: w });
-  const { data } = await db.auth.getUser();
-  const { error } = await db.from('instellingen').upsert({ user_id: data.user.id, data: inst });
-  fout(error);
-}
