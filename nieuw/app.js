@@ -463,7 +463,7 @@ function begin() {
     if ($('venster').open && $('venster').dataset.haal) vensterOphalen(0, 'De extensie antwoordt niet', 'Herlaad ze in chrome://extensions en herlaad daarna deze pagina.', 'fout', knop('knop', () => location.reload(), 'Pagina herladen'));
   }, 10000);
 }
-const haalFout = v => v.fouten.some(f => /meld je aan|aangemeld/i.test(f)) ? ['Je bent afgemeld bij Smartschool', 'Open Smartschool in Chrome en meld je aan. Probeer het daarna opnieuw.', 'Niet aangemeld'] : v.fouten.some(f => /onderbroken/i.test(f)) ? ['Het ophalen is gestopt', 'Laat Chrome open tot alles binnen is.', 'Ophalen gestopt'] : ['Niet alles is binnen', v.fouten.join('. '), 'Niet alles is binnen'];
+const haalFout = v => v.fouten.some(f => /iemand anders/i.test(f)) ? ['Iemand anders is aangemeld', 'Op Smartschool is niet dezelfde leerling aangemeld als bij het koppelen. Er is niets veranderd. Meld je daar aan met je eigen account, of koppel de extensie opnieuw bij Profiel.', 'Andere leerling'] : v.fouten.some(f => /meld je aan|aangemeld/i.test(f)) ? ['Je bent afgemeld bij Smartschool', 'Open Smartschool in Chrome en meld je aan. Probeer het daarna opnieuw.', 'Niet aangemeld'] : v.fouten.some(f => /onderbroken/i.test(f)) ? ['Het ophalen is gestopt', 'Laat Chrome open tot alles binnen is.', 'Ophalen gestopt'] : ['Niet alles is binnen', v.fouten.join('. '), 'Niet alles is binnen'];
 const toonHaalfout = v => vensterOphalen(0, ...haalFout(v).slice(0, 2), 'fout', knop('knop', haalNu, 'Opnieuw proberen'));
 function haalNu() { begin(); window.postMessage({ gradus: 'haal' }, location.origin); }
 function volgOphalen(v) {

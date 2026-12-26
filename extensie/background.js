@@ -1,4 +1,4 @@
-importScripts('config.js');
+importScripts('config.js', 'basis.js');
 const opslag = chrome.storage.local;
 const zet = async w => {
   const { voortgang = {} } = await opslag.get('voortgang');
@@ -13,7 +13,7 @@ async function start(volledig) {
   try { await ophalen(volledig); } finally { opstarten = false; }
 }
 async function ophalen(volledig) {
-  const s = await opslag.get(['sleutel', 'basis', 'voortgang', 'klas', 'beschrijvingen', 'teksten', 'bijlagen', 'smscId']);
+  const s = await opslag.get(['sleutel', 'basis', 'voortgang', 'klas', 'beschrijvingen', 'teksten', 'bijlagen', 'smscId', 'koppelNr']);
   if (loopt(s.voortgang)) return;
   if (!s.sleutel) return zet({ bezig: false, fouten: ['Koppel de extensie eerst in Gradus (Profiel).'] });
   // Staat Smartschool open, dan kennen we het schooladres ook zonder dat het tabblad herladen werd.
@@ -22,13 +22,10 @@ async function ophalen(volledig) {
   if (!s.basis) return zet({ bezig: false, pct: 0, fouten: ['Open je Smartschool in Chrome, meld je aan en probeer opnieuw.'] });
   await opslag.set({ geprobeerd: Date.now() });
   await zet({ bezig: true, pct: 1, stap: 'Starten', fouten: [], mislukt: [] });
-  const opdracht = { basis: s.basis, volledig, klas: s.klas || {}, beschrijvingen: s.beschrijvingen || {}, teksten: s.teksten || {}, bijlagen: s.bijlagen || {}, id: s.smscId || '' };
+  const opdracht = { basis: s.basis, volledig, klas: s.klas || {}, beschrijvingen: s.beschrijvingen || {}, teksten: s.teksten || {}, bijlagen: s.bijlagen || {}, id: s.smscId || '', koppelNr: s.koppelNr || '' };
   // Staat Smartschool open, dan via dat tabblad; anders onzichtbaar op de achtergrond.
   for (const tab of tabs.filter(t => t.url.startsWith(s.basis + '/'))) {
     try {
-      // Je gebruikersnummer (voor de planner) staat in de pagina zelf; onthouden voor later.
-      const [r] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, world: 'MAIN', func: () => String(window.SMSC?.vars?.authenticatedUser?.id || '') }).catch(() => [{}]);
-      if (r?.result) { opdracht.id = r.result; await opslag.set({ smscId: r.result }); } 
       // De pdf-lezer (groot) laden we enkel wanneer er rapporten opgehaald worden.
       if (volledig) {
         const [c] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: () => typeof pdfjsLib }).catch(() => [{}]);
@@ -50,9 +47,16 @@ async function ophalen(volledig) {
   }
 }
 
-async function stuurDoor({ soort, items, alle, vanaf }) {
+// Hoort dit nog bij deze koppeling en bij de leerling van toen? Bij de eerste keer onthouden we wie het is.
+async function vanMij(b) {
+  const { smscId, koppelNr } = await opslag.get(['smscId', 'koppelNr']);
+  if (!b.wie || (b.koppelNr || '') !== (koppelNr || '')) return false;
+  if (!smscId) await opslag.set({ smscId: b.wie });
+  return !smscId || smscId === b.wie;
+}
+async function stuurDoor({ soort, items, alle, vanaf, ...b }) {
   const { sleutel } = await opslag.get('sleutel');
-  if (!items.length || !sleutel) return;
+  if (!items.length || !sleutel || !await vanMij(b)) return;
   items = [...new Map(items.map(i => [i.id, i])).values()]; // dubbele weigert de database
   for (let i = 0; i < items.length; i += 400) {
     const laatste = i + 400 >= items.length;
@@ -72,6 +76,7 @@ async function stuurDoor({ soort, items, alle, vanaf }) {
   if (soort === 'bericht') await opslag.set({ teksten: Object.fromEntries(items.filter(i => i.bron.tekst).map(i => [i.id, i.bron.tekst])), bijlagen: Object.fromEntries(items.filter(i => i.bron.bijlagen?.length).map(i => [i.id, i.bron.bijlagen])) });
 }
 
+const actueel = async b => (b.koppelNr || '') === ((await opslag.get('koppelNr')).koppelNr || '');
 // Na elkaar verwerken, zodat "klaar" pas komt als alles doorgestuurd is.
 let keten = Promise.resolve();
 const straks = werk => (keten = keten.then(werk).catch(e => console.warn(e)));
@@ -79,7 +84,7 @@ const straks = werk => (keten = keten.then(werk).catch(e => console.warn(e)));
 chrome.runtime.onMessage.addListener((b, afzender, antwoord) => {
   if (afzender.id !== chrome.runtime.id) return;
   const vanApp = !afzender.tab || afzender.url?.startsWith(APP + '/') || afzender.url?.startsWith(chrome.runtime.getURL(''));
-  if (b.type === 'haal-stap') straks(() => zet({ bezig: true, pct: b.pct, stap: b.stap }));
+  if (b.type === 'haal-stap') straks(async () => await actueel(b) && zet({ bezig: true, pct: b.pct, stap: b.stap }));
   if (b.type === 'haal-data') straks(async () => {
     try { await stuurDoor(b); } catch (e) {
       const { voortgang } = await opslag.get('voortgang');
@@ -87,6 +92,7 @@ chrome.runtime.onMessage.addListener((b, afzender, antwoord) => {
     }
   });
   if (b.type === 'haal-klaar') straks(async () => {
+    if (!await actueel(b)) return; // van een vorige koppeling
     const { voortgang } = await opslag.get('voortgang');
     let fouten = [...new Set([...b.fouten, ...(voortgang?.mislukt || [])])];
     // Smartschool niet open of niet aangemeld: geef één duidelijke melding in plaats van een rij technische fouten.
@@ -94,8 +100,15 @@ chrome.runtime.onMessage.addListener((b, afzender, antwoord) => {
     await zet({ bezig: false, pct: 100, stap: fouten.length ? 'Niet alles gelukt' : 'Alles bijgewerkt', fouten });
     if (!fouten.length) { await opslag.set({ opgehaald: Date.now(), ...(b.volledig ? { volledig: Date.now() } : {}) }); klaarzetten(true); }
   });
-  if (b.type === 'bezocht' && /^https:\/\/(?!www\.)[a-z0-9-]+\.smartschool\.be$/.test(b.basis)) opslag.set({ basis: b.basis }).then(() => automatisch());
-  if (b.type === 'koppel' && vanApp && /^[0-9a-f]{64}$/.test(b.sleutel)) opslag.set({ sleutel: b.sleutel }).then(() => { antwoord(true); start(true); });
+  if (b.type === 'bezocht' && /^https:\/\/(?!www\.)[a-z0-9-]+\.smartschool\.be$/.test(b.basis)) {
+    // Eens we weten van wie de koppeling is, blijft ook het schooladres vast: een broer op een andere school verandert daar niets aan.
+    opslag.get('smscId').then(({ smscId }) => smscId ? null : opslag.set({ basis: b.basis })).then(() => automatisch());
+  }
+  if (b.type === 'koppel' && vanApp && /^[0-9a-f]{64}$/.test(b.sleutel)) straks(async () => {
+    // Een nieuwe koppeling begint met een schone lei: niets van wie hier vroeger aangemeld was.
+    await opslag.remove(['smscId', 'klas', 'beschrijvingen', 'teksten', 'bijlagen', 'kandidaten', 'volledig', 'opgehaald', 'geprobeerd', 'voortgang', 'scores']);
+    await opslag.set({ sleutel: b.sleutel, koppelNr: crypto.randomUUID() }); opstarten = false; antwoord(true); start(true);
+  });
   if (b.type === 'nu' && vanApp) start(true);
   return b.type === 'koppel';
 });
@@ -149,10 +162,11 @@ let zetBezig = false;
 async function klaarzetten(alles) {
   if (zetBezig) return; zetBezig = true;
   try {
-    const { sleutel, basis, kandidaten = {} } = await opslag.get(['sleutel', 'basis', 'kandidaten']); if (!sleutel || !basis) return;
+    const { sleutel, basis, smscId, kandidaten = {} } = await opslag.get(['sleutel', 'basis', 'smscId', 'kandidaten']); if (!sleutel || !basis || !smscId) return;
     const r = await fetch(DB + '/rest/v1/rpc/school_vragen', { method: 'POST', headers: { apikey: DB_SLEUTEL, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_sleutel: sleutel, p_alles: !!alles }) }); if (!r.ok) return;
     const { vragen, heeft, gebruikt } = await r.json(), kan = [...(kandidaten.rapport || []), ...(kandidaten.bericht || []), ...(kandidaten.bestand || []).toSorted((a, b) => String(b.datum).localeCompare(String(a.datum)))];
     const doe = [...vragen.map(v => ({ ...kan.find(k => k.id === v.id), ...v, vraag: true })), ...(alles && gebruikt < 148 * 1048576 ? kan.filter(k => heeft?.[k.id] !== (k.versie || '') && !vragen.some(v => v.id === k.id)).slice(0, 25) : [])];
+    if (!doe.length || await wieAangemeld(basis) !== smscId) return; // iemand anders aangemeld: niets klaarzetten
     for (const f of doe) { const u = await zetEen(sleutel, f); if (u === 'aanmelden' || u === 'vol' && !f.vraag) break; }
   } catch (e) { console.warn('Gradus klaarzetten', e); } finally { zetBezig = false; }
 }
