@@ -685,6 +685,8 @@ const schuiver = () => getComputedStyle(document.querySelector('main')).position
 const opRust = () => alsApp && !smal() && document.documentElement.classList.contains('app-strook') ? 1 : 0; // laptop-app: bovenaan is 1 pixel, zie hieronder
 const naarHoogte = y => { const s = schuiver(), naar = Math.max(y, opRust()); if (Math.abs(s.scrollTop - naar) >= 1) s.scrollTo(0, naar); };
 const skelet = () => skeletVan(scherm);
+let laatAf = false, laatNodig = false;
+const tekenKopKaal = () => { $('titel').textContent = SCHERMEN[scherm].titel; $('kopsub').hidden = $('koponder').hidden = true; $('acties').replaceChildren(); };
 function teken() {
   vergeet();
   if (!geladen) { // nog niets binnen: geen lege cijfers tonen
@@ -692,6 +694,7 @@ function teken() {
     $('scherm').replaceChildren(skelet()); getekend = null; $('bel').hidden = true; return;
   }
   if (!zichtbaar(scherm)) scherm = 'vandaag';
+  if (!laatAf && !['vandaag', 'examens'].includes(scherm)) { document.body.dataset.scherm = scherm; menu(); tekenKopKaal(); $('scherm').replaceChildren(skelet()); getekend = null; laatNodig = true; return; } // dat deel van de app komt er zo aan
   if (scherm !== 'profiel') { profielPagina = null; instelVak = null; }
   zetThema(inst.thema || '');
   zetBeweging(inst.beweging || '');
@@ -760,10 +763,10 @@ async function vraagStand() {
   if (!gebruiker) return;
   try {
     if (BEKIJK) { await laad(); tekenNodig = !magTekenen(); if (!tekenNodig) teken(); return; }
-    const eerst = !geladen; if ((bewaard(WACHTRIJ) || []).length) await bewaarWachtrij();
+    const eerst = !standVers; if ((bewaard(WACHTRIJ) || []).length) await bewaarWachtrij();
     const nieuw = await haalStand(); zetLaadFout(''); if (!nieuw) return;
     if (eerst || nieuw.has('chat')) laadSamen(); // een nieuw chatbericht, of je opent de app
-    if (eerst) zetHuidig(); // pas nu zijn de semesterdata van je school bekend
+    if (eerst && !uitKopie) zetHuidig(); // pas nu zijn de semesterdata van je school bekend
     naStartNodig();
     if (eerst || nieuw.size || tekenNodig) { tekenNodig = !magTekenen(); if (!tekenNodig) teken(); }
   } catch (e) {
@@ -797,7 +800,7 @@ $('later').onclick = () => { genegeerd = gevonden; $('update').hidden = true; };
 $('vernieuw').onclick = async () => {
   $('vernieuw').disabled = true; $('vernieuw').textContent = 'Bezig…';
   // Eerst alles vers ophalen, anders geeft de browser nog even de oude bestanden.
-  await Promise.all(['./', 'index.html', 'oud.css', 'stijl.css', '../supabase.js', '../config.js', '../reken.js', '../vaknaam.js', '../data.js', 'app.js', 'vorm.js', 'vandaag.js', 'beweging.js', 'bediening.js', 'patronen.js', 'boekentas.js', 'keuzelijst.js', 'extra.js', 'meldingen.js', 'examen.js', 'vakantie.js', 'groepen.js', 'samen.js', 'klas.js', 'foto.js', 'document.js', 'school.js', 'begin.js', 'instellingen.js', 'toevoegen.js', 'vensters.js'].map(f => fetch(f, { cache: 'reload' }).catch(() => {})));
+  await Promise.all(['./', 'index.html'].map(f => fetch(f, { cache: 'reload' }).catch(() => {}))); // de rest heeft zijn versie in de naam
   location.reload();
 };
 setInterval(() => { if (!document.hidden) kijkVersie(); }, 60000);
@@ -888,28 +891,37 @@ let hadWachtwoord = false;
 // Een ander account op hetzelfde toestel mag niets zien of gebruiken van het vorige: groepen, chats, foto's, bestanden, keuzes en wat nog bewaard moest worden.
 let accountVan = null;
 function wisAccount() {
-  vergeetStand(); groepDelen = {}; kijkt = null;
+  vergeetStand(); kijkt = null; uitKopie = false; wisKopie();
   db.removeAllChannels(); for (const t of [standTijd, leerTijd]) clearTimeout(t); leerTijd = null; leerWacht.clear(); instRij.zet({}, true); instBasis = {};
   gr = { geladen: false, lijst: [], leden: {}, namen: {}, open: null, berichten: [], kanaal: null, ik: null }; grPlan = { g: null, taken: [], voorstellen: [], links: [], klaar: false }; grAgendaItems = []; grUrls = {}; for (const k in grPlannen) delete grPlannen[k]; grBeelden.clear(); samenBezig = null; standWacht = {}; samenWas = ''; samenPaneel = 'plan'; samenToon = 'alles';
   schoolBewaard.clear(); schoolVragen.clear(); koppels = new Map(); alsStand = new Map(); alsExtra = null; nodigKeuze = {}; tabWeg = new Set(); typeWeg = new Set(); tabVak = ''; lijnVak = null; leerCache = null; vakRegels = []; gezienGemigreerd = false; gekozenRapport = ''; kiesAan = null; agBeeld = null; maandNr = 0; dagNr = null; lesOpen = paneelOpen = null; balkStand.clear();
   notis = []; activiteit = []; notities = []; schakel = []; onderhoud = { aan: false, tekst: '' }; timerGeheugen = undefined; meldingen = []; beheerder = false; scholen = null; geladen = false; rijen = []; inst = { methode: 'punten', aandeel: 40, pw: {}, thema: '' }; gekoppeld = null; koppelingen = []; laatstOpgehaald = null; vergeet();
   scherm = 'vandaag'; detail = false; week = 0; weergave = 'overzicht'; gekozenVak = gekozenBericht = gekozenMap = zoek = ''; pad = []; profielPagina = null; getekend = '';
 }
-// Al aangemeld geweest op dit toestel: meteen het skelet tonen in plaats van een leeg scherm.
-if (!DEMO && Object.keys(localStorage).some(k => /^sb-.*-auth-token$/.test(k))) { $('app').hidden = false; menu(); $('scherm').replaceChildren(skelet()); }
+const kopieKlaar = startKopie(); let kopieGezien = false;
+// Schermen en vensters die je niet meteen nodig hebt, komen na het eerste beeld. Tik je intussen al ergens op, dan gaat die tik door zodra ze er zijn.
+const laatKlaar = (() => {
+  const u = document.querySelector('meta[name=laat]')?.content; if (!u) { laatAf = true; return Promise.resolve(); } let tik = null;
+  const hou = e => { if (e.type === 'keydown' && (['Tab', 'Shift'].includes(e.key) || e.target.closest?.('input,textarea'))) return; if (podAan() || e.target.closest?.('a[href]')) return; e.preventDefault(); e.stopImmediatePropagation(); if (e.type === 'click') tik = e.target; }, S = ['click', 'contextmenu', 'keydown'];
+  S.forEach(s => addEventListener(s, hou, true));
+  const haal = () => new Promise((k, mis) => { const s = document.createElement('script'); s.src = u; s.onload = k; s.onerror = () => { s.remove(); mis(); }; document.head.append(s); }), keer = () => haal().catch(() => new Promise(r => setTimeout(r, 3000)).then(keer));
+  return new Promise(r => requestAnimationFrame(() => setTimeout(r))).then(keer).then(() => { laatAf = true; if (laatNodig) teken(); S.forEach(s => removeEventListener(s, hou, true)); if (tik?.isConnected) (tik.closest('button,[role=button],label') || tik).click(); });
+})();
 db.auth.onAuthStateChange((_, sessie) => setTimeout(async () => {
+  await kopieKlaar; if (accountVan && accountVan !== sessie?.user?.id) await laatKlaar; // eerst alles van het vorige account kunnen wissen
   const vorige = gebruiker?.id;
   gebruiker = sessie?.user || null; if (accountVan && accountVan !== gebruiker?.id) wisAccount(); accountVan = gebruiker?.id || null;
   toonUpdate();
   // Een account heeft altijd een wachtwoord: eerst dat kiezen, dan pas de app.
   if (gebruiker && !BEKIJK && !viaWachtwoord && !heeftWachtwoord()) { wachtOpWw = true; $('app').hidden = true; toonLoginStap(4, true); return; }
   const vanAanmelden = podAan(); $('app').hidden = !gebruiker; if (!gebruiker) { wizard = null; toonLoginStap(0); demoKlaar(); } toonLinkFout();
-  if (!gebruiker) { vergeetStand(); viaWachtwoord = wachtOpWw = false; notis = []; volgPush(); $('bel').hidden = true; activiteit = []; notities = []; schakel = []; onderhoud = { aan: false, tekst: '' }; timerGeheugen = undefined; $('timerpil').hidden = $('onderhoud').hidden = true; meldingen = []; beheerder = false; scholen = null; geladen = false; rijen = []; inst = { methode: 'punten', aandeel: 40, pw: {}, thema: '' }; gekoppeld = null; koppelingen = []; laatstOpgehaald = null; $('venster').close(); return; }
-  if (gebruiker.id === vorige && !wachtOpWw) { if (hadWachtwoord !== heeftWachtwoord()) { hadWachtwoord = heeftWachtwoord(); teken(); } return; }
-  hadWachtwoord = heeftWachtwoord(); wachtOpWw = false;
+  if (!gebruiker) { vergeetStand(); uitKopie = false; wisKopie(); viaWachtwoord = wachtOpWw = false; notis = []; volgPush(); $('bel').hidden = true; activiteit = []; notities = []; schakel = []; onderhoud = { aan: false, tekst: '' }; timerGeheugen = undefined; $('timerpil').hidden = $('onderhoud').hidden = true; meldingen = []; beheerder = false; scholen = null; geladen = false; rijen = []; inst = { methode: 'punten', aandeel: 40, pw: {}, thema: '' }; gekoppeld = null; koppelingen = []; laatstOpgehaald = null; $('venster').close(); return; }
+  const kopie_ = uitKopie && !standVers; if (gebruiker.id === vorige && !wachtOpWw && !(kopie_ && !kopieGezien)) { if (hadWachtwoord !== heeftWachtwoord()) { hadWachtwoord = heeftWachtwoord(); teken(); } return; }
+  if (kopie_) kopieGezien = true; hadWachtwoord = heeftWachtwoord(); wachtOpWw = false;
   // Het aanmeldscherm blijft staan tot je gegevens er zijn en vloeit dan over in Vandaag, of in de eerste instelling.
   if (vanAanmelden) { podStatus('Je gegevens komen binnen'); $('lvolg').classList.add('wacht_'); }
-  teken(); const wacht_ = ververs(); if (vanAanmelden) await Promise.race([wacht_, new Promise(r => setTimeout(r, 9000))]); else await wacht_;
+  if (!kopie_) teken(); const wacht_ = ververs(); if (vanAanmelden) await Promise.race([wacht_, new Promise(r => setTimeout(r, 9000))]); else await wacht_;
+  await laatKlaar;
   $('lvolg').classList.remove('wacht_'); if (vanAanmelden && !wizard) moetInstellen() && geladen && !BEKIJK ? instellen() : podDicht();
   if (BEKIJK) return;
   await volgPush(); volgStartMelding();

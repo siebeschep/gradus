@@ -27,8 +27,6 @@ function nfFout(veld, tekst) {
   veld.querySelector('.nfmis')?.remove(); const n = el('small', 'nfmis', tekst); n.setAttribute('role', 'alert'); veld.append(n); veld.classList.add('mis_');
   veld.nfGoed = () => { n.remove(); veld.classList.remove('mis_'); }; veld.scrollIntoView({ block: 'nearest', behavior: rustig() ? 'auto' : 'smooth' }); schud(veld); const i = veld.querySelector('input,textarea'); if (i && muis()) i.focus({ preventScroll: true }); return false;
 }
-// Een deel dat zacht open- en dichtklapt.
-function nfKlap(open, ...n) { const v = el('div', 'nfklap' + (open ? ' open' : ''), el('div', '', ...n)); v.firstChild.inert = !open; v.zet = o => { v.classList.toggle('open', o); v.firstChild.inert = !o; }; return v; }
 // Een maand om een dag in te kiezen.
 function nfKalender({ dag, min, merk = () => '', kies }) {
   let m = new Date(dag || min || new Date()); m = new Date(m.getFullYear(), m.getMonth(), 1); const v = el('div', 'nfkal'), nu = dag0(new Date());
@@ -84,7 +82,6 @@ function nfVakKeuze(vak, kies) {
 }
 
 // ---------- het venster ----------
-let nfRand = null; // op gsm neemt de balk bij de klok de kleur van het formulier over
 // { kleur, titel, sub, tabs: [[id, naam, icoon]], tab, kiesTab, voet, inhoud: [nodes], opslaan, verwijder, bewaar }
 function vormVenster(o) {
   const d = $('venster'), titel = el('h3', '', o.titel), sub = el('span', 'nfsub', o.sub || ''), vloei = el('i', 'nfvloei'), sluit = knop('nfsluit', () => sluitRustig(d), ikoon('M6 6l12 12M18 6L6 18')); titel.id = 'vtitel'; const tk = t => (t.length > 16 ? 'lang_' : '') + (/\S{12,}/.test(t) ? ' woord_' : ''); titel.className = tk(o.titel); sluit.setAttribute('aria-label', 'Sluiten'); sub.setAttribute('role', 'status'); vloei.setAttribute('aria-hidden', 'true');

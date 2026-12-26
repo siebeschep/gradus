@@ -10,8 +10,9 @@ function podium(o) {
   zetPagina(wizard ? 'Instellen' : 'Aanmelden');
   const P = $('aanmelden'), eerst = P.hidden || !pod.vorm, stilstaan = eerst || rustig(), kant = o.kant ?? 1, vorm = o.vorm || 'stap', oudT = pod.titel, oudL = pod.laag, van = pod.vorm, naarEind = vorm === 'eind' && smal() && !stilstaan;
   if (P.hidden) { P.hidden = false; $('app').inert = true; if (!rustig() && !$('app').hidden) P.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220 }); }
-  P.getAnimations().forEach(a => a.effect.getKeyframes().at(-1).opacity === '0' && a.cancel()); clearTimeout(pod.dicht); P.classList.remove('door'); P.inert = false; pod.nr++; $('pstaven').getAnimations().forEach(a => a.cancel());
+  P.getAnimations().forEach(a => a.effect.getKeyframes().at(-1).opacity === '0' && a.cancel()); clearTimeout(pod.dicht); P.classList.remove('door', 'voor_'); P.inert = false; pod.nr++; $('pstaven').getAnimations().forEach(a => a.cancel());
   const h = el('h1', '', ...o.titel.split(/(\S+-\S+)/).map((x, i) => i % 2 ? el('span', 'heel_', x) : x)), t = el('div', 'ptitel v-' + vorm, h, o.sub ? el('p', '', o.sub) : null); h.tabIndex = -1; h.id = 'ptitel'; if (oudT) oudT.firstChild.removeAttribute('id');
+  const klaarGezet = eerst && !oudT && vorm === 'start' && !!$('ptitels').firstChild; if (!oudT) $('ptitels').replaceChildren(); // het startscherm stond al in de pagina: dan komt de titel niet nog eens binnen
   if (stilstaan) P.classList.add('meteen'); pod.rand = podRand(); $('pvlak').style.transitionDelay = naarEind ? '.15s' : ''; if (naarEind) podStaafWissel();
   podFlip(() => {
     P.dataset.vorm = vorm; $('ptitels').append(t); pod.titel = t; pod.vorm = vorm; pod.laag = o.laag || null;
@@ -24,7 +25,7 @@ function podium(o) {
   if (stilstaan) { void P.offsetWidth; P.classList.remove('meteen'); }
   if (oudT) podWeg(oudT, kant, stilstaan, true, naarEind); if (oudL && oudL !== o.laag) podWeg(oudL, kant, stilstaan, !oudL.dataset.s, naarEind);
   const na = naarEind ? 300 : van === 'start' && smal() ? 280 : 160; // de nieuwe tekst komt pas als het vlak en de balkjes voorbij zijn
-  if (!rustig()) { const op = vorm !== 'stap'; podKom([...t.children], kant, op, eerst ? 0 : na); if (o.laag && o.laag !== oudL) podKom([...o.laag.children], kant, op, eerst ? 60 : na + 40); if (eerst && vorm === 'start') podGroei(); }
+  if (!rustig()) { const op = vorm !== 'stap'; if (!klaarGezet) podKom([...t.children], kant, op, eerst ? 0 : na); if (o.laag && o.laag !== oudL) podKom([...o.laag.children], kant, op, eerst ? 60 : na + 40); if (eerst && vorm === 'start') podGroei(); }
 }
 // Naar 'je bent klaar' op gsm: de kleine balkjes verdwijnen in de kop en de grote groeien van onderaan, in plaats van dwars over het scherm te vliegen.
 function podStaafWissel() {
@@ -84,7 +85,7 @@ function podMeet() {
 }
 // Klaar: het gekleurde vlak krimpt tot de kop van de app, die er al achter staat.
 function podDicht() {
-  const P = $('aanmelden'); if (P.hidden) return; $('app').inert = false; const weg = () => { P.hidden = true; P.inert = false; P.classList.remove('door'); pod.vorm = ''; if (pod.titel) pod.titel.remove(); if (pod.laag) pod.laag.dataset.s ? pod.laag.hidden = true : pod.laag.remove(); pod.titel = pod.laag = null; $('pvlak').replaceChildren(); $('pvlak').style.transitionDelay = ''; $('pstaven').getAnimations().forEach(a => a.cancel()); balkKleur(); };
+  const P = $('aanmelden'); if (P.hidden) return; $('app').inert = false; const weg = () => { P.hidden = true; P.inert = false; P.classList.remove('door', 'voor_'); pod.vorm = ''; if (pod.titel) pod.titel.remove(); if (pod.laag) pod.laag.dataset.s ? pod.laag.hidden = true : pod.laag.remove(); pod.titel = pod.laag = null; $('pvlak').replaceChildren(); $('pvlak').style.transitionDelay = ''; $('pstaven').getAnimations().forEach(a => a.cancel()); balkKleur(); };
   document.activeElement?.closest?.('#aanmelden') && document.activeElement.blur(); if (rustig() || $('app').hidden) return weg();
   const k = $('kop').getBoundingClientRect(), W = P.clientWidth, H = P.clientHeight, r = smal() ? [0, 32] : [32, 32]; pod.nr++; pod.rand = smal() ? [W / 2, pod.ph] : podRand(); P.inert = true; const uitStap = pod.vorm === 'stap', wacht = smal() ? 140 : 0; P.classList.add('door'); P.dataset.vorm = 'app'; $('pvlak').style.transitionDelay = wacht + 'ms';
   if (pod.titel) pod.titel.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(-26px)' }], { duration: 150, easing: 'ease-in', fill: 'forwards' }); if (pod.laag) pod.laag.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateX(-40px)' }], { duration: 140, easing: 'ease-in', fill: 'forwards' });

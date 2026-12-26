@@ -169,7 +169,7 @@ const VDELEN = {
   aftellen: () => {
     if (!aan('aftellen')) return null;
     const vrij = vandaagWeg().has('vakantie') ? null : vrijRij(), l = aftelLijst().filter(a => a.id).slice(0, 4); if (!l.length && !vrij) return null;
-    return deel('Aftellen', BEKIJK ? '' : deelKnop('+ Datum', aftelVenster), vrij, ...l.map(a => { const r = rij_(icoonTegel('vlag'), a.naam, hoofd(lang(a.datum)), el('b', 'dagen', dagenTekst(inDagen(a.datum)))); if (!BEKIJK) { metMenu(r, () => [['Verwijderen', () => doe(() => bewaarInst({ aftellers: inst.aftellers.filter(x => x.id !== a.id) })), true]]); r.append(meerKnop(r._menu, a.naam)); } return r; }));
+    return deel('Aftellen', BEKIJK ? '' : deelKnop('+ Datum', () => aftelVenster()), vrij, ...l.map(a => { const r = rij_(icoonTegel('vlag'), a.naam, hoofd(lang(a.datum)), el('b', 'dagen', dagenTekst(inDagen(a.datum)))); if (!BEKIJK) { metMenu(r, () => [['Verwijderen', () => doe(() => bewaarInst({ aftellers: inst.aftellers.filter(x => x.id !== a.id) })), true]]); r.append(meerKnop(r._menu, a.naam)); } return r; }));
   },
   vakantie: () => { const v = aan('aftellen') && !vandaagWeg().has('aftellen') ? null : vrijRij(); return v && deel('Volgende vrije dagen', '', v); },
   streak: () => {

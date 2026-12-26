@@ -23,5 +23,5 @@ jobs:
       - run: npm test
       - run: npx playwright install --with-deps chromium
       - run: npm run test:ui
-      - name: Versiestempel klopt
-        run: python3 stempel.py && git diff --exit-code -- nieuw/index.html nieuw/versie.json beheer/index.html beheer/versie.json
+      - name: Wat online staat, is gemaakt van deze bronnen
+        run: python3 stempel.py && git diff --exit-code -- nieuw/index.html nieuw/versie.json nieuw/pak beheer/index.html beheer/versie.json

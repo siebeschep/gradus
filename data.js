@@ -63,8 +63,8 @@ const fout = e => { if (e) throw new Error(e.message); };
 const actueel = r => r && (rijen.find(x => x.soort === r.soort && x.id === r.id) || r);
 
 // Alles komt in één vraag. Daarna vraagt de app enkel wat er sinds het vorige antwoord veranderde, met de vingerafdruk van elk deel dat ze al heeft.
-let standSinds = null, standVast = {}, rijBeurt = 0; // rijBeurt telt elke eigen wijziging: een antwoord dat intussen verouderd is, tellen we niet mee
-const vergeetStand = () => { standSinds = null; standVast = {}; };
+let standSinds = null, standVast = {}, rijBeurt = 0, standVers = false, deelRauw = {}; // rijBeurt telt elke eigen wijziging: een antwoord dat intussen verouderd is, tellen we niet mee
+const vergeetStand = () => { standSinds = null; standVast = {}; standVers = false; deelRauw = {}; };
 const rijSleutel = r => r.soort + '|' + r.id, opVolgorde = l => l.sort((a, b) => a.soort < b.soort ? -1 : a.soort > b.soort ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 const eigenWijziging = async f => { rijBeurt++; try { return await f(); } finally { rijBeurt++; } };
 // Heel veel items (duizenden) komen in stukken.
@@ -77,7 +77,11 @@ const DEEL = {
   beheerder: w => { beheerder = w === true; }, koppelingen: w => zetKoppelingen(w), schakel: w => { schakel = w; }, info: w => { onderhoud = { aan: !!w?.onderhoud, tekst: w?.onderhoud_tekst || '' }; }, vaknamen: w => { vakRegels = w; }, scholen: w => { scholen = w; },
   vakanties: w => { vakanties = w; }, semesters: w => { semesters = w; }, examenperiodes: w => { examenperiodesBeheer = w; }, meldingen: w => { meldingen = w; }, notis: w => { notis = w; }, chat: () => {}, activiteit: w => neemActiviteit(w), notities: w => { notities = w; }
 };
-let groepDelen = {};
+// Wat van de databank (of uit de kopie op dit toestel) komt, op zijn plaats zetten. Geeft terug welke delen echt anders zijn.
+function neemDelen(delen, wie) {
+  const uit = []; for (const [k, w] of Object.entries(delen)) if (DEEL[k] && DEEL[k](w) !== false) uit.push(k);
+  if (['groepen', 'taken', 'voorstellen'].some(k => k in delen)) { neemGroepAgenda(deelRauw, wie); uit.push('groepen'); } return uit;
+}
 // Geeft terug wat er echt veranderde (een Set), of null als het antwoord niet meer telt.
 async function haalStand() {
   const wie = gebruiker?.id, beurt = rijBeurt, { data: d, error } = await db.rpc('gradus_stand', { p_sinds: standSinds, p_vast: standVast }); fout(error);
@@ -97,9 +101,8 @@ async function haalStand() {
       if (over.length !== rijen.length) nieuw.add('items'); rijen = over;
     }
   }
-  for (const [k, w] of Object.entries(d.delen)) if (DEEL[k] && DEEL[k](w) !== false) nieuw.add(k);
-  if (['groepen', 'taken', 'voorstellen'].some(k => k in d.delen)) { for (const k of ['groepen', 'taken', 'voorstellen']) if (k in d.delen) groepDelen[k] = d.delen[k]; neemGroepAgenda(groepDelen, wie); nieuw.add('groepen'); }
-  standSinds = d.sinds; standVast = d.vast; geladen = true; vergeet(); return nieuw;
+  Object.assign(deelRauw, d.delen); for (const k of neemDelen(d.delen, wie)) nieuw.add(k);
+  standSinds = d.sinds; standVast = d.vast; geladen = standVers = true; vergeet(); if (l.length || Object.keys(d.delen).length || nieuw.size) kopieStraks(); return nieuw;
 }
 const laad = () => BEKIJK ? laadBekijk() : haalStand();
 async function laadScholen() {

@@ -8,3 +8,7 @@
 - `tests/`: automatische tests, zie `tests/LEESMIJ.md`.
 
 Na elke wijziging: `python3 stempel.py`.
+
+## Bouwen
+
+Pas in `nieuw/` enkel de losse bestanden en `bron.html` aan. `python3 stempel.py` maakt daar `index.html`, `versie.json` en `pak/` van (gebundeld en verkleind). De tests lopen op wat zo gemaakt is.

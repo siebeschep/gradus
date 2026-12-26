@@ -10,7 +10,6 @@ h1{margin:0;font-size:22px;letter-spacing:-.03em}h2{margin:0;font-size:24px;lett
 .mut{color:var(--mut);font-size:12px}small{font-size:12px}
 .kaart{background:var(--kaart);border:1px solid var(--lijn);border-radius:18px;padding:14px 16px;margin-bottom:12px;box-shadow:0 10px 30px rgba(30,30,80,.07);min-width:0}
 #kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}.kpi b{display:block;font-size:26px;letter-spacing:-.02em}
-.kolommen{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}@media (min-width:1000px){.kolommen{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}}
 .knoppen{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 button{font:inherit;color:inherit;cursor:pointer;border:0;transition:background .2s,transform .15s}button:active{transform:scale(.97)}button:disabled{opacity:.6;cursor:default}
 .knop{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:0 14px;border-radius:12px;background:var(--acc);color:#fff;font-weight:600;text-decoration:none}.stil{background:var(--zacht);color:var(--ink)}.klein{min-height:32px;min-width:32px;padding:0 8px}
@@ -18,17 +17,16 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;transition:background 
 select,input[type=search]{font:inherit;color:inherit;min-height:38px;padding:0 12px;border-radius:12px;border:1px solid var(--lijn);background:var(--kaart)}input[type=search]{width:280px;max-width:100%}
 input[type=range],input[type=checkbox]{accent-color:var(--acc)}
 .tr{display:grid;grid-template-columns:minmax(0,1.6fr) 54px 40px 46px;gap:6px;align-items:center;width:100%;min-height:44px;padding:0 8px;background:none;text-align:left;border-top:1px solid var(--zacht)}
-.kop{border:0;min-height:28px}.breed{display:none}@media (min-width:760px){.tr{grid-template-columns:minmax(0,1.6fr) 80px 52px 52px 46px 62px}.breed{display:block}}
+.kop{border:0;min-height:28px}@media (min-width:760px){.tr{grid-template-columns:minmax(0,1.6fr) 80px 52px 52px 46px 62px}}
 .tr.gekozen{background:var(--zacht)}@media (hover:hover){button.tr:not(.kop):hover{background:var(--zacht)}}.tegel{display:block;text-align:left;margin:0}.tegel.gekozen{outline:2px solid var(--acc)}
-.stip{display:inline-block;flex:none;width:10px;height:10px;border-radius:3px;margin-right:8px}
-.spoor{height:8px;border-radius:9px;background:var(--zacht);overflow:hidden;margin:6px 0 8px}.vul{height:100%;border-radius:9px;background:var(--acc);transition:width .4s}
-.op{color:#15803d}.neer{color:#c2410c}@media (prefers-color-scheme:dark){:root:not([data-thema=licht]) .op{color:#4ade80}:root:not([data-thema=licht]) .neer{color:#fb923c}}:root[data-thema=donker] .op{color:#4ade80}:root[data-thema=donker] .neer{color:#fb923c}
+.stip{display:inline-block;flex:none;width:10px;height:10px;border-radius:3px;margin-right:8px}.vul{height:100%;border-radius:9px;background:var(--acc);transition:width .4s}
+.op{color:#15803d}@media (prefers-color-scheme:dark){:root:not([data-thema=licht]) .op{color:#4ade80}}:root[data-thema=donker] .op{color:#4ade80}
 .toets{padding:8px 0;border-top:1px solid var(--zacht)}.feedback{font-size:13px}
 summary{font-weight:700;cursor:pointer;min-height:28px}label{display:block;font-weight:600;margin:8px 0}.keuze{font-weight:500}label select,label input[type=range]{display:block;width:100%;margin-top:4px;min-height:36px}
 #dagen{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:start}#dagen>.leeg{grid-column:1/-1}
 .dag h3{font-size:13px;padding:6px 10px;border-radius:10px;background:var(--zacht)}.dag.vandaag h3{background:var(--acc);color:#fff}
 .les{display:flex;flex-direction:column;background:var(--kaart);border:1px solid var(--lijn);border-left:4px solid;border-radius:12px;padding:8px 10px;margin-bottom:8px;overflow-wrap:anywhere}
-.taak{display:flex;align-items:center;gap:14px;max-width:760px;margin-bottom:8px}.chip{display:flex;flex-direction:column;align-items:center;width:48px;padding:4px 0;border-radius:12px;background:var(--zacht)}.chip b{font-size:18px}
+.taak{display:flex;align-items:center;gap:14px;max-width:760px;margin-bottom:8px}
 .label{padding:3px 10px;border-radius:9px;background:var(--zacht);font-size:12px;font-weight:600;white-space:nowrap}.klaar{opacity:.55}
 .twee{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:12px;align-items:start}
 .lijst{padding:6px}.twee .lijst{max-height:calc(100vh - 100px);overflow:auto}
@@ -36,14 +34,11 @@ summary{font-weight:700;cursor:pointer;min-height:28px}label{display:block;font-
 @media (hover:hover){button.item:hover,.item:has(a):hover{background:var(--zacht)}}.item.gekozen{background:var(--zacht);box-shadow:inset 3px 0 0 var(--acc)}
 .item .groei{display:flex;flex-direction:column;color:inherit;text-decoration:none;overflow-wrap:anywhere}
 .knip{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nieuw .mut{color:var(--ink);font-weight:700}
-.rond{display:flex;align-items:center;justify-content:center;flex:none;width:32px;height:32px;border-radius:50%;color:#fff;font-weight:700}
 .tekst{white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0 16px}#lezer{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
-.kruimels{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-bottom:8px}.kruimels button{background:none;padding:4px 6px;border-radius:8px;font-weight:700;color:var(--acct)}.kruimels button:last-child{color:var(--ink)}
 .type{display:flex;align-items:center;justify-content:center;flex:none;width:38px;height:32px;border-radius:9px;background:var(--zacht);font-size:10px;font-weight:800}
 .t-pdf{background:#b91c1c;color:#fff}.t-doc{background:#1d4ed8;color:#fff}.t-ppt{background:#c2410c;color:#fff}.t-xls{background:#15803d;color:#fff}.t-map{background:#a16207;color:#fff;font-size:14px}
 .leeg{padding:28px 12px;text-align:center}
 .sync{display:flex;gap:10px;align-items:center;margin-top:auto;padding:10px;border-radius:14px;background:var(--kaart);border:1px solid var(--lijn)}.sync span{display:block;font-weight:600;font-size:12px}.sync small{color:var(--mut);display:block;overflow-wrap:anywhere}
-.ring{--p:0;flex:none;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(closest-side,var(--bg) 76%,transparent 78%),conic-gradient(var(--acc) calc(var(--p)*1%),var(--zacht) 0)}.ring b{font-size:11px}.sync.fout .ring b{font-size:18px;color:#c2410c}
 .sync:not([hidden])~#datum{margin-top:0}#datum{margin-top:auto}
 .scherm:not([hidden]){animation:op .3s ease-out}@keyframes op{from{opacity:0;transform:translateY(10px)}}
 @media (max-width:820px){#datum,.sync{margin-top:0}.twee{grid-template-columns:minmax(0,1fr)}#lezer{position:static}.twee .lijst{max-height:45vh}}
@@ -83,7 +78,6 @@ dialog ol{padding-left:20px}dialog li{margin:6px 0}
  .twee .lijst{max-height:none;overflow:visible}
  .twee.open>.lijst,.twee:not(.open)>:not(.lijst){display:none}
  .terug{display:inline-block;margin:0 0 10px;padding:8px 12px;border-radius:10px;background:var(--zacht);font-weight:700}
- .kolommen>div{min-width:0;scroll-margin-top:calc(12px + env(safe-area-inset-top))}
 }
 @media (pointer:coarse){
  input,select,textarea{font-size:16px}
@@ -103,9 +97,9 @@ dialog{max-height:85dvh;overscroll-behavior:contain}
 .kpis>.kaart{background:var(--kaart);box-shadow:var(--schaduw)}
 .kaart .toets{margin-bottom:6px;padding:8px 10px;border:1px solid var(--lijn);border-radius:12px;background:var(--binnen)}
 select,input[type=search]{box-shadow:0 1px 3px rgba(30,30,80,.08)}
-.stil,.seg,.chip{background:rgba(79,70,229,.10)}
-:root[data-thema=donker] .stil,:root[data-thema=donker] .seg,:root[data-thema=donker] .chip{background:rgba(255,255,255,.10)}
-@media (prefers-color-scheme:dark){:root:not([data-thema=licht]) .stil,:root:not([data-thema=licht]) .seg,:root:not([data-thema=licht]) .chip{background:rgba(255,255,255,.10)}}
+.stil,.seg{background:rgba(79,70,229,.10)}
+:root[data-thema=donker] .stil,:root[data-thema=donker] .seg{background:rgba(255,255,255,.10)}
+@media (prefers-color-scheme:dark){:root:not([data-thema=licht]) .stil,:root:not([data-thema=licht]) .seg{background:rgba(255,255,255,.10)}}
 @keyframes zweef{to{transform:translate(var(--x),var(--y)) scale(1.18)}}
 /* knoppen die reageren */
 button{transition:background .2s,transform .18s cubic-bezier(.3,1.6,.5,1),box-shadow .2s,filter .2s}
@@ -113,7 +107,6 @@ button:active{transform:scale(var(--druk,.97))}
 .knop,.seg button{position:relative;overflow:hidden}
 .knop:not(.stil):not(.rood){background:linear-gradient(115deg,#4f46e5,#6d5cf6 50%,#4f46e5);background-size:220% 100%;box-shadow:0 4px 12px rgba(79,70,229,.32)}
 .melding .knop:not(.stil){background:#fff;box-shadow:none}
-.golf{position:absolute;border-radius:50%;background:currentColor;opacity:.25;pointer-events:none;transform:scale(0);animation:golf .55s ease-out forwards}
 @keyframes golf{to{transform:scale(1);opacity:0}}
 @media (hover:hover){
  .knop:hover,.pijlen:hover,.seg button:hover{transform:translateY(-1px)}
@@ -136,13 +129,12 @@ button:active{transform:scale(var(--druk,.97))}
 #update span{flex:1;min-width:0}#update b,#update small{display:block}#update small{color:var(--mut)}
 @media (max-width:820px){#update{bottom:calc(78px + env(safe-area-inset-bottom))}}
 /* tekst blijft altijd binnen zijn vak: lange woorden breken af, naast elkaar schuift niets over elkaar */
-.kaart,.toets,.les,.item,.taak,.tegel,.melding,.pk,.kruimels,dialog{overflow-wrap:anywhere}
+.kaart,.toets,.les,.item,.taak,.tegel,.melding,.pk,dialog{overflow-wrap:anywhere}
 .knop,.seg button,.label{overflow-wrap:normal}
-.kolommen>*,.twee>*,.kpis>*,.tr>*,.rij>*,.toets,.les,.item,.taak,#venster label{min-width:0}
+.twee>*,.kpis>*,.tr>*,.rij>*,.toets,.les,.item,.taak,#venster label{min-width:0}
 .rij>.naam,.rij>h3{flex:1 1 0}
 .rij>.rechts{flex:0 0 auto;max-width:45%;flex-wrap:nowrap}.rechts>b{min-width:0;overflow-wrap:anywhere}.rechts>.pen{flex:none}
-.kruimels button{max-width:100%;text-align:left;overflow-wrap:anywhere}
-.label,.chip{flex:none}
+.label{flex:none}
 dialog h3:focus{outline:none}
 /* gsm: bovenaan exact de kleur van de statusbalk, de kleurvlekken komen pas lager en heel geleidelijk op */
 
@@ -166,7 +158,6 @@ dialog h3:focus{outline:none}
 .dagkeuze small{font-size:11px;font-weight:600;color:var(--mut);text-transform:uppercase}.dagkeuze b{font-size:18px;line-height:1.2}
 .dagkeuze button.vandaag{background:color-mix(in srgb,var(--acc) 14%,var(--kaart));border-color:var(--acc)}.dagkeuze button.vandaag b,.dagkeuze button.vandaag small{color:var(--acct)}
 .dagkeuze button.aan{background:var(--acc);border-color:var(--acc)}.dagkeuze button.aan small,.dagkeuze button.aan b{color:#fff}
-.losse{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
 .verder{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-style:normal;font-size:18px;color:var(--mut);pointer-events:none}
 @keyframes van-rechts{from{opacity:0;transform:translateX(40px)}}@keyframes van-links{from{opacity:0;transform:translateX(-40px)}}
 .vink{flex:none;width:22px;height:22px;padding:0;border-radius:50%;background:var(--kaart);border:2px solid var(--mut);color:transparent;font-size:12px}
@@ -186,10 +177,7 @@ details input[type=range]{display:block;width:100%;margin-top:6px}details>b{disp
 
 /* account instellen */
 
-.stappen{display:flex;gap:5px;margin-left:auto}.stappen i{width:18px;height:5px;border-radius:3px;background:var(--lijn);transition:background .3s}.stappen i.aan{background:#4f46e5}
-
-.keuzes{display:grid;gap:8px}.keus{display:block;width:100%;text-align:left;padding:13px 15px;border-radius:14px;border:2px solid var(--lijn);background:var(--kaart);transition:border-color .2s,transform .2s}
-.keus b,.keus small{display:block}.keus[aria-pressed=true]{border-color:#4f46e5;background:rgba(79,70,229,.12)}.keus:active{transform:scale(.98)}
+.keuzes{display:grid;gap:8px}
 
 @keyframes stapR{from{opacity:0;transform:translateX(24px)}}@keyframes stapL{from{opacity:0;transform:translateX(-24px)}}
 /* vakken hoger onderwijs */
@@ -199,8 +187,7 @@ details input[type=range]{display:block;width:100%;margin-top:6px}details>b{disp
 .uitkomst{padding:12px;border-radius:12px;background:var(--zacht)}.uitkomst .groot{display:block}
 .tr .naam{hyphens:auto}
 .evolutie{margin-bottom:12px}.evolutie .rij h3{margin:0}.as{display:flex;flex-direction:column;justify-content:space-between;font-size:11px;color:var(--mut);margin:-7px 0}
-.gvlak{position:relative;flex:1;height:150px;margin-right:6px;min-width:0}.gvlak svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.gvlak .lijn{fill:none;stroke:var(--acc);stroke-width:2.5;vector-effect:non-scaling-stroke;stroke-linejoin:round}.gvlak .vlak{fill:var(--acc);opacity:.09}
+.gvlak{position:relative;flex:1;height:150px;margin-right:6px;min-width:0}.gvlak svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.gvlak .vlak{fill:var(--acc);opacity:.09}
 .streep{position:absolute;left:0;right:0;border-top:1.5px dashed #dc2626;opacity:.75}.streep.doel{border-color:#15803d}.streep small{position:absolute;right:0;bottom:1px;font-size:11px;color:var(--mut)}.streep.doel small{left:0;right:auto}.grafiek .uitleg{margin:6px 0 0;text-align:center}
 .hdeel{display:grid;grid-template-columns:90px minmax(0,1fr) 36px;gap:10px;align-items:center;margin-top:10px}.hdeel b{text-align:right}
 .hbalk{position:relative;display:block;height:8px;border-radius:9px;background:var(--zacht);margin:4px 0}.hbalk .vul{position:absolute;left:0;top:0;bottom:0}.hbalk.a-tekort .vul{background:#dc2626}.hbalk.a-onder .vul{background:#d97706}
@@ -258,7 +245,7 @@ label.heledag input:checked{background:var(--acc)}label.heledag input:checked::a
 .examenregel{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--lijn)}
 .examenregel:first-of-type{border-top:0}.examenregel.af{opacity:.55}
 .examenregel .groei{display:grid;min-width:0;overflow-wrap:anywhere}
-.merk b{white-space:nowrap}.merk .stappen{flex:0 1 auto;min-width:0}.merk .stappen i{flex:0 1 auto}
+.merk b{white-space:nowrap}
 
 /* examen in de agenda, zoals in Krijt */
 
@@ -269,8 +256,7 @@ label.heledag input:checked{background:var(--acc)}label.heledag input:checked::a
 :root[data-thema=donker]{--frans:#e6e6ee;--frans-op:#14202e}
 .pen{min-width:38px;min-height:38px;background:var(--binnen);color:var(--ink)}.pen .ic{width:18px;height:18px}.les .pen{min-width:30px;min-height:30px}
 @media (pointer:coarse){.pen,.les .pen{min-width:48px;min-height:48px;border-radius:14px}.pen .ic{width:23px;height:23px}}
-.regel{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--lijn)}.regel .knop{flex:none}
-.groei>b,.groei>small{display:block}.regel .groei{display:grid;gap:3px;overflow-wrap:anywhere}
+.groei>b,.groei>small{display:block}
 .momenten{flex:none;width:46px;display:flex;flex-direction:column}.momenten .moment{flex:1;width:100%;min-height:70px}
 .momenten .moment.tussen{flex:none;min-height:26px;height:26px;flex-direction:row;align-items:center;gap:2px;font-size:11px;color:var(--mut)}
 /* Lessen en een activiteit op hetzelfde moment: naast elkaar, enkel de tegel onder de muis wordt groter. */
@@ -289,7 +275,6 @@ label.heledag input:checked{background:var(--acc)}label.heledag input:checked::a
 .chatvorm{display:flex;gap:8px;align-items:flex-end}.chatvorm textarea{flex:1;resize:none;min-height:44px;max-height:120px}
 .code{letter-spacing:.18em;text-align:center;padding:14px;border-radius:14px;background:var(--binnen);font-weight:800;font-size:28px}
 /* Tussen alle tegels evenveel ruimte: in kolommen niet de marge én de tussenruimte optellen. */
-.kolommen>div>:last-child{margin-bottom:0}
 .chat .terug,.chat .chatterug{display:inline-block;margin:0;padding:8px 12px;border-radius:10px;background:var(--zacht);font-weight:700}
 
 dialog.bevestig{max-width:min(420px,calc(100vw - 32px));padding:20px;border-radius:20px}.bevestig .tekst{margin:0 0 14px}
@@ -303,7 +288,7 @@ dialog .kaart{margin:12px 0}dialog .kaart+.knoppen,dialog .knoppen+.kaart{margin
 
 .knoppen+.kaart,.knoppen+.leeg{margin-top:12px}
 .chatvorm .bijlage{flex:none;width:44px;height:44px;padding:0;border-radius:12px;background:var(--binnen);border:1px solid var(--lijn);font-size:18px;line-height:1}
-.chatvorm .stuur,.chatvorm>.knop{flex:none}
+.chatvorm>.knop{flex:none}
 .wachtlijst{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.wachtlijst:empty{display:none}
 /* ---- chat: compacter, zoals een berichtenapp ---- */
 .chat{gap:10px}
@@ -321,13 +306,11 @@ dialog .kaart{margin:12px 0}dialog .kaart+.knoppen,dialog .knoppen+.kaart{margin
 .chatvorm{align-items:flex-end;gap:4px;padding:4px 4px 4px 4px;border-radius:26px;background:var(--binnen);border:1px solid var(--lijn)}
 .chatvorm textarea{border:0;background:transparent;box-shadow:none;min-height:40px;padding:9px 6px;font-size:15px;outline:none}
 .chatvorm .bijlage{width:40px;height:40px;border:0;background:transparent;border-radius:50%;font-size:19px}
-.chatvorm .stuur{flex:none;width:40px;height:40px;border-radius:50%;padding:0;background:var(--acc);color:#fff;font-size:20px;font-weight:800;line-height:1}.chatvorm .stuur:disabled{opacity:.5}
 .wachtlijst{margin:0}.bericht .wie+.tekst{margin-top:0}
 
 /* ---- extra beweging: subtiel maar merkbaar ---- */
-.knop,.seg button,.chatvorm .bijlage,.chatvorm .stuur,.chatterug,.dagkeuze button{transition:transform .14s var(--glad),background-color .2s,box-shadow .2s,opacity .2s,color .2s}
+.knop,.seg button,.chatvorm .bijlage,.chatterug,.dagkeuze button{transition:transform .14s var(--glad),background-color .2s,box-shadow .2s,opacity .2s,color .2s}
 .knop:active,.seg button:active,.chatvorm .bijlage:active,.chatterug:active,.dagkeuze button:active{transform:scale(var(--druk,.95))}
-.chatvorm .stuur:active{transform:scale(.88) rotate(-8deg)}
 @media (hover:hover){.knop:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 6px 16px rgba(80,70,200,.18)}.item:hover,.les:hover,.taak:hover{transform:translateY(-1px)}}
 .item,.les,.taak{transition:transform .18s var(--glad),box-shadow .2s,background-color .2s}
 input[type=checkbox]:checked{animation:vink .32s var(--veer)}
@@ -366,8 +349,6 @@ dialog[open]::backdrop{animation:wazig .25s ease-out}
 .chat .chatvorm{margin-top:8px;padding:4px;border-radius:24px;background:var(--binnen);border:1px solid var(--lijn);box-shadow:0 1px 8px rgba(0,0,0,.05);transition:border-color .2s,box-shadow .2s}
 .chat .chatvorm:focus-within{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 18%,transparent)}
 .chat .chatvorm .bijlage{color:var(--mut);width:38px;height:38px}
-.chat .chatvorm .stuur{width:38px;height:38px;font-size:20px;background:var(--acc);color:#fff;transition:transform .14s var(--glad),opacity .2s,background-color .2s}
-.chat .chatvorm .stuur:disabled{opacity:.35}
 .chat .bericht .tekst{margin:0}
 .chat .bericht,.chat .bericht.eigen{box-shadow:none}
 .chat .bericht:not(.eigen){background:color-mix(in srgb,var(--ink) 8%,var(--kaart))}
@@ -382,17 +363,14 @@ dialog[open]::backdrop{animation:wazig .25s ease-out}
 #scherm.binnen .chat :is(.kaart,.taak,.item,.plankop,.bbestand){animation:op .35s cubic-bezier(.2,.8,.3,1) both;animation-delay:calc(var(--i,0)*35ms)}
 
 /* ---- Punten v2: rustig en overzichtelijk ---- */
-.ring{--p:0;position:relative;flex:none;width:132px;height:132px;border-radius:50%;display:grid;place-content:center;text-align:center;
-  background:radial-gradient(closest-side,var(--kaart) 80%,transparent 82%),conic-gradient(var(--acc) calc(var(--p)*1%),var(--zacht) 0)}
-.ring b{font-size:30px;letter-spacing:-.03em;line-height:1}.ring small{font-size:12px;margin-top:3px}
 .stat{padding:10px 12px;border-radius:14px;background:var(--zacht);min-width:0}
 .stat b{display:block;font-size:20px;letter-spacing:-.02em;margin:1px 0}.stat small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-@media (max-width:560px){.ring{width:104px;height:104px}.ring b{font-size:25px}.stat{padding:9px 10px}.stat b{font-size:17px}}
+@media (max-width:560px){.stat{padding:9px 10px}.stat b{font-size:17px}}
 /* vakken als rijen met voortgangsbalk */
 .balk{grid-area:balk;display:block;height:7px;border-radius:99px;background:var(--zacht);overflow:hidden}
 .balk i{display:block;height:100%;width:var(--w,0);border-radius:inherit;background:var(--vk,var(--acc));transition:width .6s var(--glad)}
 #scherm.binnen .balk i{animation:vulbalk .7s var(--glad) both}@keyframes vulbalk{from{width:0}}
-/* tegels */.tegel .groot{font-size:30px;letter-spacing:-.03em;margin:6px 0 8px}.tegel .spoor{height:7px;border-radius:99px}
+/* tegels */.tegel .groot{font-size:30px;letter-spacing:-.03em;margin:6px 0 8px}
 /* detail van een vak */
 .toets .score{padding:3px 10px;border-radius:99px;background:var(--zacht);font-size:14px;white-space:nowrap}
 .toets .score.hoog{background:rgba(22,163,74,.16);color:#15803d}.toets .score.laag{background:rgba(220,38,38,.16);color:#c4182b}
@@ -417,7 +395,6 @@ dialog[open]::backdrop{animation:wazig .25s ease-out}
 .kaart{background:var(--kaart);border-radius:var(--radius);padding:18px 20px;border:1px solid var(--lijn);box-shadow:var(--schaduw);-webkit-backdrop-filter:blur(20px) saturate(140%);backdrop-filter:blur(20px) saturate(140%)}
 .kaart>h3:first-child:not(.naam){margin:0 0 6px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
 .chat>h3:first-child{font-size:20px;letter-spacing:-.02em;text-transform:none;color:var(--ink)}
-.ring{background:radial-gradient(closest-side,var(--kaartvast) 80%,transparent 82%),conic-gradient(var(--acc) calc(var(--p)*1%),var(--zacht) 0)}
 /* rijen in één kaart: geneste kaartjes worden vlakke rijen met een dunne lijn */
 .kaart :is(.toets,.taak,.item,.kaart){background:none;border:0;border-top:1px solid var(--lijn);border-radius:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;margin:0;padding:12px 2px}
 .kaart>:is(.toets,.taak,.item,.kaart):first-child,.kaart>.plan>:first-child{border-top:0}
@@ -534,7 +511,6 @@ dialog{border-radius:28px;background:color-mix(in srgb,var(--venster,var(--bg)) 
 /* Lege toestand: zacht inschuiven. */
 .leegtekst{display:inline-block;animation:leeginn .5s var(--glad) both}
 @keyframes leeginn{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
-.ring b{font-variant-numeric:tabular-nums}
 
 /* Thema zacht wisselen, magnetische knoppen, spotlight. */
 .themawissel,.themawissel *{transition:background-color .4s ease,color .4s ease,border-color .4s ease,box-shadow .4s ease}
@@ -557,8 +533,6 @@ dialog{border-radius:28px;background:color-mix(in srgb,var(--venster,var(--bg)) 
 #venster[data-ophalen]>:not(.wachtvlek){position:relative;z-index:1;max-width:420px}
 #venster[data-ophalen] h3{font-family:ui-serif,"New York",Georgia,"Times New Roman",serif;font-weight:700;font-size:28px;line-height:1.15;letter-spacing:-.01em;margin:0 0 10px;color:#d9d4e0}
 #venster[data-ophalen] .procent{font-family:ui-serif,"New York",Georgia,serif;font-size:15px;font-weight:500;color:#9a95a6;letter-spacing:.04em;margin:0 0 10px}
-#venster[data-ophalen] .spoor{width:160px;height:3px;margin:0 auto 18px;background:rgba(255,255,255,.12)}
-#venster[data-ophalen] .spoor .vul{background:rgba(255,255,255,.55);transition:width .6s var(--glad)}
 #venster[data-ophalen] .mut{color:#8d8899}
 #venster[data-ophalen] .knoppen{justify-content:center;margin-top:14px}
 #venster[data-ophalen] .knop.stil{background:rgba(255,255,255,.08);color:#d9d4e0}
@@ -709,10 +683,6 @@ dialog.palet{height:fit-content}
 @media (max-width:820px){.keuzeseg button{padding:0 8px}}
 /* een fout blijft staan: bovenaan, zodat ze nooit een knop onderaan bedekt */
 /* gekozen tegel: kleur, rand en vinkje, ook duidelijk in het donker */
-.keus{position:relative;padding-right:52px}
-.keus::after{content:"";position:absolute;right:16px;top:50%;width:22px;height:22px;margin-top:-11px;border-radius:50%;border:2px solid var(--mut);opacity:.5;transition:background-color .18s,border-color .18s,opacity .18s}
-.keus[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc);background:color-mix(in srgb,var(--acc) 24%,transparent)}
-.keus[aria-pressed=true]::after{opacity:1;border-color:var(--acc);background:var(--acc) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center/16px no-repeat}
 .item.gekozen,.kaart.lijst>.item.gekozen{background:color-mix(in srgb,var(--acc) 20%,transparent)}
 
 /* ---- rust in de opmaak: zachte schaduw, één accentkleur, uitgelijnde lijnen ---- */
@@ -747,7 +717,7 @@ h1,h2,h3,h4{text-wrap:balance}p,.leegtekst{text-wrap:pretty}.tekst,.notitietekst
 @media (pointer:coarse){.knop.klein{min-height:44px;padding:10px 18px}}
 .zegtok{background:#15803d;color:#fff}.zegtok .ikoon{width:18px;height:18px;margin-right:4px;stroke-width:3}
 label.heledag input::after{transition:transform .42s var(--veer),width .18s var(--glad)}label.heledag input:active::after{width:32px}label.heledag input:checked:active::after{transform:translateX(15px)}
-.stem[aria-pressed=true],.keus[aria-pressed=true]::after{animation:kiesplop .36s var(--veer)}@keyframes kiesplop{0%{scale:.92}55%{scale:1.05}100%{scale:1}}
+.stem[aria-pressed=true]{animation:kiesplop .36s var(--veer)}@keyframes kiesplop{0%{scale:.92}55%{scale:1.05}100%{scale:1}}
 /* ronde knoppen en menubalk van glas */
 
 /* ---- lijnen: ruimte en achtergrond scheiden; een rand is voor gekozen, aandacht en invulvelden ---- */
@@ -755,7 +725,7 @@ label.heledag input::after{transition:transform .42s var(--veer),width .18s var(
 :root[data-thema=donker]{--lijn:rgba(255,255,255,.08);--rand:#7d7f9b}
 .kaart:not(.alarmkaart),.agenda-vlak,.stat,.noti,.pijlen,.dagkeuze button,.plan>.item,.bericht,.sync,#update,.terugrond,label.keuze.heledag,.chatvorm .bijlage,.zweefvak{border-color:transparent}
 @media (max-width:820px){.takenlijst{border-color:transparent}}
-.keus,.stem{border-color:transparent;background:var(--zacht)}
+.stem{border-color:transparent;background:var(--zacht)}
 .dagkeuze button.vandaag,.dagkeuze button.aan{border-color:var(--acc)}.noti.nieuw{border-color:transparent;background:color-mix(in srgb,var(--acc) 12%,var(--binnen))}
 .les{border-top-color:transparent;border-right-color:transparent;border-bottom-color:transparent}
 .rooster .zij{border-left-color:transparent}

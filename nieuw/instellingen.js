@@ -63,7 +63,6 @@ function koppelRij(k) {
     if (await bevestig(`${k.naam || 'Deze computer'} loskoppelen? Er komt dan niets meer binnen via die computer. Wat al in Gradus staat, blijft.`, 'Loskoppelen')) doe(async () => { const { error } = await db.from('koppelingen').delete().eq('hash', k.hash); fout(error); await leesKoppeling(); teken(); toast('Losgekoppeld.'); });
   }); weg.setAttribute('aria-label', 'Verwijder ' + naam); return irij(naam, k.laatst ? 'Laatst opgehaald ' + wanneer(k.laatst) : 'Gekoppeld ' + wanneer(k.gemaakt), weg);
 }
-const ileeg = (titel, sub, ...n) => el('div', 'ikaart', el('div', 'groei', el('b', '', titel), sub ? el('span', '', sub) : null), ...n);
 // Je schooljaar als balk: twee semesters, met je vakanties en examens erin en een streep op vandaag.
 function jaarBalk() {
   const nu = dagSleutel(new Date()), r = semesterRegel(nu), j = +nu.slice(0, 4) - (nu.slice(5, 7) < '09' ? 1 : 0), s1 = r?.start1 || j + '-09-01', s2 = r?.start2 || j + 1 + '-02-01', dag_ = s => Date.parse(s + 'T12:00Z') / 864e5, b0 = dag_(s1), n = dag_(jaarLater(s1)) - b0, plek = s => Math.max(0, Math.min(100, (dag_(s) - b0) / n * 100));

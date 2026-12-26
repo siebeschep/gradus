@@ -1,4 +1,4 @@
-# Zet een nieuw versienummer in index.html en versie.json van nieuw/ en beheer/, zodat open apps weten dat er iets nieuws is.
+# Bouwt nieuw/ (zie bouw.mjs) en zet een nieuw versienummer in index.html en versie.json van nieuw/ en beheer/, zodat open apps weten dat er iets nieuws is.
 # De hoofdmap stuurt enkel door naar nieuw/ en heeft een vaste versie.
 import hashlib, json, pathlib, re
 map_ = pathlib.Path(__file__).parent
@@ -13,13 +13,6 @@ if beheer.exists():
     (beheer / 'index.html').write_text(re.sub(r'(src|href)="((?:\.\./)?[a-z]+\.(?:js|css))"', lambda m: f'{m[1]}="{m[2]}?v={bv}"', bh))
     (beheer / 'versie.json').write_text(json.dumps({'versie': bv}) + '\n')
 
-# De app zelf.
-nm = map_ / 'nieuw'
-if nm.exists():
-    nh = re.sub(r'\?v=[0-9a-f]+', '', (nm / 'index.html').read_text())
-    nh = re.sub(r'(<meta name="versie" content=")[^"]*', r'\1', nh)
-    namen = re.findall(r'(?:src|href)="((?:\.\./)?[a-z]+\.(?:js|css))"', nh)
-    nv = hashlib.sha256(nh.encode() + b''.join((nm / f).read_bytes() for f in namen)).hexdigest()[:12]
-    nh = nh.replace('<meta name="versie" content="', '<meta name="versie" content="' + nv)
-    (nm / 'index.html').write_text(re.sub(r'(src|href)="((?:\.\./)?[a-z]+\.(?:js|css))"', lambda m: f'{m[1]}="{m[2]}?v={nv}"', nh))
-    (nm / 'versie.json').write_text(json.dumps({'versie': nv}) + '\n')
+# De app zelf: bundelen, verkleinen en stempelen.
+import subprocess
+subprocess.run(['node', str(map_ / 'bouw.mjs')], check=True)

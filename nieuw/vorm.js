@@ -133,6 +133,7 @@ function metWaas(k) {
   for (let i = 0; i < d; i++) c = c.slice(0, 3).map((v, j) => v * (1 - a) + [r, g, b][j] * a); return `rgb(${c.map(Math.round).join(', ')})`;
 }
 new MutationObserver(() => { if (smal()) balkKleur(); }).observe(document.documentElement, { attributes: true, subtree: true, attributeFilter: ['open'] });
+let nfRand = null; // op gsm neemt de balk bij de klok de kleur van het formulier over
 function balkKleur() { const z = zonderKop(), vol = z && typeof pod !== 'undefined' && (smal() || pod.vorm !== 'stap'); const k = vol ? metWaas(pod.balk) : smal() && !z ? nfRand || metWaas(kopEcht) : getComputedStyle(document.documentElement).getPropertyValue('--grond').trim(); document.querySelectorAll('meta[name=theme-color]').forEach(m => { if (m.content !== k) m.content = k; }); randKleur(k); }
 new MutationObserver(balkKleur).observe(document.documentElement, { attributes: true, attributeFilter: ['data-thema'] });
 for (const [id, wat] of [['app', 'hidden'], ['aanmelden', 'hidden']]) new MutationObserver(balkKleur).observe(document.getElementById(id), { attributes: true, attributeFilter: [wat] });
@@ -154,4 +155,7 @@ function eersteKeer(wat) {
   const s = 'gradus-gezien-' + wat; try { if (localStorage.getItem(s)) return false; localStorage.setItem(s, '1'); return true; } catch (_) { return false; }
 }
 const CHEVRON = 'M15 5l-7 7 7 7';
+// Een stuk dat open- en dichtklapt, en een kaart met uitleg. Ze staan hier omdat Vandaag ze meteen nodig heeft.
+function nfKlap(open, ...n) { const v = el('div', 'nfklap' + (open ? ' open' : ''), el('div', '', ...n)); v.firstChild.inert = !open; v.zet = o => { v.classList.toggle('open', o); v.firstChild.inert = !o; }; return v; }
+const ileeg = (titel, sub, ...n) => el('div', 'ikaart', el('div', 'groei', el('b', '', titel), sub ? el('span', '', sub) : null), ...n);
 function ronderug(actie) { const b = knop('terugrond', actie, ikoon(CHEVRON)); b.setAttribute('aria-label', 'Terug'); return b; }
