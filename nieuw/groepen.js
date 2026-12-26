@@ -2,15 +2,16 @@
 var gr = { geladen: false, lijst: [], leden: {}, namen: {}, open: null, berichten: [], kanaal: null, ik: null };
 
 async function laadGroepen() {
-  const { data: u } = await db.auth.getUser(), ik = u.user?.id, anders = () => { if (gebruiker?.id !== ik) throw new Error('Ander account'); }; anders(); gr.ik = ik;
-  if (inst.naam) await db.from('profielen').upsert({ user_id: gr.ik, naam: inst.naam.slice(0, 40) });
+  const ik = gebruiker?.id, anders = () => { if (gebruiker?.id !== ik) throw new Error('Ander account'); }; anders(); gr.ik = ik;
   const [g, l, q, w] = await Promise.all([db.from('groepen').select('id,naam,soort,code,eigenaar,school,klas').order('aangemaakt'), db.from('groep_leden').select('groep_id,user_id,rol,stil,ontvangen_tot,gelezen_tot,gelezen_op'), db.from('klas_aanvragen').select('groep_id,user_id,naam,klas,status,aangemaakt,beslist_op'), db.from('groep_geweerd').select('groep_id,user_id,naam,op').order('op')]);
   anders(); if (g.error || l.error) throw new Error((g.error || l.error).message);
   gr.lijst = g.data; gr.geweerd = w.data || []; gr.vragen = q.data || gr.vragen || []; gr.leden = {};
   for (const x of l.data) (gr.leden[x.groep_id] ||= []).push(x);
-  const ids = [...new Set(l.data.map(x => x.user_id))];
-  const { data: p } = ids.length ? await db.from('profielen').select('user_id,naam').in('user_id', ids) : { data: [] };
+  const ids = [...new Set([ik, ...l.data.map(x => x.user_id)])];
+  const { data: p } = await db.from('profielen').select('user_id,naam').in('user_id', ids);
   anders(); gr.namen = Object.fromEntries((p || []).map(x => [x.user_id, x.naam]));
+  // Je naam voor de anderen: enkel bewaren als hij veranderde.
+  const naam = inst.naam?.slice(0, 40); if (naam && gr.namen[ik] !== naam) { await db.from('profielen').upsert({ user_id: ik, naam }); anders(); gr.namen[ik] = naam; }
   gr.geladen = true;
 }
 const grNaam = g => g.soort === 'prive' ? (gr.leden[g.id] || []).filter(x => x.user_id !== gr.ik).map(x => gr.namen[x.user_id]).filter(Boolean)[0] || 'Privéchat' : g.naam;
@@ -126,17 +127,18 @@ const grWie = u => u ? (gr.namen[u] || 'Iemand') : 'Iedereen';
 
 // Groepsdeadlines en gekozen afspraken verschijnen in je eigen agenda.
 async function laadGroepAgenda() {
-  laadSamen();
-  grAgendaItems = [];
-  if (BEKIJK) return;
+  laadSamen(); if (BEKIJK) { grAgendaItems = []; return; }
   const ik = gebruiker?.id || (await db.auth.getUser()).data?.user?.id; if (!ik) return;
   const [g, t, v] = await Promise.all([db.from('groepen').select('id,naam'), db.from('groep_taken').select('id,groep_id,titel,wie,deadline,uur,klaar'), db.from('groep_voorstellen').select('id,groep_id,titel,gekozen')]);
   if (g.error || t.error || v.error || gebruiker?.id !== ik) return;
-  const naam = Object.fromEntries((g.data || []).map(x => [x.id, x.naam]));
+  neemGroepAgenda({ groepen: g.data, taken: t.data, voorstellen: v.data }, ik);
+}
+function neemGroepAgenda({ groepen, taken, voorstellen }, ik) {
+  grAgendaItems = []; const naam = Object.fromEntries((groepen || []).map(x => [x.id, x.naam])), mijn = x => x.groep_id in naam;
   const rij = id => ({ soort: 'agenda', id, bron: {}, eigen: null, groep: true });
-  for (const x of t.data || []) if (x.deadline && !x.klaar && (!x.wie || x.wie === ik))
+  for (const x of taken || []) if (mijn(x) && x.deadline && !x.klaar && (!x.wie || x.wie === ik))
     grAgendaItems.push({ soort: 'taak', id: 'groep-' + x.id, groepTaak: x.id, vak: naam[x.groep_id] || 'Groep', naam: x.titel, van: x.deadline + 'T' + (x.uur ? x.uur.slice(0, 5) : '12:00') + ':00', type: 'Groepswerk', afkorting: 'GW', klaar: false, rij: rij('groep-' + x.id) });
-  for (const x of v.data || []) if (x.gekozen) { const b = new Date(x.gekozen); if (!isNaN(b)) grAgendaItems.push({ soort: 'andere', id: 'groepafspraak-' + x.id, vak: naam[x.groep_id] || 'Groep', naam: x.titel, van: b.toISOString(), tot: new Date(+b + 3600e3).toISOString(), type: 'Afspraak', rij: rij('groepafspraak-' + x.id) }); }
+  for (const x of voorstellen || []) if (mijn(x) && x.gekozen) { const b = new Date(x.gekozen); if (!isNaN(b)) grAgendaItems.push({ soort: 'andere', id: 'groepafspraak-' + x.id, vak: naam[x.groep_id] || 'Groep', naam: x.titel, van: b.toISOString(), tot: new Date(+b + 3600e3).toISOString(), type: 'Afspraak', rij: rij('groepafspraak-' + x.id) }); }
 }
 const grKlaar = t => doe(async () => { const { error } = await db.from('groep_taken').update({ klaar: true }).eq('id', t.groepTaak); if (error) throw error; await laadGroepAgenda(); if (grPlan.g) grPlan.klaar = false; });
 

@@ -32,7 +32,7 @@ let rijen = [], inst = { methode: 'punten', aandeel: 40, pw: {}, thema: '' };
 const vast = x => JSON.stringify(x, (_, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v);
 const gelijk = (a, b) => vast(a ?? null) === vast(b ?? null);
 // Instellingen: enkel wijzigingen gaan weg, en wat een ander toestel veranderde komt mee terug. Wat nog moet vertrekken blijft staan.
-const instRij = maakWachtrij(async ops => { const { data, error } = await db.rpc('wijzig_instellingen', { p_ops: ops }); fout(error); return data; });
+const instRij = maakWachtrij(ops => eigenWijziging(async () => { const { data, error } = await db.rpc('wijzig_instellingen', { p_ops: ops }); fout(error); return data; }));
 let instBasis = {};
 function neemInst() {
   const nu = instRij.straks();
@@ -62,50 +62,46 @@ const fout = e => { if (e) throw new Error(e.message); };
 // Na herladen (bv. bij terugkeren naar het tabblad) zijn de rijen nieuw: altijd de huidige nemen.
 const actueel = r => r && (rijen.find(x => x.soort === r.soort && x.id === r.id) || r);
 
-// Kern: je items en instellingen. Zodra die er zijn kan het scherm getekend worden.
-async function laadKern() {
-  const kolommen = 'soort,id,bron,eigen,gezien,verwijderd,bijgewerkt,toegevoegd';
-  const wie = gebruiker?.id;
-  const pagina = (van, tel) => db.from('items').select(kolommen, tel ? { count: 'exact' } : undefined).order('soort').order('id').range(van, van + 999);
-  const instVraag = db.from('instellingen').select('data').maybeSingle();
-  const schakelVraag = db.from('schakelaars').select('bereik,doel,functie,stand'); // bepaalt welke onderdelen zichtbaar zijn
-  const namenVraag = haalVakRegels();
-  const eerste = await pagina(0, true);
-  fout(eerste.error);
-  const alles = [...eerste.data];
-  if (eerste.data.length === 1000) {
-    // Totaal bekend: de rest tegelijk ophalen in plaats van na elkaar.
-    if (typeof eerste.count === 'number') {
-      const paginas = [];
-      for (let van = 1000; van < eerste.count; van += 1000) paginas.push(pagina(van, false));
-      for (const r of await Promise.all(paginas)) { fout(r.error); alles.push(...r.data); }
-    } else {
-      for (let van = 1000; ; van += 1000) { const r = await pagina(van, false); fout(r.error); alles.push(...r.data); if (r.data.length < 1000) break; }
+// Alles komt in één vraag. Daarna vraagt de app enkel wat er sinds het vorige antwoord veranderde, met de vingerafdruk van elk deel dat ze al heeft.
+let standSinds = null, standVast = {}, rijBeurt = 0; // rijBeurt telt elke eigen wijziging: een antwoord dat intussen verouderd is, tellen we niet mee
+const vergeetStand = () => { standSinds = null; standVast = {}; };
+const rijSleutel = r => r.soort + '|' + r.id, opVolgorde = l => l.sort((a, b) => a.soort < b.soort ? -1 : a.soort > b.soort ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+const eigenWijziging = async f => { rijBeurt++; try { return await f(); } finally { rijBeurt++; } };
+// Heel veel items (duizenden) komen in stukken.
+async function alleRijen() {
+  const pagina = van => db.from('items').select('soort,id,bron,eigen,gezien,verwijderd,bijgewerkt,toegevoegd').order('soort').order('id').range(van, van + 999), alles = [];
+  for (let van = 0; ; van += 4000) { const l = await Promise.all([0, 1000, 2000, 3000].map(n => pagina(van + n))); for (const r of l) { fout(r.error); alles.push(...r.data); } if (l.at(-1).data.length < 1000) return alles; }
+}
+const DEEL = {
+  inst: w => { const was = vast(inst); instRij.zet(w); neemInst(); return vast(inst) !== was; },
+  beheerder: w => { beheerder = w === true; }, koppelingen: w => zetKoppelingen(w), schakel: w => { schakel = w; }, info: w => { onderhoud = { aan: !!w?.onderhoud, tekst: w?.onderhoud_tekst || '' }; }, vaknamen: w => { vakRegels = w; }, scholen: w => { scholen = w; },
+  vakanties: w => { vakanties = w; }, semesters: w => { semesters = w; }, examenperiodes: w => { examenperiodesBeheer = w; }, meldingen: w => { meldingen = w; }, notis: w => { notis = w; }, chat: () => {}, activiteit: w => neemActiviteit(w), notities: w => { notities = w; }
+};
+let groepDelen = {};
+// Geeft terug wat er echt veranderde (een Set), of null als het antwoord niet meer telt.
+async function haalStand() {
+  const wie = gebruiker?.id, beurt = rijBeurt, { data: d, error } = await db.rpc('gradus_stand', { p_sinds: standSinds, p_vast: standVast }); fout(error);
+  if (!d || typeof d !== 'object') throw new Error('Geen antwoord.');
+  const telt = () => wie === gebruiker?.id && (!geladen || beurt === rijBeurt), nieuw = new Set(); let l = d.teveel ? await alleRijen() : d.items; if (!telt()) return null;
+  if (d.alles || d.teveel) { l = opVolgorde(l); if (!geladen || vast(l.map(r => [r.soort, r.id, r.bron, r.eigen, r.verwijderd])) !== vast(rijen.map(r => [r.soort, r.id, r.bron, r.eigen, r.verwijderd]))) nieuw.add('items'); rijen = l; }
+  else {
+    if (l.length) {
+      const plek = new Map(rijen.map((r, i) => [rijSleutel(r), i])); let erbij = false, uit = rijen.slice();
+      for (const r of l) { const i = plek.get(rijSleutel(r)); if (i === undefined) { uit.push(r); erbij = true; nieuw.add('items'); } else { if (!['bron', 'eigen', 'gezien', 'verwijderd'].every(k => gelijk(uit[i][k], r[k]))) nieuw.add('items'); uit[i] = r; } }
+      rijen = erbij ? opVolgorde(uit) : uit;
+    }
+    // Klopt het aantal niet, dan is er iets verdwenen: vragen wat er nog is.
+    if (rijen.length !== d.aantal) {
+      const r = await db.rpc('gradus_ids'); fout(r.error); if (!telt()) return null; const er = new Set(r.data.map(x => x[0] + '|' + x[1])), over = rijen.filter(x => er.has(rijSleutel(x)));
+      if (over.length < er.size) { vergeetStand(); vergeet(); return haalStand(); } // hier ontbreekt iets: opnieuw beginnen
+      if (over.length !== rijen.length) nieuw.add('items'); rijen = over;
     }
   }
-  const { data, error } = await instVraag;
-  fout(error);
-  const s = await schakelVraag;
-  await namenVraag;
-  if (wie !== gebruiker?.id) return; // intussen een ander account op dit toestel
-  if (!s.error && Array.isArray(s.data)) schakel = s.data;
-  rijen = alles;
-  instRij.zet(data?.data); neemInst();
-  geladen = true;
+  for (const [k, w] of Object.entries(d.delen)) if (DEEL[k] && DEEL[k](w) !== false) nieuw.add(k);
+  if (['groepen', 'taken', 'voorstellen'].some(k => k in d.delen)) { for (const k of ['groepen', 'taken', 'voorstellen']) if (k in d.delen) groepDelen[k] = d.delen[k]; neemGroepAgenda(groepDelen, wie); nieuw.add('groepen'); }
+  standSinds = d.sinds; standVast = d.vast; geladen = true; vergeet(); return nieuw;
 }
-// De rest (scholen, vakanties, meldingen, ...) heeft de items niet nodig: tegelijk laden.
-async function laadRest() {
-  const m = db.from('meldingen').select('id,soort,item_id,titel,tekst,status,antwoord,aangemaakt').order('aangemaakt', { ascending: false }).limit(50)
-    .then(r => { if (!r.error && Array.isArray(r.data)) meldingen = r.data; });
-  await Promise.all([laadScholen(), laadVakanties(), laadExtra(), laadNotis(), db.rpc('is_beheerder').then(r => { beheerder = r.data === true; }),
-    laadGroepAgenda().catch(() => { /* groepen zijn extra */ }), m]);
-}
-async function laad() {
-  if (BEKIJK) return laadBekijk();
-  const rest = laadRest();
-  await laadKern();
-  await rest;
-}
+const laad = () => BEKIJK ? laadBekijk() : haalStand();
 async function laadScholen() {
   const { data, error } = await db.from('scholen').select('id,naam,afkorting,gemeente,niveau,dw,status').order('naam');
   if (!error && Array.isArray(data)) scholen = data;
@@ -118,7 +114,7 @@ async function zetRij(r, w) {
   const oud = Object.fromEntries(Object.keys(w).map(k => [k, r[k]]));
   Object.assign(r, w); vergeet();
   try {
-    const { error } = await db.from('items').update({ ...w, bijgewerkt: new Date().toISOString() }).eq('soort', r.soort).eq('id', r.id);
+    const { error } = await eigenWijziging(() => db.from('items').update({ ...w, bijgewerkt: new Date().toISOString() }).eq('soort', r.soort).eq('id', r.id));
     fout(error);
   } catch (e) { Object.assign(r, oud); vergeet(); throw e; }
 }
@@ -126,7 +122,7 @@ async function wijzigRij(r, ops) {
   if (!ops.length) return;
   if (BEKIJK) return zetRij(r, { eigen: pasToe(r.eigen || {}, ops) });
   const oud = r.eigen; r.eigen = pasToe(oud || {}, ops); vergeet();
-  try { const { data, error } = await db.rpc('wijzig_item', { p_soort: r.soort, p_id: r.id, p_ops: ops }); fout(error); Object.assign(r, data); vergeet(); }
+  try { const { data, error } = await eigenWijziging(() => db.rpc('wijzig_item', { p_soort: r.soort, p_id: r.id, p_ops: ops })); fout(error); Object.assign(r, data); vergeet(); }
   catch (e) { r.eigen = oud; vergeet(); throw e; }
 }
 // velden = de volledige inhoud uit het formulier; enkel wat afwijkt van Smartschool wordt bewaard.
@@ -136,7 +132,7 @@ async function bewaarItem(soort, r, velden) {
   if (!r) {
     const nieuw = { soort, id: 'eigen-' + crypto.randomUUID(), bron: null, eigen: velden, gezien: null, verwijderd: false };
     if (BEKIJK) await beheerItem(nieuw, velden);
-    else fout((await db.from('items').insert(nieuw)).error);
+    else fout((await eigenWijziging(() => db.from('items').insert(nieuw))).error);
     rijen.push(nieuw); vergeet();
     return;
   }
@@ -158,7 +154,7 @@ async function verwijderItem(r) {
   r = actueel(r);
   if (r.bron) return zetRij(r, { verwijderd: true, gezien: r.bron });
   if (BEKIJK) await beheerItem(r, r.eigen, true);
-  else fout((await db.from('items').delete().eq('soort', r.soort).eq('id', r.id)).error);
+  else fout((await eigenWijziging(() => db.from('items').delete().eq('soort', r.soort).eq('id', r.id))).error);
   const i = rijen.indexOf(r);
   if (i >= 0) rijen.splice(i, 1);
   vergeet();

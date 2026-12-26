@@ -29,9 +29,11 @@ async function laadExtra() {
   const [a, n] = await Promise.all([
     veilig_(db.from('activiteit').select('id,soort,begon,dag,seconden,vak,titel,item_id').order('begon', { ascending: false }).limit(3000)),
     veilig_(db.from('notities').select('id,vak_id,titel,tekst,bijgewerkt').order('bijgewerkt', { ascending: false }).limit(1000))]);
-  if (a) { const w = (bewaard(WACHTRIJ) || []).filter(x => x.user_id === gebruiker?.id), weg = new Set(w.map(x => x.weg)); activiteit = [...w.filter(x => !x.weg && !a.some(y => y.id === x.id)), ...a.filter(x => !(x.soort === 'taak' && weg.has(x.item_id)))]; }
+  if (a) neemActiviteit(a);
   if (n) notities = n;
 }
+// Wat hier nog in de wachtrij staat, hoort er ook bij.
+function neemActiviteit(a) { const w = (bewaard(WACHTRIJ) || []).filter(x => x.user_id === gebruiker?.id), weg = new Set(w.map(x => x.weg)); activiteit = [...w.filter(x => !x.weg && !a.some(y => y.id === x.id)), ...a.filter(x => !(x.soort === 'taak' && weg.has(x.item_id)))]; }
 
 function tekenOnderhoud() {
   const vak = $('onderhoud'), actief = onderhoud.aan && !!gebruiker && !BEKIJK;
