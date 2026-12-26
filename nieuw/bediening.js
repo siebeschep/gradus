@@ -237,9 +237,13 @@ function maakBlad(d) {
 
 // ---------- zoeken in alles (⌘K of Ctrl+K) ----------
 function paletBron() {
-  const naar = (s, voor) => () => { scherm = s; zoek = ''; detail = false; profielPagina = null; voor?.(); teken(); naarHoogte(0); }, uit = [];
-  const zet = (groep, naam, doe_, bij = '') => uit.push({ groep, naam, bij, doe: doe_, q: zonderAccent(`${naam} ${bij}`) });
-  for (const s of Object.keys(ICONEN).filter(s => zichtbaar(s) && (!SCHERMFUNCTIE[s] || aan(SCHERMFUNCTIE[s])))) zet('Ga naar', s === 'bestanden' ? 'Vakken' : SCHERMEN[s].titel, naar(s));
+  const plaats = scherm, naar = (s, voor) => () => { scherm = s; zoek = ''; detail = false; profielPagina = null; voor?.(); teken(); naarHoogte(0); }, uit = [];
+  const zet = (groep, naam, doe_, bij = '', ook = '') => uit.push({ groep, naam, bij, doe: doe_, q: zonderAccent(`${naam} ${bij} ${ook}`) });
+  for (const n of laatsteVakken()) zet('Laatst geopend', vakKaal(n), () => openVak(n), pct(cijfers().vakken.find(v => v.naam === n).totaal, doelVak(n)));
+  // Elke plaats één keer, met de naam die er ook boven staat, en precies daarheen. Enkel wat er voor jou is.
+  const kan = s => zichtbaar(s) && (!SCHERMFUNCTIE[s] || aan(SCHERMFUNCTIE[s])), ag = b => () => { agBeeld = b; zetBewaard('gradus-agenda', { beeld: b }); paneelOpen = null; }, sm = t => () => { gr.open = null; gr.wacht = false; gr.tab = 'chat'; samenToon = metGroepen() && metSchool() ? t : 'alles'; };
+  for (const [ok, naam, s, voor, ook] of [[true, 'Vandaag', 'vandaag'], [kan('examens'), 'Examens', 'examens'], [kan('agenda'), 'Agenda', 'agenda', ag('week'), 'week dag rooster'], [kan('agenda'), 'Te doen', 'agenda', ag('lijst'), 'lijst taken toetsen'], [kan('agenda') && kanLeren(), 'Planner', 'agenda', ag('planner'), 'studieplanner leren'],
+    [kan('punten'), 'Vakken', 'punten', () => { weergave = 'overzicht'; }, 'punten'], [kan('punten') && vakBeelden().includes('rapport'), 'Rapport', 'punten', () => { weergave = 'rapport'; }], [kan('bestanden'), 'Bestanden', 'bestanden', () => { pad = []; }], [metGroepen(), 'Groepen', 'groepen', sm('groepen'), 'samen chat klas'], [metSchool(), 'Berichten', 'berichten', sm('school'), 'samen smartschool'], [kan('focus'), 'Focus', 'focus', null, 'timer'], [kan('profiel'), 'Profiel', 'profiel', () => { profielVan = plaats === 'profiel' ? profielVan : plaats; }, 'instellingen']]) if (ok) zet('Ga naar', naam, naar(s, voor), '', ook);
   if (aan('agenda')) zet('Doen', 'Taak toevoegen', () => bewerk('agenda', null, { soort: 'taak' }));
   if (aan('punten')) zet('Doen', isHoger() ? 'Vak toevoegen' : 'Punt toevoegen', () => isHoger() ? nieuwVak() : bewerk('punt', null, { vak: gekozenVak, datum: dagSleutel(new Date()) }));
   zet('Doen', 'Meldingen bekijken', () => $('bel').onclick());
@@ -263,7 +267,7 @@ function openPalet() {
   const merk = () => l.querySelectorAll('[role=option]').forEach((k, j) => { k.setAttribute('aria-selected', j === nr); if (j === nr) { k.scrollIntoView({ block: 'nearest' }); i.setAttribute('aria-activedescendant', k.id); } });
   const toon = () => {
     const w = zonderAccent(i.value).split(/\s+/).filter(Boolean), per = new Map();
-    for (const x of alles) if (w.length ? w.every(y => x.q.includes(y)) : ['Ga naar', 'Doen'].includes(x.groep)) { const g = per.get(x.groep) || []; if (g.length < (w.length ? 5 : 10)) g.push(x); per.set(x.groep, g); }
+    for (const x of alles) if (w.length ? x.groep !== 'Laatst geopend' && w.every(y => x.q.includes(y)) : ['Laatst geopend', 'Ga naar', 'Doen'].includes(x.groep)) { const g = per.get(x.groep) || []; if (g.length < (w.length ? 5 : 12)) g.push(x); per.set(x.groep, g); }
     nu = [...per.values()].flat(); nr = 0; let j = 0;
     l.replaceChildren(...(nu.length ? [...per].flatMap(([g, xs]) => [el('small', 'paletgroep', g), ...xs.map(x => { const k = el('div', 'paletrij', el('span', 'knip', x.naam), x.bij ? el('small', 'mut knip', x.bij) : null); k.id = 'palet' + j++; k.setAttribute('role', 'option'); k.onclick = () => kies(x); return k; })]) : [leeg(`Niets gevonden voor "${i.value}".`)]));
     merk();

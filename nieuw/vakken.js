@@ -46,7 +46,11 @@ function vakNaar(b) {
   if (b === 'bestanden') scherm = 'bestanden'; else { scherm = 'punten'; weergave = b; }
   teken(); naarHoogte(0);
 }
+// De drie vakken die je het laatst opende, voor bij het zoeken. Enkel op dit toestel en van wie aangemeld is; bij afmelden zijn ze weg.
+const LAATST = 'gradus-laatste-vakken', laatsteVakken = () => { const b = bewaard(LAATST); return b?.wie === gebruiker?.id && aan('punten') && !isHoger() ? b.l.filter(n => cijfers().vakken.some(v => v.naam === n)).slice(0, 3) : []; };
+const onthoudVak = naam => { if (BEKIJK || VOORBEELD || !gebruiker) return; const b = bewaard(LAATST); zetBewaard(LAATST, { wie: gebruiker.id, l: [naam, ...(b?.wie === gebruiker.id ? b.l : []).filter(n => n !== naam)].slice(0, 6) }); };
 function openVak(naam) {
+  onthoudVak(naam);
   if (smal()) lijstStand = scherm === 'punten' ? schuiver().scrollTop : 0;
   gekozenVak = naam; weergave = 'overzicht'; scherm = 'punten'; zoek = ''; detail = smal(); teken(); naarHoogte(0);
 }
