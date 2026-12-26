@@ -234,12 +234,32 @@ function vakPuntRij(p, metVak) {
     isNieuw(p) ? el('span', 'merkje nieuw_', 'Nieuw') : null, isFormatief(p) ? el('span', 'merkje vaag_', 'Telt niet mee') : null, inWoorden(p) ? null : el('b', 'score' + (laag ? ' rood_' : ''), p.score || '–'));
   return metMenu(metOpen(el('div', 'puntrij toets', k, meerKnop(() => puntActies(p), p.titel)), 'p' + p.id, open), () => puntActies(p));
 }
+// Op gsm eerst de vier laatste punten. Zo staat je doel er meteen onder.
+let puntenOpen = '';
+function puntenLijst(v, gsm) {
+  const l = opDatum(v.eigen), kort = gsm && l.length > 5 && puntenOpen !== v.naam, n = el('div', 'puntlijst', ...(kort ? l.slice(0, 4) : l).map(p => vakPuntRij(p)));
+  if (kort) n.append(knop('puntenmeer', () => { puntenOpen = v.naam; const na = puntenLijst(v, gsm); n.replaceWith(na); na.children[4]?.querySelector('button')?.focus({ preventScroll: true }); }, `Toon alle ${l.length} punten`));
+  return n;
+}
+// Gsm: je doel en wat je daarvoor nodig hebt, als één blok. t = de toets binnen zeven dagen.
+function doelBlok(v, t) {
+  const doel = doelVak(v.naam), kan = aan('doelen') && !BEKIJK, [n, toon] = nodigKaart(v); if (!kan && !n) return null;
+  const naam = el('h3', '', doel ? `Je doel: ${getal(doel)}%` : 'Je doel');
+  const b = el('section', 'doelblok', t ? knop('doeltoets', () => detailItem(t), icoonTegel('kalender'), el('span', 'groei', el('b', '', `${isExamenNu(t) ? 'Examen' : 'Toets'} ${inDagen(t.van) < 1 ? 'vandaag' : inDagen(t.van) === 1 ? 'morgen' : `over ${inDagen(t.van)} dagen`}`), el('span', 'knip', `${isExamenNu(t) ? examenTitel(t) : titelTaak(t)}, ${dagTekst(t.van)}${t.heleDag ? '' : ' ' + uur(t.van)}`))) : null,
+    kan ? el('div', 'deelkop', naam, el('span', '', `Je staat op ${pct(v.totaal, doel)}`)) : null,
+    kan ? doelBalk({ naam: v.naam, doel, nu: v.totaal, zet: w => bewaarDoel(zetDoelVak(v.naam), w), tijdens: w => { naam.textContent = `Je doel: ${w}%`; toon?.(w); } }) : null, n,
+    kan && doel ? knop('deelknop', () => bewaarDoel(zetDoelVak(v.naam), null), 'Doel wissen') : null);
+  return b;
+}
 function vakDelen(v) {
   const r = vakRecord(v.naam), doel = doelVak(v.naam), uit = [], heeft = v.totaal !== null;
-  if (heeft) { const [n, toon] = nodigKaart(v); uit.push(doelDeel(v.naam, doel, v.totaal, zetDoelVak(v.naam), w => toon?.(w)), n); }
+  const gsm = smal(), t = vakToets(v.naam), snel = !!t && new Date(t.van) - Date.now() < 7 * 864e5; // is er binnen zeven dagen een toets, dan staat je doel op gsm bovenaan
+  if (heeft && !gsm) { const [n, toon] = nodigKaart(v); uit.push(doelDeel(v.naam, doel, v.totaal, zetDoelVak(v.naam), w => toon?.(w)), n); }
+  const blok = heeft && gsm ? doelBlok(v, snel ? t : null) : null; if (snel) uit.push(blok);
   const plus = BEKIJK ? '' : knop('deelknop', () => bewerk('punt', null, { vak: v.naam, datum: dagSleutel(new Date()) }), '+ Punt');
   uit.push(vakDeel('Punten', plus, v.dw !== null && v.pw !== null && v.dw !== undefined && v.pw !== undefined ? el('div', 'dwpw', ...[['Dagelijks werk', v.dw], ['Proefwerken', v.pw]].map(([n, w]) => el('span', '', n, ' ', el('b', '', pct(w))))) : null,
-    v.eigen.length ? el('div', 'puntlijst', ...opDatum(v.eigen).map(p => vakPuntRij(p))) : el('p', 'stil_', `Nog geen punten van ${semNaam()}.`)));
+    v.eigen.length ? puntenLijst(v, gsm)  : el('p', 'stil_', `Nog geen punten van ${semNaam()}.`)));
+  if (!snel) uit.push(blok);
   const reeks = vakVerloop(v);
   if (aan('grafieken') && reeks.length > 1) uit.push(vakDeel('Verloop', knop('deelknop', () => { lijnVak = v.naam; vakNaar('grafiek'); }, 'Vergelijk'), lijnGrafiek([{ naam: v.naam, kleur: kleurVan(v.naam), punten: reeks }], v.naam, doel, true)));
   if (r) {
