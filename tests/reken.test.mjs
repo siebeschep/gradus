@@ -9,8 +9,8 @@ test('12: enkel volledige woorden zijn een proefwerk', () => {
   for (const x of ['PW', 'pw', 'P.W.', 'EX', 'Ex. 1', 'Proefwerk', 'Proefwerken kerst', 'Examen', 'examens juni']) assert.ok(R.isProefwerk(x), x);
   for (const x of ['DW', 'Extra oefening', 'Experiment', 'Exposé', 'Excursie', 'Examenvoorbereiding', 'Proefwerkje', 'PWA-opdracht', '']) assert.ok(!R.isProefwerk(x), x);
 });
-// De semester- en schooljaarregels staan in nieuw/vakantie.js en gebruiken wat de app geladen heeft.
-const regels = (semesters, inst = { school: 's', niveau: 'secundair' }) => { const c = vm.createContext({ perTik: (_, f) => f(), dag0: d => d }); vm.runInContext(readFileSync('nieuw/vakantie.js', 'utf8') + '\nvar inst;', c); c.semesters = semesters; c.inst = inst; return c; };
+// De semester- en schooljaarregels staan in semester.js en gebruiken wat de app geladen heeft.
+const regels = (semesters, inst = { school: 's', niveau: 'secundair' }) => { const c = vm.createContext({ perTik: (_, f) => f(), dag0: d => d }); vm.runInContext(readFileSync('semester.js', 'utf8') + readFileSync('nieuw/vakantie.js', 'utf8') + '\nvar inst;', c); c.semesters = semesters; c.inst = inst; return c; };
 const dit = [{ start1: '2026-09-01', start2: '2027-01-04', bereik: 'school', doel: 's' }];
 test('11: welke punten van dit schooljaar zijn', () => {
   const c = regels(dit), l = ['2026-06-20', '2026-08-31', '2026-09-01', '2027-06-20', ''].map(datum => ({ datum })), van = d => c.vanSchooljaar(l, d).map(x => x.datum).join();

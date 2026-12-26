@@ -3,6 +3,7 @@
 // "STEMwetenschappen+" en "STEM-wetenschappen + (2)" zijn hetzelfde vak: spaties, streepjes en (2) tellen niet mee.
 const vakAchter = t => String(t || '').match(/\s*\(\d+\)\s*$/)?.[0] || '';
 const vakSleutel = t => { const s = String(t || ''), k = s.slice(0, s.length - vakAchter(s).length).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9+]/g, ''); return k || s.trim().toLowerCase(); };
+const vakKaal = n => String(n || '').slice(0, String(n || '').length - vakAchter(n).length).trim().replace(/^[{|[\s]+(?=\S)|[}|\]\s]+$/g, '').replace(/\s*\+\s*en\s+/i, ' en '); // "Chemie + en labo (3)" wordt "Chemie en labo"
 // Deze leerling > school > niveau > iedereen.
 function vakRegel(regels, naam, wie) {
   if (!regels.length || !naam) return null;

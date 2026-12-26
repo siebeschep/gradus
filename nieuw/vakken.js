@@ -137,7 +137,7 @@ function vakkenOverzicht() {
 // Bovenaan Punten op gsm: je gemiddelde als lijn, en één knop om punten te proberen.
 function puntenBoven(c) {
   if (c.totaal === null) return null; const reeks = aan('grafieken') ? totaalVerloop(c.punten) : [], uit = [];
-  if (reeks.length > 1) { const k = knop('grafiekknop', () => vakNaar('grafiek'), lijnGrafiek([{ naam: 'Gemiddelde', kleur: 'var(--tekst)', punten: reeks }], 'Gemiddelde', doelVan('totaal'), true)); k.setAttribute('aria-label', `Grafiek groot bekijken. Je gemiddelde ging van ${pct(reeks[0].totaal)} naar ${pct(reeks.at(-1).totaal)}`); uit.push(k); }
+  if (reeks.length > 1) { const k = knop('', () => vakNaar('grafiek')); k.setAttribute('aria-label', 'Grafiek groot bekijken'); uit.push(el('div', 'grafiekknop', lijnGrafiek([{ naam: 'Gemiddelde', kleur: 'var(--tekst)', punten: reeks }], 'Gemiddelde', doelVan('totaal'), true), k)); }
   if (aan('halen')) uit.push(knop('knop watalsknop', () => vakNaar('watals'), ikoon(VAKBEELD.watals[1]), 'Wat als ik een punt haal?'));
   return uit.length ? el('div', 'puntenboven', ...uit) : null;
 }

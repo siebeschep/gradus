@@ -155,14 +155,17 @@ const VDELEN = {
   examens: () => examenDeel(),
   nieuwepunten: () => {
     if (!aan('punten') || isHoger()) return null;
-    const l = nieuwePunten(); if (!l.length) return null;
-    return deel(l.length === 1 ? 'Nieuw punt' : 'Nieuwe punten', l.length > 4 ? `${l.length} nieuw` : '', ...l.slice(0, 4).map(p => puntRij(p, true)));
+    // Gsm: een vlak in de kleur van het vak. Laptop: bij Laatste punten, of hier als dat deel uit staat.
+    if (smal()) { const l = versePunten(); return l.length ? el('section', 'deel npdeel', puntVlak(l[0]), l.length > 1 ? knop('npmeer', () => { tabOrde = { k: 'datum', om: -1 }; vakNaar('tabel'); }, el('span', 'nptegels', ...[...new Set(l.slice(1).map(p => p.vak))].slice(0, 3).map(v => vakTegel(v))), el('b', 'groei', l.length === 2 ? 'Nog een nieuw punt' : `Nog ${l.length - 1} nieuwe punten`), teken_('pijl')) : null) : null; }
+    const l = vandaagWeg().has('punten') ? nieuwePunten() : []; return l.length ? deel(l.length === 1 ? 'Nieuw punt' : 'Nieuwe punten', l.length > 4 ? `${l.length} nieuw` : '', ...l.slice(0, 4).map(p => puntRij(p, true))) : null;
   },
   punten: () => {
     if (!aan('punten')) return null;
     if (isHoger()) { const her = hVakken().filter(v => hogerVak(v).status === 'tweedezit'); return her.length ? deel('2e zit', '', ...her.map(v => rij_(vakTegel(v.naam), v.naam, `${getal(Number(v.sp) || 0)} studiepunten`, el('b', 'score', punt20(hogerVak(v).punt)), () => bewerk('hvak', v)))) : mijnVakken().length ? null : deel('Je vakken', '', el('p', 'stil_', 'Voeg je vakken toe om je gemiddelde te volgen.'), knop('knop stil', nieuwVak, '+ Vak')); }
-    const over = !(inst.vandaag?.uit || []).includes('nieuwepunten') && nieuwePunten().length ? null : opDatum(cijfers().punten).slice(0, 3);
-    return over?.length ? deel('Laatste punten', deelKnop('Alles', () => gaNaar('punten')), ...over.map(p => puntRij(p))) : null;
+    // Wat pas binnenkwam staat eerst, met wat het deed. Wat al in het vlak bovenaan staat (gsm), komt hier niet nog eens.
+    const metEffect = !vandaagWeg().has('nieuwepunten'), vlak = new Set(smal() && metEffect ? versePunten().map(p => p.id) : []), nieuw = metEffect ? nieuwePunten().filter(p => !vlak.has(p.id)) : [], er = new Set(nieuw.map(p => p.id));
+    const over = [...nieuw, ...opDatum(cijfers().punten).filter(p => !er.has(p.id) && !vlak.has(p.id))].slice(0, Math.min(4, Math.max(3, nieuw.length)));
+    return over.length ? deel('Laatste punten', deelKnop('Alles', () => gaNaar('punten')), ...over.map(p => puntRij(p, er.has(p.id)))) : null;
   },
   berichten: () => { const l = ongelezenBerichten().sort((a, b) => (b.datum || '').localeCompare(a.datum || '')); return l.length ? deel('Nieuwe berichten', l.length > 3 ? `${l.length} nieuw` : '', ...l.slice(0, 3).map(b => rij_(rondje(b.van), b.van || 'Smartschool', b.onderwerp || '(geen onderwerp)', el('small', '', kort(b.datum)), () => openBericht(b.id)))) : null; },
   // Eigen datums en de volgende vrije dagen samen. Toetsen staan al bij je taken.
@@ -190,8 +193,17 @@ function vrijRij() {
   return p ? rij_(icoonTegel('zon'), p.naam, p.van === p.tot ? hoofd(volDatum(p.van + 'T12:00')) : `${dagKort(p.van)} tot en met ${dagKort(p.tot)}`, el('b', 'dagen', dagenTekst(inDagen(p.van + 'T12:00'))), p.item ? () => detailItem(p.item) : null) : null;
 }
 const rondje = van => { const r = el('span', 'vt rond_ om'); r.dataset.l = (van || '?').trim()[0]?.toUpperCase() || '?'; r.setAttribute('aria-hidden', 'true'); r.style.setProperty('--vk', RESTKLEUR[[...(van || '?')].reduce((a, c) => a + c.charCodeAt(0), 0) % RESTKLEUR.length]); r.style.setProperty('--op', '#FFFFFF'); return r; };
+// Wat deed dit punt met je gemiddelde? Zelfde berekening als overal (punteffect.js), telkens in het semester van het punt.
+const effectVan = p => puntEffect(jaarPunten(), [p], inst.aandeel, doelVak(p.vak || 'Zonder vak'));
+const effectNode = (e, p, klas) => { const z = effectZin(e, kortVak(p.vak)), i = e.soort === 'anders' ? z.lastIndexOf(e.naar) : -1; return i < 0 ? el('span', klas, z) : el('span', klas, z.slice(0, i), el('b', '', e.naar)); };
+// In het vlak bovenaan op gsm: wat vandaag of gisteren binnenkwam en je nog niet opende.
+const versePunten = () => nieuwePunten().filter(p => dag0(new Date()) - dag0(p.toegevoegd) <= 25 * 36e5);
+function puntVlak(p) {
+  const e = effectVan(p), k = vakKleur(knop('npvlak', () => detailPunt(p), vakTegel(p.vak, false), el('span', 'groei', el('span', '', 'Nieuw punt'), el('b', '', hoofd(p.titel || 'Toets'))), el('b', 'npscore', p.score), e ? effectNode(e, p, 'npzin') : null), p.vak);
+  k.dataset.flip = 'k' + p.id; return metOpen(metMenu(k, () => puntActies(p)), 'p' + p.id, () => detailPunt(p));
+}
 function puntRij(p, nieuw_) {
-  const v = nieuw_ && cijfers().vakken.find(x => x.eigen.some(y => y.id === p.id)), r = rij_(vakTegel(p.vak), p.titel || 'Toets', [vakKaal(p.vak), v?.totaal !== null && v ? `je staat nu op ${pct(v.totaal, doelVak(v.naam))}` : kort(p.datum)].filter(Boolean).join(', '), inWoorden(p) ? null : el('b', 'score', p.score || '–'), () => detailPunt(p)); if (inWoorden(p)) r.querySelector('.groei').append(el('span', 'puntwoord', p.score));
+  const e = nieuw_ && effectVan(p), r = rij_(vakTegel(p.vak), p.titel || 'Toets', [vakKaal(p.vak), kort(p.datum)].filter(Boolean).join(', '), inWoorden(p) ? null : el('b', 'score', p.score || '–'), () => detailPunt(p)); if (inWoorden(p)) r.querySelector('.groei').append(el('span', 'puntwoord', p.score)); if (e) r.querySelector('.groei').append(effectNode(e, p, 'npregel'));
   r.dataset.flip = 'k' + p.id; return metOpen(metMenu(r, () => puntActies(p)), 'p' + p.id, () => detailPunt(p));
 }
 
@@ -202,6 +214,7 @@ const vandaagWeg = () => new Set([...(inst.vandaag?.uit || []), ...(inst.vandaag
 function vandaagVolgorde() {
   const eigen = (inst.vandaag?.volgorde || []).filter(k => VDELEN[k]), uit = [...eigen];
   const x = eigen.length ? null : examenStand(); if (x?.volg && inDagen(x.alles[0].van) <= 3) return ['les', 'examens', ...VSTANDAARD.filter(k => k !== 'les' && k !== 'examens')]; // tijdens de examens komen ze naar voren
+  if (!eigen.length && smal()) return ['nieuwepunten', ...VSTANDAARD.filter(k => k !== 'nieuwepunten')];
   VSTANDAARD.forEach((k, i) => { if (!uit.includes(k)) uit.splice(eigen.length ? Math.min(i, uit.length) : uit.length, 0, k); });
   return uit;
 }

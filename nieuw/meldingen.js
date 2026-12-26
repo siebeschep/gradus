@@ -1,7 +1,7 @@
 // Meldingen: het belletje, de lijst, pushberichten op dit toestel en de voorkeuren.
 var notis = [];
 const MELD_STANDAARD = { examen: true, examenUur: '18:00', tas: true, tasUur: '19:00', taken: true, nieuw: true, studie: true, week: true, uur: '16:00', dagen: 1, studieUur: '19:00', weekDag: 7, weekUur: '17:00' };
-const meldKeuze = () => ({ ...MELD_STANDAARD, ...inst.meld });
+const meldKeuze = () => ({ ...MELD_STANDAARD, berichten: inst.meld?.nieuw ?? true, puntTekst: 'effect', ...inst.meld }); // punten en berichten waren eerst één keuze: 'nieuw'
 
 async function laadNotis() {
   const r = await db.from('notificaties').select('id,titel,tekst,scherm,aangemaakt,gelezen').not('soort', 'in', '(admin,chat)').order('aangemaakt', { ascending: false }).limit(50);
