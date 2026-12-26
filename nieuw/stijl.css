@@ -913,3 +913,7 @@ dialog.bevestig{width:min(400px,calc(100vw - 32px));max-width:none;padding:26px 
 /* ---------- 6: de server antwoordt niet ---------- */
 .laadzin{margin:0 0 16px;font-size:17px;font-weight:700;color:var(--tekst);animation:laadzin .35s ease-out}@keyframes laadzin{from{opacity:0;transform:translateY(6px)}}
 .laadfout{display:grid;justify-items:center;gap:6px;padding:56px 20px;text-align:center}.laadfout .ikoon{width:52px;height:52px;margin-bottom:8px;color:var(--zachttekst)}.laadfout h3{margin:0;font-size:24px;letter-spacing:-.02em}.laadfout p{margin:0 0 16px;color:var(--zachttekst);font-size:17px}.laadfout .knop{min-height:52px;padding:0 26px;border-radius:18px;font-size:17px}
+
+/* ---------- 13: wachtwoord, met Toon en Verberg ---------- */
+.wwvak{position:relative;display:block}.wwform .wwvak{max-width:420px;margin-top:4px}.wwform label .wwvak input{max-width:none;margin-top:0;min-height:52px}.wwvak input,#aanmelden .pveld .wwvak input{width:100%;padding-right:calc(5.1rem + 14px)}.wwtoon{position:absolute;right:6px;top:50%;min-width:44px;height:44px;margin-top:-22px;padding:0 13px;border-radius:14px;background:none;color:var(--tekst);font-weight:800;font-size:15px}.wwtoon:active{background:var(--vlak2)}@media (hover:hover){.wwtoon:hover{background:var(--vlak2)}}
+.wwform .wwmeter{max-width:420px}

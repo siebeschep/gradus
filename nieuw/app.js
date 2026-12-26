@@ -480,25 +480,29 @@ function naarWachtwoord() {
   k.scrollIntoView({ behavior: zacht_(), block: 'center' });
   k.querySelector('input[name=nieuw]').focus({ preventScroll: true });
 }
+// Eén veld, met een knop om te zien wat je typt. Bij het versturen gaat het weer dicht: zo bewaart een wachtwoordmanager het juist.
+function wwZet(v, open) { const i = v.querySelector('input'), k = v.querySelector('.wwtoon'); if ((i.type === 'text') === open) return; const [a, b] = [i.selectionStart, i.selectionEnd], bezig_ = document.activeElement === i; i.type = open ? 'text' : 'password'; k.textContent = open ? 'Verberg' : 'Toon'; k.setAttribute('aria-label', k.textContent + ' je wachtwoord'); if (bezig_) try { i.setSelectionRange(a, b); } catch (_) {} }
+const wwDicht = n => n.querySelectorAll('.wwvak').forEach(v => wwZet(v, false));
+document.addEventListener('pointerdown', e => { if (e.target.closest?.('.wwtoon')) e.preventDefault(); }, true); // de aandacht blijft in het veld, dus het toetsenbord blijft staan
+document.addEventListener('mousedown', e => { if (e.target.closest?.('.wwtoon')) e.preventDefault(); }, true);
+document.addEventListener('click', e => { const k = e.target.closest?.('.wwtoon'); if (!k) return; e.preventDefault(); wwZet(k.parentElement, k.textContent === 'Toon'); });
+document.addEventListener('submit', e => wwDicht(e.target), true);
 function wachtwoordFormulier() {
-  const veld = (naam, tekst) => { const i = el('input'); Object.assign(i, { type: 'password', name: naam, autocomplete: 'new-password', minLength: 8, required: true, ariaLabel: tekst }); return i; };
-  const een = veld('nieuw', 'Nieuw wachtwoord'), twee = veld('herhaal', 'Herhaal het wachtwoord'), status = el('p', 'mut');
+  const een = el('input'), status = el('p', 'mut'); Object.assign(een, { type: 'password', name: 'nieuw', autocomplete: 'new-password', autocapitalize: 'off', spellcheck: false, minLength: 8, required: true, ariaLabel: 'Nieuw wachtwoord, minstens 8 tekens' });
   const mail = el('input'); Object.assign(mail, { type: 'email', autocomplete: 'username', value: gebruiker?.email || '', hidden: true });
   const meter = el('div', 'wwmeter', el('span', '', el('i')), el('small')); meter.hidden = true;
   een.addEventListener('input', () => wwSterkte(een.value, meter));
-  const form = el('form', 'wwform', mail, el('label', '', 'Nieuw wachtwoord (minstens 8 tekens)', een), meter, el('label', '', 'Herhaal het wachtwoord', twee), el('button', 'knop', 'Wachtwoord instellen'), status);
-  const gelijk = () => { twee.setCustomValidity(twee.value && een.value !== twee.value ? 'De twee wachtwoorden zijn niet gelijk.' : ''); if (twee.validity.valid) toonVeldFout(twee, ''); };
-  een.addEventListener('input', gelijk); twee.addEventListener('input', gelijk);
+  const toonKnop = knop('wwtoon', () => {}, 'Toon'); toonKnop.setAttribute('aria-label', 'Toon je wachtwoord');
+  const form = el('form', 'wwform', mail, el('label', '', 'Nieuw wachtwoord (minstens 8 tekens)', el('span', 'wwvak', een, toonKnop)), meter, el('button', 'knop', heeftWachtwoord() ? 'Bewaar' : 'Wachtwoord instellen'), status);
   form.onsubmit = e => { e.preventDefault(); return metSlot(form.querySelector('.knop'), () => bewaarWw(e)); };
   const bewaarWw = async e => {
-    if (een.value !== twee.value) { status.textContent = 'De twee wachtwoorden zijn niet gelijk.'; return; }
     status.textContent = 'Bewaren…';
     let { error } = await db.auth.updateUser({ password: een.value, data: { wachtwoord: true } });
     // "Zelfde als het vorige" betekent dat er al een was: dat enkel nog onthouden.
     if (error && /different from the old/i.test(error.message)) ({ error } = await db.auth.updateUser({ data: { wachtwoord: true } }));
     if (error) { status.textContent = vertaal(error.message); return; }
-    form.reset();
-    toast('Wachtwoord ingesteld. Meld je nu op je gsm aan.');
+    form.reset(); wwDicht(form); meter.hidden = true;
+    toast('Je wachtwoord is bewaard.');
   };
   return form;
 }
@@ -590,7 +594,7 @@ function tekenInhoud() {
   const flipOud = getekend === plaats ? new Map([...$('scherm').querySelectorAll('[data-flip]')].map(n => [n.dataset.flip, n.getBoundingClientRect()])) : null;
   const functie = plaats === 'groepen' ? null : SCHERMFUNCTIE[scherm];
   zetKinderen($('scherm'), (functie && !aan(functie) ? [binnenkort(functie)] : SCHERMEN[scherm].teken()).filter(Boolean));
-  if (getypt && [...getypt.querySelectorAll('input[type=password]')].some(i => i.value)) $('wachtwoordkaart').replaceWith(getypt);
+  if (getypt && getypt.querySelector('input[name=nieuw]')?.value) $('wachtwoordkaart').replaceWith(getypt);
   $('scherm').querySelectorAll('.lijst,.blijfstaan').forEach((l, i) => { l.scrollTop = stand[i] || 0; });
   if (taakStand && $('scherm').querySelector('.takenlijst')) $('scherm').querySelector('.takenlijst').scrollTop = taakStand;
   if (links !== null) requestAnimationFrame(() => { const k = $('scherm').querySelector('.rooster-kader'); if (k) k.scrollLeft = links; });
@@ -829,12 +833,11 @@ const meldAan = async e => {
   if (loginStap === 1 || loginStap === 2 && demoMail()) { if (demoMail() && !DEMO) $('code').value = ''; return stuurCode(); }
   if (loginStap === 4) {
     if ($('nieuwww').value.length < 8) { $('loginstatus').textContent = 'Kies minstens 8 tekens.'; return; }
-    if ($('nieuwww').value !== $('herhaalww').value) { $('loginstatus').textContent = 'De twee wachtwoorden zijn niet gelijk.'; return; }
     $('loginstatus').textContent = 'Bewaren…'; const nieuw_ = nieuwWw; nieuwWw = false;
     let { error } = await db.auth.updateUser({ password: $('nieuwww').value, data: { wachtwoord: true } });
     if (error && /different from the old/i.test(error.message)) ({ error } = await db.auth.updateUser({ data: { wachtwoord: true } }));
     $('loginstatus').textContent = error ? vertaal(error.message) : ''; if (error) nieuwWw = nieuw_;
-    if (!error) setTimeout(() => { $('nieuwww').value = $('herhaalww').value = ''; $('wwmeter').hidden = true; }, 400); // pas als het scherm weg is
+    if (!error) setTimeout(() => { $('nieuwww').value = ''; $('wwmeter').hidden = true; }, 400); // pas als het scherm weg is
     return;
   }
   if (loginStap === 3) {
