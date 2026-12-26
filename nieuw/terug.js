@@ -86,7 +86,7 @@ function wisStapel() { try { sessionStorage.removeItem(TERUG); } catch (_) {} if
 function zetPlek(s) {
   ({ scherm, weergave, agBeeld, week, dagNr, maandNr, paneelOpen, gekozenVak, detail, gekozenBericht, gekozenMap, profielPagina, lijstStand } = s); pad = [...s.pad]; zoek = ''; lesOpen = null; schuif = 0;
   if (laatAf && 'instelVak' in s) { instelVak = s.instelVak; profielVan = s.profielVan; }
-  gr.wacht = s.wacht; const g = s.open && s.open !== gr.open && gr.lijst.find(x => x.id === s.open);
+  samenBinnen = true; gr.wacht = s.wacht; const g = s.open && s.open !== gr.open && gr.lijst.find(x => x.id === s.open);
   if (g) { gr.open = gr.laatst = s.open; gr.berichten = gr.bewaard?.[s.open] || []; bstUit(s.open); gr.vak = null; gr.vanaf = nieuwIn(g) ? gelezenTot(s.open) : 0; grPlan.klaar = false; } else gr.open = s.open;
   gr.tab = s.tab || 'chat';
 }

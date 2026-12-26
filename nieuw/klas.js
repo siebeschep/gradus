@@ -34,11 +34,14 @@ function openKlasWacht() { if (smal() && !gr.open) lijstStand = schuiver().scrol
 
 // ---------- in de lijst van Samen ----------
 function klasKaart() {
-  const s = klasStand(); if (s?.s !== 'kaart') return null; const w = s.wissel, sub = el('p', '', `${klasNaam()}. ${w ? `Je verlaat dan ${w.naam}.` : 'Iemand uit je klas laat je toe.'}`), id = klasId();
-  if (!w && gr.klasTel?.id !== id) klasTel(inst.school, inst.klas).then(n => { gr.klasTel = { id, n }; if (n === 0 && sub.isConnected) { sub.textContent = `${klasNaam()}. Je bent de eerste van je klas.`; ja.textContent = 'Start de groep'; } });
-  const eerste = !w && gr.klasTel?.id === id && gr.klasTel.n === 0; if (eerste) sub.textContent = `${klasNaam()}. Je bent de eerste van je klas.`;
-  const ja = knop('', () => metSlot(ja, () => doe(() => klasVraag(!!w))), eerste ? 'Start de groep' : w ? 'Wissel' : 'Vraag toegang');
-  return el('section', 'kaartk', el('div', 'rijk', klasTegel(HOED), el('div', '', el('b', '', w ? 'Wissel van klasgroep' : 'Ga bij je klas'), sub)), el('div', 'kduo', ja, knop('', klasNiet, 'Nu niet')));
+  const s = klasStand(); if (s?.s !== 'kaart') return null; const w = s.wissel, id = klasId(), n = gr.klasTel?.id === id ? gr.klasTel.n : null;
+  const zin = n => w ? `Je verlaat dan ${w.naam}` : n === 0 ? 'Je bent de eerste van je klas' : n ? `${telTekst(n, 'klasgenoot zit', 'klasgenoten zitten')} er al` : 'Iemand uit je klas laat je toe', sub = el('span', 'knip', zin(n));
+  if (!w && gr.klasTel?.id !== id) klasTel(inst.school, inst.klas).then(n => { gr.klasTel = { id, n }; if (sub.isConnected) sub.textContent = zin(n); });
+  return knop('klasrij', () => klasVenster(w), klasTegel(HOED), el('span', 'groei', el('b', '', w ? 'Wissel van klasgroep' : 'Ga bij je klas'), sub), ikoon(TEKEN.pijl));
+}
+function klasVenster(w) {
+  const eerste = !w && gr.klasTel?.id === klasId() && gr.klasTel.n === 0;
+  vormVenster({ klein: true, kleur: '#FFC629', titel: w ? 'Wissel van klasgroep' : 'Ga bij je klas', sub: klasNaam(), inhoud: [el('p', 'klasuit', w ? `Je verlaat dan ${w.naam}. Iemand uit je nieuwe klas laat je toe.` : eerste ? 'Je bent de eerste van je klas. Klasgenoten kunnen er later bij.' : 'Je klas krijgt een melding. Zodra iemand je toelaat, chat je mee.'), knop('deelknop', () => { nfDicht(); klasNiet(); }, 'Niet meer tonen')], sluitTekst: 'Nu niet', bewaar: eerste ? 'Start de groep' : w ? 'Wissel' : 'Vraag toegang', opslaan: () => doe(async () => { await klasVraag(!!w); nfDicht(); }) });
 }
 function klasRij(o) {
   const s = klasStand(); if (!s || s.s === 'kaart') return null; const nee = s.s === 'nee';

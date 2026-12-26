@@ -113,24 +113,32 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && ge
 
 // ---------- kiezen wat open staat ----------
 const bstUit = id => { const l = gr.bstBewaard?.[id]; gr.bst = l || []; gr.bstG = l ? id : null; };
+// Laptop: kom je in Samen, dan staat het nieuwste ongelezen gesprek of bericht open. Koos je zelf iets, dan blijft dat open.
+function samenBinnen_() {
+  if (samenBinnen || smal() || metGroepen() && !gr.geladen && !gr.fout) return; samenBinnen = true;
+  const x = samenOrde(metGroepen() && gr.geladen ? gr.lijst : [], schoolLijst()).filter(x => x.vers)[0]; if (!x) return; gr.wacht = false;
+  if (x.b) { gekozenBericht = x.b.id; gr.open = null; scherm = 'berichten'; return; }
+  scherm = 'groepen'; if (gr.open !== x.g.id) { gr.open = gr.laatst = x.g.id; gr.berichten = gr.bewaard?.[x.g.id] || []; bstUit(x.g.id); gr.vak = null; gr.vanaf = nieuwIn(x.g) ? gelezenTot(x.g.id) : 0; grPlan.klaar = false; }
+}
 function samenOpen() {
+  samenBinnen_();
   if (scherm === 'berichten' && (detail || !smal() && !gr.open)) { const b = schoolLijst().find(x => x.id === gekozenBericht) || (smal() ? null : schoolLijst()[0]); if (b) { gekozenBericht = b.id; return { b }; } }
   if (metGroepen() && gr.geladen) {
     const w = klasStand(), dicht = w && w.s !== 'kaart'; if (!dicht) gr.wacht = false; if (gr.wacht || dicht && !smal() && !gr.lijst.length) return { w };
     const g = gr.lijst.find(x => x.id === gr.open); if (g) return { g };
     if (!smal() && gr.lijst.length) { const k = gr.lijst.find(x => x.id === gr.laatst) || groepenOpTijd()[0]; gr.open = gr.laatst = k.id; gr.berichten = gr.bewaard?.[k.id] || []; bstUit(k.id); gr.vanaf = nieuwIn(k) ? gelezenTot(k.id) : 0; return { g: k }; }
   }
-  const b = !smal() && schoolLijst()[0]; if (b) { gekozenBericht = b.id; return { b }; }
+  const b = !smal() && !(metGroepen() && !gr.geladen && !gr.fout) && schoolLijst()[0]; if (b) { gekozenBericht = b.id; return { b }; }
   return null;
 }
 function openGroep(id) {
   if (smal() && !gr.open) lijstStand = schuiver().scrollTop;
-  const g = gr.lijst.find(x => x.id === id); if (!g) return;
+  const g = gr.lijst.find(x => x.id === id); if (!g) return; samenBinnen = true;
   const zelfde = gr.open === id && scherm === 'groepen' && !gr.wacht; gr.wacht = false; scherm = 'groepen'; detail = false; gr.tab = 'chat';
   if (!zelfde) { gr.open = gr.laatst = id; gr.berichten = gr.bewaard?.[id] || []; bstUit(id); gr.vak = null; gr.vanaf = nieuwIn(g) ? gelezenTot(id) : 0; grPlan.klaar = false; }
   teken(); if (smal()) naarHoogte(0); else gr.vak?.tekst.focus({ preventScroll: true });
 }
-function openBericht(id) { if (smal()) lijstStand = schuiver().scrollTop; gr.open = null; gr.wacht = false; gekozenBericht = id; scherm = 'berichten'; detail = true; teken(); if (smal()) naarHoogte(0); }
+function openBericht(id) { samenBinnen = true; if (smal()) lijstStand = schuiver().scrollTop; gr.open = null; gr.wacht = false; gekozenBericht = id; scherm = 'berichten'; detail = true; teken(); if (smal()) naarHoogte(0); }
 function samenTerug() { gr.open = null; gr.wacht = false; gr.tab = 'chat'; detail = false; if (metGroepen()) scherm = 'groepen'; teken(); naarHoogte(lijstStand); }
 
 // ---------- kop en zijbalk ----------
@@ -145,43 +153,56 @@ function samenKop() {
   if (smal() && o?.w) return { titel: o.w.v.klas, eenregel: true, sub: o.w.s === 'nee' ? 'Niet toegelaten' : 'Wacht op een klasgenoot', terug: samenTerug };
   if (smal() && o?.b) return { titel: o.b.onderwerp || '(geen onderwerp)', leeskop: true, terug: samenTerug };
   const beide = metGroepen() && metSchool(), vr = nieuweVragen();
-  return { titel: 'Samen', sub: n ? [n - vr && telTekst(n - vr, 'nieuw bericht', 'nieuwe berichten'), vr && (smal() ? telTekst(vr, 'vraag', 'vragen') : telTekst(vr, 'klasgenoot wil erbij', 'klasgenoten willen erbij'))].filter(Boolean).join(', ') : 'Alles gelezen', onder: smal() && beide ? samenSeg([['alles', 'Alles'], ['groepen', 'Groepen'], ['school', 'Smartschool']], samenToon === 'nieuw' ? 'alles' : samenToon, k => { samenToon = k; teken(); }) : null };
+  return { titel: 'Samen', knoppen: [samenNieuw()], sub: n ? [n - vr && `${n - vr} ongelezen`, vr && (smal() ? telTekst(vr, 'vraag', 'vragen') : telTekst(vr, 'klasgenoot wil erbij', 'klasgenoten willen erbij'))].filter(Boolean).join(', ') : 'Alles gelezen', onder: smal() && beide ? samenSeg([['alles', 'Alles'], ['groepen', 'Groepen'], ['school', 'Smartschool']], samenToon === 'nieuw' ? 'alles' : samenToon, k => { samenToon = k; teken(); }) : null };
 }
 function samenZij() {
   const uit = [], kies = (k, t, d) => { const b = knop('zijkeus', () => { samenToon = k; teken(); }, ikoon(d), t); if (samenToon === k) b.setAttribute('aria-current', 'true'); return b; };
   const G = metGroepen(), S = metSchool();
   if (G || S) uit.push(['Bekijken', kies('alles', 'Alles', 'M4 5h16v11H11l-4 4v-4H4z'), kies('nieuw', 'Ongelezen', 'M12 8a4 4 0 100 8 4 4 0 000-8'), ...(G && S ? [kies('groepen', 'Groepen', 'M9 11a3.500 3.500 0 100-7 3.500 3.500 0 000 7M3 20a6 6 0 0112 0M16 4.500a3.500 3.500 0 010 6.500M17.500 14.500A6 6 0 0121 20'), kies('school', 'Smartschool', 'M3 6h18v13H3zM3.500 7l8.500 6 8.500-6')] : [])]);
-  if (!BEKIJK) uit.push(['Doen', ...[G && ['Nieuwe groep', nieuweGroep, 'M12 5v14M5 12h14'], G && ['Ik heb een code', toetreden, 'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 017 0v3'], S && ['Eigen bericht', eigenBericht, 'M4 20l1-4L16.500 4.500l3 3L8 19z']].filter(Boolean).map(([t, f, d]) => knop('zijkeus', f, ikoon(d), t))]);
   return uit;
+}
+// Nieuwe groep, een code of een eigen bericht: alles achter één plus in de kop.
+function samenNieuw() {
+  if (BEKIJK) return null; const l = [metGroepen() && ['Nieuwe groep', () => nieuweGroep(), 'M9 11a3.500 3.500 0 100-7 3.500 3.500 0 000 7M3 20a6 6 0 0112 0M16 4.500a3.500 3.500 0 010 6.500M17.500 14.500A6 6 0 0121 20', '#FF9E8A'], metGroepen() && ['Ik heb een code', () => toetreden(), 'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 017 0v3', '#FFC629'], metSchool() && ['Eigen bericht', eigenBericht, 'M4 20l1-4L16.500 4.500l3 3L8 19z', '#8FD3FF']].filter(Boolean); if (!l.length) return null;
+  const k = knop('rondknop samenplus', () => {
+    if (!smal()) { if (pop?.van === k) return sluitPop(); openMenu(k.getBoundingClientRect(), l.map(([t, f]) => [t, f]), k); pop.n.classList.add('plusmenu'); [...pop.n.querySelectorAll('[role=menuitem]')].forEach((b, i) => { const x = el('span', 'plusicoon', ikoon(l[i][2])); x.style.setProperty('--pk', l[i][3]); x.style.setProperty('--pt', '#16181D'); b.prepend(x); }); return plaatsBij(pop.n, k.getBoundingClientRect(), true); }
+    vormVenster({ klein: true, kleur: '#FF9E8A', titel: 'Nieuw', sub: 'Bij Samen', inhoud: [el('div', 'snkeuzes', ...l.map(([t, f, d, kl]) => { const x = icoonTegel(d); x.style.background = kl; x.style.color = '#16181D'; return knop('snkeus', () => { nfDicht(); f(); }, x, el('b', '', t)); }))], sluitTekst: 'Sluiten' });
+  }, ikoon('M12 5v14M5 12h14')); k.setAttribute('aria-label', 'Nieuw'); k.dataset.tip = 'Nieuw'; k.setAttribute('aria-haspopup', smal() ? 'dialog' : 'menu'); return k;
 }
 const eigenBericht = () => bewerk('bericht', null, { van: 'Ik', datum: new Date().toISOString() });
 
 // ---------- de lijst links ----------
 const telBol = (n, stil) => n ? el('i', 'telbol' + (stil ? ' stil_' : ''), n > 99 ? '99+' : String(n)) : null;
-function gesprekRij(rond, naam, sub, tijd, n, open, gekozen, stil, klip) {
-  const k = knop('gesprek' + (n && !stil ? ' nieuw_' : ''), open, rond, el('span', 'groei', el('b', '', naam), klip ? el('span', 'knip metklip', ikoon(KLIP), sub) : el('span', 'knip', sub)), el('span', 'gesprekrechts', el('small', '', tijd), n ? telBol(n, stil) : stil ? ikoon('M6 16V11a6 6 0 019-5.200M18 11v5l1.500 2h-13M10 20a2 2 0 004 0M4 4l16 16') : null));
+function gesprekRij(rond, naam, sub, tijd, n, open, gekozen, stil, klip, merk) {
+  const k = knop('gesprek' + (n && !stil ? ' nieuw_' : ''), open, rond, el('span', 'groei', merk ? el('span', 'gnaam', el('b', '', naam), el('i', 'gmerk ' + merk.toLowerCase(), merk)) : el('b', '', naam), klip ? el('span', 'knip metklip', ikoon(KLIP), sub) : el('span', 'knip', sub)), el('span', 'gesprekrechts', el('small', '', tijd), n ? telBol(n, stil) : stil ? ikoon('M6 16V11a6 6 0 019-5.200M18 11v5l1.500 2h-13M10 20a2 2 0 004 0M4 4l16 16') : null));
   zegNaam(k, n && (n === 1 ? 'nieuw bericht' : 'nieuwe berichten'), stil && 'meldingen uit', klip && 'met bijlage'); if (gekozen) k.setAttribute('aria-current', 'true'); return k;
 }
 const voorproef = (b, prive) => {
   if (!b) return 'Nog geen berichten'; const ik = b.user_id === gr.ik, wie = ik ? 'Jij' : gr.namen[b.user_id] || 'Iemand';
   return b.tekst === '📎' ? `${wie} stuurde een bestand` : (ik || !prive ? wie + ': ' : '') + b.tekst.replace(/\s+/g, ' ');
 };
+// Wat ongelezen was toen je Samen opende, blijft bovenaan tot je weggaat. Zo verspringt de lijst niet terwijl je leest.
+let samenVers = new Set(), samenBinnen = false;
+const versGroep = g => !grMij(g)?.stil && nieuwIn(g) + vragenVan(g).length > 0;
+function samenOrde(gl, sl) {
+  const l = [...gl.map(g => ({ g, id: 'g' + g.id, vers: versGroep(g), t: Date.parse(laatsteVan(g)?.aangemaakt) || 0 })), ...sl.map(b => ({ b, id: 'b' + b.id, vers: !!b.ongelezen, t: Date.parse(b.datum) || 0 }))];
+  for (const x of l) if (x.vers) samenVers.add(x.id); return l.sort((x, y) => samenVers.has(y.id) - samenVers.has(x.id) || y.t - x.t);
+}
+const samenWeg = () => { samenVers.clear(); samenBinnen = false; };
+const groepRij_ = (g, o, merk) => metMenu(gesprekRij(groepRond(g, g.soort === 'prive' ? '' : 'gvier'), grNaam(g), vragenVan(g).length ? `${vragenVan(g)[0].naam} wil bij de klas` : voorproef(laatsteVan(g), g.soort === 'prive'), wanneerKort(laatsteVan(g)?.aangemaakt), nieuwIn(g) + vragenVan(g).length, () => openGroep(g.id), o?.g === g, grMij(g)?.stil, false, merk && 'Groep'), () => groepActies(g));
+const schoolRij_ = (b, o, merk) => metMenu(gesprekRij(rondje(b.van), b.van || 'Smartschool', b.onderwerp || '(geen onderwerp)', wanneerKort(b.datum), b.ongelezen ? 1 : 0, () => openBericht(b.id), o?.b?.id === b.id, false, !!(bijlagenVan(b).length || b.bijlageAantal), merk && 'Smartschool'), () => berichtActies_(b));
 function gesprekken() {
   const o = samenOpen(), q = zoek.trim().toLowerCase(), uit = [], G = metGroepen() && samenToon !== 'school', S = metSchool() && samenToon !== 'groepen', nieuw = samenToon === 'nieuw';
   const gl = G && gr.geladen ? groepenOpTijd().filter(g => (!nieuw || nieuwIn(g) || vragenVan(g).length || o?.g === g) && (!q || `${grNaam(g)} ${(gr.leden[g.id] || []).map(x => gr.namen[x.user_id]).join(' ')}`.toLowerCase().includes(q))) : [];
   const sl = S ? schoolLijst().filter(b => (!nieuw || b.ongelezen || o?.b?.id === b.id) && (!q || `${b.van} ${b.onderwerp} ${b.tekst}`.toLowerCase().includes(q))) : [];
   if ((G ? gr.lijst.length : 0) + (S ? schoolLijst().length : 0) > 7 || q) { const z = zoekveld('Zoek een gesprek'); z.classList.add('samenzoek'); uit.push(z); }
-  const deel_ = (naam, rechts, ...x) => el('section', 'deel gdeel', el('div', 'deelkop', el('h3', '', naam), typeof rechts === 'string' ? el('span', '', rechts) : rechts), ...x.filter(Boolean));
-  if (G) {
-    const kaart = !q && !nieuw && klasKaart(), wacht = !q && !nieuw && gr.geladen && klasRij(o); if (kaart) uit.push(kaart);
-    const doen = smal() && !q ? el('div', 'gknoppen', knop('knop', nieuweGroep, '+ Nieuwe groep'), knop('knop stil', toetreden, 'Ik heb een code')) : null;
-    if (!gr.geladen) { if (!gr.fout) laadSamen(); uit.push(deel_('Groepen', '', gr.fout ? leeg('Je groepen laden niet. ' + gr.fout, knop('knop stil', () => { gr.fout = ''; laadSamen(true); teken(); }, 'Opnieuw proberen')) : el('div', 'gskel', el('i'), el('i'), el('i')))); }
-    else if (gl.length || !nieuw && !q) uit.push(deel_('Groepen', gl.length > 2 ? telTekst(gl.length, 'groep', 'groepen') : '', wacht,
-      ...(gl.length ? gl.map(g => metMenu(gesprekRij(groepRond(g), grNaam(g), vragenVan(g).length ? `${vragenVan(g)[0].naam} wil bij de klas` : voorproef(laatsteVan(g), g.soort === 'prive'), wanneerKort(laatsteVan(g)?.aangemaakt), nieuwIn(g) + vragenVan(g).length, () => openGroep(g.id), o?.g === g, grMij(g)?.stil), () => groepActies(g))) : wacht ? [] : [el('p', 'glegetekst', 'Chat, verdeel taken en deel bestanden met je klas of een groepje. Je komt erin met een code.')]), doen));
-  }
-  if (S && (sl.length || !nieuw && !q)) uit.push(deel_(G ? 'Uit Smartschool' : 'Smartschool', smal() && !BEKIJK ? knop('deelknop', eigenBericht, '+ Eigen bericht') : '',
-    ...(sl.length ? sl.slice(0, samenMeer).map(b => metMenu(gesprekRij(rondje(b.van), b.van || 'Smartschool', b.onderwerp || '(geen onderwerp)', wanneerKort(b.datum), b.ongelezen ? 1 : 0, () => openBericht(b.id), o?.b?.id === b.id, false, !!(bijlagenVan(b).length || b.bijlageAantal)), () => berichtActies_(b))) : [el('p', 'glegetekst', 'Wat je school via Smartschool stuurt, komt hier vanzelf bij.')]),
-    sl.length > samenMeer ? knop('deelknop', () => { samenMeer += 60; teken(); }, `Nog ${sl.length - samenMeer} oudere`) : null));
+  if (G && !gr.geladen) { if (!gr.fout) laadSamen(); uit.push(gr.fout ? leeg('Je groepen laden niet. ' + gr.fout, knop('knop stil', () => { gr.fout = ''; laadSamen(true); teken(); }, 'Opnieuw proberen')) : el('div', 'gskel', el('i'), el('i'), el('i'))); }
+  // Eén lijst: groepen en berichten uit Smartschool door elkaar, ongelezen eerst, dan het nieuwste.
+  const merk = G && S, l = samenOrde(gl, sl), rijen_ = l.slice(0, samenMeer).map(x => x.g ? groepRij_(x.g, o, merk) : schoolRij_(x.b, o, merk));
+  const wacht = G && !q && !nieuw && gr.geladen && klasRij(o), klas = G && !q && !nieuw && klasKaart(); if (wacht) rijen_.unshift(wacht); if (klas) rijen_.splice(6, 0, klas);
+  if (rijen_.length) uit.push(el('section', 'deel gdeel', ...rijen_));
+  if (l.length > samenMeer) uit.push(knop('deelknop', () => { samenMeer += 60; teken(); }, `Nog ${l.length - samenMeer} oudere`));
+  if (!nieuw && !q) { if (G && gr.geladen && !gl.length && !wacht) uit.push(el('p', 'glegetekst', 'Chat, verdeel taken en deel bestanden met je klas of een groepje. Je komt erin met een code.')); if (S && !sl.length) uit.push(el('p', 'glegetekst', 'Wat je school via Smartschool stuurt, komt hier vanzelf bij.')); }
   if (nieuw && !uit.some(x => x.matches('.gdeel'))) uit.push(leeg('Je hebt alles gelezen.'));
   else if (q && !gl.length && !sl.length) uit.push(leeg(`Niets gevonden voor “${zoek.trim()}”.`));
   if (BEKIJK) uit.push(el('p', 'glegetekst', 'Groepen zijn privé en worden hier niet getoond.'));
@@ -208,7 +229,7 @@ function samenScherm() {
     delen.push(midden, paneel);
   } else if (o?.w) delen.push(el('section', 'chatkader leegkader', klasWacht(o.w)));
   else if (o?.b) delen.push(el('section', 'chatkader leesvak blijfstaan', ...berichtDelen(o.b)));
-  else delen.push(el('section', 'chatkader leegkader', leeg(metGroepen() && !gr.lijst.length && gr.geladen ? 'Nog geen gesprekken. Maak een groep of vul een code in.' : 'Kies een gesprek.', ...(metGroepen() && gr.geladen ? [knop('knop', nieuweGroep, '+ Nieuwe groep'), knop('knop stil', toetreden, 'Ik heb een code')] : []))));
+  else delen.push(el('section', 'chatkader leegkader', leeg(metGroepen() && !gr.geladen && !gr.fout ? 'Even geduld.' : metGroepen() && !gr.lijst.length && gr.geladen ? 'Nog geen gesprekken. Maak een groep of vul een code in.' : 'Kies een gesprek.', ...(metGroepen() && gr.geladen ? [knop('knop', nieuweGroep, '+ Nieuwe groep'), knop('knop stil', toetreden, 'Ik heb een code')] : []))));
   if (samenWas && samenWas !== sleutel && !rustig()) delen.slice(1).forEach(n => queueMicrotask(() => n.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.22,1,.36,1)' })));
   samenWas = sleutel;
   if (o?.g) { const k = gr.vak.kolommen ||= el('div', 'samenkolommen'); zetKinderen(k, delen); return [k]; }

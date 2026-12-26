@@ -688,6 +688,7 @@ function teken() {
     $('scherm').replaceChildren(skelet()); getekend = null; $('bel').hidden = true; laadStand_(); return;
   }
   if (!zichtbaar(scherm)) scherm = 'vandaag';
+  if (!isSamen()) samenWeg();
   if (!laatAf && !['vandaag', 'examens'].includes(scherm)) { document.body.dataset.scherm = scherm; menu(); tekenKopKaal(); $('scherm').replaceChildren(skelet()); getekend = null; laatNodig = true; return; } // dat deel van de app komt er zo aan
   if (scherm !== 'profiel') { profielPagina = null; instelVak = null; }
   zetThema(inst.thema || '');
