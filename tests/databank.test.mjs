@@ -48,3 +48,13 @@ test('16: grenzen op grootte en aantal, met een begrijpelijke uitleg', async () 
   await assert.rejects(N.rpc(a, 'wijzig_instellingen', { p_ops: [{ p: ['lesnotitie', 'x'], w: 'y'.repeat(260000) }] }), /instellingen zijn te groot/); await N.sql("insert into items (user_id, soort, id, eigen) select $1, 'agenda', 'eigen-x' || n, '{}' from generate_series(1, 4999) n", [a]); await assert.rejects(N.als(a, "insert into items (soort, id, eigen) values ('agenda', 'eigen-te-veel', '{}')"), /5000 eigen items/);
   await sync(s, 'bericht', [{ id: 'ok', bron: { onderwerp: 'gewoon' } }, { id: 'reus', bron: { tekst: 'z'.repeat(210000) } }]); assert.ok(await item(a, 'ok')); assert.equal(await item(a, 'reus'), undefined); assert.equal((await N.sql("select 1 from notificaties where user_id=$1 and sleutel like 'tegroot:%'", [baas])).length, 1);
 });
+test('18: verdwijnt iets in Smartschool, dan gaat het ook weg als het enkel afgevinkt of formatief was', async () => {
+  const a = await nieuw(), s = await N.koppel(a), t = i => ({ id: i, bron: { soort: 'taak', naam: i, van: '2026-12-10T10:00:00+01:00' } }); await sync(s, 'agenda', ['weg', 'verbeterd', 'blijft'].map(t));
+  await N.rpc(a, 'wijzig_item', { p_soort: 'agenda', p_id: 'weg', p_ops: [{ p: ['klaar'], w: true }] }); await N.rpc(baas, 'beheer_pas_item', { p_user: a, p_soort: 'agenda', p_id: 'verbeterd', p_eigen: { naam: 'Anders', klaar: true }, p_verwijderd: false }); await N.als(a, "insert into items (soort, id, eigen) values ('agenda', 'eigen-1', '{}')");
+  await sync(s, 'agenda', [t('blijft')], { p_alle: ['blijft'] }); assert.deepEqual((await N.sql('select id from items where user_id=$1 order by id', [a])).map(x => x.id), ['blijft', 'eigen-1', 'verbeterd']);
+});
+test('19: het tijdstip van binnenkomst verandert nooit meer', async () => {
+  const a = await nieuw(), s = await N.koppel(a), tijd = async () => new Date((await N.sql("select toegevoegd from items where user_id=$1 and id='1'", [a]))[0].toegevoegd).toISOString(); await sync(s, 'punt', [punt('1', '5/10')]);
+  await N.sql('alter table items disable trigger toegevoegd_vast'); await N.sql("update items set toegevoegd=null, bijgewerkt='2026-10-01T10:00:00Z' where user_id=$1", [a]); await N.sql('alter table items enable trigger toegevoegd_vast'); // een rij van vóór deze wijziging
+  await N.rpc(a, 'wijzig_item', { p_soort: 'punt', p_id: '1', p_ops: [{ p: ['formatief'], w: 'ja' }] }); assert.equal(await tijd(), '2026-10-01T10:00:00.000Z'); await sync(s, 'punt', [punt('1', '6/10')]); await N.als(a, "update items set toegevoegd=now()"); assert.equal(await tijd(), '2026-10-01T10:00:00.000Z');
+});

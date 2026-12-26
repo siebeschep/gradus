@@ -43,7 +43,7 @@ function neemInst() {
 }
 let vakRegels = []; // andere vaknamen van de beheerder
 const wieBenIk = () => ({ id: BEKIJK || gebruiker?.id, school: inst.school, niveau: inst.niveau });
-const waardeVers = (r, wie) => ({ ...vakInItem(vakRegels, r.soort, r, { ...r.bron, ...r.eigen }, wie), id: r.id, rij: r, toegevoegd: r.bijgewerkt || null });
+const waardeVers = (r, wie) => ({ ...vakInItem(vakRegels, r.soort, r, { ...r.bron, ...r.eigen }, wie), id: r.id, rij: r, toegevoegd: r.toegevoegd || r.bijgewerkt || null });
 // Een item wordt pas opnieuw opgebouwd als er iets aan veranderd is, en binnen één tekening wordt elke lijst maar één keer gemaakt.
 const rijGeheugen = new WeakMap(); let tikGeheugen = null;
 const vergeet = () => { tikGeheugen = null; };
@@ -66,7 +66,7 @@ const actueel = r => r && (rijen.find(x => x.soort === r.soort && x.id === r.id)
 
 // Kern: je items en instellingen. Zodra die er zijn kan het scherm getekend worden.
 async function laadKern() {
-  const kolommen = 'soort,id,bron,eigen,gezien,verwijderd,bijgewerkt';
+  const kolommen = 'soort,id,bron,eigen,gezien,verwijderd,bijgewerkt,toegevoegd';
   const wie = gebruiker?.id;
   const pagina = (van, tel) => db.from('items').select(kolommen, tel ? { count: 'exact' } : undefined).order('soort').order('id').range(van, van + 999);
   const instVraag = db.from('instellingen').select('data').maybeSingle();

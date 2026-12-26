@@ -244,9 +244,9 @@ function nieuwePuntenVers() {
   const gezien = gezienPunten();
   // Wat enkel op dit toestel als gezien stond, gaat eenmalig naar je instellingen zodat je andere toestellen het ook weten.
   if (!gezienGemigreerd && gebruiker && !BEKIJK && inst && gezienLokaal().some(id => !(inst.gezien || []).includes(id))) { gezienGemigreerd = true; bewaarInst({ gezien: [...gezien].slice(-300) }).catch(() => {}); }
-  const alle = rijen.filter(r => r.soort === 'punt' && !r.verwijderd && r.bijgewerkt);
+  const alle = rijen.filter(r => r.soort === 'punt' && !r.verwijderd && (r.toegevoegd || r.bijgewerkt));
   if (alle.length < 2) return [];
-  const start = Math.min(...alle.map(r => Date.parse(r.bijgewerkt))), grens = Date.now() - NIEUW_DAGEN * 864e5;
+  const start = Math.min(...alle.map(r => Date.parse(r.toegevoegd || r.bijgewerkt))), grens = Date.now() - NIEUW_DAGEN * 864e5;
   return lijst('punt').filter(p => p.toegevoegd && leesScore(p.score) && Date.parse(p.toegevoegd) > start + 6 * 36e5 && Date.parse(p.toegevoegd) > grens && !gezien.has(p.id))
     .sort((x, y) => Date.parse(y.toegevoegd) - Date.parse(x.toegevoegd));
 }

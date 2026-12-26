@@ -8,3 +8,8 @@ for (const [naam, toestel] of [['gsm', GSM], ['laptop', LAPTOP]]) test('11: punt
   for (const per of ["huidigSemester()", "''"]) { await p.evaluate(`periode = ${per}; teken()`); assert.deepEqual(await lees(), [70, 'Frans,Wiskunde', 2, 2]); }
   await p.evaluate("gaNaar('punten')"); await p.clock.runFor(800); const t = await p.locator('#scherm').innerText(); assert.match(t, /80%/); assert.doesNotMatch(t, /Latijn/); assert.equal(await p.evaluate("lijst('punt').length"), 4); assert.deepEqual(x.fouten, []); await x.sluit();
 });
+test('19: een oud punt formatief maken maakt het niet opnieuw "Nieuw"', async () => {
+  const id = await N.gebruiker('n@test.be', { school: sch }, { akkoord }); await punten(id, [['1', 'Wiskunde', '8/10', '2026-10-01'], ['2', 'Frans', '6/10', '2026-10-02'], ['3', 'Frans', '9/10', '2026-12-24']]);
+  await N.sql('alter table items disable trigger toegevoegd_vast'); await N.sql("update items set toegevoegd = now() - case id when '3' then interval '1 day' else interval '60 days' end where user_id=$1", [id]); await N.sql('alter table items enable trigger toegevoegd_vast');
+  const x = await open(b, N, { wie: id }), nieuw = () => x.pg.evaluate("nieuwePunten().map(p => p.id).join()"); assert.equal(await nieuw(), '3'); await x.pg.evaluate("zetFormatief(lijst('punt').find(p => p.id === '1'))"); await x.pg.waitForTimeout(500); assert.equal(await nieuw(), '3'); await x.pg.evaluate('ververs()'); assert.equal(await nieuw(), '3'); await x.sluit();
+});
