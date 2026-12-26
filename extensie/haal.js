@@ -1,7 +1,11 @@
 // Haalt alles op en stuurt het stuk per stuk naar de achtergrond, die het naar je Gradus-account zet.
 var gradusLoopt = false;
 var gradusNr = '';
-async function gradusHaal({ basis, volledig, klas, beschrijvingen, teksten, bijlagen, id, koppelNr }) {
+function scoresWeg(punten, vorig) {
+  const deel = punten.length ? punten.filter(p => String(p.score || '').trim()).length / punten.length : 1;
+  return punten.length >= 5 && (vorig === undefined ? deel === 0 : deel < 0.2 && vorig >= 0.4);
+}
+async function gradusHaal({ basis, volledig, klas, beschrijvingen, teksten, bijlagen, id, koppelNr, scores }) {
   if (gradusLoopt && gradusNr === koppelNr) return;
   for (let i = 0; gradusLoopt && i < 240; i++) await new Promise(r => setTimeout(r, 500)); // opnieuw gekoppeld terwijl er nog iets liep
   if (gradusLoopt) return;
@@ -48,6 +52,8 @@ async function gradusHaal({ basis, volledig, klas, beschrijvingen, teksten, bijl
     await zelfde();
     const r = await leesPunten(klas, deel => meld('Punten ophalen', Math.round(1 + 34 * deel)), beschrijvingen);
     if (r.fout) fouten.push('Punten: ' + r.fout);
+    // Hernoemt Smartschool een veld, dan zijn plots bijna alle scores leeg. Dan sturen we de punten niet door.
+    else if (scoresWeg(r.punten, scores)) fouten.push('Punten: Smartschool geeft bijna geen scores meer door. Je punten in Gradus blijven zoals ze waren.');
     else { const items = r.punten.map(rij); await stuurData({ soort: 'punt', items, alle: items.length ? items.map(i => i.id) : null }); }
     await meld('Rooster ophalen', 35);
     const uit = await leesMeer(volledig, teksten, wie, (s, deel) => meld(s, Math.round(35 + 64 * deel)), data, bijlagen);

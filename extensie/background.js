@@ -13,7 +13,7 @@ async function start(volledig) {
   try { await ophalen(volledig); } finally { opstarten = false; }
 }
 async function ophalen(volledig) {
-  const s = await opslag.get(['sleutel', 'basis', 'voortgang', 'klas', 'beschrijvingen', 'teksten', 'bijlagen', 'smscId', 'koppelNr']);
+  const s = await opslag.get(['sleutel', 'basis', 'voortgang', 'klas', 'beschrijvingen', 'teksten', 'bijlagen', 'smscId', 'koppelNr', 'scores']);
   if (loopt(s.voortgang)) return;
   if (!s.sleutel) return zet({ bezig: false, fouten: ['Koppel de extensie eerst in Gradus (Profiel).'] });
   // Staat Smartschool open, dan kennen we het schooladres ook zonder dat het tabblad herladen werd.
@@ -22,7 +22,7 @@ async function ophalen(volledig) {
   if (!s.basis) return zet({ bezig: false, pct: 0, fouten: ['Open je Smartschool in Chrome, meld je aan en probeer opnieuw.'] });
   await opslag.set({ geprobeerd: Date.now() });
   await zet({ bezig: true, pct: 1, stap: 'Starten', fouten: [], mislukt: [] });
-  const opdracht = { basis: s.basis, volledig, klas: s.klas || {}, beschrijvingen: s.beschrijvingen || {}, teksten: s.teksten || {}, bijlagen: s.bijlagen || {}, id: s.smscId || '', koppelNr: s.koppelNr || '' };
+  const opdracht = { basis: s.basis, volledig, klas: s.klas || {}, beschrijvingen: s.beschrijvingen || {}, teksten: s.teksten || {}, bijlagen: s.bijlagen || {}, id: s.smscId || '', koppelNr: s.koppelNr || '', scores: s.scores };
   // Staat Smartschool open, dan via dat tabblad; anders onzichtbaar op de achtergrond.
   for (const tab of tabs.filter(t => t.url.startsWith(s.basis + '/'))) {
     try {
@@ -72,7 +72,7 @@ async function stuurDoor({ soort, items, alle, vanaf, ...b }) {
   if (soort === 'rapport') await zetK('rapport', items.filter(i => i.bron.link).map(i => ({ id: 'rap:' + i.id, url: i.bron.link, versie: i.bron.datum || '', datum: i.bron.datum || '' })));
   if (soort === 'bestand') await zetK('bestand', items.filter(i => i.bron.kb > 0 && i.bron.kb <= 5120).map(i => ({ id: i.id, url: i.bron.download || i.bron.url, versie: i.bron.datum || '', datum: i.bron.datum || '' })));
   // Onthouden wat niet opnieuw opgehaald moet worden.
-  if (soort === 'punt') await opslag.set({ klas: Object.fromEntries(items.filter(i => i.bron.klas?.length).map(i => [i.id, i.bron.klas])), beschrijvingen: Object.fromEntries(items.map(i => [i.id, i.bron.beschrijving || ''])) });
+  if (soort === 'punt') await opslag.set({ scores: items.filter(i => String(i.bron.score || '').trim()).length / items.length, klas: Object.fromEntries(items.filter(i => i.bron.klas?.length).map(i => [i.id, i.bron.klas])), beschrijvingen: Object.fromEntries(items.map(i => [i.id, i.bron.beschrijving || ''])) });
   if (soort === 'bericht') await opslag.set({ teksten: Object.fromEntries(items.filter(i => i.bron.tekst).map(i => [i.id, i.bron.tekst])), bijlagen: Object.fromEntries(items.filter(i => i.bron.bijlagen?.length).map(i => [i.id, i.bron.bijlagen])) });
 }
 
