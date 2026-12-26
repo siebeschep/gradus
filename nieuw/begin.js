@@ -131,7 +131,7 @@ let loginStap = 0, wachtOpWw = false, viaWachtwoord = false;
 const LSTAP = [
   () => ({ vorm: 'start', kleur: PKLEUR.geel, titel: 'Gradus', sub: 'Je punten, je rooster en je taken op één plek.' }),
   () => ({ kleur: PKLEUR.blauw, titel: 'Wat is je e-mailadres?', sub: 'Nieuw of al een account, begin gewoon hier.', deel: .1 }),
-  () => ({ kleur: PKLEUR.blauw, titel: 'Vul je wachtwoord in', sub: $('email').value.trim(), deel: .2 }),
+  () => ({ kleur: PKLEUR.blauw, titel: 'Vul je wachtwoord in', sub: 'Nieuw hier, of vergeten? Vraag dan een code.', deel: .2, stil: ['Stuur me een code', () => stuurCode()] }),
   () => ({ kleur: PKLEUR.blauw, titel: 'Vul de code in', sub: demoMail() ? 'Je demo-code staat in de beheerapp.' : `Ze staat in de mail naar ${$('email').value.trim()}.`, deel: .2 }),
   () => ({ kleur: PKLEUR.blauw, titel: 'Kies een wachtwoord', sub: 'Daarmee meld je je de volgende keer aan.', deel: .3 }),
 ];

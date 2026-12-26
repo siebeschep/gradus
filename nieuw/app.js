@@ -879,13 +879,9 @@ const meldAan = async e => {
   if (loginStap === 0) { toonLoginStap(1, true); return; }
   if (loginStap === 1) {
     if (!$('email').reportValidity()) return;
-    // Nieuw e-mailadres: meteen een code sturen. Bestaand (of onzeker): wachtwoord vragen.
-    $('lvolg').disabled = true; $('loginstatus').textContent = 'Even kijken…';
-    if (demoMail() && !DEMO) $('code').value = '';
-    if (demoMail()) { stuurCode(); loginKnop(); return; } // demo-accounts melden aan met hun vaste code
-    const { data, error } = await db.rpc('email_bestaat', { p_email: $('email').value.trim() });
-    if (!error && data === false) stuurCode();
-    else { $('maillink').textContent = (data === true ? 'Wachtwoord vergeten?' : 'Nieuw, of wachtwoord vergeten?') + ' Stuur me een code'; toonLoginStap(2, true); } // niet zeker of het adres al bestaat: dan kan het ook iemand nieuw zijn
+    if (demoMail()) { if (!DEMO) $('code').value = ''; stuurCode(); } // demo-accounts melden aan met hun vaste code
+    // Voor elk adres hetzelfde scherm: zo kan niemand opzoeken wie een account heeft.
+    else toonLoginStap(2, true);
     loginKnop();
     return;
   }
@@ -928,7 +924,7 @@ async function stuurCode() {
   podStatus(van === 3 ? 'Nieuwe code verstuurd.' : '');
 }
 $('wwaf').onclick = () => db.auth.signOut();
-$('maillink').onclick = stuurCode; $('codeopnieuw').onclick = stuurCode;
+$('codeopnieuw').onclick = stuurCode;
 if (new URLSearchParams(location.hash.slice(1)).get('error_description')) $('loginstatus').textContent = 'Deze aanmeldlink werkt niet meer. Vraag een nieuwe aan.';
 let hadWachtwoord = false;
 // Een ander account op hetzelfde toestel mag niets zien of gebruiken van het vorige: groepen, chats, foto's, bestanden, keuzes en wat nog bewaard moest worden.
