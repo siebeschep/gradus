@@ -213,7 +213,7 @@ const itemTitel = w => [w.vak, w.titel || w.onderwerp || w.naam].filter(Boolean)
 const opDatum = l => [...l].sort((a, b) => (b.datum || '').localeCompare(a.datum || ''));
 const cijfers = () => perTik('c|' + periode + '|' + inst.aandeel, cijfersVers);
 function cijfersVers() {
-  const punten = lijst('punt').filter(p => !periode || semesterVan(p) === Number(periode));
+  const punten = jaarPunten().filter(p => !periode || semesterVan(p) === Number(periode));
   const vakken = [...new Set(punten.map(p => p.vak || 'Zonder vak'))].sort((a, b) => a.localeCompare(b, 'nl')).map(naam => {
     const eigen = punten.filter(p => (p.vak || 'Zonder vak') === naam);
     return { naam, eigen, ...vakTotaal(eigen, inst.aandeel) };

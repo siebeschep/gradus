@@ -84,7 +84,7 @@ const examenNaam = e => kortVak(e.vak) || e.naam || 'Examen', examenUur = e => e
 const overDagen = d => { const n = inDagen(d); return n <= 0 ? 'vandaag' : n === 1 ? 'morgen' : `over ${n} dagen`; };
 const datumLang = s => new Date(s + 'T12:00').toLocaleDateString('nl-BE', { day: 'numeric', month: 'long' });
 // Je punt voor dit examen, zodra het er is.
-const examenPunt = e => e.vak && lijst('punt').find(p => zelfdeVak(p.vak, e.vak) && (p.onderdeel === 'PW' || EXAMENLES.test(p.titel || '')) && p.score && String(p.datum || '') >= tijdVan(e).sleutel);
+const examenPunt = e => e.vak && jaarPunten().find(p => zelfdeVak(p.vak, e.vak) && (p.onderdeel === 'PW' || EXAMENLES.test(p.titel || '')) && p.score && String(p.datum || '') >= tijdVan(e).sleutel);
 const examenActies = e => [['Details', () => detailItem(e)], !examenVoorbij(e) && kanLeren() && !timer() && ['Nu leren', () => leerNu(e)], !examenVoorbij(e) && kanLeren() && ['Leren inplannen', () => inplanVenster(e)], !BEKIJK && e.rij?.bron && ['Dit is geen examen', () => verbergExamen(e)], wijzigActie('agenda', e)];
 const verbergExamen = e => { const was = inst.examen?.verberg || []; doe(async () => { await bewaarExamen({ verberg: [...new Set([...was, ...(e.leden || [e.id])])] }); toast(`${examenNaam(e)} staat niet meer bij je examens.`, () => doe(() => bewaarExamen({ verberg: was }))); }); };
 

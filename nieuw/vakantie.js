@@ -26,6 +26,13 @@ function semesterOp(d) {
   const m = Number(d.slice(5, 7));
   return m >= 2 && m <= 8 ? 2 : 1;
 }
+// Het schooljaar loopt van 1 september, of vroeger als semester 1 vroeger begint, tot hetzelfde moment een jaar later. Punten van een ander jaar tellen nergens mee.
+function schooljaarVan(d) {
+  const r = semesterRegel(d); if (!r) return Number(d.slice(0, 4)) - (d.slice(5) < '09-01' ? 1 : 0) + '-09-01';
+  let v = r.start1.slice(5) < '09-01' ? r.start1 : r.start1.slice(0, 4) + '-09-01'; while (d >= jaarLater(v)) v = jaarLater(v); return v;
+}
+function vanSchooljaar(l, d = dagSleutel(new Date())) { const v = schooljaarVan(d), t = jaarLater(v); return l.filter(p => { const x = String(p.datum || '').slice(0, 10); return !x || x >= v && x < t; }); }
+const jaarPunten = () => perTik('jp', () => vanSchooljaar(lijst('punt'))).slice();
 const voorMij = v => v.bereik === 'iedereen' || (v.bereik === 'niveau' && v.doel === (inst.niveau || 'secundair')) || (v.bereik === 'school' && v.doel === inst.school);
 // Uit Smartschool (lesvrije dag) of zelf toegevoegd.
 const isVrijItem = e => e.soort === 'andere' && (e.pe === 'planned-lesson-free-days' || /^vrije dag$/i.test(e.type || ''));

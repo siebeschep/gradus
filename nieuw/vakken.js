@@ -75,7 +75,7 @@ function vakChips() {
 
 // ---------- kop ----------
 function periodeSeg() {
-  const sem = isHoger() ? [1, 2] : [...new Set([...lijst('punt').map(semesterVan), Number(huidigSemester())])].filter(Boolean).sort();
+  const sem = isHoger() ? [1, 2] : [...new Set([...jaarPunten().map(semesterVan), Number(huidigSemester())])].filter(Boolean).sort();
   const n = el('div', 'seg delen periodeseg', ...[...sem.map(s => [String(s), 'Semester ' + s]), ['', 'Heel jaar']].map(([w, t]) => { const k = knop('', () => { periode = w; alsStand.clear(); teken(); }, t); k.setAttribute('aria-pressed', periode === w); return k; }));
   n.setAttribute('role', 'group'); n.setAttribute('aria-label', 'Periode'); return n;
 }
@@ -122,7 +122,7 @@ function vakRij(v) {
   return k;
 }
 function zonderPunten(c) {
-  const er = new Set(lijst('punt').filter(p => c.vakken.length || !p.vak).map(p => losseSleutel(p.vak))), les = lesVakken(), l = [];
+  const er = new Set(jaarPunten().filter(p => c.vakken.length || !p.vak).map(p => losseSleutel(p.vak))), les = lesVakken(), l = [];
   if (!c.vakken.length) er.clear();
   for (const naam of [...les, ...mijnVakken().filter(v => !v.rij?.bron || !les.length).map(v => v.naam)]) { const s = losseSleutel(naam); if (!er.has(s)) { er.add(s); l.push({ naam }); } }
   return l.sort((a, b) => a.naam.localeCompare(b.naam, 'nl'));
@@ -137,7 +137,7 @@ function vakkenOverzicht() {
   return smal() ? [vakChips(), lijst_] : [el('div', 'vakkolommen', lijst_, el('div', 'vakpaneel_', vakBand(v), ...vakDelen(v)))];
 }
 function geenPunten() {
-  const ander = lijst('punt').length > 0;
+  const ander = jaarPunten().length > 0;
   return el('div', 'deel legestart', el('h3', '', ander ? `Nog geen punten van ${semNaam()}` : 'Nog geen punten'), el('p', 'stil_', ander ? 'Je punten van een andere periode staan er nog.' : gekoppeld ? 'Zodra er een punt op Smartschool staat, komt het hier vanzelf bij.' : 'Koppel Smartschool, of voeg zelf een punt toe.'),
     el('div', 'knoppen', ander ? knop('knop', () => { periode = ''; teken(); }, 'Toon heel het jaar') : null, BEKIJK ? null : knop(ander ? 'knop stil' : 'knop', () => bewerk('punt', null, { vak: gekozenVak, datum: new Date().toISOString().slice(0, 10) }), '+ Punt')));
 }

@@ -4,7 +4,8 @@ function leesScore(tekst) {
   const s = Number(m[1].replace(',', '.')), max = Number(m[2].replace(',', '.'));
   return max > 0 ? { s, max } : null;
 }
-const isProefwerk = o => /^(pw|ex|proefwerk|examen)/i.test(o.replace(/\./g, '').trim());
+// Enkel het volledige woord: "Extra oefening" en "Experiment" zijn dagelijks werk.
+const isProefwerk = o => /^(pw|ex|proefwerk(en)?|examens?)(?![\p{L}\d])/iu.test(o.replace(/\./g, '').trim());
 // Formatief (of diagnostisch) telt niet mee. 'ja'/'nee' is zelf gekozen; anders telt wat in titel of beschrijving staat.
 const herkendFormatief = p => /formati(ef|eve)|diagnosti(sch|sche)/i.test([p.titel, p.beschrijving, p.feedback].join(' '));
 const isFormatief = p => p.formatief === 'ja' || p.formatief !== 'nee' && herkendFormatief(p);
