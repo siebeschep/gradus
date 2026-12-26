@@ -153,7 +153,6 @@ async function laadPlan(id) {
 const grWeg = async (tabel, id) => { if (!await bevestig('Verwijderen?')) return; doe(async () => { const { error } = await db.from(tabel).delete().eq('id', id); if (error) throw error; await laadPlan(gr.open); await laadGroepAgenda(); }); };
 const kanWeg = (g, x) => x.door === gr.ik || g.eigenaar === gr.ik;
 
-const invoer = (type, extra = {}) => Object.assign(el('input'), { type, ...extra });
 // ---------- samenvattingen delen (een kopie van je notitie, enkel lezen of samen bewerken) ----------
 function grFoto(b, klein) {
   const sl = b.id + (klein ? 'k' : ''), oud = grBeelden.get(sl), film = grIsVideo(b), klaar = oud && (film ? oud.readyState > 0 && !oud.error : oud.complete && oud.naturalWidth); // hetzelfde beeld opnieuw gebruiken: dan flikkert het niet

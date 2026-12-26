@@ -28,11 +28,9 @@ let geladen = false; // pas na laden weten we of het account al ingesteld is
 let meldingen = [];
 let scholen = null; // null = lijst (nog) niet geladen
 let rijen = [], inst = { methode: 'punten', aandeel: 40, pw: {}, thema: '' };
-const IGNOREER = ['ongelezen'];
 // Wat uit Smartschool komt, ligt vast (de database weigert elke wijziging behalve afvinken).
 const vast = x => JSON.stringify(x, (_, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v);
 const gelijk = (a, b) => vast(a ?? null) === vast(b ?? null);
-const zonder = o => o && Object.fromEntries(Object.entries(o).filter(([k]) => !IGNOREER.includes(k)));
 // Instellingen: enkel wijzigingen gaan weg, en wat een ander toestel veranderde komt mee terug. Wat nog moet vertrekken blijft staan.
 const instRij = maakWachtrij(async ops => { const { data, error } = await db.rpc('wijzig_instellingen', { p_ops: ops }); fout(error); return data; });
 let instBasis = {};

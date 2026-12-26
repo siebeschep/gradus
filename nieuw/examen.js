@@ -154,4 +154,3 @@ function examenDeel() {
 // ---------- volgende les ----------
 
 // ---------- volgorde van het Vandaag-scherm ----------
-const BREED = ['alarm', 'kpis'];

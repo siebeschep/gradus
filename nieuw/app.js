@@ -198,7 +198,6 @@ function klikbaar(node, actie) {
   return node;
 }
 const meldKnop = (soort, item) => !aan('melden') ? null : knop('meldklein', () => { if ($('venster').open) $('venster').close(); meldVenster(soort, item); }, 'Klopt er iets niet?');
-const pen = (soort, item) => { if (ligtVast(item)) return null; const k = knop('pen', e => { e.stopPropagation(); bewerk(soort, item); }, icoon('pen')); k.title = 'Aanpassen'; k.setAttribute('aria-label', k.title); return k; };
 
 // Een venster dat zelf een veld of knop kiest, geeft op een gsm meteen een keuzelijst of toetsenbord,
 // en op een Mac een (in Safari halve) blauwe rand. Daarom gaat de aandacht eerst naar de titel.
@@ -281,14 +280,6 @@ const doelVak = naam => aan('doelen') ? Number(doelen().vak?.[doelSleutel(naam)]
 const doelVan = sleutel => aan('doelen') ? Number(doelen()[sleutel]) || null : null;
 const alarmVak = v => aan('doelen') ? alarm(v.totaal, 50, doelVak(v.naam)) : '';
 const ALARM = { tekort: 'Tekort', onder: 'Onder doel' };
-const getalVeld = (waarde, max, naam) => { const i = el('input'); Object.assign(i, { type: 'number', min: 1, max, step: 'any', inputMode: 'decimal', value: waarde ?? '', ariaLabel: naam }); return i; };
-function venster(...inhoud) {
-  const d = $('venster');
-  delete d.dataset.uitleg;
-  delete d.dataset.haal;
-  d.replaceChildren(...inhoud);
-  toonDialoog(d);
-}
 // Een doel instellen: op het totaal (naam leeg) of op een vak.
 const zetDoelVak = naam => w => { const vak = { ...doelen().vak }; const oud = doelSleutel(naam); if (oud !== naam) delete vak[oud]; if (w) vak[naam] = w; else delete vak[naam]; return bewaarInst({ doelen: { ...doelen(), vak } }); };
 const zetDoelTotaal = sleutel => w => bewaarInst({ doelen: { ...doelen(), [sleutel]: w } });
@@ -401,16 +392,6 @@ function lesurenVers() {
 const pauzeNa = (uren, i) => { const a = uren[i], b = uren[i + 1]; return b && b.van - a.tot >= 10 ? { van: a.tot, tot: b.van, naam: b.van - a.tot >= 40 ? 'Middagpauze' : 'Speeltijd' } : null; };
 const nuMin = () => minuten(new Date());
 const isVandaag = d => +d === +dag0(new Date());
-const ICOON = {
-  pen: 'M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3',
-  taak: 'M9 4h6v3H9zM8 5H6v16h12V5h-2M9 12h6M9 16h4', toets: 'M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3', meebrengen: 'M6 9a6 6 0 0 1 12 0v12H6zM9 9h6M9 15h6',
-  'to-do': 'M4 12l5 5L20 6', pauze: 'M4 8h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 9h2a2.5 2.5 0 0 1 0 5h-2M8 2v3M12 2v3'
-};
-function icoon(naam) {
-  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-  s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); s.classList.add('ic'); p.setAttribute('d', ICOON[naam]); s.append(p);
-  return s;
-}
 const titelTaak = t => hoofd(String(t.naam || t.type || soortTaak(t)));
 const zetKlaar = (t, naar) => t.groepTaak ? grKlaar(t) : doe(async () => { const klaar = naar ?? !t.klaar; await bewaarItem('agenda', t.rij, t.rij.bron ? { klaar } : { ...t.rij.eigen, klaar }); await noteerTaak(t, klaar); teken(); if (klaar) toast('Afgewerkt.', () => zetKlaar(t, false)); });
 
