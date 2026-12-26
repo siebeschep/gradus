@@ -36,7 +36,7 @@ function boekentasKaart() {
   // Meteen tonen, even later bewaren: zo kan je vlot achter elkaar tikken.
   const zet = (sleutels, wel) => {
     sleutels.forEach(x => wel ? af.add(x) : af.delete(x)); k.querySelectorAll('[data-tas]').forEach(n => { n.checked = af.has(n.dataset.tas); n.closest('.tasrij').classList.toggle('af', n.checked); });
-    const was = klaar.hidden; stand(); if (was && !klaar.hidden) { navigator.vibrate?.(12); if (!rustig()) klaar.animate([{ transform: 'scale(.9)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 260, easing: 'ease-out' }); }
+    const was = klaar.hidden; stand(); if (was && !klaar.hidden) { navigator.vibrate?.(12); if (!rustig()) klaar.animate([{ transform: 'scale(.9)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: GEWOON, easing: 'ease-out' }); }
     inst.boekentas = { ...tasVan(), af: { dag, l: [...af], klaar: af.size >= nodig.length } }; // vasthouden: een verversing mag dit niet terugdraaien
     bewaarStraks('boekentas');
   };

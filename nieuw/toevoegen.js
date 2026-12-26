@@ -50,7 +50,7 @@ function nfKalender({ dag, min, merk = () => '', kies }) {
       const k = knop([+d === +nu ? 'nu' : '', dag && +dag0(dag) === +d ? 'aan' : '', vrijOp(d) || [0, 6].includes(d.getDay()) ? 'vrij_' : '', merk(d) ? 'merk_' : ''].filter(Boolean).join(' '), () => { dag = d; kies(d); toon(); }, String(d.getDate())); k.disabled = !!min && d < dag0(min); k.setAttribute('aria-pressed', !!dag && +dag0(dag) === +d); zegNaam(k, nfDag(d), merk(d)); rooster.append(k);
     }
     v.replaceChildren(el('div', 'nfkalkop', stap(-1, 'Vorige maand', 'M15 5l-7 7 7 7'), el('b', '', hoofd(m.toLocaleDateString('nl-BE', { month: 'long', year: 'numeric' }))), stap(1, 'Volgende maand', 'M9 5l7 7-7 7')), rooster);
-    if (kant && !rustig()) rooster.animate([{ opacity: .2, transform: `translateX(${kant * 24}px)` }, { opacity: 1, transform: 'none' }], { duration: 220, easing: FOTOVEER });
+    if (kant && !rustig()) rooster.animate([{ opacity: .2, transform: `translateX(${kant * 24}px)` }, { opacity: 1, transform: 'none' }], { duration: SNEL, easing: FOTOVEER });
   };
   v.zet = d => { dag = d; if (d) m = new Date(new Date(d).getFullYear(), new Date(d).getMonth(), 1); toon(); }; toon(); return v;
 }
@@ -107,8 +107,8 @@ function vormVenster(o) {
     const was = kleur, ord = o.tabs.map(t => t[0]), kant = Math.sign(ord.indexOf(n.tab) - ord.indexOf(nu)); nu = n.tab; kleur = n.kleur; titel.textContent = n.titel; titel.className = tk(n.titel); zetTab(); lijf.replaceChildren(...inhoud); lijf.scrollTop = 0; fout_.replaceChildren(); nfRand = smal() ? kleur : null; balkKleur();
     if (rustig() || was === kleur) { kop.style.background = kleur; return; }
     const r = kop.getBoundingClientRect(), t = laatsteTik && performance.now() - laatsteTik.t < 900 ? laatsteTik : { x: r.left, y: r.top }, x = t.x - r.left, y = t.y - r.top; vloei.style.background = kleur; vloei.getAnimations().forEach(a => a.cancel()); const doel = kleur;
-    vloei.animate([{ clipPath: `circle(0px at ${x}px ${y}px)` }, { clipPath: `circle(${Math.hypot(r.width, r.height)}px at ${x}px ${y}px)` }], { duration: 420, easing: 'cubic-bezier(.4,0,.2,1)' }).onfinish = () => { kop.style.background = doel; vloei.style.background = ''; };
-    lijf.animate([{ opacity: 0, transform: smal() ? `translateX(${kant * 26}px)` : `translateY(${kant * 16}px)` }, { opacity: 1, transform: 'none' }], { duration: 260, easing: FOTOVEER });
+    vloei.animate([{ clipPath: `circle(0px at ${x}px ${y}px)` }, { clipPath: `circle(${Math.hypot(r.width, r.height)}px at ${x}px ${y}px)` }], { duration: GEWOON, easing: 'cubic-bezier(.4,0,.2,1)' }).onfinish = () => { kop.style.background = doel; vloei.style.background = ''; };
+    lijf.animate([{ opacity: 0, transform: smal() ? `translateX(${kant * 26}px)` : `translateY(${kant * 16}px)` }, { opacity: 1, transform: 'none' }], { duration: GEWOON, easing: FOTOVEER });
   };
   f.zegt = t => { if (sub.textContent !== t) sub.textContent = t; };
   lijf.addEventListener('scroll', () => d.dispatchEvent(new Event('scroll')), { passive: true }); // sluit open suggesties

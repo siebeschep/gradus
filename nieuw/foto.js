@@ -55,11 +55,11 @@ function toonFoto(lijst, id, klein) {
     const f = nu(); titel.textContent = f.titel || f.naam; sub.textContent = f.sub || ''; tel.textContent = lijst.length > 1 ? `${nr + 1} van ${lijst.length}` : ''; meerK.hidden = !(f.acties?.() || []).filter(Boolean).length;
     vorige.hidden = nr === 0; volgende.hidden = nr === lijst.length - 1; for (const i of [nr, nr - 1, nr + 1]) laad(i); if (!f.video) haal(f); toonBalk();
   }
-  const plaats = (dx = 0, zacht) => { baan.style.transition = zacht && !rustig() ? `transform .32s ${FOTOVEER}` : 'none'; baan.style.transform = `translateX(calc(${-nr * 100}% + ${-nr * 16}px + ${dx}px))`; };
+  const plaats = (dx = 0, zacht) => { baan.style.transition = zacht && !rustig() ? `transform var(--gewoon) ${FOTOVEER}` : 'none'; baan.style.transform = `translateX(calc(${-nr * 100}% + ${-nr * 16}px + ${dx}px))`; };
   // Inzoomen: nooit verder dan de rand van de foto.
   function zet(zacht) {
     const m = img(); if (!m || m.tagName === 'VIDEO') { z = 1; x = y = 0; return; } const w = m.offsetWidth * z, h = m.offsetHeight * z, mx = Math.max(0, (w - d.clientWidth) / 2), my = Math.max(0, (h - d.clientHeight) / 2);
-    x = Math.max(-mx, Math.min(mx, x)); y = Math.max(-my, Math.min(my, y)); m.style.transition = zacht && !rustig() ? `transform .3s ${FOTOVEER}` : 'none'; m.style.transform = z === 1 ? '' : `translate(${x}px,${y}px) scale(${z})`; d.classList.toggle('groot_', z > 1);
+    x = Math.max(-mx, Math.min(mx, x)); y = Math.max(-my, Math.min(my, y)); m.style.transition = zacht && !rustig() ? `transform var(--gewoon) ${FOTOVEER}` : 'none'; m.style.transform = z === 1 ? '' : `translate(${x}px,${y}px) scale(${z})`; d.classList.toggle('groot_', z > 1);
   }
   const zoom = (naar_, px, py, zacht) => { const oud = z, cx = px - d.clientWidth / 2, cy = py - d.clientHeight / 2; z = Math.max(1, Math.min(6, naar_)); x = cx - (cx - x) * z / oud; y = cy - (cy - y) * z / oud; if (z === 1) x = y = 0; zet(zacht); };
   function naar(n) { n = Math.max(0, Math.min(lijst.length - 1, n)); sluitPop(); if (n !== nr) { const m = img(); m?.pause?.(); start = null; d.classList.remove('kaal_'); z = 1; x = y = 0; if (m) { m.style.transition = 'none'; m.style.transform = ''; } d.classList.remove('groot_'); nr = n; toon(); } plaats(0, true); }
@@ -75,7 +75,7 @@ function toonFoto(lijst, id, klein) {
   function sluit(snel) {
     if (dicht) return; dicht = true; sluitPop(); clearTimeout(kaalTijd); lijst.forEach((_, i) => img(i)?.pause?.()); const weg = () => { if (!d.isConnected) return; lijst.forEach((_, i) => { const m = img(i); if (m?.pause) { m.removeAttribute('src'); m.load(); } }); d.close(); d.remove(); klein?.closest('button')?.focus({ preventScroll: true }); };
     if (snel || rustig()) return weg(); const m = img(), sleep = m?.style.transform || 'none'; if (m) { m.style.transition = 'none'; m.style.transform = ''; } const v = vorm(); d.classList.add('dicht_');
-    const a = m && v ? m.animate([{ transform: sleep, clipPath: heel.clipPath }, v], { duration: 260, easing: FOTOVEER, fill: 'forwards' }) : d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: 'forwards' }); a.onfinish = weg; setTimeout(weg, 500);
+    const a = m && v ? m.animate([{ transform: sleep, clipPath: heel.clipPath }, v], { duration: GEWOON, easing: FOTOVEER, fill: 'forwards' }) : d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: SNEL, fill: 'forwards' }); a.onfinish = weg; setTimeout(weg, 500);
   }
 
   // Vingers en muis.
@@ -98,7 +98,7 @@ function toonFoto(lijst, id, klein) {
     if (!vingers.delete(e.pointerId) || !g) return; const h = g; if (h.soort === 'knijp') { if (vingers.size) return; g = null; if (z < 1.08) { z = 1; x = y = 0; zet(true); } return; }
     g = null; const ms = Math.max(1, performance.now() - h.t), weg = e.type === 'pointercancel';
     if (h.soort === 'blader') return naar(!weg && (Math.abs(h.dx) > d.clientWidth * .28 || Math.abs(h.dx) / ms > .45) ? nr - Math.sign(h.dx) : nr);
-    if (h.soort === 'trek') { if (!weg && (Math.abs(h.dy) > 110 || Math.abs(h.dy) / ms > .6)) return sluit(); d.classList.remove('trekt_'); d.style.removeProperty('--dicht'); const m = img(); if (m) { m.style.transition = `transform .3s ${FOTOVEER}`; m.style.transform = ''; } return; }
+    if (h.soort === 'trek') { if (!weg && (Math.abs(h.dy) > 110 || Math.abs(h.dy) / ms > .6)) return sluit(); d.classList.remove('trekt_'); d.style.removeProperty('--dicht'); const m = img(); if (m) { m.style.transition = `transform var(--gewoon) ${FOTOVEER}`; m.style.transform = ''; } return; }
     if (h.soort || weg) return; const t = performance.now();
     if (h.op && film()) { if (d.classList.contains('kaal_') && e.pointerType !== 'mouse') { d.classList.remove('kaal_'); return toonBalk(); } return speel(); }
     if (e.pointerType === 'mouse') { if (!h.op) return sluit(); return zoom(z > 1 ? 1 : 2.5, e.clientX, e.clientY, true); }
@@ -114,7 +114,7 @@ function toonFoto(lijst, id, klein) {
 
   d.showModal(); toon(); plaats(); sluitK.focus({ preventScroll: true });
   if (!rustig()) {
-    const m = img(); d.classList.add('open_'); const groei = () => { const v = vorm(); if (v) m.animate([v, heel], { duration: 320, easing: FOTOVEER }); };
+    const m = img(); d.classList.add('open_'); const groei = () => { const v = vorm(); if (v) m.animate([v, heel], { duration: GEWOON, easing: FOTOVEER }); };
     if (klein?.videoWidth && m) { videoMaat(m, klein.videoWidth, klein.videoHeight); try { const c = Object.assign(document.createElement('canvas'), { width: klein.videoWidth, height: klein.videoHeight }); c.getContext('2d').drawImage(klein, 0, 0); m.poster = c.toDataURL('image/jpeg', .8); } catch (_) {} groei(); }
     else if (klein?.naturalWidth && klein.src) { m.src = klein.src; (m.decode ? m.decode() : Promise.resolve()).then(groei, () => {}); }
   }

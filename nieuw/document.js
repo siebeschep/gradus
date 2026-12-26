@@ -149,7 +149,7 @@ function toonDocument(f) {
   const tekenEerst = async (n, teken_, zicht) => { zicht.add(n); await teken_(n); };
   function sluit(snel) {
     if (dicht) return; dicht = true; sluitPop(); clearTimeout(hertijd); const weg = () => { if (!d.isConnected) return; opruim(); d.close(); d.remove(); }; if (snel === true || rustig()) return weg();
-    d.style.pointerEvents = 'none'; d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 170, fill: 'forwards' }); const nuY = kader.style.transform || 'none'; kader.animate([{ transform: nuY }, { transform: nuY === 'none' ? 'translateY(26px)' : 'translateY(60vh)' }], { duration: 190, easing: 'ease-in', fill: 'forwards' }).onfinish = weg; setTimeout(weg, 500);
+    d.style.pointerEvents = 'none'; d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: SNEL, fill: 'forwards' }); const nuY = kader.style.transform || 'none'; kader.animate([{ transform: nuY }, { transform: nuY === 'none' ? 'translateY(26px)' : 'translateY(60vh)' }], { duration: SNEL, easing: 'ease-in', fill: 'forwards' }).onfinish = weg; setTimeout(weg, 500);
   }
 
   // Vingers: gewoon scrollen doet het toestel zelf, knijpen en naar beneden trekken doen wij.
@@ -162,7 +162,7 @@ function toonDocument(f) {
   }, { passive: false });
   const los = e => {
     e.stopPropagation(); const h = g; if (!h || e.touches.length) return; g = null;
-    if (h.soort === 'trek') { if (e.type === 'touchend' && (h.dy > 110 || h.dy / Math.max(1, performance.now() - h.t) > .6)) return sluit(); kader.style.transition = `transform .3s ${FOTOVEER}`; kader.style.transform = ''; d.style.removeProperty('--dicht'); return; }
+    if (h.soort === 'trek') { if (e.type === 'touchend' && (h.dy > 110 || h.dy / Math.max(1, performance.now() - h.t) > .6)) return sluit(); kader.style.transition = `transform var(--gewoon) ${FOTOVEER}`; kader.style.transform = ''; d.style.removeProperty('--dicht'); return; }
     if (h.knijp || (h.ver || 0) > 7 || e.target.closest('button,audio')) return; if (e.cancelable) e.preventDefault(); const nuT = performance.now();
     if (nuT - tik < 320 && Math.hypot(h.x - tx, h.y - ty) < 40) { tik = 0; const [px, py] = plek(h.x, h.y); zoom(z > 1 ? 1 : 2.2, px, py); } else { tik = nuT; tx = h.x; ty = h.y; }
   };
@@ -173,8 +173,8 @@ function toonDocument(f) {
   d.addEventListener('cancel', e => { e.preventDefault(); sluit(); });
   addEventListener('resize', function r() { if (!d.isConnected) return removeEventListener('resize', r); maat(); maakScherp(); });
 
-  d.showModal(); kader.focus({ preventScroll: true }); if (!rustig()) { d.classList.add('open_'); kader.animate([{ opacity: 0, transform: 'translateY(26px)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: FOTOVEER }); }
+  d.showModal(); kader.focus({ preventScroll: true }); if (!rustig()) { d.classList.add('open_'); kader.animate([{ opacity: 0, transform: 'translateY(26px)' }, { opacity: 1, transform: 'none' }], { duration: GEWOON, easing: FOTOVEER }); }
   const begin_ = async () => { let s = f.soort; if (!s || s === 'ander' || s === 'tekst') { s = await docHerken(await haal(), f.naam); tel.textContent = ''; if (dicht) return; } await (TOON[s] || TOON.ander)(); };
-  const start_ = () => { stapel.classList.remove('midden_'); kader.classList.add('laadt_'); blob = null; begin_().then(() => { if (dicht) return; kader.classList.remove('laadt_'); if (!rustig()) stapel.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 }); }, e => { if (!dicht) { stapel.style.visibility = ''; tel.textContent = ''; if (e?.toon) { kader.classList.remove('laadt_'); stapel.classList.add('midden_'); return e.toon({ stapel, opnieuw: () => { if (!dicht) start_(); }, open: () => !dicht }); } kaart(e?.name === 'PasswordException' ? 'Dit bestand is beveiligd met een wachtwoord. Open het op je toestel.' : navigator.onLine === false || /laden|fetch/i.test(e?.message || '') ? 'Dit bestand laadt niet. Controleer je internet.' : 'Dit bestand kan Gradus niet tonen. Je kan het wel zelf openen.'); } }); };
+  const start_ = () => { stapel.classList.remove('midden_'); kader.classList.add('laadt_'); blob = null; begin_().then(() => { if (dicht) return; kader.classList.remove('laadt_'); if (!rustig()) stapel.animate([{ opacity: 0 }, { opacity: 1 }], { duration: SNEL }); }, e => { if (!dicht) { stapel.style.visibility = ''; tel.textContent = ''; if (e?.toon) { kader.classList.remove('laadt_'); stapel.classList.add('midden_'); return e.toon({ stapel, opnieuw: () => { if (!dicht) start_(); }, open: () => !dicht }); } kaart(e?.name === 'PasswordException' ? 'Dit bestand is beveiligd met een wachtwoord. Open het op je toestel.' : navigator.onLine === false || /laden|fetch/i.test(e?.message || '') ? 'Dit bestand laadt niet. Controleer je internet.' : 'Dit bestand kan Gradus niet tonen. Je kan het wel zelf openen.'); } }); };
   start_();
 }

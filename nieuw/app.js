@@ -45,7 +45,7 @@ function deeltjes(x, y) {
     const d = el('i', 'deeltje'); d.style.left = x + 'px'; d.style.top = y + 'px'; d.style.background = kleuren[i % kleuren.length]; document.body.append(d);
     const hoek = i / 10 * Math.PI * 2 + Math.random() * .5, afst = 22 + Math.random() * 20;
     d.animate([{ transform: 'translate(-50%,-50%) scale(1)', opacity: 1 }, { transform: `translate(calc(-50% + ${Math.cos(hoek) * afst}px),calc(-50% + ${Math.sin(hoek) * afst}px)) scale(.2)`, opacity: 0 }],
-      { duration: 520, easing: 'cubic-bezier(.2,.8,.3,1)' }).onfinish = () => d.remove();
+      { duration: GEWOON, easing: 'cubic-bezier(.2,.8,.3,1)' }).onfinish = () => d.remove();
   }
 }
 const middenVan = n => { const r = n.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
@@ -603,7 +603,7 @@ function tekenInhoud() {
   const kwamVanSkelet = !flipOud && !getekend;
   getekend = plaats; getekendSl = sl;
   balken();
-  if (kwamVanSkelet && !$('scherm').classList.contains('eerste')) $('scherm').animate([{ opacity: .3 }, { opacity: 1 }], { duration: 320, easing: 'ease-out' });
+  if (kwamVanSkelet && !$('scherm').classList.contains('eerste')) $('scherm').animate([{ opacity: .3 }, { opacity: 1 }], { duration: GEWOON, easing: 'ease-out' });
   if (flipOud?.size) glijdNaar(flipOud);
   rolCijfers(scherm);
 }
@@ -611,10 +611,10 @@ function tekenInhoud() {
 function glijdNaar(oud) {
   $('scherm').querySelectorAll('[data-flip]').forEach(n => {
     const o = oud.get(n.dataset.flip), r = n.getBoundingClientRect();
-    if (!o) { n.animate([{ opacity: 0, transform: rustig() ? 'none' : 'scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.2,.8,.3,1)' }); return; }
+    if (!o) { n.animate([{ opacity: 0, transform: rustig() ? 'none' : 'scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: SNEL, easing: 'cubic-bezier(.2,.8,.3,1)' }); return; }
     const dx = o.left - r.left, dy = o.top - r.top;
     if (rustig() || Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
-    n.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: 250, easing: 'cubic-bezier(.2,.8,.3,1)' });
+    n.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: SNEL, easing: 'cubic-bezier(.2,.8,.3,1)' });
   });
 }
 let binnenTijd, getekendSl, binnenVan = 0;

@@ -12,7 +12,7 @@
     if (blad) { blad.dicht(); k.setAttribute('aria-expanded', 'false'); k.removeAttribute('aria-activedescendant'); if (terug && k.isConnected) k.focus({ preventScroll: true }); return; }
     // Kort laten uitvloeien in plaats van in één klap weg.
     lijst.style.pointerEvents = 'none'; lijst.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'));
-    const weg = lijst.animate?.([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.98)' }], { duration: 120, easing: 'ease-in', fill: 'forwards' });
+    const weg = lijst.animate?.([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.98)' }], { duration: TIK, easing: 'ease-in', fill: 'forwards' });
     if (weg) { weg.onfinish = weg.oncancel = () => lijst.remove(); setTimeout(() => lijst.remove(), 250); } else lijst.remove();
     k.setAttribute('aria-expanded', 'false'); k.removeAttribute('aria-activedescendant');
     if (terug && k.isConnected) k.focus({ preventScroll: true });
@@ -77,9 +77,9 @@
     laag.addEventListener('touchstart', e => { e.stopPropagation(); y0 = e.touches.length === 1 && !(rol.contains(e.target) && rol.scrollTop > 0) && e.target.tagName !== 'INPUT' ? e.touches[0].clientY : null; dy = 0; }, { passive: true });
     laag.addEventListener('touchmove', e => { e.stopPropagation(); if (y0 === null) { if (!rol.contains(e.target) && e.cancelable) e.preventDefault(); return; } dy = e.touches[0].clientY - y0; if (dy < 0 && rol.contains(e.target)) { y0 = null; lijst.style.transform = ''; return; } if (e.cancelable) e.preventDefault(); lijst.style.transition = 'none'; lijst.style.transform = `translateY(${Math.max(0, dy)}px)`; }, { passive: false });
     laag.addEventListener('touchend', () => { if (y0 === null) return; y0 = null; if (dy > 90) return sluit(); lijst.style.transition = `transform .28s ${veer}`; lijst.style.transform = ''; });
-    const dicht = () => { queueMicrotask(() => window.terugKijk?.()); laag.style.pointerEvents = 'none'; laag.querySelectorAll('[id]').forEach(n => n.removeAttribute('id')); if (rust || !laag.animate) { laag.remove(); window.balkKleur?.(); return; } const nu = lijst.style.transform || 'none'; lijst.style.transition = 'none'; laag.classList.add('weg_'); window.balkKleur?.(); lijst.animate([{ transform: nu }, { transform: 'translateY(100%)' }], { duration: 210, easing: 'ease-in', fill: 'forwards' }).onfinish = () => laag.remove(); setTimeout(() => laag.remove(), 400); };
+    const dicht = () => { queueMicrotask(() => window.terugKijk?.()); laag.style.pointerEvents = 'none'; laag.querySelectorAll('[id]').forEach(n => n.removeAttribute('id')); if (rust || !laag.animate) { laag.remove(); window.balkKleur?.(); return; } const nu = lijst.style.transform || 'none'; lijst.style.transition = 'none'; laag.classList.add('weg_'); window.balkKleur?.(); lijst.animate([{ transform: nu }, { transform: 'translateY(100%)' }], { duration: SNEL, easing: 'ease-in', fill: 'forwards' }).onfinish = () => laag.remove(); setTimeout(() => laag.remove(), 400); };
     k.setAttribute('aria-expanded', 'true'); open = { s, k, lijst: laag, toets, t: performance.now(), blad: { dicht } }; window.terugKijk?.(); merkNu(); const g = gekozen(); if (g) rol.scrollTop = g.offsetTop - rol.clientHeight / 2 + g.offsetHeight / 2;
-    if (!rust) lijst.animate?.([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 320, easing: veer });
+    if (!rust) lijst.animate?.([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: GEWOON, easing: veer });
   }
 
   // Indrukken: elke knop zakt evenveel pixels in. Anders krimpt een brede knop zichtbaar van de randen weg.

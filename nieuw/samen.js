@@ -230,7 +230,7 @@ function samenScherm() {
   } else if (o?.w) delen.push(el('section', 'chatkader leegkader', klasWacht(o.w)));
   else if (o?.b) delen.push(el('section', 'chatkader leesvak blijfstaan', ...berichtDelen(o.b)));
   else delen.push(el('section', 'chatkader leegkader', leeg(metGroepen() && !gr.geladen && !gr.fout ? 'Even geduld.' : metGroepen() && !gr.lijst.length && gr.geladen ? 'Nog geen gesprekken. Maak een groep of vul een code in.' : 'Kies een gesprek.', ...(metGroepen() && gr.geladen ? [knop('knop', nieuweGroep, '+ Nieuwe groep'), knop('knop stil', toetreden, 'Ik heb een code')] : []))));
-  if (samenWas && samenWas !== sleutel && !rustig()) delen.slice(1).forEach(n => queueMicrotask(() => n.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.22,1,.36,1)' })));
+  if (samenWas && samenWas !== sleutel && !rustig()) delen.slice(1).forEach(n => queueMicrotask(() => n.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: GEWOON, easing: 'cubic-bezier(.22,1,.36,1)' })));
   samenWas = sleutel;
   if (o?.g) { const k = gr.vak.kolommen ||= el('div', 'samenkolommen'); zetKinderen(k, delen); return [k]; }
   return [el('div', 'samenkolommen twee_', ...delen)];
@@ -287,13 +287,13 @@ function maakChat(g) {
       const t = standTekst(g, b, b === zicht.at(-1)), id = String(b.id), na = lijst.querySelector(`[data-laatste="${id}"]`); if (!t || !na) continue;
       let n = oud.get(id); oud.delete(id);
       if (!n) { const veel = g.soort !== 'prive' && !b.wacht && (gr.leden[g.id] || []).length > 2; n = veel ? knop('bstand', () => standVenster(g, b)) : el('small', 'bstand'); n.dataset.b = id; na.after(n); }
-      if (n.textContent !== t) { const eerst = !n.textContent; n.textContent = t; n.setAttribute('aria-label', 'Status: ' + t); if (!eerst && !rustig()) n.animate([{ opacity: 0, transform: 'translateY(-3px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.22,1,.36,1)' }); }
+      if (n.textContent !== t) { const eerst = !n.textContent; n.textContent = t; n.setAttribute('aria-label', 'Status: ' + t); if (!eerst && !rustig()) n.animate([{ opacity: 0, transform: 'translateY(-3px)' }, { opacity: 1, transform: 'none' }], { duration: SNEL, easing: 'cubic-bezier(.22,1,.36,1)' }); }
     }
     for (const n of oud.values()) n.remove(); if (v.onder) lijst.scrollTop = lijst.scrollHeight;
   };
   // Wil er iemand bij de klas, dan staat dat boven het gesprek.
   const vraag = el('div', 'chatvraag'); let vraagWas = null;
-  v.vraagt = () => { const l = vragenVan(g).map(x => x.user_id).join(); if (l === vraagWas) return; const eerst = vraagWas === null; vraagWas = l; const k = klasVragen(g); vraag.replaceChildren(...(k ? [k] : [])); vraag.hidden = !k; if (k && !eerst && !rustig()) k.animate([{ opacity: 0, transform: 'translateY(-10px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.22,1,.36,1)' }); if (v.onder) lijst.scrollTop = lijst.scrollHeight; };
+  v.vraagt = () => { const l = vragenVan(g).map(x => x.user_id).join(); if (l === vraagWas) return; const eerst = vraagWas === null; vraagWas = l; const k = klasVragen(g); vraag.replaceChildren(...(k ? [k] : [])); vraag.hidden = !k; if (k && !eerst && !rustig()) k.animate([{ opacity: 0, transform: 'translateY(-10px)' }, { opacity: 1, transform: 'none' }], { duration: GEWOON, easing: 'cubic-bezier(.22,1,.36,1)' }); if (v.onder) lijst.scrollTop = lijst.scrollHeight; };
   v.vul = () => {
     v.vraagt();
     if (pop?.van && lijst.contains(pop.van)) { clearTimeout(v.straks); v.straks = setTimeout(v.vul, 300); return; } // niet verversen onder een open menu

@@ -12,6 +12,8 @@ for (const q of [LIG_, SMAL_, TABEL_]) matchMedia(q).addEventListener('change', 
 // Beweging: shared element, rollende cijfers en de opslaan-knop die van vorm verandert.
 // Wordt vóór app.js geladen: hier staan enkel functies en luisteraars.
 // Koos je zelf iets bij Uitzicht ('vol' of 'rustig'), dan telt dat. Anders volgt Gradus de instelling "minder beweging" van je toestel.
+// 28: het vaste ritme, hetzelfde als --tik, --snel en --gewoon in stijl.css: aanwijzen en indrukken, tabs en schakelaars, bladen en schermen.
+const TIK = 120, SNEL = 200, GEWOON = 320;
 const minderBeweging = matchMedia('(prefers-reduced-motion:reduce)'); let bewegingKeuze = '';
 const rustig = () => bewegingKeuze === 'rustig' || bewegingKeuze !== 'vol' && minderBeweging.matches;
 function zetBeweging(keuze = bewegingKeuze) { bewegingKeuze = keuze; document.documentElement.dataset.beweging = rustig() ? 'rustig' : 'vol'; }
@@ -37,7 +39,7 @@ function groeiUit(doel) {
   // Eén schaal voor beide richtingen, zodat tekst niet uitgerekt wordt.
   const s = Math.max(.35, Math.min(1, b.r.width / r.width));
   const dx = b.r.left + b.r.width / 2 - (r.left + r.width / 2), dy = b.r.top + b.r.height / 2 - (r.top + Math.min(r.height, innerHeight) / 2);
-  doel.animate([{ opacity: 0, transform: `translate(${dx}px,${dy}px) scale(${s})` }, { opacity: 1, offset: .45 }, { opacity: 1, transform: 'none' }], { duration: 280, easing: GLAD });
+  doel.animate([{ opacity: 0, transform: `translate(${dx}px,${dy}px) scale(${s})` }, { opacity: 1, offset: .45 }, { opacity: 1, transform: 'none' }], { duration: GEWOON, easing: GLAD });
 }
 
 // Zet de kinderen van een vak goed zonder aan te raken wat al klopt: wat blijft staan, flikkert niet en verliest zijn plaats niet.
@@ -65,7 +67,7 @@ function rol(n, oud, nieuw) {
   });
   n.setAttribute('aria-label', nieuw); n.replaceChildren(wrap);
   const klaar = () => { if (n.firstChild === wrap) { n.textContent = nieuw; n.removeAttribute('aria-label'); } };
-  Promise.all(lopend.map(([k, stappen, i]) => k.animate([{ transform: 'none' }, { transform: `translateY(${-stappen * 100 / (stappen + 1)}%)` }], { duration: 480, delay: i * 40, easing: GLAD, fill: 'both' }).finished)).then(klaar, klaar);
+  Promise.all(lopend.map(([k, stappen, i]) => k.animate([{ transform: 'none' }, { transform: `translateY(${-stappen * 100 / (stappen + 1)}%)` }], { duration: GEWOON, delay: i * 40, easing: GLAD, fill: 'both' }).finished)).then(klaar, klaar);
 }
 // Na elke hertekening: cijfers die sinds de vorige keer veranderd zijn, laten rollen.
 const rolGezien = new Map();

@@ -308,7 +308,7 @@ const NAAM = n => ['groepen', 'berichten'].includes(n) ? 'Samen' : n === 'bestan
 const alleTabs = () => plekken().map(p => plekVan(scherm) === p ? scherm : deelVan(p));
 function gaNaar(n, kant = 0) {
   sluitPop(); if (n === 'profiel' && scherm !== 'profiel') profielVan = scherm; scherm = n; zoek = ''; detail = false; profielPagina = null; gr.open = null; gr.tab = 'chat'; teken(); naarHoogte(0);
-  if (kant && !rustig()) $('scherm').animate([{ opacity: .3, transform: `translateX(${kant * 60}px)` }, { opacity: 1, transform: 'none' }], { duration: 240, easing: GLAD });
+  if (kant && !rustig()) $('scherm').animate([{ opacity: .3, transform: `translateX(${kant * 60}px)` }, { opacity: 1, transform: 'none' }], { duration: SNEL, easing: GLAD });
 }
 const snelTaak = ['Taak toevoegen', () => bewerk('agenda', null, { soort: 'taak' })];
 const snelPunt = () => isHoger() ? ['Vak toevoegen', () => nieuwVak()] : ['Punt toevoegen', () => bewerk('punt', null, { vak: gekozenVak, datum: dagSleutel(new Date()) })];
@@ -366,9 +366,9 @@ const n_open = () => !!document.querySelector('.rijacties'); // een punt staat o
   const los = () => {
     if (!s) return; const { aan: a, dx, naar, t } = s; s = null; if (!a) return;
     const w = $('scherm').style; const ver = Math.abs(dx) > 80 && naar;
-    if (!ver) { w.transition = 'transform .25s var(--glad),opacity .25s'; w.transform = ''; w.opacity = ''; setTimeout(() => { w.transition = ''; }, 260); return; }
+    if (!ver) { w.transition = 'transform var(--snel) var(--glad),opacity var(--snel)'; w.transform = ''; w.opacity = ''; setTimeout(() => { w.transition = ''; }, 260); return; }
     w.transition = w.transform = w.opacity = '';
-    if (naar === 'terug') { t.click(); if (!rustig()) $('scherm').animate([{ opacity: 0, transform: 'translateX(-40px)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: GLAD }); } else gaNaar(naar, dx < 0 ? 1 : -1);
+    if (naar === 'terug') { t.click(); if (!rustig()) $('scherm').animate([{ opacity: 0, transform: 'translateX(-40px)' }, { opacity: 1, transform: 'none' }], { duration: SNEL, easing: GLAD }); } else gaNaar(naar, dx < 0 ? 1 : -1);
   };
   document.addEventListener('touchend', los); document.addEventListener('touchcancel', () => { if (s) s.naar = null; los(); });
 })();
@@ -379,7 +379,7 @@ function schud(n) {
   if (!n?.animate) return;
   navigator.vibrate?.([12, 40, 12]);
   if (rustig()) return;
-  n.animate([0, -7, 6, -4, 3, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 340, easing: 'ease-out' });
+  n.animate([0, -7, 6, -4, 3, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: GEWOON, easing: 'ease-out' });
 }
 // De knop zelf zegt dat het gelukt is, en wordt daarna weer gewoon.
 function knopZegt(k, tekst) {

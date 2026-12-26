@@ -122,7 +122,7 @@ function veeg(n, stap) {
     if (!s.aan) { if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { s = null; return; } if (Math.abs(dx) < 12) return; s.aan = true; }
     s.dx = dx; n.style.transition = 'none'; n.style.transform = `translateX(${dx * .6}px)`; n.style.opacity = 1 - Math.min(.5, Math.abs(dx) / 500);
   }, { passive: true });
-  const los = () => { if (!s) return; const { aan: a, dx } = s; s = null; if (!a) return; if (Math.abs(dx) > 60) return stap(dx < 0 ? 1 : -1); n.style.transition = 'transform .3s var(--vloei),opacity .3s'; n.style.transform = n.style.opacity = ''; };
+  const los = () => { if (!s) return; const { aan: a, dx } = s; s = null; if (!a) return; if (Math.abs(dx) > 60) return stap(dx < 0 ? 1 : -1); n.style.transition = 'transform var(--gewoon) var(--vloei),opacity var(--gewoon)'; n.style.transform = n.style.opacity = ''; };
   n.addEventListener('touchend', los); n.addEventListener('touchcancel', () => { if (s) s.dx = 0; los(); });
   return n;
 }
@@ -367,7 +367,7 @@ function klapLes(tegel_, b, bezig) {
   if (oud && oud !== tegel_) { oud.classList.remove('open'); oud.querySelector('.dagmeer')?.remove(); oud.querySelector('.dagtegelkop').setAttribute('aria-expanded', 'false'); }
   const nieuw_ = dagTegel(b, bezig); voor.set(nieuw_, voor.get(tegel_)); const h0 = tegel_.offsetHeight; tegel_.replaceWith(nieuw_); nieuw_.querySelector('.dagtegelkop').focus({ preventScroll: true });
   if (rustig()) return;
-  const h1 = nieuw_.offsetHeight, opt = { duration: 340, easing: 'cubic-bezier(.22,1,.36,1)' };
+  const h1 = nieuw_.offsetHeight, opt = { duration: GEWOON, easing: 'cubic-bezier(.22,1,.36,1)' };
   nieuw_.animate([{ clipPath: `inset(-6px -6px ${Math.max(-6, h1 - h0)}px -6px round 24px)` }, { clipPath: 'inset(-6px -6px -6px -6px round 24px)' }], opt); nieuw_.querySelector('.dagmeer>div')?.animate([{ opacity: 0, transform: 'translateY(-8px)' }, { opacity: 1, transform: 'none' }], opt);
   for (const [n, y] of voor) if (n !== nieuw_ && n.isConnected) { const dy = y - n.getBoundingClientRect().top; if (Math.abs(dy) > 1) n.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], opt); }
 }

@@ -124,8 +124,8 @@ function tekenKop() {
       // Kleurt iOS de balk bij de klok, dan mengt het die in 6 beeldjes lineair naar de nieuwe kleur (gemeten in een opname op 60 beelden per seconde).
       // De kop doet exact hetzelfde, zodat er nergens een rand te zien is.
       const metKlok = smal() && document.documentElement.classList.contains('app-strook');
-      (metKlok ? was.animate([{ opacity: .06 }, { opacity: 1 }], { duration: 88, easing: 'linear' })
-        : was.animate([{ clipPath: `circle(0px at ${x}px ${y}px)` }, { clipPath: `circle(${Math.hypot(r.width, r.height)}px at ${x}px ${y}px)` }], { duration: 520, easing: 'cubic-bezier(.4,0,.2,1)' })).onfinish = () => kop.style.removeProperty('--plekoud');
+      (metKlok ? was.animate([{ opacity: .06 }, { opacity: 1 }], { duration: TIK, easing: 'linear' })
+        : was.animate([{ clipPath: `circle(0px at ${x}px ${y}px)` }, { clipPath: `circle(${Math.hypot(r.width, r.height)}px at ${x}px ${y}px)` }], { duration: GEWOON, easing: 'cubic-bezier(.4,0,.2,1)' })).onfinish = () => kop.style.removeProperty('--plekoud');
     }
     kopPlek = sleutel; kopWas = kleur_;
   }

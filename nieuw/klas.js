@@ -72,7 +72,7 @@ function klasInstel(w) {
   const zet = () => { vlak.setAttribute('aria-checked', w.klasgroep); if (!w.klasgroep) sub.textContent = 'Je gaat niet in de groep. Dat kan later nog, bij Samen.'; };
   const kijk = async () => { const n = ++nr, t = await klasTel(w.school, w.klas); if (n === nr && w.klasgroep) sub.textContent = klasZin(t); };
   vlak.onclick = () => { w.klasgroep = !w.klasgroep; zet(); if (w.klasgroep) { sub.textContent = klasZin(null); kijk(); } };
-  const toon = () => { const k = !!klasSleutel(w.klas); clearTimeout(tijd); if (k && vlak.hidden && !rustig() && vlak.isConnected) vlak.animate([{ opacity: 0, transform: 'translateY(-10px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.22,1,.36,1)' }); vlak.hidden = !k; if (k && w.klasgroep) tijd = setTimeout(kijk, 350); };
+  const toon = () => { const k = !!klasSleutel(w.klas); clearTimeout(tijd); if (k && vlak.hidden && !rustig() && vlak.isConnected) vlak.animate([{ opacity: 0, transform: 'translateY(-10px)' }, { opacity: 1, transform: 'none' }], { duration: GEWOON, easing: 'cubic-bezier(.22,1,.36,1)' }); vlak.hidden = !k; if (k && w.klasgroep) tijd = setTimeout(kijk, 350); };
   vlak.hidden = !klasSleutel(w.klas); zet(); toon(); return { vlak, toon };
 }
 
