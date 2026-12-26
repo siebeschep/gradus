@@ -70,6 +70,7 @@
  :root:not(.groteletter){--rail:calc(82px + env(safe-area-inset-left));--kol:248px;--boven_:var(--vbh,0px);--rand-x:16px}
  :root:not(.groteletter) #menu{left:0!important;right:auto!important;top:var(--boven_);bottom:0!important;width:var(--rail);height:auto;flex-direction:column;justify-content:flex-start;gap:2px;padding:var(--s8) var(--s8) 84px calc(var(--s8) + env(safe-area-inset-left));border-radius:0;box-shadow:none}
  :root:not(.groteletter):not(.klavier) body:not(:has(.app[hidden])) #menu{display:flex!important}
+ :root:not(.groteletter) body::after{display:none}
  :root:not(.groteletter) #menu button{flex:0 1 62px;min-height:44px;width:100%;font-size:var(--t13);border-radius:var(--h20)}:root:not(.groteletter) #menu .schuifbalk{border-radius:var(--h20)}
  :root:not(.groteletter) #snelplus{left:calc(13px + env(safe-area-inset-left));right:auto;bottom:calc(12px + env(safe-area-inset-bottom)*.4)!important}
  :root:not(.groteletter) .plusrond{width:56px;height:56px;border-radius:var(--h20);background:#fff;color:#16181D;box-shadow:none}

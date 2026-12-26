@@ -108,12 +108,16 @@ function paginaNaam(k) {
   return plekVan(scherm) === 'samen' && k.terug ? k.titel : SCHERMEN[scherm].titel;
 }
 // De tabs van de Agenda op gsm. Hun plek volgt het menu, hoe groot dat ook is, en de pagina krijgt onderaan evenveel plaats bij.
-function zetTabbalk(knoppen) { const t = $('tabbalk'), aan_ = !!knoppen; t.hidden = !aan_; t.replaceChildren(...(knoppen || [])); document.documentElement.classList.toggle('mettab', aan_); if (!aan_) return; meetTabbalk(); if (!tabKijker && window.ResizeObserver) { tabKijker = new ResizeObserver(meetTabbalk); tabKijker.observe($('menu')); tabKijker.observe(t); } }
+function zetTabbalk(knoppen) { const t = $('tabbalk'), aan_ = !!knoppen; t.hidden = !aan_; t.replaceChildren(...(knoppen || [])); document.documentElement.classList.toggle('mettab', aan_); meetTabbalk(); if (!tabKijker && window.ResizeObserver) { tabKijker = new ResizeObserver(meetTabbalk); tabKijker.observe($('menu')); tabKijker.observe(t); } }
 function meetTabbalk() {
-  const t = $('tabbalk'), m = $('menu'); if (t.hidden || !m.offsetHeight) return;
+  const t = $('tabbalk'), m = $('menu'); if (!m.offsetHeight || !smal()) return;
+  if (t.hidden) return zetWaas(m);
   t.style.setProperty('--tabonder', liggend() ? 'calc(.5rem + env(safe-area-inset-bottom)*.4)' : (parseFloat(getComputedStyle(m).bottom) || 0) + Math.max(m.offsetHeight, $('snelplus')?.offsetHeight && tekstMaat() < 1.3 ? $('snelplus').offsetHeight : 0) + 8 + 'px');
   document.documentElement.style.setProperty('--tabhoog', t.offsetHeight + 'px');
+  zetWaas(t);
 }
+// Achter het menu vloeit de inhoud weg. Vanaf het midden van het menu, of van de tabs erboven, zie je er niets meer van.
+const zetWaas = n => document.documentElement.style.setProperty('--waas', (parseFloat(getComputedStyle(n).bottom) || 0) + n.offsetHeight / 2 + 'px');
 let tabKijker = null; addEventListener('resize', () => meetTabbalk());
 function tekenKop() {
   const s = SCHERMEN[scherm], k = geladen && s.kop ? s.kop() : {}, plek = plekVan(scherm);
