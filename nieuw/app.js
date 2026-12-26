@@ -661,12 +661,27 @@ const opRust = () => alsApp && !smal() && document.documentElement.classList.con
 const naarHoogte = y => { const s = schuiver(), naar = Math.max(y, opRust()); if (Math.abs(s.scrollTop - naar) >= 1) s.scrollTo(0, naar); };
 const skelet = () => skeletVan(scherm);
 let laatAf = false, laatNodig = false;
+// Antwoordt de server niet, dan zeggen we dat. Na 5 seconden één zin boven de grijze balken, na 15 seconden een knop om opnieuw te proberen.
+// Komt het antwoord toch nog, dan tekent teken() gewoon het scherm.
+let laadVan = performance.now(), laadTijden = [];
+function laadBlok() {
+  $('koponder').hidden = true; $('scherm').replaceChildren(el('section', 'laadfout', teken_('wolk'), el('h3', '', 'Geen antwoord.'), el('p', '', 'Controleer je internet.'), knop('knop', () => {
+    if (!gebruiker) return location.reload(); // het aanmelden zelf hangt nog
+    laadBegint(); teken(); kijkt = null; ververs(); // de vorige vraag hangt: niet op wachten
+  }, 'Opnieuw proberen'))); $('scherm').firstChild.setAttribute('role', 'alert');
+}
+function laadStand_() {
+  if (geladen || $('app').hidden || podAan()) return; const s = performance.now() - laadVan;
+  if (s >= 14900) return laadBlok(); if (s >= 4900 && !$('scherm').querySelector('.laadzin')) { const p = el('p', 'laadzin', 'Dit duurt langer dan normaal.'); p.setAttribute('role', 'status'); $('scherm').prepend(p); }
+}
+function laadBegint() { laadTijden.forEach(clearTimeout); laadVan = performance.now(); laadTijden = [5000, 15000].map(ms => setTimeout(() => { if (podAan() && !geladen && $('lvolg').classList.contains('wacht_')) podStatus(ms < 9000 ? 'Dit duurt langer dan normaal.' : 'Geen antwoord. Controleer je internet.'); laadStand_(); }, ms)); }
+laadBegint();
 const tekenKopKaal = () => { $('titel').textContent = SCHERMEN[scherm].titel; $('kopsub').hidden = $('koponder').hidden = true; $('acties').replaceChildren(); };
 function teken() {
   vergeet(); if (geladen) voorTeken();
   if (!geladen) { // nog niets binnen: geen lege cijfers tonen
     menu(); tekenKop(); $('acties').replaceChildren(); $('wwmelding').hidden = true; $('koponder').hidden = false; $('koponder').replaceChildren(el('div', 'laadpaneel'));
-    $('scherm').replaceChildren(skelet()); getekend = null; $('bel').hidden = true; return;
+    $('scherm').replaceChildren(skelet()); getekend = null; $('bel').hidden = true; laadStand_(); return;
   }
   if (!zichtbaar(scherm)) scherm = 'vandaag';
   if (!laatAf && !['vandaag', 'examens'].includes(scherm)) { document.body.dataset.scherm = scherm; menu(); tekenKopKaal(); $('scherm').replaceChildren(skelet()); getekend = null; laatNodig = true; return; } // dat deel van de app komt er zo aan
@@ -746,7 +761,7 @@ async function vraagStand() {
     if (eerst || nieuw.size || tekenNodig) { tekenNodig = !magTekenen(); if (!tekenNodig) teken(); }
   } catch (e) {
     zetLaadFout(e.message);
-    if (!geladen && gebruiker) $('scherm').replaceChildren(el('section', 'kaart', el('p', '', 'Je gegevens konden niet geladen worden. Controleer je internet.'), knop('knop', () => { teken(); ververs(); }, 'Opnieuw proberen')));
+    if (!geladen && gebruiker) { laadTijden.forEach(clearTimeout); laadVan = -1e6; if (!podAan()) laadBlok(); }
   }
 }
 // Niet op de achtergrond, en niet terwijl er net iets van jou bewaard wordt.
@@ -891,10 +906,10 @@ db.auth.onAuthStateChange((_, sessie) => setTimeout(async () => {
   const kopie_ = uitKopie && !standVers; if (gebruiker.id === vorige && !wachtOpWw && !(kopie_ && !kopieGezien)) { if (hadWachtwoord !== heeftWachtwoord()) { hadWachtwoord = heeftWachtwoord(); teken(); } return; }
   if (kopie_) kopieGezien = true; hadWachtwoord = heeftWachtwoord(); wachtOpWw = false;
   // Het aanmeldscherm blijft staan tot je gegevens er zijn en vloeit dan over in Vandaag, of in de eerste instelling.
-  if (vanAanmelden) { podStatus('Je gegevens komen binnen'); $('lvolg').classList.add('wacht_'); }
+  if (!kopie_) laadBegint(); if (vanAanmelden) { podStatus('Je gegevens komen binnen'); $('lvolg').classList.add('wacht_'); }
   if (!kopie_) teken(); const wacht_ = ververs(); if (vanAanmelden) await Promise.race([wacht_, new Promise(r => setTimeout(r, 9000))]); else await wacht_;
   await laatKlaar;
-  $('lvolg').classList.remove('wacht_'); if (vanAanmelden && !wizard) moetInstellen() && geladen && !BEKIJK ? instellen() : podDicht();
+  $('lvolg').classList.remove('wacht_'); if (vanAanmelden && !wizard) moetInstellen() && geladen && !BEKIJK ? instellen() : (podDicht(), laadStand_());
   if (BEKIJK) return;
   await volgPush(); volgStartMelding();
   window.postMessage({ gradus: 'ping' }, location.origin); await naStart();

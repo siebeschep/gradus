@@ -1,0 +1,17 @@
+// 6: antwoordt de server niet, dan zegt Gradus dat, en komt het antwoord toch nog, dan gaat het gewoon verder.
+import test, { before, after } from 'node:test'; import assert from 'node:assert/strict'; import { bouw } from '../hulp/nep.mjs'; import { browser, open, akkoord, GSM, LAPTOP } from '../hulp/scherm.mjs';
+let N, b, sch; before(async () => { N = await bouw(); b = await browser(); sch = (await N.sql("select id from scholen where afkorting='KvRi'"))[0].id; }); after(async () => { await b.close(); await N.stop(); });
+const kraan = () => { let open_; const t = { dicht: true, vragen: 0, vast: v => t.dicht && v.url().includes('/rest/') && (t.vragen++, true), los: new Promise(r => { open_ = r; }), laatLos: () => { t.dicht = false; open_(); } }; return t; };
+for (const [naam, toestel] of [['gsm', GSM], ['laptop', LAPTOP]]) {
+  test('6: na 5 en 15 seconden een uitleg, en opnieuw proberen werkt, ' + naam, async () => {
+    const wie = await N.gebruiker(`traag${naam}@test.be`, { school: sch }, { akkoord }), traag = kraan(), x = await open(b, N, { toestel, wie, email: `traag${naam}@test.be`, traag }), p = x.pg, s = p.locator('#scherm'); assert.equal(await p.locator('.laadzin').count(), 0); assert.ok(await p.locator('.skelet').isVisible());
+    await p.waitForTimeout(3700); assert.equal(await p.locator('.laadzin').innerText(), 'Dit duurt langer dan normaal.'); assert.ok(await p.locator('.skelet').isVisible()); if (process.env.FOTO) await p.screenshot({ path: `${process.env.FOTO}/laad5_${naam}.png` });
+    await p.waitForTimeout(10000); assert.match(await s.innerText(), /Geen antwoord\.\s+Controleer je internet\.\s+Opnieuw proberen/); assert.equal(await p.locator('.skelet').count(), 0); if (process.env.FOTO) await p.screenshot({ path: `${process.env.FOTO}/laad15_${naam}.png` });
+    // Opnieuw proberen stelt een nieuwe vraag en wacht niet op de vorige. Die blijft hier hangen.
+    const n = traag.vragen; traag.dicht = false; await p.getByRole('button', { name: 'Opnieuw proberen' }).click(); await p.waitForTimeout(1500); assert.equal(n > 0, true); assert.equal(await p.evaluate(() => geladen), true); assert.equal(await p.locator('.laadfout,.skelet').count(), 0); assert.match(await p.locator('#titel').innerText(), /^Dag/); traag.laatLos(); await p.waitForTimeout(500); assert.deepEqual(x.fouten, []); await x.sluit();
+  });
+  test('6: komt het antwoord toch nog, dan laadt het gewoon verder, ' + naam, async () => {
+    const wie = await N.gebruiker(`laat${naam}@test.be`, { school: sch }, { akkoord }), traag = kraan(), x = await open(b, N, { toestel, wie, email: `laat${naam}@test.be`, traag }), p = x.pg; await p.waitForTimeout(13700); assert.ok(await p.locator('.laadfout').isVisible()); traag.laatLos(); await p.waitForTimeout(1500); assert.equal(await p.locator('.laadfout,.laadzin,.skelet').count(), 0); assert.equal(await p.evaluate(() => geladen), true); await p.waitForTimeout(3000); assert.equal(await p.locator('.laadfout,.laadzin').count(), 0); assert.deepEqual(x.fouten, []); await x.sluit();
+  });
+}
+test('6: geen internet bij het openen geeft meteen de knop', async () => { const wie = await N.gebruiker('weg@test.be', { school: sch }, { akkoord }), traag = { dicht: true, vast: () => false }, x = await open(b, N, { toestel: GSM, wie, email: 'weg@test.be', traag, voor: c => c.route('**/rest/v1/**', r => r.abort('internetdisconnected')) }), p = x.pg; await p.waitForTimeout(6000); assert.ok(await p.locator('.laadfout').isVisible()); await x.sluit(); });
