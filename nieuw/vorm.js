@@ -84,7 +84,8 @@ let kopPlek = null;
 let paginaNu = 'Gradus';
 function zetPagina(naam) { paginaNu = naam ? naam + ', Gradus' : 'Gradus'; if (!focusTitelAan) document.title = paginaNu; }
 function paginaNaam(k) {
-  if (scherm === 'punten' && !isHoger()) return vakIsOpen() ? k.titel : vakBeeldNu() === 'overzicht' ? 'Vakken' : VAKBEELD[vakBeeldNu()][0];
+  if (scherm === 'punten' && !isHoger()) return vakIsOpen() ? k.titel : VAKBEELD[vakBeeldNu()][0];
+  if (scherm === 'agenda' && ['lijst', 'planner'].includes(beeld())) return k.titel;
   if (scherm === 'profiel') return instelNu() ? k.titel || IPAG[instelNu()]?.[0] : 'Profiel';
   return plekVan(scherm) === 'samen' && k.terug ? k.titel : SCHERMEN[scherm].titel;
 }

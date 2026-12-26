@@ -132,7 +132,7 @@ function toevoegen(soort, item, start = {}) {
   }
   const herkenLes = () => { const b = st.dag && nfLesOp(st.vak, st.dag); if (b && !st.tijdZelf) lesTijd({ van: klok(b.van), tot: klok(b.tot), les: b.les }); else if (b) st.les = b.les; };
 
-  // Leren in je week: hetzelfde plan als in de studieplanner, vooraf berekend zodat je ziet wat je krijgt.
+  // Leren in je week: hetzelfde plan als in de planner, vooraf berekend zodat je ziet wat je krijgt.
   let leerStraks = 0; const kanPlannen = () => nieuw_ && st.tab === 'toets' && kanLeren() && st.dag && inDagen(st.dag) > 0;
   function plan() { const t = { id: 'nieuw_', soort: 'taak', type: 'Toets', vak: st.vak, van: nfOp(st.dag, st.van || '08:25') }, was = inst.leerdoel; inst.leerdoel = { ...was, nieuw_: st.leerMin }; try { return maakPlan([t]).nieuw; } finally { inst.leerdoel = was; } }
   function toonLeer() {

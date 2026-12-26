@@ -316,7 +316,7 @@ const snelPunt = () => isHoger() ? ['Vak toevoegen', () => nieuwVak()] : ['Punt 
 function navSnel(n) {
   const open = [NAAM(n) + ' openen', () => gaNaar(n)];
   return { vandaag: [open, snelTaak, ['Zoeken', openPalet]], punten: [open, snelPunt(), lijst('rapport').length && ['Rapport bekijken', () => { weergave = 'rapport'; gaNaar('punten'); }]],
-    agenda: [open, snelTaak, ['Naar deze week', () => { week = 0; dagNr = null; agBeeld = 'week'; gaNaar('agenda'); }], ['Maand', () => { agBeeld = 'maand'; gaNaar('agenda'); }], ['Lijst', () => { agBeeld = 'lijst'; gaNaar('agenda'); }], !smal() && ['Studieplanner', () => { agBeeld = 'planner'; gaNaar('agenda'); }]],
+    agenda: [open, snelTaak, ['Naar deze week', () => { week = 0; dagNr = null; agBeeld = 'week'; gaNaar('agenda'); }], ['Maand', () => { agBeeld = 'maand'; gaNaar('agenda'); }], ['Te doen', () => { agBeeld = 'lijst'; gaNaar('agenda'); }], kanLeren() && ['Planner', () => { agBeeld = 'planner'; gaNaar('agenda'); }]],
     groepen: [open, metGroepen() && ['Nieuwe groep', nieuweGroep], metGroepen() && ['Ik heb een code', toetreden]],
     profiel: [open, ['Meldingen instellen', () => { gaNaar('profiel'); profielPagina = 'meldingen'; teken(); }], ['Kleuren en iconen', () => { gaNaar('profiel'); instelOpen('kleuren'); }], ['Thema en beweging', () => { gaNaar('profiel'); profielPagina = 'uitzicht'; teken(); }]] }[n] || [open];
 }

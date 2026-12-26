@@ -38,7 +38,7 @@ function verandering(reeks) {
 const verschilTekst = n => n === 0 ? 'gelijk' : (n > 0 ? '+' : '−') + Math.abs(n) + '%';
 
 // ---------- wisselen van beeld ----------
-const VAKBEELD = { overzicht: ['Overzicht', 'M4 6h16M4 12h11M4 18h7'], grafiek: ['Grafiek', 'M4 4v16h16M7.500 15l4-5 3 3 5-7'], tabel: ['Alle punten', 'M4 5h16v14H4zM4 10h16M4 14.500h16M10 5v14'], watals: ['Wat als', 'M4 8h9M19 8h1M16 5.500v5M4 16h1M11 16h9M8 13.500v5'], rapport: ['Rapport', 'M6 3h9l4 4v14H6zM14.500 3.500V8H19M9 13h7M9 17h5'], bestanden: ['Bestanden', 'M4 6h6l2 2.500h8V19H4z'] };
+const VAKBEELD = { overzicht: ['Punten', 'M4 6h16M4 12h11M4 18h7'], grafiek: ['Grafiek', 'M4 4v16h16M7.500 15l4-5 3 3 5-7'], tabel: ['Alle punten', 'M4 5h16v14H4zM4 10h16M4 14.500h16M10 5v14'], watals: ['Wat als', 'M4 8h9M19 8h1M16 5.500v5M4 16h1M11 16h9M8 13.500v5'], rapport: ['Rapport', 'M6 3h9l4 4v14H6zM14.500 3.500V8H19M9 13h7M9 17h5'], bestanden: ['Bestanden', 'M4 6h6l2 2.500h8V19H4z'] };
 const vakBeelden = () => [...(zichtbaar('punten') ? ['overzicht', ...(isHoger() ? [] : [aan('grafieken') && 'grafiek', 'tabel', aan('halen') && 'watals', lijst('rapport').length && 'rapport'])] : []), zichtbaar('bestanden') && 'bestanden'].filter(Boolean);
 const vakBeeldNu = () => scherm === 'bestanden' ? 'bestanden' : vakBeelden().includes(weergave) ? weergave : 'overzicht';
 function vakNaar(b) {
@@ -70,7 +70,7 @@ function vakkenZij() {
 const GSMBEELD = ['overzicht', 'tabel', 'rapport', 'bestanden'], achterPunten = b => smal() && ['grafiek', 'watals'].includes(b);
 function vakChips() {
   const b = vakBeeldNu(), l = GSMBEELD.filter(k => vakBeelden().includes(k)); if (!smal() || l.length < 2 || achterPunten(b)) return null;
-  const n = el('nav', 'seg vakseg', ...l.map(k => { const c = knop('', () => vakNaar(k), k === 'overzicht' ? 'Punten' : VAKBEELD[k][0]); c.setAttribute('aria-pressed', k === b); return c; }));
+  const n = el('nav', 'seg vakseg', ...l.map(k => { const c = knop('', () => vakNaar(k), VAKBEELD[k][0]); c.setAttribute('aria-pressed', k === b); return c; }));
   n.setAttribute('aria-label', 'Bekijken'); return n;
 }
 

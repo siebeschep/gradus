@@ -1,4 +1,4 @@
-// Studieplanner: zelf slepen naar je week, de lengte kiezen, leren in delen, en opvangen wat je oversloeg.
+// Planner: zelf slepen naar je week, de lengte kiezen, leren in delen, en opvangen wat je oversloeg.
 // Wordt vóór app.js geladen: hier staan enkel functies, die pas later lopen.
 // In je instellingen: leerblokken { id, t: toets, van, min, d: deel, af }, leerdoel { toets: minuten }, leerdelen { toets: [{ id, naam, min }] }.
 

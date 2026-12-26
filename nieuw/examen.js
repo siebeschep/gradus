@@ -131,7 +131,7 @@ function examenWeken(s) {
   })));
   return el('div', 'xweken', ...uit);
 }
-const examenLeer = s => { const l = s.komend.filter(e => new Date(e.van) > new Date()).slice(1); return !kanLeren() || !l.length ? null : deel('Leren voor de rest', deelKnop('Studieplanner', () => { agBeeld = 'planner'; gaNaar('agenda'); }), ...l.map(e => { const k = el('div', 'xleerrij', vakTegel(e.vak || e.naam), knop('groei', () => detailItem(e), el('span', 'xleernaam', el('b', '', examenNaam(e)), el('span', '', leerZin(e))), leerBalk(e)), meerKnop(() => examenActies(e), examenNaam(e))); return metMenu(vakKleur(k, e.vak || e.naam), () => examenActies(e)); })); };
+const examenLeer = s => { const l = s.komend.filter(e => new Date(e.van) > new Date()).slice(1); return !kanLeren() || !l.length ? null : deel('Leren voor de rest', deelKnop('Planner', () => { agBeeld = 'planner'; gaNaar('agenda'); }), ...l.map(e => { const k = el('div', 'xleerrij', vakTegel(e.vak || e.naam), knop('groei', () => detailItem(e), el('span', 'xleernaam', el('b', '', examenNaam(e)), el('span', '', leerZin(e))), leerBalk(e)), meerKnop(() => examenActies(e), examenNaam(e))); return metMenu(vakKleur(k, e.vak || e.naam), () => examenActies(e)); })); };
 // Zijbalk op laptop: wisselen tussen Vandaag en je examenrooster.
 const examenZij = () => !examenNu() ? [] : [['Bekijken', ...[['vandaag', 'Vandaag', 'zon'], ['examens', 'Examenrooster', 'potlood']].map(([n, naam, t]) => { const k = knop('zijkeus', () => gaNaar(n), teken_(t), naam); if (scherm === n) k.setAttribute('aria-current', 'page'); return k; })]];
 let xafOpen = false;
