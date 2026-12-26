@@ -56,7 +56,7 @@ document.addEventListener('contextmenu', e => {
 });
 const itemWeg = r => async () => { if (await bevestig('Dit item verwijderen?')) doe(() => verwijderItem(r)); };
 const wijzigActie = (soort, x) => x.rij?.bron && !BEKIJK ? ['Fout melden', () => bewerk(soort, x)] : ['Aanpassen', () => bewerk(soort, x)];
-const taakActies = t => [[t.klaar ? 'Toch niet af' : 'Afvinken', () => zetKlaar(t)], ['Details', () => detailItem(t)],
+const taakActies = t => [[isToetsTaak(t) ? t.klaar ? 'Toch niet geleerd' : 'Geleerd' : t.klaar ? 'Toch niet af' : 'Afvinken', () => zetKlaar(t)], ['Details', () => detailItem(t)],
   !t.klaar && !BEKIJK && !t.groepTaak && aan('focus') && !timer() && ['Focus hierop', () => leerNu(t)], !t.klaar && kanLeren() && !t.groepTaak && isToets(t) && new Date(t.van) > new Date() && ['Leren inplannen', () => inplanVenster(t)],
   !t.groepTaak && wijzigActie('agenda', t), t.rij && !t.rij.bron && !t.groepTaak && ['Verwijderen', itemWeg(t.rij), true]];
 const puntActies = p => [['Details', () => detailPunt(p)], [isFormatief(p) ? 'Toch laten meetellen' : 'Formatief maken', () => zetFormatief(p)], wijzigActie('punt', p), p.rij && !p.rij.bron && ['Verwijderen', itemWeg(p.rij), true]];

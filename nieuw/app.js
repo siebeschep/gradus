@@ -389,7 +389,7 @@ const pauzeNa = (uren, i) => { const a = uren[i], b = uren[i + 1]; return b && b
 const nuMin = () => minuten(new Date());
 const isVandaag = d => +d === +dag0(new Date());
 const titelTaak = t => hoofd(String(t.naam || t.type || soortTaak(t)));
-const zetKlaar = (t, naar) => { const klaar = t.groepTaak ? true : naar ?? !t.klaar; return vinkAf([t], klaar, klaar && !t.groepTaak ? 'Afgewerkt.' : ''); };
+const zetKlaar = (t, naar) => { const klaar = t.groepTaak ? true : naar ?? !t.klaar; return vinkAf([t], klaar, klaar && !t.groepTaak ? isGeleerd({ ...t, klaar }) ? geleerdZin(t) : isToetsTaak(t) ? 'Geleerd.' : 'Afgewerkt.' : ''); };
 
 // ---------- meer info over een les of item (zoals in Krijt) ----------
 const volDatum = d => new Date(d).toLocaleDateString('nl-BE', { weekday: 'long', day: 'numeric', month: 'long' });

@@ -88,15 +88,15 @@ function lesTegel(b) {
 const taakRijKort = t => taakRij(t, true);
 function taakRij(t, kort) {
   kort = kort === true;
-  const soort = soortTaak(t), v = knop('vinkje' + (t.klaar ? ' aan' : ''), async () => {
+  const soort = soortTaak(t), toets = isToetsTaak(t); const merk = toets ? toetsMerk(t) : soort === 'Toets' ? el('span', 'merkje s-toets', soort) : null, v = knop('vinkje' + (t.klaar ? ' aan' : ''), async () => {
     if (v._bezig) return; v._bezig = true;
-    const wordt = !v.classList.contains('aan'); v.classList.toggle('aan', wordt); v.setAttribute('aria-checked', wordt); rij.classList.toggle('af', wordt);
+    const wordt = !v.classList.contains('aan'); v.classList.toggle('aan', wordt); v.setAttribute('aria-checked', wordt); if (toets) { const m = toetsMerk({ klaar: wordt }); rij.querySelector('.merkje')?.replaceWith(m); } else rij.classList.toggle('af', wordt);
     if (wordt) { navigator.vibrate?.(8); deeltjes(...middenVan(v)); await new Promise(r => setTimeout(r, rustig() ? 0 : 520)); }
     v._bezig = false; zetKlaar(t, wordt);
   }, teken_('vink'));
-  v.setAttribute('role', 'checkbox'); v.setAttribute('aria-checked', !!t.klaar); v.setAttribute('aria-label', titelTaak(t) + ' afvinken'); v.disabled = !!BEKIJK;
+  v.setAttribute('role', 'checkbox'); v.setAttribute('aria-checked', !!t.klaar); v.setAttribute('aria-label', titelTaak(t) + (toets ? ' geleerd' : ' afvinken')); v.disabled = !!BEKIJK;
   const d = new Date(t.van), laat = !t.klaar && !t.heleDag && d < new Date() && inDagen(d) === 0, wanneer_ = laat ? `was voor ${uur(t.van)}` : [(!kort || t.heleDag && inDagen(d) !== 0) && dagTekst(d), !t.heleDag && uur(t.van)].filter(Boolean).join(' '); // de dag eerst: die mag nooit wegvallen
-  const rij = el('div', 'taakrij' + (t.klaar ? ' af' : ''), v, knop('groei rijtekst', () => detailItem(t), el('b', '', titelTaak(t)), el('span', 'knip', hoofd([soort === 'Meebrengen' && 'meebrengen', wanneer_, kortVak(t.vak)].filter(Boolean).join(', ')))), soort !== 'Toets' ? null : el('span', 'merkje s-' + soort.toLowerCase(), soort));
+  const rij = el('div', 'taakrij' + (t.klaar && !toets ? ' af' : ''), v, knop('groei rijtekst', () => detailItem(t), el('b', '', titelTaak(t)), el('span', 'knip', hoofd([soort === 'Meebrengen' && 'meebrengen', wanneer_, kortVak(t.vak)].filter(Boolean).join(', ')))), merk);
   if (t.rij?.id !== undefined) rij.dataset.flip = 'k' + t.rij.id;
   return metOpen(metMenu(vakKleur(rij, t.vak), () => taakActies(t)), 'a' + t.id, () => detailItem(t));
 }
@@ -131,7 +131,7 @@ const VDELEN = {
   },
   binnenkort: () => {
     if (!aan('agenda')) return null;
-    const p = examenNu(), bij = new Set(p ? examenLijst(p).flatMap(e => e.leden) : []), alle = takenOpen().filter(e => !e.klaar && !bij.has(e.id) && !alGeweest(e)), volg = volgendeSchooldag(), grens = volg ? +volg.d : +dag0(Date.now() + 864e5);
+    const p = examenNu(), bij = new Set(p ? examenLijst(p).flatMap(e => e.leden) : []), alle = takenOpen().filter(e => nogOpen(e) && !bij.has(e.id) && !alGeweest(e)), volg = volgendeSchooldag(), grens = volg ? +volg.d : +dag0(Date.now() + 864e5);
     const nu_ = alle.filter(e => tijdVan(e).dag === +dag0(new Date())), bijna = alle.filter(e => +dag0(e.van) > +dag0(new Date()) && +dag0(e.van) <= grens), later = alle.filter(e => +dag0(e.van) > grens);
     const nieuw_ = BEKIJK ? '' : deelKnop('+ Taak', () => bewerk('agenda', null, { soort: 'taak' })), uit = [];
     if (nu_.length) uit.push(deel('Vandaag nog', nieuw_, ...nu_.map(taakRijKort)));

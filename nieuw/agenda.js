@@ -23,6 +23,12 @@ function dagKeuze() {
   return plusDagen(weekStart(), dagNr);
 }
 const isExamenNu = e => alsExamen(e, aan('examens') ? examenPeriodes() : []);
+// 2: een toets die je afvinkt, heb je geleerd. Ze blijft staan tot ze begint, want je moet er nog naartoe.
+const isToetsTaak = t => t.soort === 'taak' && !t.groepTaak && soortTaak(t) === 'Toets';
+const isGeleerd = t => isToetsTaak(t) && !!t.klaar && new Date(t.heleDag ? +dag0(t.van) + 864e5 : t.van) > new Date();
+const nogOpen = t => !t.klaar || isGeleerd(t);
+const geleerdZin = t => `Geleerd. De toets blijft staan tot ${t.heleDag ? 'en met ' : ''}${dagTekst(t.van)}${t.heleDag ? '' : ' ' + uur(t.van)}.`;
+const toetsMerk = t => { const m = el('span', 'merkje s-toets' + (t.klaar ? ' geleerd' : '')); m.append(...(t.klaar ? [teken_('vink'), 'Geleerd'] : ['Toets'])); return m; };
 const isToets = t => t.soort === 'taak' ? soortTaak(t) === 'Toets' : isExamenNu(t);
 const telTekst = (n, een, meer) => n === 1 ? `1 ${een}` : `${n} ${meer}`;
 // "3 toetsen en 1 taak"
@@ -79,7 +85,7 @@ function agendaKop() {
     const m = maandStart(), eind = new Date(m.getFullYear(), m.getMonth() + 1, 1), l = zichtbareAgenda().filter(e => new Date(e.van) >= m && new Date(e.van) < eind);
     return { titel: hoofd(m.toLocaleDateString('nl-BE', gsm && m.getFullYear() === new Date().getFullYear() ? { month: 'long' } : { month: 'long', year: 'numeric' })), sub: gsm && maandNr ? telTekst(l.filter(isToets).length, 'toets', 'toetsen') : telItems(l) || 'Geen toetsen of taken', knoppen: gsm ? [] : [bladerKnop(maandNr, 'maand', stapMaand)], subknop: gsm ? nu_(maandNr) : null, balk, onder: gsm ? el('div', 'maandpijlen', ...[-1, 1].map(s => maandKnop(m, s))) : null };
   }
-  if (b === 'lijst') { const l = lijstItems().filter(t => !t.klaar); return { titel: 'Te doen', sub: telItems(l) || 'Niets te doen', balk, knoppen: [] }; }
+  if (b === 'lijst') { const l = lijstItems().filter(nogOpen); return { titel: 'Te doen', sub: telItems(l) || 'Niets te doen', balk, knoppen: [] }; }
   if (b === 'planner' && gsm) { const n = leerTaken().length, k = plannerKnoppen(); return { titel: 'Planner', sub: !n ? 'Geen toetsen op komst' : k.nog >= 5 ? `Nog ${duurKort(k.nog)} te plannen` : 'Alles is gepland', balk, knoppen: [] }; }
   if (b === 'planner') { const n = leerTaken().length, k = plannerKnoppen(); return { titel: 'Planner', sub: n ? telTekst(n, 'toets', 'toetsen') + ' op komst' + (k.nog >= 5 ? `, nog ${duurKort(k.nog)} te plannen` : k.komend ? ', alles staat in je week' : '') : 'Geen toetsen op komst', knoppen: [...k.knoppen, bladerKnop(week, 'week', stapWeek)] }; }
   if (!gsm) {
@@ -99,7 +105,7 @@ const schoolBlok_ = b => !b.leer && schoolBlok(b);
 function dagStrip(d) {
   const dagen = dagenVan(weekStart()).map(x => x.d), al = dagen.some(x => +x === +dag0(d)) ? dagen : [...dagen, dag0(d)].sort((a, b) => a - b);
   const strip = el('div', 'dagstrip', ...al.map(x => {
-    const l = dagInhoud(x).alles.filter(e => (e.soort === 'taak' && !e.klaar) || isExamenNu(e)), aan_ = +x === +dag0(d);
+    const l = dagInhoud(x).alles.filter(e => (e.soort === 'taak' && nogOpen(e)) || isExamenNu(e)), aan_ = +x === +dag0(d);
     const k = knop('dagkies' + (aan_ ? ' aan' : '') + (isVandaag(x) ? ' nu' : ''), () => { if (aan_) return; naarDag(x); teken(); }, el('span', '', x.toLocaleDateString('nl-BE', { weekday: 'short' })), el('b', '', x.getDate()),
       el('i', 'stippen', ...[...l.map(e => vakKleur(el('i', isToets(e) ? 'vol' : ''), e.vak)), ...leerOp(x).map(leerStip)].slice(0, 3)));
     k.setAttribute('aria-pressed', aan_); zegNaam(k, volDatum(x), telItems(l)); return k;
@@ -185,8 +191,8 @@ function weekTegel(b, d, hoog, smal_) {
 }
 // De nu-lijn is donker, behalve op een zwarte of neutrale tegel.
 const lijnKlas = b => soortBlok(b) === 'les' || b.examen ? (vakStijl(b.les.vak || b.les.naam).kleur.startsWith('var') ? ' opfrans' : '') : ' neutraal';
-const blokActies = b => b.leer ? leerActies(b.leer) : [['Openen', openBlok(b)], ...b.taken.slice(0, 3).map(t => [(t.klaar ? 'Toch niet af: ' : 'Klaar: ') + titelTaak(t).slice(0, 28), () => zetKlaar(t)]), b.les.vak && !BEKIJK && ['Taak toevoegen', () => bewerk('agenda', null, { soort: 'taak', vak: b.les.vak, van: b.les.van })], b.les.vak && !BEKIJK && ['Toets toevoegen', () => bewerk('agenda', null, { soort: 'taak', type: 'Toets', vak: b.les.vak, van: b.les.van })], wijzigActie('agenda', b.les)];
-const losPil = e => { const k = knop('lospil' + (e.klaar ? ' af' : '') + (isToets(e) ? ' vol' : ''), () => detailItem(e), e.vak ? vakTegel(e.vak, !isToets(e)) : icoonTegel(e.soort === 'taak' ? 'vink' : 'kalender'), el('span', 'knip', isExamenNu(e) ? examenTitel(e) : e.naam || e.vak || e.type || 'Activiteit')); if (e.soort === 'taak') metMenu(k, () => taakActies(e)); return metOpen(vakKleur(k, e.vak || ''), 'a' + e.id, () => detailItem(e)); };
+const blokActies = b => b.leer ? leerActies(b.leer) : [['Openen', openBlok(b)], ...b.taken.slice(0, 3).map(t => [(isToetsTaak(t) ? t.klaar ? 'Toch niet geleerd: ' : 'Geleerd: ' : t.klaar ? 'Toch niet af: ' : 'Klaar: ') + titelTaak(t).slice(0, 28), () => zetKlaar(t)]), b.les.vak && !BEKIJK && ['Taak toevoegen', () => bewerk('agenda', null, { soort: 'taak', vak: b.les.vak, van: b.les.van })], b.les.vak && !BEKIJK && ['Toets toevoegen', () => bewerk('agenda', null, { soort: 'taak', type: 'Toets', vak: b.les.vak, van: b.les.van })], wijzigActie('agenda', b.les)];
+const losPil = e => { const k = knop('lospil' + (e.klaar && !isToetsTaak(e) ? ' af' : '') + (isToets(e) ? ' vol' : ''), () => detailItem(e), e.vak ? vakTegel(e.vak, !isToets(e)) : icoonTegel(e.soort === 'taak' ? 'vink' : 'kalender'), el('span', 'knip', isExamenNu(e) ? examenTitel(e) : e.naam || e.vak || e.type || 'Activiteit')); if (e.soort === 'taak') metMenu(k, () => taakActies(e)); return metOpen(vakKleur(k, e.vak || ''), 'a' + e.id, () => detailItem(e)); };
 // Een studiemoment als regeltje in de maand: klokje, en waarvoor je leert.
 const leerPil = l => { const k = knop('lospil leer' + (blokStaat(l) === 'gedaan' ? ' af' : ''), () => openBlokPop(l, k), el('span', 'vt om', teken_('klok')), el('span', 'knip', leerNaam(l))); zegNaam(k, 'leren', blokTijd(l)); k.dataset.tip = `Leren, ${blokTijd(l)}`; metMenu(k, () => leerActies(l)); return metOpen(vakKleur(k, l.taak.vak || l.taak.naam), 'a' + l.id, () => openBlokPop(l, k)); };
 const leerOp = d => toont().leer ? leerBlokken().filter(l => +dag0(l.van) === +dag0(d)) : [];
@@ -202,7 +208,7 @@ function weekBeeld() {
   const S = uurSchaal(dagen.flatMap(x => x.blokken), uren, ruimte), n = dagen.length;
   const raster = el('div', 'week'); raster.style.setProperty('--n', n);
   raster.append(el('span', 'weekhoek'), ...dagen.map(x => {
-    const nu = isVandaag(x.d), voorbij = x.d < dag0(new Date()), tel = telItems(x.alles.filter(e => !e.klaar || voorbij)) , mee = x.taken.find(e => soortTaak(e) === 'Meebrengen' && !e.klaar);
+    const nu = isVandaag(x.d), voorbij = x.d < dag0(new Date()), tel = telItems(x.alles.filter(e => nogOpen(e) || voorbij)), mee = x.taken.find(e => soortTaak(e) === 'Meebrengen' && !e.klaar);
     const sub = voorbij ? 'Voorbij' : x.vrij ? 'Vrij' : tel === '1 taak' && mee && titelTaak(mee).length <= 12 ? titelTaak(mee) + ' mee' : tel || (x.uit ? 'Uit om ' + klok(x.uit) : 'Geen lessen');
     const kortsub = voorbij || x.vrij ? sub : tel ? tel.split(/, | en /)[0] : x.uit ? 'Tot ' + klok(x.uit) : 'Vrij';
     return el('div', 'wdag' + (nu ? ' nu' : ''), el('div', 'wdagkop', el('b', '', hoofd(weekdag(x.d)).slice(0, 2), el('span', 'dagrest', weekdag(x.d).slice(2)), ' ' + x.d.getDate()), el('span', 'knip', el('span', 'sublang', sub), el('span', 'subkort', kortsub))), ...x.los.slice(0, 3).map(losPil), x.los.length > 3 ? el('span', 'losmeer', `en nog ${x.los.length - 3}`) : null);
@@ -301,7 +307,7 @@ function itemInfo(e) {
   const examen = isExamenNu(e), taak = e.soort === 'taak' && !examen, toets = isToets(e), soort = examen ? 'Examen' : taak ? soortTaak(e) : ['Afspraak', 'Algemeen', 'Activiteit', 'Vrije dag'].includes(e.type) ? e.type : 'Activiteit';
   // Loopt het over meerdere dagen (vakantie, proefwerken), toon dan van wanneer tot wanneer.
   const laatste = e.tot && dag0(new Date(new Date(e.tot) - 1)), wanneer_ = laatste > dag0(e.van) ? `${hoofd(volDatum(e.van))} tot en met ${volDatum(laatste)}` : `${hoofd(volDatum(e.van))}, ${e.heleDag ? 'hele dag' : uur(e.van) + (metDuur(e) ? ' tot ' + uur(e.tot) : '')}`;
-  const komt = new Date(e.tot || e.van) > new Date(), klaarKnop = taak ? knop(e.klaar || toets ? 'knop stil' : 'knop', () => { sluitDetail(); zetKlaar(e); }, e.klaar ? 'Toch niet af' : toets ? 'Afvinken' : 'Klaar') : null;
+  const komt = new Date(e.tot || e.van) > new Date(), klaarKnop = taak ? knop(e.klaar || toets ? 'knop stil' : 'knop', () => { sluitDetail(); zetKlaar(e); }, e.klaar ? toets ? 'Toch niet geleerd' : 'Toch niet af' : toets ? 'Geleerd' : 'Klaar') : null;
   const leer = toets && komt && !e.klaar && !e.groepTaak && kanLeren() ? leerDeel(e) : null;
   return { titel: examen ? examenTitel(e) : taak ? titelTaak(e) : e.naam || e.vak || soort, kleur: e.vak ? vakStijl(e.vak).kleur : '#555A66', vak: e.vak, teken: taak ? 'vink' : 'kalender', onder: [soort, taak && vakKaal(e.vak)].filter(Boolean).join(', '), sleutel: 'a' + e.id,
     gegevens: [['Wanneer', wanneer_], ['Leerkracht', e.leerkracht], ['Lokaal', e.lokaal], ['Omschrijving', e.beschrijving && String(e.beschrijving).slice(0, 1500)], ['Over', examen && e.vak && e.naam]], extra: [leer],
@@ -375,7 +381,7 @@ function maandBeeld() {
     const d = plusDagen(start, i), vrij = vrijOp(d, periodes), in_ = d.getMonth() === eerste.getMonth(), gezien = new Set(), l = alles.filter(e => !lang_(e) && opDag(e, d)).filter(e => { const s = isExamenNu(e) ? 'x' + e.vak : e.id; if (gezien.has(s)) return false; gezien.add(s); return true; }).sort((a, b) => isToets(b) - isToets(a) || new Date(a.van) - new Date(b.van)), leer = leerOp(d);
     const open = () => { if (gsm) { naarDag(d); schuif = 0; agBeeld = 'week'; zetBewaard('gradus-agenda', { beeld: 'week' }); teken(); naarHoogte(0); } else { naarDag(d); zetBeeld('week'); } };
     const klas = 'maanddag' + (in_ ? '' : ' buiten') + (vrij ? ' vrij' : '') + (isVandaag(d) ? ' nu' : '') + (i % 7 > 4 ? ' we' : ''), naam = [volDatum(d), vrij?.naam, telItems(l), leer.length && telTekst(leer.length, 'studiemoment', 'studiemomenten')].filter(Boolean).join(', '), alles_ = [...l.map(losPil), ...leer.map(leerPil)];
-    if (gsm) { const k = knop(klas, open, el('b', '', d.getDate()), el('i', 'stippen', ...[...l.filter(e => !e.klaar).map(e => vakKleur(el('i', isToets(e) ? 'vol' : ''), e.vak)), ...leer.map(leerStip)].slice(0, 3))); zegNaam(k, naam); raster.append(k); }
+    if (gsm) { const k = knop(klas, open, el('b', '', d.getDate()), el('i', 'stippen', ...[...l.filter(nogOpen).map(e => vakKleur(el('i', isToets(e) ? 'vol' : ''), e.vak)), ...leer.map(leerStip)].slice(0, 3))); zegNaam(k, naam); raster.append(k); }
     else {
       const nr = knop('maandnr', open, d.getDate()); zegNaam(nr, 'open de week van ' + naam);
       const c = el('div', klas, nr, vrij && (vrij.naam !== vorigVrij || i % 7 === 0) ? el('span', 'maandvrij', vrij.naam) : null, ...banden.filter(e => opDag(e, d)).slice(0, 2).map(e => { const begin = tijdVan(e).dag === +d, eind_ = +dag0(new Date(new Date(e.tot) - 1)) === +d, k = knop('maandband' + (begin || i % 7 === 0 ? ' begin' : '') + (eind_ || i % 7 === 6 ? ' eind' : ''), () => detailItem(e), begin || i % 7 === 0 ? el('span', '', e.naam || e.type) : ''); k.setAttribute('aria-label', e.naam || e.type || 'Activiteit'); if (!(begin || i % 7 === 0)) k.tabIndex = -1; return k; }), ...alles_.slice(0, alles_.length > 3 ? 2 : 3), alles_.length > 3 ? knop('losmeer', open, `en nog ${alles_.length - 2}`) : null);
@@ -384,7 +390,7 @@ function maandBeeld() {
     vorigVrij = vrij?.naam;
   }
   if (!gsm) return raster;
-  const nu = dag0(new Date()), vanaf = maandNr === 0 ? nu : eerste, l = alles.filter(e => e.soort === 'taak' && !e.klaar && new Date(e.van) >= vanaf && new Date(e.van) <= plusDagen(eind, 1));
+  const nu = dag0(new Date()), vanaf = maandNr === 0 ? nu : eerste, l = alles.filter(e => e.soort === 'taak' && nogOpen(e) && new Date(e.van) >= vanaf && new Date(e.van) <= plusDagen(eind, 1));
   return veeg(el('div', 'dagvlak maandvlak', raster, deel(maandNr === 0 ? 'Nog deze maand' : 'In deze maand', '', ...(l.length ? l.slice(0, 12).map(taakRij) : [el('p', 'stil_', 'Geen toetsen of taken.')]))), stapMaand);
 }
 
@@ -392,7 +398,7 @@ function maandBeeld() {
 let kiesAan = null, lijstAlles = false; // kiesAan: null, of een Set met wat je aanduidde
 function lijstItems() {
   const nu = dag0(new Date()), t = toont(), exp = aan('examens') ? examenPeriodes() : [], gezien = new Set();
-  return zichtbareAgenda().filter(e => { const x = alsExamen(e, exp); if (e.soort !== 'taak' && !x) return false; if (x) { const s = 'x' + e.vak + dagSleutel(e.van); if (gezien.has(s)) return false; gezien.add(s); } const d = dag0(e.van); return d >= nu ? toonItem(e, t) && (t.klaar || !e.klaar) : e.soort === 'taak' && !x && !alGeweest(e) && toonItem(e, t) && !e.klaar && nu - d <= 14 * 864e5; });
+  return zichtbareAgenda().filter(e => { const x = alsExamen(e, exp); if (e.soort !== 'taak' && !x) return false; if (x) { const s = 'x' + e.vak + dagSleutel(e.van); if (gezien.has(s)) return false; gezien.add(s); } const d = dag0(e.van); return d >= nu ? toonItem(e, t) && (t.klaar || nogOpen(e)) : e.soort === 'taak' && !x && !alGeweest(e) && toonItem(e, t) && !e.klaar && nu - d <= 14 * 864e5; });
 }
 const lijstFilter = l => { const t = toont(); if (t.vak) l = l.filter(e => e.vak === t.vak); return l; };
 function lijstBeeld() {
@@ -413,11 +419,11 @@ function lijstBeeld() {
 }
 function lijstRij(e) {
   const toets = isToets(e), x = e.soort !== 'taak', soort = x ? 'Examen' : soortTaak(e), g = Math.round(geleerdVoor(e.id) / 60), plan = leerBlokken().filter(l => l.t === e.id && new Date(l.van) > new Date());
-  const status = e.klaar ? 'Klaar' : g ? `${duurKort(g)} geleerd` : plan.length ? 'Leren ingepland' : toets ? 'Nog niet begonnen' : '';
+  const status = e.klaar && !isToetsTaak(e) ? 'Klaar' : g ? `${duurKort(g)} geleerd` : plan.length ? 'Leren ingepland' : toets && !e.klaar ? 'Nog niet begonnen' : '';
   let v; const gekozen = kiesAan?.has(e.id);
   if (kiesAan) { v = knop('vinkje kies' + (gekozen ? ' aan' : ''), () => { gekozen ? kiesAan.delete(e.id) : kiesAan.add(e.id); teken(); }, teken_('vink')); v.setAttribute('role', 'checkbox'); v.setAttribute('aria-checked', !!gekozen); v.setAttribute('aria-label', titelTaak(e) + ' aanduiden'); v.dataset.blijf = 'k' + e.id; }
   else if (x) v = el('span', 'vinkplek'); else v = taakRij(e).querySelector('.vinkje');
-  const rij = el('div', 'taakrij lijstrij' + (e.klaar ? ' af' : ''), v, vakTegel(e.vak || e.naam), knop('groei rijtekst', kiesAan ? () => v.click() : () => detailItem(e), el('b', '', x ? examenTitel(e) : titelTaak(e)), el('span', 'knip', vakKaal(e.vak) || ' ')), el('span', 'merkvak', el('span', 'merkje s-' + soort.toLowerCase(), soort)), el('b', 'lijstdag', hoofd(dagTekst(e.van))), el('span', 'lijststatus', status), x ? el('span', 'vinkplek') : meerKnop(() => taakActies(e), titelTaak(e)));
+  const rij = el('div', 'taakrij lijstrij' + (e.klaar && !isToetsTaak(e) ? ' af' : ''), v, vakTegel(e.vak || e.naam), knop('groei rijtekst', kiesAan ? () => v.click() : () => detailItem(e), el('b', '', x ? examenTitel(e) : titelTaak(e)), el('span', 'knip', vakKaal(e.vak) || ' ')), el('span', 'merkvak', isToetsTaak(e) ? toetsMerk(e) : el('span', 'merkje s-' + soort.toLowerCase(), soort)), el('b', 'lijstdag', hoofd(dagTekst(e.van)) + (e.heleDag ? '' : ' ' + uur(e.van))), el('span', 'lijststatus', status), x ? el('span', 'vinkplek') : meerKnop(() => taakActies(e), titelTaak(e)));
   if (e.rij?.id !== undefined) rij.dataset.flip = 'k' + e.rij.id;
   return metOpen(metMenu(vakKleur(rij, e.vak), () => x ? [['Openen', () => detailItem(e)]] : taakActies(e)), 'a' + e.id, () => detailItem(e));
 }
