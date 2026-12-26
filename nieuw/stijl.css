@@ -926,7 +926,7 @@ dialog.bevestig{width:min(400px,calc(100vw - 32px));max-width:none;padding:var(-
 /* ---------- Agenda op gsm: de tabs in duimbereik, 8 px boven het menu ---------- */
 #tabbalk[hidden]{display:none!important}
 @media (max-width:999px){
- body::after{content:'';position:fixed;z-index:4;left:0;right:0;bottom:0;height:calc(var(--waas,44px) + 68px);pointer-events:none;background:linear-gradient(to top,var(--grond) var(--waas,44px),color-mix(in srgb,var(--grond) 0%,transparent))}
+ body::after{content:'';position:fixed;z-index:4;left:0;right:0;bottom:0;height:calc(var(--menumid,44px) + 68px);pointer-events:none;background:linear-gradient(to top,var(--grond) var(--menumid,44px),color-mix(in srgb,var(--grond) 0%,transparent))}
  body:has(.app[hidden])::after,body[data-scherm=profiel]::after,:root:is(.klavier,.ingesprek) body::after{display:none}
 }
 #tabbalk{position:fixed;z-index:5;left:12px;right:12px;bottom:var(--tabonder,86px);padding:0 var(--s4);border-radius:var(--h16);background:var(--grond);color:var(--tekst);box-shadow:0 0 0 2px var(--vlak),0 6px 20px rgba(22,24,29,.16);-webkit-user-select:none;user-select:none}

@@ -117,7 +117,7 @@ function meetTabbalk() {
   zetWaas(t);
 }
 // Achter het menu vloeit de inhoud weg. Vanaf het midden van het menu, of van de tabs erboven, zie je er niets meer van.
-const zetWaas = n => document.documentElement.style.setProperty('--waas', (parseFloat(getComputedStyle(n).bottom) || 0) + n.offsetHeight / 2 + 'px');
+const zetWaas = n => document.documentElement.style.setProperty('--menumid', (parseFloat(getComputedStyle(n).bottom) || 0) + n.offsetHeight / 2 + 'px');
 let tabKijker = null; addEventListener('resize', () => meetTabbalk());
 function tekenKop() {
   const s = SCHERMEN[scherm], k = geladen && s.kop ? s.kop() : {}, plek = plekVan(scherm);
