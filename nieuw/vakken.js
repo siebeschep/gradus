@@ -139,7 +139,7 @@ function vakkenOverzicht() {
 function geenPunten() {
   const ander = jaarPunten().length > 0;
   return el('div', 'deel legestart', el('h3', '', ander ? `Nog geen punten van ${semNaam()}` : 'Nog geen punten'), el('p', 'stil_', ander ? 'Je punten van een andere periode staan er nog.' : gekoppeld ? 'Zodra er een punt op Smartschool staat, komt het hier vanzelf bij.' : 'Koppel Smartschool, of voeg zelf een punt toe.'),
-    el('div', 'knoppen', ander ? knop('knop', () => { periode = ''; teken(); }, 'Toon heel het jaar') : null, BEKIJK ? null : knop(ander ? 'knop stil' : 'knop', () => bewerk('punt', null, { vak: gekozenVak, datum: new Date().toISOString().slice(0, 10) }), '+ Punt')));
+    el('div', 'knoppen', ander ? knop('knop', () => { periode = ''; teken(); }, 'Toon heel het jaar') : null, BEKIJK ? null : knop(ander ? 'knop stil' : 'knop', () => bewerk('punt', null, { vak: gekozenVak, datum: dagSleutel(new Date()) }), '+ Punt')));
 }
 
 // ---------- een vak ----------
@@ -194,7 +194,7 @@ function nodigKaart(v) {
   const t = vakToets(v.naam), k = nodigKeuze[v.naam] ||= { max: 20, s: null, soort: t && isExamenNu(t) ? 'PW' : 'DW' }, tekst = el('div', 'nodigtekst'); let doel = doelVak(v.naam); tekst.setAttribute('aria-live', 'polite');
   const waar = t ? `je ${isExamenNu(t) ? 'examen' : 'toets'} van ${inDagen(t.van) < 2 ? dagTekst(t.van) : dagMaand(t.van)}` : 'je volgende toets';
   const groot = (w, zin, klas) => tekst.replaceChildren(el('b', 'nodiggetal ' + (klas || ''), w), el('p', '', zin));
-  const punt = () => ({ onderdeel: k.soort, datum: new Date().toISOString().slice(0, 10), periode: periode ? 'semester ' + periode : '' });
+  const punt = () => ({ onderdeel: k.soort, datum: dagSleutel(new Date()), periode: periode ? 'semester ' + periode : '' });
   const reken = () => {
     const m = cijf(k.max), u = doel ? nodigVoor(v.eigen, inst.aandeel, { max: k.max, onderdeel: k.soort, datum: punt().datum, periode: punt().periode }, doel) : null;
     veld.leeg(u && u.nodig !== undefined && u.status !== 'zeker' && u.status !== 'onhaalbaar' ? getal(u.nodig) : '...'); wis.hidden = k.s === null;
@@ -222,7 +222,7 @@ function vakPuntRij(p, metVak) {
 function vakDelen(v) {
   const r = vakRecord(v.naam), doel = doelVak(v.naam), uit = [], heeft = v.totaal !== null;
   if (heeft) { const [n, toon] = nodigKaart(v); uit.push(doelDeel(v.naam, doel, v.totaal, zetDoelVak(v.naam), w => toon?.(w)), n); }
-  const plus = BEKIJK ? '' : knop('deelknop', () => bewerk('punt', null, { vak: v.naam, datum: new Date().toISOString().slice(0, 10) }), '+ Punt');
+  const plus = BEKIJK ? '' : knop('deelknop', () => bewerk('punt', null, { vak: v.naam, datum: dagSleutel(new Date()) }), '+ Punt');
   uit.push(vakDeel('Punten', plus, v.dw !== null && v.pw !== null && v.dw !== undefined && v.pw !== undefined ? el('div', 'dwpw', ...[['Dagelijks werk', v.dw], ['Proefwerken', v.pw]].map(([n, w]) => el('span', '', n, ' ', el('b', '', pct(w))))) : null,
     v.eigen.length ? el('div', 'puntlijst', ...opDatum(v.eigen).map(p => vakPuntRij(p))) : el('p', 'stil_', `Nog geen punten van ${semNaam()}.`)));
   const reeks = vakVerloop(v);
@@ -314,7 +314,7 @@ function watAlsScherm() {
   const rijen_ = [...toetsen.map(x => ({ id: x.t.id, v: x.v, onder: `${titelTaak(x.t)}, ${dagTekst(x.t.van)}`, pw: isExamenNu(x.t) })), ...alsExtra.map(n => met.find(v => v.naam === n)).filter(Boolean).map(v => ({ id: 'x' + v.naam, v, onder: 'Volgende toets', extra: true }))];
   const waarde_ = r => alsStand.get(r.id) || { s: rond1(r.v.totaal / 5), max: 20, pw: !!r.pw }, uitvoer = new Map();
   const zet = (r, w) => { const eerst = !alsStand.size; alsStand.set(r.id, { ...waarde_(r), ...w }); reken(); if (eerst) { opnieuw.hidden = !smal(); tekenKop(); } };
-  const nep = r => { const w = waarde_(r); return { score: `${w.s}/${w.max}`, onderdeel: w.pw ? 'PW' : 'DW', datum: new Date().toISOString().slice(0, 10), periode: periode ? 'semester ' + periode : '' }; };
+  const nep = r => { const w = waarde_(r); return { score: `${w.s}/${w.max}`, onderdeel: w.pw ? 'PW' : 'DW', datum: dagSleutel(new Date()), periode: periode ? 'semester ' + periode : '' }; };
   const rij = r => {
     const veld = puntVeld({ ...waarde_(r) }, vakKaal(r.v.naam), (s, max) => { if (s !== null) zet(r, { s, max }); });
     const stap = (d, t, naam) => { const k = knop('alsstap', () => { const w = waarde_(r), s = Math.max(0, Math.min(w.max, Math.round((w.s + d) * 100) / 100)); veld.toon(s, w.max); zet(r, { s }); }, ikoon(t)); k.setAttribute('aria-label', `${vakKaal(r.v.naam)}: ${naam}`); return k; };

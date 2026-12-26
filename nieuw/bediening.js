@@ -241,7 +241,7 @@ function paletBron() {
   const zet = (groep, naam, doe_, bij = '') => uit.push({ groep, naam, bij, doe: doe_, q: zonderAccent(`${naam} ${bij}`) });
   for (const s of Object.keys(ICONEN).filter(s => zichtbaar(s) && (!SCHERMFUNCTIE[s] || aan(SCHERMFUNCTIE[s])))) zet('Ga naar', s === 'bestanden' ? 'Vakken' : SCHERMEN[s].titel, naar(s));
   if (aan('agenda')) zet('Doen', 'Taak toevoegen', () => bewerk('agenda', null, { soort: 'taak' }));
-  if (aan('punten')) zet('Doen', isHoger() ? 'Vak toevoegen' : 'Punt toevoegen', () => isHoger() ? nieuwVak() : bewerk('punt', null, { vak: gekozenVak, datum: new Date().toISOString().slice(0, 10) }));
+  if (aan('punten')) zet('Doen', isHoger() ? 'Vak toevoegen' : 'Punt toevoegen', () => isHoger() ? nieuwVak() : bewerk('punt', null, { vak: gekozenVak, datum: dagSleutel(new Date()) }));
   zet('Doen', 'Meldingen bekijken', () => $('bel').onclick());
   zet('Doen', 'App vernieuwen', () => $('vernieuw').onclick());
   for (const [t, p] of [['Mijn gegevens', 'gegevens'], ['Kleuren en iconen', 'kleuren'], ['Semesters', 'semesters'], ['Examenmodus', 'examens'], ['Meldingen instellen', 'meldingen'], ['Thema en beweging', 'uitzicht'], ['Boekentas instellen', 'boekentas'], ['Smartschool', 'extensie'], ['Account en wachtwoord', 'account'], ['Verwijderde items', 'verwijderd']]) zet('Instellingen', t, naar('profiel', () => { profielPagina = p; }));
@@ -307,7 +307,7 @@ function gaNaar(n, kant = 0) {
   if (kant && !rustig()) $('scherm').animate([{ opacity: .3, transform: `translateX(${kant * 60}px)` }, { opacity: 1, transform: 'none' }], { duration: 240, easing: GLAD });
 }
 const snelTaak = ['Taak toevoegen', () => bewerk('agenda', null, { soort: 'taak' })];
-const snelPunt = () => isHoger() ? ['Vak toevoegen', () => nieuwVak()] : ['Punt toevoegen', () => bewerk('punt', null, { vak: gekozenVak, datum: new Date().toISOString().slice(0, 10) })];
+const snelPunt = () => isHoger() ? ['Vak toevoegen', () => nieuwVak()] : ['Punt toevoegen', () => bewerk('punt', null, { vak: gekozenVak, datum: dagSleutel(new Date()) })];
 // Houd een tab ingedrukt (gsm) of klik rechts (laptop) voor de snelkoppelingen.
 function navSnel(n) {
   const open = [NAAM(n) + ' openen', () => gaNaar(n)];
