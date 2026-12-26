@@ -2,12 +2,13 @@
 // Wordt vóór app.js geladen: hier staan enkel functies.
 const IPAG = {
   gegevens: ['Mijn gegevens', '#2264DC', 'persoon'], kleuren: ['Kleuren en iconen', '#2B8315', 'blad'], semesters: ['Semesters', '#00798F', 'kalender'], berekening: ['Totaal berekenen', '#7440E0', 'M6 3.500h12v17H6zM9 7.500h6M9 12h.1M12 12h.1M15 12h.1M9 16h.1M12 16h.1M15 16h.1'],
-  vandaag: ['Vandaag', '#FFC629', 'zon'], boekentas: ['Boekentas', '#8FD3FF', 'tas'], meldingen: ['Meldingen', '#C2440C', 'M6 16V11a6 6 0 0112 0v5l1.500 2h-15zM10 20.500a2 2 0 004 0'], extensie: ['Smartschool', '#D6006F', 'M10 14a4 4 0 005.700 0l3-3A4 4 0 0013 5.300l-1 1M14 10a4 4 0 00-5.700 0l-3 3A4 4 0 0011 18.700l1-1'],
+  vandaag: ['Vandaag', '#FFC629', 'zon'], boekentas: ['Boekentas', '#8FD3FF', 'tas'], meldingen: ['Meldingen', '#C2440C', 'M6 16V11a6 6 0 0112 0v5l1.500 2h-15zM10 20.500a2 2 0 004 0'], agendalink: ['Agenda-link', '#00798F', 'M6 5h12a2 2 0 012 2v11a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2zM8 3v4M16 3v4M9 13.500h6M12 10.500v6'], extensie: ['Smartschool', '#D6006F', 'M10 14a4 4 0 005.700 0l3-3A4 4 0 0013 5.300l-1 1M14 10a4 4 0 00-5.700 0l-3 3A4 4 0 0011 18.700l1-1'],
   examens: ['Examenmodus', '#E00000', 'potlood'], uitzicht: ['Uitzicht', '#1E3A8A', 'M19.500 14.500A8 8 0 019.500 4.500a8 8 0 1010 10z'], account: ['Account', '#6E6E22', 'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 017 0v3'], verwijderd: ['Verwijderd', '#555A66', 'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5'],
 };
-const IGROEP = [['Jij', ['gegevens', 'kleuren', 'semesters', 'berekening']], ['Gradus', ['vandaag', 'boekentas', 'meldingen', 'extensie', 'examens', 'uitzicht']], ['Account', ['account', 'verwijderd']]];
+const IGROEP = [['Jij', ['gegevens', 'kleuren', 'semesters', 'berekening']], ['Gradus', ['vandaag', 'boekentas', 'meldingen', 'agendalink', 'extensie', 'examens', 'uitzicht']], ['Account', ['account', 'verwijderd']]];
+let agLink, agVan = ''; // je agenda-link: undefined = nog niet geladen, null = geen. agVan = van wie ze is
 let profielVan = 'vandaag', instelVak = null; // waar je vandaan kwam, en welk vak open staat bij Kleuren en iconen
-const instelKan = k => k === 'extensie' ? !isHoger() : k === 'boekentas' ? aan('boekentas') && aan('agenda') : k === 'examens' ? aan('examens') : k === 'meldingen' ? aan('meldingen') : k === 'berekening' ? aan('punten') : true;
+const instelKan = k => k === 'agendalink' ? !BEKIJK && aan('agenda') : k === 'extensie' ? !isHoger() : k === 'boekentas' ? aan('boekentas') && aan('agenda') : k === 'examens' ? aan('examens') : k === 'meldingen' ? aan('meldingen') : k === 'berekening' ? aan('punten') : true;
 const instelNu = () => profielPagina && instelKan(profielPagina) ? profielPagina : smal() ? null : 'gegevens';
 const stilBewaar = w => bewaarInst(w).catch(e => meldFout('Niet bewaard: ' + e.message));
 const weggegooid = () => rijen.filter(r => r.verwijderd && !r.bron);
@@ -143,6 +144,27 @@ const IPAGINA = {
     const vandaag = dagSleutel(new Date()), basis = semesterRegel(vandaag, false, inst); let s1 = inst.sem1 || basis?.start1 || '', s2 = inst.sem2 || basis?.start2 || '';
     const bewaar = () => { if (!s1 || !s2) return; if (s2 <= s1) return toast('Semester 2 moet na semester 1 beginnen.'); const zelfde = basis && s1 === basis.start1 && s2 === basis.start2; doe(async () => { await bewaarInst({ sem1: zelfde ? '' : s1, sem2: zelfde ? '' : s2 }); zetHuidig(); toast('Bewaard.'); }); };
     return [jaarBalk(), el('p', 'iuitleg', inst.sem1 || inst.sem2 ? 'Je gebruikt je eigen datums.' : basis?.geschat ? 'Voor dit schooljaar zijn er nog geen datums. Gradus gebruikt die van vorig jaar.' : basis ? `Ingesteld door ${basis.bron === 'school' ? 'je school' : 'Gradus'}. Pas aan als het bij jou anders is.` : 'Zonder datums loopt semester 2 van februari tot en met augustus.'), ikol(datumRij(smal() ? 'Semester 1' : 'Semester 1 begint', '', uitDag(s1), d => { s1 = dagSleutel(d); bewaar(); }), datumRij(smal() ? 'Semester 2' : 'Semester 2 begint', '', uitDag(s2), d => { s2 = dagSleutel(d); bewaar(); })), inst.sem1 || inst.sem2 ? el('div', '', iknop('Terug naar standaard', () => doe(async () => { await bewaarInst({ sem1: '', sem2: '' }); zetHuidig(); }))) : null];
+  },
+  // Je toetsen en taken in Apple Agenda of Google Agenda, via een geheime link. Meer dan lezen kan er niet mee.
+  agendalink() {
+    const ik = gebruiker?.id || ''; if (agVan !== ik) { agVan = ik; agLink = undefined; }
+    const vak = el('div', 'ivelden'), info = el('div', 'ivelden'), zin = (t, tekst, kl = '') => el('li', kl, ikoon(t), el('span', '', tekst)), url = s => `${GRADUS.url}/functions/v1/agenda/${s}.ics`, web = s => url(s).replace(/^https/, 'webcal');
+    const doe_ = async (naam, tekst) => { const { data, error } = await db.rpc(naam); if (error) { meldFout('Niet gelukt: ' + error.message); return toon(); } agLink = naam === 'agenda_link_maak' ? data : null; toon(); toast(tekst); };
+    const zetAan = () => doe_('agenda_link_maak', 'Je link is klaar.'), weg = async () => { if (await bevestig('De link intrekken? Ze werkt dan meteen niet meer.', 'Trek in')) return doe_('agenda_link_weg', 'Ingetrokken. De link werkt niet meer.'); toon(); };
+    const nieuw_ = async () => { if (await bevestig('Een nieuwe link maken? De oude werkt dan meteen niet meer. In je andere agenda voeg je de nieuwe toe.', 'Vernieuw')) doe_('agenda_link_maak', 'Je nieuwe link is klaar.'); };
+    const wat = el('ul', 'aluitleg', zin(TEKEN.vink, 'Je toetsen, examens en taken, ook wat je zelf toevoegt.'), zin('M6 6l12 12M18 6L6 18', 'Geen punten, geen berichten, geen lessen.'), zin(TEKEN.klok, 'Een wijziging kan een paar uur duren. Dat bepaalt Apple of Google.'));
+    const let_ = el('div', 'ikaart let_ allet', el('div', 'groei', el('b', '', 'Wie de link heeft, ziet je agenda.'), el('span', '', 'Deel hem dus niet. Toch gebeurd? Maak een nieuwe link.')));
+    const ua = navigator.userAgent, apple = /iPhone|iPad|iPod|Macintosh/.test(ua), gsm = /iPhone|iPod|Android/.test(ua) || smal();
+    const naar = (tekst, adres, klas = '') => { const a = el('a', 'knop stil ' + klas, tekst); a.href = adres; if (/^https/.test(adres)) { a.target = '_blank'; a.rel = 'noopener noreferrer'; } if (VOORBEELD) a.onclick = e => { e.preventDefault(); toast('Dit is een voorbeeld. Dat kan met je eigen account.'); }; return a; };
+    function toon() {
+      const s = agLink, aan_ = !!s, schakel = nfSchakel('Je toetsen en taken in een andere agenda', 'Voor Apple Agenda, Google Agenda en andere.', aan_, v => { schakel.disabled = true; v ? zetAan() : weg(); }); schakel.classList.add('alschakel'); schakel.disabled = s === undefined;
+      if (!aan_) return vak.replaceChildren(schakel);
+      const tekst = el('p', 'allink', url(s)), k = knop('knop', () => kopieer(url(s), 'Gekopieerd', k), 'Kopieer de link');
+      vak.replaceChildren(...[schakel, el('div', 'alvak', el('b', '', 'Jouw geheime link'), tekst), el('div', 'alknoppen', k, apple ? naar('Open in Apple Agenda', web(s)) : null, gsm ? null : naar('Google Agenda', 'https://calendar.google.com/calendar/r?cid=' + encodeURIComponent(web(s)))),
+        gsm ? el('p', 'iuitleg', 'Google Agenda? Open Gradus op een laptop. Op een gsm laat Google dit niet toe.') : null, el('div', 'ilijst', irij('Nieuwe link', 'De oude werkt dan meteen niet meer', iknop('Vernieuw', nieuw_)), irij('Link intrekken', 'Je toetsen verdwijnen uit de andere agenda', iknop('Trek in', weg, 'rood')))].filter(Boolean));
+    }
+    info.append(wat, let_); toon(); db.from('agenda_links').select('sleutel').maybeSingle().then(({ data, error }) => { if (agVan !== ik) return; if (error) return meldFout('Niet geladen: ' + error.message); const was = agLink; agLink = data?.sleutel || null; if (was !== agLink) toon(); });
+    return [ikol(vak, info)];
   },
   berekening() {
     if (isHoger()) return [el('div', 'iuitleg ilang', ...hogerUitleg())];

@@ -82,6 +82,7 @@ function voorbeeldDb() {
     gradus_ids: () => T.items.map(r => [r.soort, r.id]),
     wijzig_instellingen({ p_ops }) { const na = pasToe(inst_, p_ops); for (const k of Object.keys(inst_)) if (!(k in na)) delete inst_[k]; return kopie(Object.assign(inst_, na)); },
     wijzig_item({ p_soort, p_id, p_ops }) { const r = T.items.find(x => x.soort === p_soort && x.id === p_id); raak(r).eigen = pasToe(r.eigen || {}, p_ops); if (r.bron && !Object.keys(r.eigen).length) r.eigen = null; r.bijgewerkt = new Date().toISOString(); return kopie(r); },
+    agenda_link_maak() { const sleutel = 'voorbeeld' + Array.from({ length: 34 }, () => 'abcdefghijkmnpqrstuvwxyz23456789'[Math.floor(Math.random() * 32)]).join(''); T.agenda_links = [{ user_id: IK, sleutel }]; return sleutel; }, agenda_link_weg() { T.agenda_links = []; return null; },
     chat_stand: () => null, klas_info: () => 3,
     groep_stem({ p_id, p_opties }) { const v = T.groep_voorstellen.find(x => x.id === p_id); v.stemmen = { ...v.stemmen, [IK]: p_opties }; return null; }
   };
