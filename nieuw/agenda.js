@@ -220,7 +220,7 @@ function weekBeeld() {
     const v = dagen.at(-1).vrij, terug = plusDagen(new Date(v.tot + 'T12:00'), 1), eerst = (() => { for (let i = 0; i < 9; i++) { const d = plusDagen(terug, i); if (d.getDay() % 6 && !vrijOp(d)) return d; } return terug; })(), nog = inDagen(v.tot + 'T12:00') + 1;
     return el('div', 'weekvlak', el('div', 'weekdeel', raster, el('div', 'vrijweek', icoonTegel('zon', 'groot'), el('h3', '', v.naam), el('p', '', `${dagKort(v.van)} tot en met ${dagKort(v.tot)}` + (nog > 0 && inDagen(v.van + 'T12:00') <= 0 ? `, nog ${telTekst(nog, 'dag', 'dagen')}` : '')), knop('knop', () => { naarDag(eerst); paneelOpen = null; teken(); }, 'Naar de week van ' + maandagVan(eerst).toLocaleDateString('nl-BE', { day: 'numeric', month: 'long' })))), paneel);
   }
-  if (!S) return el('div', 'weekvlak', el('div', 'weekdeel', raster, el('div', 'leegvak', el('b', '', 'Nog geen lessen in deze week'), el('p', '', 'Voeg zelf iets toe, of ga met de pijlen naar een andere week.'))), paneel);
+  if (!S) return el('div', 'weekvlak', el('div', 'weekdeel', raster, el('div', 'leegvak open_', leegTekening('agenda'), el('b', '', 'Nog geen lessen in deze week'), el('p', '', 'Voeg zelf iets toe, of ga met de pijlen naar een andere week.'), BEKIJK ? null : knop('knop', () => bewerk('agenda'), '+ Toevoegen'))), paneel);
   const as = el('div', 'weekas'), h = S.hoog; as.style.height = h + 'px'; let vorig = -99;
   const uurRand = [...new Set([...uren.flatMap(u => [u.van, u.tot]), ...(uren.length ? S.rand.filter(r => r < uren[0].van || r > uren.at(-1).tot) : S.rand)])].sort((a, b) => a - b), ditWeek = dagen.some(x => isVandaag(x.d)) && m >= S.van && m <= S.tot;
   const veld = el('div', 'weekveld'); veld.style.height = h + 'px';
@@ -340,7 +340,7 @@ function dagBeeld() {
   if (x.vrij && !x.blokken.length) { const volg = volgendeSchooldag(); uit.push(el('div', 'vrijkaart', icoonTegel('zon', 'groot'), el('div', '', el('b', '', x.vrij.naam), el('span', '', volg ? `Weer les op ${dagNaam(volg.d)}` : 'Geen lessen')))); if (volg) uit.push(knop('knop stil', () => { naarDag(volg.d); teken(); }, `Bekijk ${dagNaam(volg.d)}`)); }
   if (voorbij.length) uit.push(el('div', 'voorbijkaart', ...voorbij.map(b => { const k = knop('', openBlok(b), b.les.vak ? vakTegel(b.les.vak) : icoonTegel('kalender'), el('b', 'groei knip', blokNaam(b)), el('span', '', 'voorbij')); return metOpen(k, 'l' + b.les.id, openBlok(b)); })));
   uit.push(...rest.map(b => dagTegel(b, nu && m >= b.van)));
-  if (!x.blokken.length && !x.vrij) uit.push(el('div', 'leegvak', el('b', '', 'Geen lessen'), el('p', '', x.alles.length ? 'Wel iets te doen, zie hieronder.' : 'Een vrije dag. Geniet ervan.')));
+  if (!x.blokken.length && !x.vrij) uit.push(el('div', 'leegvak open_', leegTekening('agenda'), el('b', '', 'Geen lessen'), el('p', '', x.alles.length ? 'Wel iets te doen, zie hieronder.' : 'Een vrije dag. Geniet ervan.')));
   const taken = x.taken, ander = x.los.filter(e => e.soort !== 'taak');
   const onder = [ander.length ? deel('Ook deze dag', '', ...ander.map(e => rij_(e.vak ? vakTegel(e.vak) : icoonTegel('kalender'), e.naam || e.vak || e.type || 'Activiteit', e.heleDag ? 'Hele dag' : tijdvak(e), null, () => detailItem(e)))) : null,
     taken.length || !x.vrij ? deel(nu ? 'Voor vandaag' : 'Voor deze dag', BEKIJK ? '' : deelKnop('+ Taak', () => bewerk('agenda', null, { soort: 'taak', van: dagVan(d) })), ...(taken.length ? taken.map(taakRijKort) : [el('p', 'stil_', 'Niets te doen voor deze dag.')])) : null];
@@ -439,7 +439,7 @@ function lijstBeeld() {
     BEKIJK || !l.length ? null : knop('kiesknop kies' + (kiesAan ? ' aan' : ''), () => { kiesAan = kiesAan ? null : new Set(); teken(); }, kiesAan ? 'Annuleer' : 'Aanduiden'));
   let over = lijstAlles ? Infinity : 40;
   const delen = [...groepen].map(([g, xs]) => { const toon = xs.slice(0, Math.max(0, over)); over -= toon.length; return toon.length ? deel(g, String(xs.length), ...toon.map(gsm && !kiesAan ? taakRij : lijstRij)) : null; }).filter(Boolean);
-  const leeg_ = !l.length ? el('div', 'leegvak', el('b', '', 'Niets te doen'), el('p', '', t.vak || !t.toets || !t.taak ? 'Niets met deze keuze. Kies hierboven iets anders.' : 'Alles is klaar. Geniet ervan.')) : null;
+  const leeg_ = !l.length ? el('div', 'leegvak open_', leegTekening('agenda'), el('b', '', 'Niets te doen'), el('p', '', t.vak || !t.toets || !t.taak ? 'Niets met deze keuze. Kies hierboven iets anders.' : 'Alles is klaar. Geniet ervan.'), BEKIJK || t.vak ? null : knop('knop', () => bewerk('agenda', null, { soort: 'taak' }), '+ Taak')) : null;
   return el('div', 'lijstvlak', balk, leeg_, ...delen, l.length > 40 && !lijstAlles ? knop('knop stil', () => { lijstAlles = true; teken(); }, `Toon alle ${l.length}`) : null, kiesAan ? kiesBalk(l) : null);
 }
 function lijstRij(e) {

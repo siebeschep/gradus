@@ -202,7 +202,9 @@ function gesprekken() {
   const wacht = G && !q && !nieuw && gr.geladen && klasRij(o), klas = G && !q && !nieuw && klasKaart(); if (wacht) rijen_.unshift(wacht); if (klas) rijen_.splice(6, 0, klas);
   if (rijen_.length) uit.push(el('section', 'deel gdeel', ...rijen_));
   if (l.length > samenMeer) uit.push(knop('deelknop', () => { samenMeer += 60; teken(); }, `Nog ${l.length - samenMeer} oudere`));
+  const kaal = smal() && !nieuw && !q && !rijen_.length && (gr.geladen || !G); if (kaal) uit.push(leegTekening('samen'), el('h3', 'leegkop', 'Nog geen gesprekken'));
   if (!nieuw && !q) { if (G && gr.geladen && !gl.length && !wacht) uit.push(el('p', 'glegetekst', 'Chat, verdeel taken en deel bestanden met je klas of een groepje. Je komt erin met een code.')); if (S && !sl.length) uit.push(el('p', 'glegetekst', 'Wat je school via Smartschool stuurt, komt hier vanzelf bij.')); }
+  if (kaal && G) uit.push(el('div', 'knoppen', knop('knop', nieuweGroep, '+ Nieuwe groep'), knop('knop stil', toetreden, 'Ik heb een code')));
   if (nieuw && !uit.some(x => x.matches('.gdeel'))) uit.push(leeg('Je hebt alles gelezen.'));
   else if (q && !gl.length && !sl.length) uit.push(leeg(`Niets gevonden voor “${zoek.trim()}”.`));
   if (BEKIJK) uit.push(el('p', 'glegetekst', 'Groepen zijn privé en worden hier niet getoond.'));
@@ -248,7 +250,7 @@ function samenScherm() {
     if (orgIsOpen(g)) delen.push(el('div', 'gpaneel blijfstaan', samenSeg([['plan', 'Organiseren'], ['bestanden', 'Bestanden'], ['leden', 'Leden']], samenPaneel, k => { samenPaneel = k; teken(); }), ...({ plan: planDelen, bestanden: bestandDelen, leden: ledenDelen }[samenPaneel](g))));
   } else if (o?.w) delen.push(el('section', 'chatkader leegkader', klasWacht(o.w)));
   else if (o?.b) delen.push(el('section', 'chatkader leesvak blijfstaan', ...berichtDelen(o.b)));
-  else delen.push(el('section', 'chatkader leegkader', leeg(metGroepen() && !gr.geladen && !gr.fout ? 'Even geduld.' : metGroepen() && !gr.lijst.length && gr.geladen ? 'Nog geen gesprekken. Maak een groep of vul een code in.' : 'Kies een gesprek.', ...(metGroepen() && gr.geladen ? [knop('knop', nieuweGroep, '+ Nieuwe groep'), knop('knop stil', toetreden, 'Ik heb een code')] : []))));
+  else delen.push(el('section', 'chatkader leegkader', metGroepen() && gr.geladen && !gr.lijst.length ? leegTekening('samen') : null, leeg(metGroepen() && !gr.geladen && !gr.fout ? 'Even geduld.' : metGroepen() && !gr.lijst.length && gr.geladen ? 'Nog geen gesprekken. Maak een groep of vul een code in.' : 'Kies een gesprek.', ...(metGroepen() && gr.geladen ? [knop('knop', nieuweGroep, '+ Nieuwe groep'), knop('knop stil', toetreden, 'Ik heb een code')] : []))));
   if (samenWas && samenWas !== sleutel && !rustig()) delen.slice(1).forEach(n => queueMicrotask(() => n.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: GEWOON, easing: 'cubic-bezier(.22,1,.36,1)' })));
   samenWas = sleutel;
   if (o?.g) { const k = gr.vak.kolommen ||= el('div', 'samenkolommen'); zetKinderen(k, delen); k.classList.toggle('zonder_', delen.length < 3); return [k]; }

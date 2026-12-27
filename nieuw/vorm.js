@@ -178,6 +178,8 @@ function randKleur(kleur) {
   randWas = kleur; const oud = $('bovenrand'), n = oud.cloneNode(false); n.style.backgroundColor = kleur; oud.replaceWith(n);
 }
 let kopWas = '#FFC629';
+// 38: een leeg scherm toont de blokken die er straks staan. Enkel versiering: een schermlezer slaat ze over.
+const LEEGTEL = { vakken: 3, agenda: 5, samen: 2 }, leegTekening = soort => { const n = el('div', 'tekening t_' + soort, ...Array.from({ length: LEEGTEL[soort] }, () => el('i'))); n.setAttribute('aria-hidden', 'true'); return n; };
 const KOPKLEUR = { vandaag: '#FFC629', agenda: '#8FD3FF', vakken: '#5BE08A', samen: '#FF9E8A', profiel: 'var(--pkop)' };
 let laatsteTik = null;
 document.addEventListener('pointerdown', e => { laatsteTik = { x: e.clientX, y: e.clientY, t: performance.now() }; }, true);

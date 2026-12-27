@@ -262,8 +262,8 @@ function vandaagTeken() {
 }
 function legeStart() {
   const taak = klas => knop(klas, () => bewerk('agenda', null, { soort: 'taak' }), '+ Taak');
-  if (isHoger()) return el('section', 'deel legestart', el('h3', '', 'Begin met je vakken'), el('p', '', 'Voeg je vakken en je deadlines toe. Dan zie je hier elke dag wat er telt.'), el('div', 'knoppen', knop('knop', nieuwVak, '+ Vak'), taak('knop stil')));
-  return el('section', 'deel legestart', el('div', '', el('h3', '', 'Nog niets te doen'), el('p', 'stil_', 'Zet je eerste taak of toets erin.')), taak('knop'), koppelRegel());
+  if (isHoger()) return el('section', 'deel legestart', leegTekening('vakken'), el('h3', '', 'Begin met je vakken'), el('p', '', 'Voeg je vakken en je deadlines toe. Dan zie je hier elke dag wat er telt.'), el('div', 'knoppen', knop('knop', nieuwVak, '+ Vak'), taak('knop stil')));
+  return el('section', 'deel legestart', leegTekening('agenda'), el('div', '', el('h3', '', 'Nog niets te doen'), el('p', 'stil_', 'Zet je eerste taak of toets erin.')), taak('knop'), koppelRegel());
 }
 // Laptop: wat bij Vandaag hoort, staat in de zijbalk. Wat je op Vandaag ziet, kies je op één plek: Profiel, Vandaag.
 function meerZij() {

@@ -153,7 +153,7 @@ function semMetWatAls(c) {
 }
 function geenPunten() {
   const ander = jaarPunten().length > 0;
-  return el('div', 'deel legestart', el('h3', '', ander ? `Nog geen punten van ${semNaam()}` : 'Nog geen punten'), el('p', 'stil_', ander ? 'Je punten van een andere periode staan er nog.' : gekoppeld ? 'Zodra er een punt op Smartschool staat, komt het hier vanzelf bij.' : 'Koppel Smartschool, of voeg zelf een punt toe.'),
+  return el('div', 'deel legestart', leegTekening('vakken'), el('h3', '', ander ? `Nog geen punten van ${semNaam()}` : 'Nog geen punten'), el('p', 'stil_', ander ? 'Je punten van een andere periode staan er nog.' : gekoppeld ? 'Zodra er een punt op Smartschool staat, komt het hier vanzelf bij.' : 'Koppel Smartschool, of voeg zelf een punt toe.'),
     el('div', 'knoppen', ander ? knop('knop', () => { periode = ''; teken(); }, 'Toon heel het jaar') : null, BEKIJK ? null : knop(ander ? 'knop stil' : 'knop', () => bewerk('punt', null, { vak: gekozenVak, datum: dagSleutel(new Date()) }), '+ Punt')));
 }
 
@@ -299,7 +299,7 @@ function lijnGrafiek(reeksen, kies, doel, klein) {
 }
 function grafiekScherm() {
   const c = cijfers(), GEM = 'Gemiddelde', reeksen = [{ naam: GEM, kleur: 'var(--tekst)', punten: totaalVerloop(c.punten), nu: c.totaal }, ...vakVolgorde(c).map(v => ({ naam: v.naam, kleur: kleurVan(v.naam), punten: vakVerloop(v), nu: v.totaal }))].filter(r => r.punten.length);
-  if (!reeksen.length || reeksen[0].punten.length < 2) return [vakChips(), reeksen.length ? el('div', 'deel legestart', el('h3', '', 'Nog te weinig punten'), el('p', 'stil_', 'De grafiek verschijnt zodra je punten van twee verschillende dagen hebt.')) : geenPunten()];
+  if (!reeksen.length || reeksen[0].punten.length < 2) return [vakChips(), reeksen.length ? el('div', 'deel legestart', leegTekening('vakken'), el('h3', '', 'Nog te weinig punten'), el('p', 'stil_', 'De grafiek verschijnt zodra je punten van twee verschillende dagen hebt.')) : geenPunten()];
   const g = reeksen.find(r => r.naam === lijnVak) || reeksen[0], gem = g.naam === GEM, doel = gem ? doelVan('totaal') : doelVak(g.naam);
   const m0 = (g.punten[0].datum || '').slice(0, 7), eerst = g.punten.filter(p => (p.datum || '').slice(0, 7) === m0).at(-1), top = g.punten.reduce((a, p) => p.totaal > a.totaal ? p : a), n = rond1(g.nu) - rond1(eerst.totaal), m = MAAND(eerst.datum);
   const zin = g.punten.length < 2 ? `Nog maar één punt voor ${vakKaal(g.naam)}` : `${gem ? 'Je gemiddelde' : vakKaal(g.naam)} ${n ? `was ${pct(eerst.totaal, doel)} in ${m}` : `is gelijk met ${m}`}${gem ? '' : rond1(top.totaal) > rond1(g.nu) ? `, je beste moment was ${pct(top.totaal)}` : ', je beste moment is nu'}`;
@@ -427,7 +427,7 @@ function mapInhoud(v, bestanden) {
 }
 function bestandenScherm() {
   const vakken = mapVakken(), bestanden = alleBestanden(), q = zoek.trim().toLowerCase(), plusLink = BEKIJK ? '' : knop('deelknop', bestandPlus, '+ Link');
-  if (!vakken.length) return [vakChips(), el('div', 'deel legestart', el('h3', '', 'Nog geen vakken'), el('p', 'stil_', 'Hier komen je vakken, met hun bestanden, links en notities.'), el('div', 'knoppen', knop('knop', nieuwMapVak, '+ Vak')))];
+  if (!vakken.length) return [vakChips(), el('div', 'deel legestart', leegTekening('vakken'), el('h3', '', 'Nog geen vakken'), el('p', 'stil_', 'Hier komen je vakken, met hun bestanden, links en notities.'), el('div', 'knoppen', knop('knop', nieuwMapVak, '+ Vak')))];
   if (!vakken.some(v => v.id === gekozenMap)) { gekozenMap = vakken[0].id; pad = []; }
   const v = vakken.find(x => x.id === gekozenMap);
   if (q) {
@@ -454,7 +454,7 @@ function hogerRij(v) {
 }
 function hogerPunten() {
   const vakken = hVakken();
-  if (!vakken.length) return [vakChips(), el('div', 'deel legestart', el('h3', '', 'Nog geen vakken'), el('p', 'stil_', 'Voeg je vakken toe met hun studiepunten. Een punt vul je in zodra je het kent.'), el('div', 'knoppen', knop('knop', nieuwVak, '+ Vak')))];
+  if (!vakken.length) return [vakChips(), el('div', 'deel legestart', leegTekening('vakken'), el('h3', '', 'Nog geen vakken'), el('p', 'stil_', 'Voeg je vakken toe met hun studiepunten. Een punt vul je in zodra je het kent.'), el('div', 'knoppen', knop('knop', nieuwVak, '+ Vak')))];
   const lijst_ = el('div', 'vaklijst', ...vakken.map(hogerRij)), evo = onderdeel('grafieken', () => hEvolutie(vakken, doelVan('hoger')));
   return smal() ? [vakChips(), lijst_, evo].filter(Boolean) : [el('div', 'vakkolommen', lijst_, el('div', 'vakpaneel_', evo))];
 }

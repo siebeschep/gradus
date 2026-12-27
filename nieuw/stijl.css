@@ -1084,4 +1084,12 @@ dialog.bevestig{width:min(400px,calc(100vw - 32px));max-width:none;padding:var(-
 .lesrij .af_ .lesblok{background:color-mix(in srgb,var(--vk) 35%,transparent);color:var(--inkt)}.lesrij .nu_ .lesblok{box-shadow:inset 0 0 0 3px var(--inkt),inset 0 0 0 5px #fff}.lesrij .nu_ small{font-weight:700}
 .lesgat i{height:56px;border-radius:var(--h16);box-shadow:inset 0 0 0 2px rgba(22,24,29,.28)}
 @media (min-width:1000px){.lesblok,.lesgat i{height:72px}.lesrij{gap:var(--s8)}.lesrij small{font-size:var(--t15)}.leskop{font-size:var(--t17)}.leskop b{font-size:var(--t20)}}
-@media (min-width:1000px){@container (min-width:100px){.lesblok{justify-content:flex-start;gap:var(--s8);padding:0 var(--s8) 0 var(--s12)}.lesblok .groei{display:grid}.lesblok .vt{display:none}}@container (max-width:124px){.lesblok{padding:0 var(--s4) 0 var(--s8)}.lesblok b{font-size:var(--t15)}}@container (min-width:168px){.lesblok .vt{display:grid}}}
+@media (min-width:1000px){@container (min-width:100px){.lesblok{justify-content:flex-start;gap:var(--s8);padding:0 var(--s8) 0 var(--s12)}.lesblok .groei{display:grid}.lesblok .vt{display:none}}@container (max-width:124px){.lesblok{padding:0 var(--s4) 0 var(--s8)}.lesblok b{font-size:var(--t15)}.nu_ .lesblok{padding-left:var(--s12)}}@container (min-width:168px){.lesblok .vt{display:grid}}}
+/* ---------- 38: lege schermen tonen de blokken die er straks staan ---------- */
+.tekening{display:grid;gap:var(--s8);width:100%;max-width:420px;margin-bottom:var(--s8)}.tekening i{display:block;background:var(--vlak)}
+.t_vakken i{position:relative;height:46px;border-radius:var(--h16)}.t_vakken i:nth-child(2){width:74%}.t_vakken i:nth-child(3){width:52%}.t_vakken i::after{content:"";position:absolute;left:8px;top:8px;width:30px;height:30px;border-radius:var(--h8);background:var(--grond)}
+.t_agenda{grid-template-columns:2fr 1fr 1fr 2fr 1fr;gap:var(--s4)}.t_agenda i{height:72px;border-radius:var(--h16)}
+.t_samen i{height:52px;border-radius:var(--h20)}.t_samen i:nth-child(1){width:62%;border-bottom-left-radius:var(--h8)}.t_samen i:nth-child(2){width:46%;margin-left:auto;border-bottom-right-radius:var(--h8)}
+.leegvak.open_{gap:var(--s8);padding:var(--s8) 0;background:none}.leegvak.open_ .knop{justify-self:start;margin-top:var(--s8)}.leegkader .tekening{width:320px;margin:0 auto}.leegkader{align-content:center}
+.leegkop{margin:0;font-size:var(--t28)}
+.leegkop~.knoppen{margin-top:var(--s16)}.leegkop+.glegetekst{margin-top:var(--s8)}
