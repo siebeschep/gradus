@@ -293,7 +293,7 @@ function lesInfo(b) {
   return { titel: naamBlok(b), kleur: vakStijl(e.vak || e.naam).kleur, vak: e.vak, onder: [`${dagUur(b)} tot ${klok(b.tot)}`, uniek('lokaal') && plaats(uniek('lokaal')).replace(/^Lokaal/, 'lokaal')].filter(Boolean).join(', '), sleutel: 'l' + e.id,
     gegevens: [['Onderwerp', e.vak && uniek('naam')], ['Leerkracht', uniek('leerkracht')]],
     extra: [b.taken.length ? detailDeel('Taken en toetsen', b.taken.length > 1 ? `${af} van ${b.taken.length} klaar` : '', ...b.taken.map(t => taakRij(t, true, true))) : null,
-      bst.length ? detailDeel('Bestanden', '', ...bst.slice(0, 2).map(f => { const a = buiten(f.naam, f.url, 'bestandlink'); return a; }), knop('deelknop', () => naarBestanden(v), 'Alles van dit vak')) : null,
+      bst.length ? detailDeel('Bestanden', '', el('div', 'bestandlijst', ...bst.slice(0, 2).map(f => bestandRij(f))), knop('deelknop', () => naarBestanden(v), 'Alles van dit vak')) : null,
       BEKIJK ? null : notitieVeld(e),
       stand_ && stand_.totaal !== null || toets ? el('div', 'detailstand', el('div', 'groei', stand_ && stand_.totaal !== null ? el('b', '', 'Je staat op ' + pct(stand_.totaal, doelVak(stand_.naam))) : el('b', '', titelTaak(toets)), toets ? el('span', '', `${isExamenNu(toets) ? 'Examen' : 'Toets'} ${dagTekst(toets.van)}`) : null), toets && kanLeren() ? knop('knop', () => leerNu(toets), ikoon(TEKEN.klok), 'Leren') : null) : null],
     knoppen: [wijzigKnop(e)] };
