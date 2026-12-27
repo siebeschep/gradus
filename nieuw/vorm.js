@@ -107,18 +107,9 @@ function paginaNaam(k) {
   if (scherm === 'profiel') return instelNu() ? k.titel || IPAG[instelNu()]?.[0] : 'Profiel';
   return plekVan(scherm) === 'samen' && k.terug ? k.titel : SCHERMEN[scherm].titel;
 }
-// De tabs van de Agenda op gsm. Hun plek volgt het menu, hoe groot dat ook is, en de pagina krijgt onderaan evenveel plaats bij.
-function zetTabbalk(knoppen) { const t = $('tabbalk'), aan_ = !!knoppen; t.hidden = !aan_; t.replaceChildren(...(knoppen || [])); document.documentElement.classList.toggle('mettab', aan_); meetTabbalk(); if (!tabKijker && window.ResizeObserver) { tabKijker = new ResizeObserver(meetTabbalk); tabKijker.observe($('menu')); tabKijker.observe(t); } }
-function meetTabbalk() {
-  const t = $('tabbalk'), m = $('menu'); if (!m.offsetHeight || !smal()) return;
-  if (t.hidden) return zetWaas(m);
-  t.style.setProperty('--tabonder', liggend() ? 'calc(.5rem + env(safe-area-inset-bottom)*.4)' : (parseFloat(getComputedStyle(m).bottom) || 0) + Math.max(m.offsetHeight, $('snelplus')?.offsetHeight && tekstMaat() < 1.3 ? $('snelplus').offsetHeight : 0) + 8 + 'px');
-  document.documentElement.style.setProperty('--tabhoog', t.offsetHeight + 'px');
-  zetWaas(t);
-}
-// Achter het menu vloeit de inhoud weg. Vanaf het midden van het menu, of van de tabs erboven, zie je er niets meer van.
-const zetWaas = n => document.documentElement.style.setProperty('--menumid', (parseFloat(getComputedStyle(n).bottom) || 0) + n.offsetHeight / 2 + 'px');
-let tabKijker = null; addEventListener('resize', () => meetTabbalk());
+// Achter het menu vloeit de inhoud weg. Vanaf het midden van het menu zie je er niets meer van.
+function meetWaas() { const m = $('menu'); if (!m.offsetHeight || !smal()) return; document.documentElement.style.setProperty('--menumid', (parseFloat(getComputedStyle(m).bottom) || 0) + m.offsetHeight / 2 + 'px'); }
+addEventListener('resize', () => meetWaas()); if (window.ResizeObserver) new ResizeObserver(() => meetWaas()).observe(document.getElementById('menu'));
 function tekenKop() {
   const s = SCHERMEN[scherm], k = geladen && s.kop ? s.kop() : {}, plek = plekVan(scherm);
   $('titel').textContent = k.titel || s.titel; $('kopsub').textContent = k.sub || ''; $('kopsub').hidden = !k.sub;
@@ -128,7 +119,7 @@ function tekenKop() {
   if (delen.length > 1) { const seg = el('div', 'seg delen', ...delen.map(x => { const b = knop('', () => gaNaar(x), DEELNAAM[x]); b.setAttribute('aria-pressed', x === scherm); return b; })); onder.push(seg); }
   if (k.delen) onder.push(k.delen);
   if (k.onder) onder.push(k.onder);
-  zetTabbalk(k.balk);
+  meetWaas();
   $('koponder').replaceChildren(...onder); $('koponder').hidden = !onder.length;
   const kop = $('kop'), sleutel = k.kleur || plek, kleur_ = kopVar(k.kleur || KOPKLEUR[plek]); kop.dataset.scherm = scherm;
   // Een vak open op gsm: de kop krijgt de kleur van het vak, met een knop terug.

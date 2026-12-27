@@ -680,7 +680,7 @@ function laadStand_() {
 }
 function laadBegint() { laadTijden.forEach(clearTimeout); laadVan = performance.now(); laadTijden = [5000, 15000].map(ms => setTimeout(() => { if (podAan() && !geladen && $('lvolg').classList.contains('wacht_')) podStatus(ms < 9000 ? 'Dit duurt langer dan normaal.' : 'Geen antwoord. Controleer je internet.'); laadStand_(); }, ms)); }
 laadBegint();
-const tekenKopKaal = () => { $('titel').textContent = SCHERMEN[scherm].titel; zetTabbalk(null); $('kopsub').hidden = $('koponder').hidden = true; $('acties').replaceChildren(); };
+const tekenKopKaal = () => { $('titel').textContent = SCHERMEN[scherm].titel; $('kopsub').hidden = $('koponder').hidden = true; $('acties').replaceChildren(); };
 function teken() {
   vergeet(); if (geladen) voorTeken();
   if (!geladen) { // nog niets binnen: geen lege cijfers tonen

@@ -922,20 +922,14 @@ dialog.bevestig{width:min(400px,calc(100vw - 32px));max-width:none;padding:var(-
 #toast.grijs{background:#555A66;color:#fff}#toast.grijs .toastknop{background:#fff;color:#16181D}
 @media (max-width:999px){#toast.grijs{flex-direction:column;align-items:flex-start;gap:var(--s12)}#toast.grijs .toastknop{margin:0 0 0 calc(var(--s4)*-1)}}
 
-/* ---------- Agenda op gsm: de tabs in duimbereik, 8 px boven het menu ---------- */
-#tabbalk[hidden]{display:none!important}
+/* ---------- 22: achter het menu vloeit de inhoud weg ---------- */
 @media (max-width:999px){
  body::after{content:'';position:fixed;z-index:4;left:0;right:0;bottom:0;height:calc(var(--menumid,44px) + 68px);pointer-events:none;background:linear-gradient(to top,var(--grond) var(--menumid,44px),color-mix(in srgb,var(--grond) 0%,transparent))}
  body:has(.app[hidden])::after,:root:is(.klavier,.ingesprek) body::after{display:none}
 }
-#tabbalk{position:fixed;z-index:5;left:12px;right:12px;bottom:var(--tabonder,86px);padding:0 var(--s4);border-radius:var(--h16);background:var(--grond);color:var(--tekst);box-shadow:0 0 0 2px var(--vlak),0 6px 20px rgba(22,24,29,.16);-webkit-user-select:none;user-select:none}
-#tabbalk button{min-height:var(--k52)}#tabbalk button[aria-pressed=true]{color:var(--opnadruk)}#tabbalk .schuifbalk{clip-path:inset(4px 0 round 12px)}
-:root.klavier #tabbalk,:root.ingesprek #tabbalk{display:none}
-.mettab main{padding-bottom:calc(var(--tabhoog,48px) + var(--s8))}
-.mettab :is(#toast,#timerpil){translate:0 calc(-1*(var(--tabhoog,48px) + 8px))}
-@media (max-width:999px){.mettab .kiesbalk{bottom:calc(92px + var(--tabhoog,48px) + 8px + env(safe-area-inset-bottom))}}
-.groteletter #tabbalk{display:grid;grid-auto-columns:auto}.groteletter #tabbalk button{padding:0 2px;font-size:min(1.05rem,4.7vw);min-height:calc(56px)}
-@media (max-width:28em){.groteletter.mettab #snelplus{translate:0 calc(-1*(var(--tabhoog,56px) + 8px))}.groteletter.mettab main{padding-bottom:calc(var(--tabhoog,56px) + var(--s32))}}
+/* ---------- 14: vier tabs in de kop: elk zo breed als zijn woord vraagt ---------- */
+#koponder .seg:has(button:nth-of-type(4)){grid-auto-columns:auto}
+.groteletter #koponder .agtabs{padding:var(--s4) 0}.groteletter #koponder .agtabs button{padding:0 2px;font-size:min(1.05rem,4.7vw);min-height:calc(56px)}
 
 /* ---------- 2: een geleerde toets blijft staan, met een groen label ---------- */
 .taakrij .merkje.geleerd{display:inline-flex;align-items:center;gap:var(--s4);padding-left:var(--s8);background:#DDF6E5;color:#1B6B35}.merkje.geleerd .ikoon{width:15px;height:15px;stroke-width:3.6}
@@ -975,7 +969,7 @@ dialog.bevestig{width:min(400px,calc(100vw - 32px));max-width:none;padding:var(-
 .gdeel{grid-template-columns:minmax(0,1fr)}.gesprek .groei{min-width:0}.gesprek .groei .gnaam{color:var(--tekst)}
 @media (min-width:1000px) and (max-width:1240px){.gesprek .gmerk{padding:1px var(--s4);font-size:var(--t13)}}
 .gnaam b{display:block!important;white-space:nowrap;text-overflow:ellipsis}.samenkolommen .gnaam{flex-wrap:wrap;gap:1px var(--s8)}
-#tabbalk{grid-auto-columns:auto}@media (max-width:350px){#tabbalk{padding:0 2px;gap:2px}#tabbalk button{padding:0 2px;font-size:var(--t15);letter-spacing:-.02em}.maandknop{gap:var(--s4);padding:var(--s4) var(--s4);font-size:var(--t15)}}
+@media (max-width:350px){.maandknop{gap:var(--s4);padding:var(--s4) var(--s4);font-size:var(--t15)}}
 
 /* ---------- 15: Alle punten op een smaller venster ---------- */
 .tabsoort{display:none;color:var(--zachttekst);font-size:var(--t15);line-height:1.3}.punttabel .tabtitel{overflow-wrap:break-word;hyphens:auto;-webkit-hyphens:auto}
@@ -1016,7 +1010,7 @@ dialog.bevestig{width:min(400px,calc(100vw - 32px));max-width:none;padding:var(-
 @media (min-width:752px) and (max-width:999px) and (min-height:521px){
  :root{--rand-x:calc(50vw - 360px)}
  #kop,#scherm{padding-left:var(--rand-x)!important;padding-right:var(--rand-x)!important}
- #menu,#tabbalk,#sync.ophaal{left:var(--rand-x);right:var(--rand-x)}body.metplus #menu{right:calc(var(--rand-x) + 76px)}#snelplus{right:var(--rand-x)}
+ #menu,#sync.ophaal{left:var(--rand-x);right:var(--rand-x)}body.metplus #menu{right:calc(var(--rand-x) + 76px)}#snelplus{right:var(--rand-x)}
  #venster{max-width:720px;margin-left:auto;margin-right:auto}
 }
 /* de knoppen in de kop gaan onder de titel als er minder dan 16 px tussen blijft */
