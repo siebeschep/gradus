@@ -15,12 +15,12 @@ function vlakRuimte(n) {
   const b = n.getBoundingClientRect(), i = inhoudVan(n); if (!i) return [0, 0, 0, 0];
   let [bo, re, on, li] = [6 - (i.top - b.top), 12 - (b.right - i.right), 6 - (b.bottom - i.bottom), 12 - (i.left - b.left)].map(x => Math.max(0, x)); if (!(bo || re || on || li)) return [0, 0, 0, 0];
   const rij = b.width >= 180; if (rij) li = re = Math.max(li, re); // een rij steekt links en rechts evenveel uit
-  const naast = (q, m = 2) => { // niet over een buur
+  const naast = (q, m = 2) => { // niet over een buur, ook niet over zijn vlak
     if (q.bottom > b.top + 1 && q.top < b.bottom - 1) { if (q.left >= b.right - 1) re = Math.min(re, Math.max(0, q.left - b.right - m)); if (q.right <= b.left + 1) li = Math.min(li, Math.max(0, b.left - q.right - m)); }
     if (q.right > b.left - li + 1 && q.left < b.right + re - 1) { if (q.top >= b.bottom - 1) on = Math.min(on, Math.max(0, q.top - b.bottom - m)); if (q.bottom <= b.top + 1) bo = Math.min(bo, Math.max(0, b.top - q.bottom - m)); }
   };
   for (let q = n.parentElement, diep = 0; q && diep < 5; q = q.parentElement, diep++) {
-    for (const m of q.children) if (!m.contains(n) && m.offsetWidth && getComputedStyle(m).position !== 'fixed') { const r = inhoudVan(m); if (r) naast(r); }
+    for (const m of q.children) if (!m.contains(n) && m.offsetWidth && getComputedStyle(m).position !== 'fixed') { const r = vlakKleur(m).a > .05 || m.matches(REAGEERT) ? m.getBoundingClientRect() : inhoudVan(m); if (r) naast(r); }
     const s = getComputedStyle(q), r = q.getBoundingClientRect(); if (s.overflow !== 'visible' || vlakKleur(q).a > .05 || q.matches('dialog,#scherm')) { bo = Math.min(bo, Math.max(0, b.top - r.top)); re = Math.min(re, Math.max(0, r.right - b.right)); on = Math.min(on, Math.max(0, r.bottom - b.bottom)); li = Math.min(li, Math.max(0, b.left - r.left)); break; }
   }
   if (rij) li = re = Math.min(li, re);

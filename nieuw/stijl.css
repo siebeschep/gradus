@@ -537,7 +537,7 @@ input.puntin:not([type=checkbox]):not([type=radio]):not([type=range]):not(.weekd
 .alsrij>:last-child,.alsrij>:last-child .ikoon{color:inherit}@media (max-width:999px){.nodigkeuzes{flex:1 1 100%}.puntvak,.nodigkeus{flex:1 1 auto}.puntvak .puntlabel{margin-right:auto}.nodigkeus{justify-content:space-between}}
 .alsrij>:last-child[aria-expanded=true]{background:color-mix(in srgb,currentColor 18%,transparent)}
 /* bladeren: ‹ Vandaag › in één knop */
-.bladeren{display:flex;align-items:center;border-radius:var(--h20);background:#fff;color:var(--inkt)}.bladeren .nupil{min-height:var(--k44);padding:0 var(--s4);border-radius:var(--h12);background:none;color:inherit;font-size:var(--t17);transition:opacity var(--snel)}.bladeren .nupil::after{display:none}.bladeren .nupil:disabled{opacity:.45;cursor:default}.bladeren .rondknop{background:none}
+.bladeren{display:flex;align-items:center;border-radius:var(--h20);background:#fff;color:var(--inkt)}.bladeren .nupil{min-height:var(--k44);padding:0 var(--s8);border-radius:var(--h12);background:none;color:inherit;font-size:var(--t17);transition:opacity var(--snel)}.bladeren .nupil::after{display:none}.bladeren .nupil:disabled{opacity:.45;cursor:default}.bladeren .rondknop{background:none}
 /* laptop als app: onzichtbare strook waar macOS de kleur van de vensterbalk van overneemt; 1 pixel extra om op te rusten */
 @media (min-width:1000px){:root.app-strook #bovenrand{display:block;position:fixed;z-index:61;pointer-events:none;top:0;left:0;right:0;height:12px;-webkit-background-clip:text;background-clip:text}:root.app-strook body{min-height:calc(100vh + 1px)}:root.app-strook .app{padding-top:var(--s16)}}
 
