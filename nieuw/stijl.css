@@ -1078,3 +1078,4 @@ dialog.bevestig{width:min(400px,calc(100vw - 32px));max-width:none;padding:var(-
 .weekpauze,.pauzeband{background:var(--vlak)!important}
 .wtegel:not(.toets_,.voorbij,.leer) .merkje{background:none;color:inherit;box-shadow:inset 0 0 0 2px currentColor}
 :is(.wtegel,.dagtegel).toets_[style*="--frans"] .merkje{background:var(--frans-op);color:var(--frans)}
+.vandaagrij .rijtekst b{-webkit-line-clamp:3}
