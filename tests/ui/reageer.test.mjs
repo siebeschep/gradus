@@ -30,3 +30,13 @@ test('19: met de vinger: enkel bij indrukken, en een uitgeschakelde knop doet ni
   assert.doesNotMatch(await doe('.rijtekst', 'pointerover', 'touch'), /wijst_/); assert.match(await doe('.rijtekst', 'pointerdown', 'touch'), /wijst_.*druk_|wijsrij_/); assert.doesNotMatch(await doe('.rijtekst', 'pointercancel', 'touch'), /wijst_|druk_/);
   await p.evaluate("document.querySelector('.nupaneel').disabled = true"); assert.doesNotMatch(await doe('.nupaneel', 'pointerdown', 'touch'), /wijst_/); await p.waitForTimeout(300); assert.equal(await p.evaluate("getComputedStyle(document.querySelector('.nupaneel')).opacity"), '0.4'); assert.deepEqual(x.fouten, []); await x.sluit();
 });
+test('19: met de muis is er nooit vertraging: het nieuwe vlak staat er meteen, het oude is meteen weg', async () => {
+  const x = await open(b, N, { toestel: { ...LAPTOP, viewport: { width: 1440, height: 900 } }, pad: '/nieuw/?voorbeeld' }), p = x.pg;
+  for (const [js, s] of [["gaNaar('berichten')", '.gesprek'], ["gaNaar('vandaag')", '.taakrij .rijtekst'], ["gaNaar('punten')", '.vakrij_'], ["gaNaar('profiel')", '.zijkeus.izij']]) {
+    await p.evaluate(js); await p.waitForTimeout(900); const l = p.locator(s); await l.nth(0).hover(); await p.waitForTimeout(250);
+    // in hetzelfde ogenblik gemeten als de muis overgaat, zonder te wachten
+    const r = await p.evaluate(s => { const [a, c] = document.querySelectorAll(s); c.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' })); const kl = n => { n = vlakVan(n); const w = n.classList.contains('wijsvrij_') ? getComputedStyle(n, '::before').backgroundColor : getComputedStyle(n).getPropertyValue('--wijs'); return { w, vol: n.style.getPropertyValue('--wijs').replace(/\s/g, '') }; }; return { a: vlakVan(a).className, c: kl(c), n: document.querySelectorAll('.wijst_,.los_').length }; }, s);
+    assert.equal(r.n, 1, s + ' er is maar één vlak'); assert.doesNotMatch(r.a, /wijst_|los_|wijsvrij_/, s); const d = r.c.w.match(/[\d.]+/g).map(Number); assert.ok(d.length === 4 && Math.abs(d[3] - +/\/([\d.]+)/.exec(r.c.vol)[1]) < .005, s + ' meteen op volle kleur ' + JSON.stringify(r.c)); await p.mouse.move(2, 898); await p.waitForTimeout(100);
+  }
+  assert.deepEqual(x.fouten, []); await x.sluit();
+});
