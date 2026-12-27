@@ -1,6 +1,6 @@
 // Toevoegen en aanpassen: één venster met tabbladen voor een toets, taak, punt of afspraak. Ook de formulieren in Samen gebruiken deze vorm.
 // Wordt vóór app.js geladen: hier staan enkel functies.
-const NFKLEUR = { toets: '#FF9E8A', taak: '#FFC629', punt: '#5BE08A', afspraak: '#8FD3FF' };
+const NFKLEUR = { toets: '#8FD3FF', taak: '#8FD3FF', punt: '#5BE08A', afspraak: '#8FD3FF' };
 const NFNAAM = { toets: ['Toets', 'Nieuwe toets', 'M4 20l4-1L19.500 7.500l-3-3L5 16zM14 7l3 3'], taak: ['Taak', 'Nieuwe taak', 'M5 5h14v14H5zM8.500 12l2.500 2.500 4.500-5'], punt: ['Punt', 'Nieuw punt', 'M5 19v-7M12 19V5M19 19v-5'], afspraak: ['Afspraak', 'Nieuwe afspraak', 'M5 6h14v14H5zM5 10.500h14M9 3.500V7M15 3.500V7'] };
 const NFSOORT = [['afspraak', 'Afspraak'], ['activiteit', 'Activiteit'], ['examen', 'Examen'], ['les', 'Les'], ['vrij', 'Vrije dag'], ['algemeen', 'Algemeen']];
 const nfTijd = m => klok(Math.max(0, Math.min(1439, m))), nfMin = t => { const m = /^(\d{1,2}):(\d{2})/.exec(t || ''); return m ? +m[1] * 60 + +m[2] : null; };

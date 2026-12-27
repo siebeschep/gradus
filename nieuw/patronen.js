@@ -53,7 +53,7 @@ const PLUSJES = {
   meebrengen: ['Meebrengen', 'M5 9h14v11H5zM9 9V7a3 3 0 0 1 6 0v2'], afspraak: ['Afspraak', 'M5 6h14v14H5zM5 10h14M9 3v4M15 3v4'], vrij: ['Vrije dag', 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 3v1M12 20v1M3 12h1M20 12h1'],
   punt: ['Punt', 'M5 19V11M12 19V5M19 19v-6'] };
 PLUSJES.focus = ['Focus starten', TEKEN.klok];
-const PLUSKLEUR = { afspraak: ['#8FD3FF', '#16181D'], punt: ['#5BE08A', '#16181D'], toets: ['#FF9E8A', '#16181D'], taak: ['#FFC629', '#16181D'], focus: ['var(--nadruk)', 'var(--opnadruk)'] };
+const PLUSKLEUR = { afspraak: ['#8FD3FF', '#16181D'], punt: ['#5BE08A', '#16181D'], toets: ['#8FD3FF', '#16181D'], taak: ['#8FD3FF', '#16181D'], focus: ['var(--nadruk)', 'var(--opnadruk)'] };
 function plusKeuzes() {
   const agenda_ = aan('agenda'), punt = aan('punten') && 'punt';
   const gewoon = [agenda_ && 'afspraak', punt, agenda_ && 'toets', agenda_ && 'taak', !BEKIJK && aan('focus') && 'focus'];

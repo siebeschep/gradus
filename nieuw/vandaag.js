@@ -90,7 +90,7 @@ const taakRijKort = t => taakRij(t, true);
 // vast = in een les of een venster: dan klapt de rij niet open, maar toont ze het blad.
 function taakRij(t, kort, vast) {
   kort = kort === true; vast = vast === true;
-  const soort = soortTaak(t), toets = isToetsTaak(t); const merk = toets ? toetsMerk(t) : soort === 'Toets' ? el('span', 'merkje s-toets', soort) : null, v = knop('vinkje' + (t.klaar ? ' aan' : ''), async () => {
+  const soort = soortTaak(t), toets = isToetsTaak(t); const merk = toets ? toetsMerk(t) : soort === 'Toets' ? el('span', 'merkje s-toets', soort) : /Taak|Meebrengen/.test(soort) ? el('span', 'merkje s-taak', soort === 'Taak' ? soort : 'Mee') : null, v = knop('vinkje' + (t.klaar ? ' aan' : ''), async () => {
     if (v._bezig) return; v._bezig = true;
     const wordt = !v.classList.contains('aan'); v.classList.toggle('aan', wordt); v.setAttribute('aria-checked', wordt); if (toets) { const m = toetsMerk({ klaar: wordt }); rij.querySelector('.merkje')?.replaceWith(m); } else rij.classList.toggle('af', wordt);
     if (wordt) { navigator.vibrate?.(8); deeltjes(...middenVan(v)); await new Promise(r => setTimeout(r, rustig() ? 0 : 520)); }
