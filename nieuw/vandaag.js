@@ -49,6 +49,11 @@ function vandaagStaat() {
   return { nu, m, vrij, l, lessen, bezig, straks, rest, volg, avond, ochtend: !!straks && !bezig && l[0] === straks };
 }
 function vandaagKop() {
+  const k = vandaagKop0(), s = vandaagStaat(); if (!aan('agenda') || vandaagWeg().has('les')) return k;
+  const straksNog = s.bezig || s.straks, rij = straksNog && s.l.length ? lesRij(s.l, s.nu) : s.volg ? lesRij(s.volg.l, s.volg.d) : s.l.length ? lesRij(s.l, s.nu) : null;
+  return rij ? { ...k, onder: el('div', 'vandaagtop', k.onder, rij) } : k;
+}
+function vandaagKop0() {
   const s = vandaagStaat(), naam = inst.naam ? ' ' + inst.naam.split(' ')[0] : '', datum = hoofd(s.nu.toLocaleDateString('nl-BE', { weekday: 'long', day: 'numeric', month: 'long' })), u = s.nu.getHours();
   const groet = u < 11 ? 'Goeiemorgen' : 'Dag' + (naam || '');
   const paneel = (klas, ...x) => el('div', 'nupaneel ' + klas, ...x);
@@ -108,11 +113,21 @@ function taakRij(t, kort, vast) {
 const rij_ = (links, naam, sub, rechts, actie, klas = '') => { const k = actie ? knop('regelrij ' + klas, actie) : el('div', 'regelrij ' + klas); k.append(...[links, el('span', 'groei', el('b', '', naam), sub ? el('span', 'knip', sub) : null), rechts].filter(Boolean)); return k; };
 const dagenTekst = n => n === 0 ? 'vandaag' : n === 1 ? 'morgen' : n + ' dagen';
 
-// De dag als één strook: hoe langer de les, hoe breder.
-function dagStrook(l, d) {
-  const naar = () => { week = Math.round((maandagVan(d) - maandagVan(new Date())) / 6048e5); dagNr = (d.getDay() + 6) % 7; agBeeld = 'week'; gaNaar('agenda'); };
-  const k = knop('dagstrook', naar, ...l.map(b => { const s = el('span', isToetsBlok(b) ? 'toets_' : '', b.les.vak ? vakTegel(b.les.vak, true) : icoonTegel('kalender')); s.style.flexGrow = Math.max(1, Math.round((b.tot - b.van) / 45)); return vakKleur(s, b.les.vak || ''); }));
-  k.setAttribute('aria-label', `${hoofd(dagNaam(d))}: ` + l.map(b => `${naamBlok(b)} om ${klok(b.van)}`).join(', ') + '. Open in je agenda'); return k;
+// 31: de lessen van de dag als rij blokken in de kop, hoe langer de les, hoe breder. Een springuur is een open plek, een pauze niet.
+const SPRINGUUR = 40;
+const isSpring = (van, tot) => tot - van >= SPRINGUUR && !(tot - van <= 80 && van >= 690 && van <= 795); // de middagpauze telt niet
+function lesRij(l, d) {
+  const nu_ = inDagen(d) === 0, m = nuMin(), uit = []; let vorig = null;
+  for (const b of l) {
+    if (vorig !== null && isSpring(vorig, b.van)) { const w = el('li', 'lesgat', el('i'), el('small', '', 'Vrij')); w.style.flexGrow = b.van - vorig; w.setAttribute('aria-label', `Springuur, ${klok(vorig)} tot ${klok(b.van)}`); uit.push(w); }
+    vorig = Math.max(vorig || 0, b.tot);
+    const af = nu_ && b.tot <= m, bezig = nu_ && b.van <= m && m < b.tot, toets = isToetsBlok(b), merk = b.examen ? 'Examen' : 'Toets';
+    const k = vakKleur(knop('lesblok', () => detailLes(b), b.les.vak ? vakTegel(b.les.vak, true) : icoonTegel('kalender'), el('span', 'groei', el('b', '', b.les.vak ? kortVak(b.les.vak) : naamBlok(b)), ' ', el('span', '', klok(b.van)))), b.les.vak || '');
+    k.setAttribute('aria-label', [naamBlok(b), `${klok(b.van)} tot ${klok(b.tot)}`, plaats(b.les.lokaal), toets && merk.toLowerCase(), af ? 'voorbij' : bezig ? 'nu bezig' : ''].filter(Boolean).join(', '));
+    const li = el('li', af ? 'af_' : bezig ? 'nu_' : '', k, el('small', '', af ? teken_('vink') : bezig ? 'Nu' : toets ? merk : '')); li.lastChild.setAttribute('aria-hidden', 'true'); if (bezig) k.setAttribute('aria-current', 'time'); li.style.flexGrow = Math.max(20, b.tot - b.van); uit.push(li);
+  }
+  const lijst_ = el('ol', 'lesrij' + (uit.some(n => n.lastChild.textContent || n.lastChild.firstElementChild) ? '' : ' kaal_'), ...uit);
+  return el('div', 'lesvak', el('div', 'leskop', el('b', '', hoofd(dagNaam(d))), el('span', '', nu_ ? 'Uit om ' + klok(Math.max(...l.map(b => b.tot))) : `${klok(l[0].van)} tot ${klok(Math.max(...l.map(b => b.tot)))}`)), lijst_);
 }
 
 // ---------- de delen van Vandaag ----------
@@ -131,12 +146,7 @@ const VDELEN = {
   },
   les: () => {
     if (!aan('agenda')) return onderdeel('agenda', () => null);
-    const s = vandaagStaat(), rest = s.bezig ? s.rest : s.rest.slice(1);
-    if (rest.length) return deel('Hierna', 'Uit om ' + klok(Math.max(...s.l.map(b => b.tot))), ...rest.map(b => smal() ? dagTegel(b) : lesTegel(b)));
-    if ((s.bezig || s.straks) && !rest.length) return null; // je laatste les: dat staat al in de kaart bovenaan
-    if (!s.volg) return deel('Je lessen', '', el('p', 'stil_', 'Er staan nog geen lessen in je agenda.'));
-    const l = s.volg.l, toetsen = l.filter(isToetsBlok);
-    return deel(hoofd(dagNaam(s.volg.d)), `${klok(l[0].van)} tot ${klok(Math.max(...l.map(b => b.tot)))}`, dagStrook(l, s.volg.d), ...toetsen.slice(0, 2).map(b => smal() ? dagTegel(b) : lesTegel(b)));
+    return vandaagStaat().volg || vandaagStaat().l.length ? null : deel('Je lessen', '', el('p', 'stil_', 'Er staan nog geen lessen in je agenda.')); // je lessen staan in de kop
   },
   binnenkort: (stuk = laterApart() ? 'eerst' : 'alles') => {
     if (!aan('agenda')) return null;
@@ -234,7 +244,7 @@ function vandaagVolgorde() {
 }
 const zetDeel = (k, wel) => { const weg = vandaagWeg(); wel ? weg.delete(k) : weg.add(k); const w = { ...inst.vandaag, uit: [...weg], aan: true }; inst.vandaag = w; teken(); bewaarInst({ vandaag: w }).catch(e => meldFout('Niet gelukt: ' + e.message)); };
 const vandaagDelen = () => { const weg = vandaagWeg(); return vandaagVolgorde().filter(k => !weg.has(k === 'later' ? 'binnenkort' : k)).map(k => { const n = VDELEN[k](); if (n) n.dataset.deel = k; return n; }).filter(Boolean); };
-const vandaagHoog = d => 1.3 + d.querySelectorAll('.lestegel,.taakrij,.regelrij,.dagstrook,.examenregel,p').length;
+const vandaagHoog = d => 1.3 + d.querySelectorAll('.lestegel,.taakrij,.regelrij,.examenregel,p').length;
 const vandaagVerdeel = (delen, n) => { const kol = Array.from({ length: n }, () => []), h = Array(n).fill(0); for (const d of delen) { const i = h.indexOf(Math.min(...h)); kol[i].push(d); h[i] += vandaagHoog(d); } return kol; };
 // Kwam er langer dan een dag niets uit Smartschool? Dan staat dat helemaal onderaan, in het klein. Nooit gekoppeld of vakantie: niets.
 function oudRegel(nu = new Date()) {
