@@ -99,21 +99,21 @@ function vormVenster(o) {
   const schuif = el('i', 'nfschuif'), tabs = o.tabs?.length > 1 ? el('div', 'nftabs', schuif, ...o.tabs.map(([id, naam, ic]) => { const k = knop('', () => { if (id !== nu) o.kiesTab(id); }, ikoon(ic), el('span', '', naam)); k.dataset.id = id; return k; })) : null; let nu = o.tab, kleur = o.kleur;
   const kop = el('header', 'nfkop', vloei, el('div', 'nftitel', el('div', 'groei', titel, sub), sluit), tabs, o.voet ? el('small', 'nfvoet', o.voet) : null), lijf = el('div', 'nflijf', ...o.inhoud);
   const bewaar = el('button', 'knop', o.bewaar || 'Opslaan'), fout_ = el('div', 'nffout'), weg = knop('knop stil nfannuleer', () => sluitRustig(d), o.sluitTekst || 'Annuleer'), rood = o.verwijder ? knop('knop stil rood', o.verwijder, o.verwijderTekst || 'Verwijder') : null;
-  const f = el('form', 'nf' + (tabs ? '' : ' zondertabs') + (o.klein ? ' klein_' : ''), kop, lijf, el('div', 'nfonder', o.balk || null, fout_, el('div', 'nfknoppen' + (o.opslaan ? '' : ' enkel_'), rood, weg, o.opslaan ? bewaar : null))); f.noValidate = true; kop.style.background = kleur; kop.style.color = tekstOp(kleur);
+  const f = el('form', 'nf' + (tabs ? '' : ' zondertabs') + (o.klein ? ' klein_' : ''), kop, lijf, el('div', 'nfonder', o.balk || null, fout_, el('div', 'nfknoppen' + (o.opslaan ? '' : ' enkel_'), rood, weg, o.opslaan ? bewaar : null))); f.noValidate = true; kop.style.background = kopVar(kleur); kop.style.color = tekstOp(kleur);
   const zetTab = () => { if (!tabs) return; for (const k of tabs.querySelectorAll('button')) k.setAttribute('aria-pressed', k.dataset.id === nu); const a = tabs.querySelector('[aria-pressed=true]'); if (a) Object.assign(schuif.style, { width: a.offsetWidth + 'px', height: a.offsetHeight + 'px', transform: `translate(${a.offsetLeft}px,${a.offsetTop}px)` }); };
   for (const wat of ['input', 'click']) f.addEventListener(wat, () => f.querySelectorAll('.nfveld.mis_').forEach(v => v.nfGoed?.())); let bezig = false; f.onsubmit = e => { e.preventDefault(); if (bezig || !o.opslaan) return; fout_.replaceChildren(); const doe_ = o.opslaan(); if (!doe_) return knopTerug(); bezig = true; Promise.resolve(doe_).finally(() => { bezig = false; }); };
   // Een ander tabblad: de nieuwe kleur vloeit open vanaf je vinger, de velden wisselen zacht.
   f.wissel = (n, inhoud) => {
-    const was = kleur, ord = o.tabs.map(t => t[0]), kant = Math.sign(ord.indexOf(n.tab) - ord.indexOf(nu)); nu = n.tab; kleur = n.kleur; titel.textContent = n.titel; titel.className = tk(n.titel); zetTab(); lijf.replaceChildren(...inhoud); lijf.scrollTop = 0; fout_.replaceChildren(); nfRand = smal() ? kleur : null; balkKleur();
-    if (rustig() || was === kleur) { kop.style.background = kleur; return; }
-    const r = kop.getBoundingClientRect(), t = laatsteTik && performance.now() - laatsteTik.t < 900 ? laatsteTik : { x: r.left, y: r.top }, x = t.x - r.left, y = t.y - r.top; vloei.style.background = kleur; vloei.getAnimations().forEach(a => a.cancel()); const doel = kleur;
+    const was = kleur, ord = o.tabs.map(t => t[0]), kant = Math.sign(ord.indexOf(n.tab) - ord.indexOf(nu)); nu = n.tab; kleur = n.kleur; titel.textContent = n.titel; titel.className = tk(n.titel); zetTab(); lijf.replaceChildren(...inhoud); lijf.scrollTop = 0; fout_.replaceChildren(); nfRand = smal() ? kopVar(kleur) : null; balkKleur();
+    if (rustig() || was === kleur) { kop.style.background = kopVar(kleur); return; }
+    const r = kop.getBoundingClientRect(), t = laatsteTik && performance.now() - laatsteTik.t < 900 ? laatsteTik : { x: r.left, y: r.top }, x = t.x - r.left, y = t.y - r.top; vloei.style.background = kopVar(kleur); vloei.getAnimations().forEach(a => a.cancel()); const doel = kopVar(kleur);
     vloei.animate([{ clipPath: `circle(0px at ${x}px ${y}px)` }, { clipPath: `circle(${Math.hypot(r.width, r.height)}px at ${x}px ${y}px)` }], { duration: GEWOON, easing: 'cubic-bezier(.4,0,.2,1)' }).onfinish = () => { kop.style.background = doel; vloei.style.background = ''; };
     lijf.animate([{ opacity: 0, transform: smal() ? `translateX(${kant * 26}px)` : `translateY(${kant * 16}px)` }, { opacity: 1, transform: 'none' }], { duration: GEWOON, easing: FOTOVEER });
   };
   f.zegt = t => { if (sub.textContent !== t) sub.textContent = t; };
   lijf.addEventListener('scroll', () => d.dispatchEvent(new Event('scroll')), { passive: true }); // sluit open suggesties
   delete d.dataset.uitleg; delete d.dataset.haal; d._sleutel = ''; d.replaceChildren(f); toonDialoog(d); schuif.style.transition = 'none'; zetTab(); void schuif.offsetWidth; schuif.style.transition = '';
-  nfRand = smal() && !o.klein ? kleur : null; balkKleur(); d.addEventListener('close', () => { nfRand = null; balkKleur(); }, { once: true });
+  nfRand = smal() && !o.klein ? kopVar(kleur) : null; balkKleur(); d.addEventListener('close', () => { nfRand = null; balkKleur(); }, { once: true });
   const maat = () => { if (!f.isConnected) return removeEventListener('resize', maat); zetTab(); }; addEventListener('resize', maat); return f;
 }
 

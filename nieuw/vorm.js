@@ -130,14 +130,14 @@ function tekenKop() {
   if (k.onder) onder.push(k.onder);
   zetTabbalk(k.balk);
   $('koponder').replaceChildren(...onder); $('koponder').hidden = !onder.length;
-  const kop = $('kop'), sleutel = k.kleur || plek, kleur_ = k.kleur || KOPKLEUR[plek]; kop.dataset.scherm = scherm;
+  const kop = $('kop'), sleutel = k.kleur || plek, kleur_ = kopVar(k.kleur || KOPKLEUR[plek]); kop.dataset.scherm = scherm;
   // Een vak open op gsm: de kop krijgt de kleur van het vak, met een knop terug.
   kop.classList.toggle('vakkop', !!k.terug); kop.classList.toggle('eenregel', !!k.eenregel); kop.classList.toggle('leeskop_', !!k.leeskop); document.querySelector('.koprij .kopterug')?.remove(); document.querySelectorAll('.koprij>:is(.kopgetal,.kopmeer,.ikoptegel)').forEach(n => n.remove());
   if (k.terug) { const t = ronderug(() => terugStap(k.terug)); t.classList.add('kopterug'); document.querySelector('.koprij').prepend(t); if (k.rechts) document.querySelector('.koprij').append(k.rechts); }
   document.body.dataset.plek = plek; zetPagina(paginaNaam(k));
   if (kopPlek !== sleutel) {
     const eerst = kopPlek === null, was = $('kopwas'), oud = kopWas;
-    for (const n of [kop, $('minititel')]) { if (k.kleur) { n.style.setProperty('--plek', k.kleur); n.style.color = k.op; } else { n.style.removeProperty('--plek'); n.style.color = ''; } }
+    for (const n of [kop, $('minititel')]) { if (k.kleur) { n.style.setProperty('--plek', kleur_); n.style.color = k.op; } else { n.style.removeProperty('--plek'); n.style.color = ''; } }
     if (!eerst && !rustig()) {
       // De nieuwe kleur vloeit open vanaf de plek die je aantikte. Kleuren mengen nooit.
       const r = kop.getBoundingClientRect(), t = laatsteTik && performance.now() - laatsteTik.t < 900 ? laatsteTik : { x: r.left + r.width / 2, y: r.bottom }, x = Math.max(0, Math.min(r.width, t.x - r.left)), y = Math.max(0, Math.min(r.height, t.y - r.top));
@@ -153,7 +153,10 @@ function tekenKop() {
   balkKleur();
 }
 // De balk van het venster: op gsm de kleur van de kop, op laptop gewoon wit of zwart zoals het thema.
-const kopEcht = () => kopWas.startsWith('var(--') ? getComputedStyle(document.documentElement).getPropertyValue(kopWas.slice(4, -1)).trim() : kopWas; // een kop met een variabele wisselt mee met het thema
+// 37: de vier kleuren van de onderdelen zijn in het donker 15% donkerder. Kleuren van vakken blijven altijd zoals je ze koos.
+const KOPVAR = { '#FFC629': 'var(--kgeel)', '#8FD3FF': 'var(--kblauw)', '#5BE08A': 'var(--kgroen)', '#FF9E8A': 'var(--kkoraal)' }, kopVar = k => KOPVAR[k] || k;
+const echteKleur = k => k.startsWith('var(--') ? getComputedStyle(document.documentElement).getPropertyValue(k.slice(4, -1)).trim() : k;
+const kopEcht = () => echteKleur(kopWas); // een kop met een variabele wisselt mee met het thema
 // Is de app zelf niet te zien (aanmelden, eerste instelling), dan is er geen gekleurde kop en neemt de balk de achtergrond over.
 const zonderKop = () => document.getElementById('app').hidden || !document.getElementById('aanmelden').hidden;
 // Ligt er een waas over de app (een blad van onderaan), dan ligt ze ook over de balk bij de klok.
@@ -165,7 +168,7 @@ function metWaas(k) {
 }
 new MutationObserver(() => { if (smal()) balkKleur(); }).observe(document.documentElement, { attributes: true, subtree: true, attributeFilter: ['open'] });
 let nfRand = null; // op gsm neemt de balk bij de klok de kleur van het formulier over
-function balkKleur() { const z = zonderKop(), vol = z && typeof pod !== 'undefined' && (smal() || pod.vorm !== 'stap'); const k = vol ? metWaas(pod.balk) : smal() && !z ? nfRand || metWaas(VOORBEELD ? '#16181D' : kopEcht()) : getComputedStyle(document.documentElement).getPropertyValue('--grond').trim(); document.querySelectorAll('meta[name=theme-color]').forEach(m => { if (m.content !== k) m.content = k; }); randKleur(k); }
+function balkKleur() { const z = zonderKop(), vol = z && typeof pod !== 'undefined' && (smal() || pod.vorm !== 'stap'); const k = vol ? metWaas(pod.balk) : smal() && !z ? nfRand && echteKleur(nfRand) || metWaas(VOORBEELD ? '#16181D' : kopEcht()) : getComputedStyle(document.documentElement).getPropertyValue('--grond').trim(); document.querySelectorAll('meta[name=theme-color]').forEach(m => { if (m.content !== k) m.content = k; }); randKleur(k); }
 new MutationObserver(balkKleur).observe(document.documentElement, { attributes: true, attributeFilter: ['data-thema'] });
 for (const [id, wat] of [['app', 'hidden'], ['aanmelden', 'hidden']]) new MutationObserver(balkKleur).observe(document.getElementById(id), { attributes: true, attributeFilter: [wat] });
 for (const q of ['(prefers-color-scheme:dark)', SMAL_]) matchMedia(q).addEventListener('change', balkKleur);
@@ -177,10 +180,10 @@ function randKleur(kleur) {
   if (kleur === randWas) return;
   randWas = kleur; const oud = $('bovenrand'), n = oud.cloneNode(false); n.style.backgroundColor = kleur; oud.replaceWith(n);
 }
-let kopWas = '#FFC629';
+let kopWas = 'var(--kgeel)';
 // 38: een leeg scherm toont de blokken die er straks staan. Enkel versiering: een schermlezer slaat ze over.
 const LEEGTEL = { vakken: 3, agenda: 5, samen: 2 }, leegTekening = soort => { const n = el('div', 'tekening t_' + soort, ...Array.from({ length: LEEGTEL[soort] }, () => el('i'))); n.setAttribute('aria-hidden', 'true'); return n; };
-const KOPKLEUR = { vandaag: '#FFC629', agenda: '#8FD3FF', vakken: '#5BE08A', samen: '#FF9E8A', profiel: 'var(--pkop)' };
+const KOPKLEUR = { vandaag: 'var(--kgeel)', agenda: 'var(--kblauw)', vakken: 'var(--kgroen)', samen: 'var(--kkoraal)', profiel: 'var(--pkop)' };
 let laatsteTik = null;
 document.addEventListener('pointerdown', e => { laatsteTik = { x: e.clientX, y: e.clientY, t: performance.now() }; }, true);
 // De allereerste keer op een scherm krijgt een rustigere, langere opbouw.
