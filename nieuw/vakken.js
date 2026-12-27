@@ -86,7 +86,7 @@ function vakkenKop() {
   const c = cijfers(), met = c.vakken.filter(v => v.totaal !== null);
   if (vakIsOpen()) { const v = vakNu(c); return { titel: vakKaal(v.naam), sub: vakOnder(v), kleur: kleurVan(v.naam), op: tekstOp(kleurVan(v.naam)), terug: terugNaarVakken, rechts: v.totaal === null ? null : el('b', 'kopgetal', pct(v.totaal, doelVak(v.naam))) }; }
   const deel_ = { delen: gsm ? periodeSeg() : null, knoppen: gsm ? [] : [periodeSeg()] };
-  const terug = achterPunten(b) ? { terug: () => { lijnVak = null; vakNaar('overzicht'); } } : {};
+  const terug = achterPunten(b) ? { terug: () => { lijnVak = null; lijnen = []; vakNaar('overzicht'); } } : {};
   if (b === 'grafiek') return { titel: 'Je evolutie', sub: hoofd(semNaam()), ...deel_, ...terug };
   if (b === 'tabel') { const n = tabPunten(c).length; return { titel: 'Alle punten', sub: telTekst(n, 'punt', 'punten') + ' van ' + semNaam(), delen: deel_.delen, knoppen: gsm ? [] : [n ? knop('nupil csvknop', naarExcel, ikoon('M12 4v11M7.500 11l4.500 4.500 4.500-4.500M5 20h14'), 'Naar Excel') : null, periodeSeg()] }; }
   if (b === 'watals') return { titel: 'Wat als', sub: 'Probeer punten, er wordt niets bewaard', delen: null, knoppen: alsStand.size && !gsm ? [knop('nupil', () => { alsStand.clear(); teken(); }, 'Opnieuw')] : [], ...terug };
@@ -261,7 +261,7 @@ function vakDelen(v) {
     v.eigen.length ? puntenLijst(v, gsm)  : el('p', 'stil_', `Nog geen punten van ${semNaam()}.`)));
   if (!snel) uit.push(blok);
   const reeks = vakVerloop(v);
-  if (aan('grafieken') && reeks.length > 1) uit.push(vakDeel('Verloop', knop('deelknop', () => { lijnVak = v.naam; vakNaar('grafiek'); }, 'Vergelijk'), lijnGrafiek([{ naam: v.naam, kleur: kleurVan(v.naam), punten: reeks }], v.naam, doel, true)));
+  if (aan('grafieken') && reeks.length > 1) uit.push(vakDeel('Verloop', knop('deelknop', () => { lijnVak = v.naam; vakNaar('grafiek'); }, 'Vergelijk'), evoGrafiek([{ naam: v.naam, kleur: kleurVan(v.naam), punten: reeks, nu: v.totaal }], doel, true)));
   if (r) {
     const b = zichtbaar('bestanden') ? lijst('bestand').filter(f => f.vak === r.id && veilig(f.url)).sort((x, y) => String(y.datum || '').localeCompare(String(x.datum || ''))) : [];
     if (b.length) uit.push(vakDeel('Bestanden', knop('deelknop', () => { gekozenMap = r.id; pad = []; zoek = ''; scherm = 'bestanden'; detail = true; teken(); naarHoogte(0); }, b.length > 3 ? `Alle ${b.length}` : 'Mappen'), ...b.slice(0, 3).map(f => bestandRij(f))));
@@ -274,37 +274,56 @@ const vakVoet = r => el('div', 'vakvoet', r.leerkracht ? el('span', 'groei', 'Le
 
 // ---------- grafiek ----------
 // Lijnen in een uitrekbare SVG, punten en tekst in HTML zodat ze niet vervormen.
-function lijnGrafiek(reeksen, kies, doel, klein) {
+// 34: elke lijn heeft haar naam aan het einde, en een label ligt nooit op een lijn of op een ander label.
+let lijnen = [];
+function evoGrafiek(reeksen, doel, klein) {
   const tijd = p => Date.parse(p.datum) || 0, alle = reeksen.flatMap(r => r.punten), w = alle.map(p => p.totaal).concat(doel || []);
-  const onder = Math.max(0, Math.floor((Math.min(...w) - 3) / 10) * 10), boven = Math.min(100, Math.max(onder + 20, Math.ceil((Math.max(...w) + 3) / 10) * 10));
-  const van = Math.min(...alle.map(tijd)), tot = Math.max(...alle.map(tijd)), x = p => tot > van ? (tijd(p) - van) / (tot - van) * 100 : 50, y = v => (boven - v) / (boven - onder) * 100;
-  const vlak = el('div', 'lgvlak'), stap = (boven - onder) / (klein ? 20 : 10) > (klein ? 2 : 6) ? 20 : klein ? 20 : 10;
-  for (let v = onder; v <= boven; v += stap) { const s = el('i', 'lgstreep', el('span', '', v + '%')); s.style.top = y(v) + '%'; vlak.append(s); }
-  if (doel) { const lijn_ = reeksen.find(r => r.naam === kies)?.punten || [], eind = lijn_.at(-1), begin_ = lijn_[0], bij = p => Math.abs(p.totaal - doel) < (boven - onder) * .22, s = el('i', 'lgstreep doel_' + (eind && x(eind) > 85 && bij(eind) ? x(begin_) < 15 && bij(begin_) ? ' midden_' : ' links_' : ''), el('span', '', 'doel')); s.style.top = y(doel) + '%'; vlak.append(s); }
-  const lijn = (r, klas) => { const s = svgEl('svg', { viewBox: '0 0 100 100', preserveAspectRatio: 'none', 'aria-hidden': 'true', class: 'lglijn ' + klas }); s.append(svgEl('polyline', { points: r.punten.map(p => `${x(p)},${y(p.totaal)}`).join(' ') })); s.style.setProperty('--lk', r.kleur); return s; };
-  const g = reeksen.find(r => r.naam === kies) || reeksen[0];
-  vlak.append(...reeksen.filter(r => r !== g && r.punten.length > 1).map(r => lijn(r, 'dun')), lijn(g, 'dik'));
-  const wie = g.punten.length, wijs = [wie - 1, 0]; let hoog = 0, laag = 0; g.punten.forEach((p, i) => { if (p.totaal > g.punten[hoog].totaal) hoog = i; if (p.totaal < g.punten[laag].totaal) laag = i; }); wijs.splice(1, 0, hoog, laag);
-  const gezet = []; for (const i of new Set(wijs)) if (!gezet.some(j => Math.abs(x(g.punten[i]) - x(g.punten[j])) < (klein ? 14 : 8))) gezet.push(i);
-  const stippen = g.punten.map((p, i) => { const s = el('i', 'lgstip' + (gezet.includes(i) ? ' met_' : ''), el('b', '', pct(p.totaal)), el('small', '', datumKort(p.datum))); s.style.left = x(p) + '%'; s.style.top = y(p.totaal) + '%'; s.classList.toggle('links_', x(p) < 6); s.classList.toggle('rechts_', x(p) > 94); return s; });
-  vlak.append(...stippen); vlak.style.setProperty('--lk', g.kleur);
-  const wijzer = e => { const r = vlak.getBoundingClientRect(), m = (e.clientX - r.left) / r.width * 100; let b = 0; g.punten.forEach((p, i) => { if (Math.abs(x(p) - m) < Math.abs(x(g.punten[b]) - m)) b = i; }); stippen.forEach((s, i) => s.classList.toggle('nu_', i === b)); vlak.classList.add('wijst'); };
-  vlak.onpointermove = vlak.onpointerdown = wijzer; vlak.onpointerleave = () => { vlak.classList.remove('wijst'); stippen.forEach(s => s.classList.remove('nu_')); };
-  const as = el('div', 'lgas'), dagen = (tot - van) / 864e5;
-  if (dagen > 45) { const d = new Date(van); d.setDate(1); d.setHours(12); let vorig = -99; for (; +d <= tot; d.setMonth(d.getMonth() + 1)) { const p = Math.max(0, (+d - van) / (tot - van) * 100); if (p - vorig < (smal() || klein ? 14 : 7) * tekstMaat() || p > 97) continue; vorig = p; const s = el('span', tekstMaat() > 1.2 && p > 78 ? 'eind_' : '', d.toLocaleDateString('nl-BE', { month: 'short' }).replace('.', '')); s.style.left = p + '%'; as.append(s); } }
+  const onder = Math.max(0, Math.floor((Math.min(...w) - 4) / 10) * 10), boven = Math.min(100, Math.max(onder + 20, Math.ceil((Math.max(...w) + 4) / 10) * 10));
+  const van = Math.min(...alle.map(tijd)), tot = Math.max(...alle.map(tijd)), xT = t => tot > van ? (t - van) / (tot - van) : .5, y = v => (boven - v) / (boven - onder);
+  const vlak = el('div', 'evvlak'), stap = boven - onder > (klein ? 20 : smal() ? 40 : 60) ? 20 : 10, goot = el('div', 'evgoot'), as = el('div', 'evas');
+  for (let v = onder; v <= boven; v += stap) { const s = el('i', 'evstreep', el('span', '', v + '%')); s.style.top = y(v) * 100 + '%'; vlak.append(s); }
+  const lagen = svgEl('svg', { 'aria-hidden': 'true', class: 'evlijnen' }), stippen = el('div', 'evstippen'), datum = el('b', 'evdatum'), loper = el('i', 'evloper'); vlak.append(loper, lagen, stippen); as.append(datum);
+  const naam = r => klein ? 'Nu' : r.gem ? 'Gemiddelde' : kortVak(r.naam), rijen_ = [...reeksen.map(r => ({ r, w: r.nu, n: naam(r), kleur: r.kleur })), doel && { w: doel, n: 'Doel', kleur: 'var(--tekst)', doel: true }].filter(Boolean).sort((a, b) => b.w - a.w);
+  for (const q of rijen_) { q.b = el('b', '', pct(q.w)); q.el = el('span', 'evnaam' + (q.doel ? ' doel_' : ''), el('span', '', q.n), q.b); q.el.style.setProperty('--lk', q.kleur); goot.append(q.el); }
+  const n = el('div', 'evgrafiek' + (klein ? ' klein' : ''), vlak, goot, as), maat = tekstMaat(); n.setAttribute('role', 'img');
+  n.setAttribute('aria-label', reeksen.map(r => { const t = r.punten.map(p => p.totaal); return `${r.gem ? 'Je gemiddelde' : vakKaal(r.naam)}: van ${pct(t[0])} naar ${pct(r.nu)}, hoogste ${pct(Math.max(...t))}, laagste ${pct(Math.min(...t))}`; }).join('. ') + (doel ? `. Je doel is ${pct(doel)}` : ''));
+  let oudB = 0;
+  const leg = () => {
+    const B = vlak.clientWidth, H = vlak.clientHeight, G = 16; if (!B || !H) return; const X = p => xT(tijd(p)) * B, Y = v => y(v) * H; oudB = B;
+    lagen.replaceChildren(); stippen.replaceChildren(); lagen.setAttribute('viewBox', `0 0 ${B} ${H}`); const stukken = [], pad = (pt, r, klas) => { const s = svgEl('polyline', { points: pt.map(q => q.join()).join(' '), class: klas }); s.style.setProperty('--lk', r.kleur); if (r.kleur.startsWith('var')) s.classList.add('vast_'); lagen.append(s); };
+    if (doel) { pad([[0, Y(doel)], [B, Y(doel)]], { kleur: 'var(--tekst)' }, 'doel_'); stukken.push([0, Y(doel), B, Y(doel)]); }
+    for (const r of [...reeksen].reverse()) { const pt = r.punten.map(p => [X(p), Y(p.totaal)]); if (pt.at(-1)[0] < B) pt.push([B, pt.at(-1)[1]]); r.pt = pt; pad(pt, r, r.gem ? 'gem_' : ''); pt.slice(1).forEach((q, i) => stukken.push([...pt[i], ...q])); }
+    if (maat > 1.2) { rijen_.forEach(q => { q.el.style.top = ''; }); } else { // op 200% staan de namen onder de grafiek
+    // De namen: elk op de hoogte van zijn lijn, en uit elkaar geduwd waar het te druk is.
+    const hoog = goot.firstChild.offsetHeight + 2, plek = rijen_.map(q => Y(q.w)); for (let k = 0; k < 60; k++) { let vast = true; for (let i = 1; i < plek.length; i++) { const te = hoog - (plek[i] - plek[i - 1]); if (te > .5) { plek[i] += te / 2; plek[i - 1] -= te / 2; vast = false; } } if (vast) break; }
+    const over = plek.length ? Math.max(0, plek.at(-1) + hoog / 2 - H - 24) : 0; rijen_.forEach((q, i) => { const p = plek[i] - over; q.el.style.top = p + 'px'; pad([[B + 2, Y(q.w)], [B + G - 2, p]], { kleur: q.kleur }, q.doel ? 'draad_ doel_' : 'draad_'); });
+    }
+    // De labels: 12 px boven of onder het punt, enkel waar geen lijn en geen ander label staat.
+    const dozen = [], raakt = (a, [x1, y1, x2, y2]) => { let t0 = 0, t1 = 1; for (const [p, q] of [[x1 - x2, x1 - a.l], [x2 - x1, a.r - x1], [y1 - y2, y1 - a.t], [y2 - y1, a.b - y1]]) { if (!p) { if (q < 0) return false; } else { const t = q / p; if (p < 0) t0 = Math.max(t0, t); else t1 = Math.min(t1, t); } } return t0 <= t1; };
+    for (const r of reeksen) {
+      const t = r.punten.map(p => p.totaal), hoogst = t.indexOf(Math.max(...t)), laagst = t.lastIndexOf(Math.min(...t));
+      for (const i of new Set([hoogst, laagst, 0])) { const b = 42 * maat, h = 20 * maat, px = X(r.punten[i]), py = Y(t[i]), l = Math.max(0, Math.min(B - b, px - b / 2)), kant = i === laagst ? [1, -1] : [-1, 1];
+        for (const k of kant) { const m = k < 0 ? { t: py - 12 - h, b: py - 12 } : { t: py + 12, b: py + 12 + h }, a = { l: l - 3, r: l + b + 3, t: m.t - 3, b: m.b + 3 }; if (m.t < -24 || m.b > H - 2 || stukken.some(q => raakt(a, q)) || dozen.some(q => a.l < q.r && a.r > q.l && a.t < q.b && a.b > q.t)) continue;
+          dozen.push(a); const lab = el('b', 'evlabel', pct(t[i])), st = el('i', 'evstip'); Object.assign(lab.style, { left: l + 'px', top: m.t + 'px', width: b + 'px', lineHeight: h + 'px' }); Object.assign(st.style, { left: px + 'px', top: py + 'px' }); st.style.setProperty('--lk', r.kleur); dozen.push({ l: px - 8, r: px + 8, t: py - 8, b: py + 8 }); stippen.append(st, lab); break; } }
+    }
+  };
+  // Aanwijzen: elke lijn krijgt een stip, en de namen tonen hun waarde van die dag.
+  const dagen = [...new Set(alle.map(tijd))].sort((a, b) => a - b), wijs = el('div', 'evwijs'); vlak.append(wijs);
+  const wijzer = e => { const q = vlak.getBoundingClientRect(), m = van + (e.clientX - q.left) / q.width * (tot - van), t = dagen.reduce((a, d) => Math.abs(d - m) < Math.abs(a - m) ? d : a, dagen[0]), x = xT(t) * 100; n.classList.add('wijst'); loper.style.left = x + '%'; datum.textContent = datumKort(t); datum.style.left = x + '%'; datum.style.transform = `translateX(-${x}%)`;
+    wijs.replaceChildren(); for (const r of rijen_) if (r.r) { const p = r.r.punten.filter(z => tijd(z) <= t).at(-1); r.b.textContent = p ? pct(p.totaal) : '–'; if (p) { const s = el('i', 'evstip'); s.style.left = x + '%'; s.style.top = y(p.totaal) * 100 + '%'; s.style.setProperty('--lk', r.kleur); wijs.append(s); } } };
+  vlak.onpointermove = vlak.onpointerdown = wijzer; vlak.onpointerleave = () => { n.classList.remove('wijst'); wijs.replaceChildren(); for (const r of rijen_) r.b.textContent = pct(r.w); };
+  const lang = (tot - van) / 864e5; if (lang > 45) { const d = new Date(van); d.setDate(1); d.setHours(12); let vorig = -99; for (; +d <= tot; d.setMonth(d.getMonth() + 1)) { const p = Math.max(0, xT(+d) * 100); if (p - vorig < (smal() ? 16 : 8) * maat || p > (maat > 1.2 || klein ? 78 : 92)) continue; vorig = p; const s = el('span', '', d.toLocaleDateString('nl-BE', { month: 'short' }).replace('.', '')); s.style.left = p + '%'; as.append(s); } }
   else [[0, van], [100, tot]].slice(0, tot > van ? 2 : 1).forEach(([p, t]) => { const s = el('span', p ? 'eind_' : '', datumKort(t)); s.style.left = (tot > van ? p : 50) + '%'; as.append(s); });
-  const n = el('div', 'lijngrafiek' + (klein ? ' klein' : ''), vlak, as); n.setAttribute('role', 'img');
-  n.setAttribute('aria-label', `Verloop van ${vakKaal(g.naam)}: van ${pct(g.punten[0].totaal)} naar ${pct(g.punten.at(-1).totaal)}, hoogste ${pct(g.punten[hoog].totaal)}, laagste ${pct(g.punten[laag].totaal)}`);
-  return n;
+  new ResizeObserver(() => { if (vlak.clientWidth !== oudB) leg(); }).observe(vlak); document.fonts?.ready.then(leg); return n;
 }
 function grafiekScherm() {
-  const c = cijfers(), GEM = 'Gemiddelde', reeksen = [{ naam: GEM, kleur: 'var(--tekst)', punten: totaalVerloop(c.punten), nu: c.totaal }, ...vakVolgorde(c).map(v => ({ naam: v.naam, kleur: kleurVan(v.naam), punten: vakVerloop(v), nu: v.totaal }))].filter(r => r.punten.length);
-  if (!reeksen.length || reeksen[0].punten.length < 2) return [vakChips(), reeksen.length ? el('div', 'deel legestart', leegTekening('vakken'), el('h3', '', 'Nog te weinig punten'), el('p', 'stil_', 'De grafiek verschijnt zodra je punten van twee verschillende dagen hebt.')) : geenPunten()];
-  const g = reeksen.find(r => r.naam === lijnVak) || reeksen[0], gem = g.naam === GEM, doel = gem ? doelVan('totaal') : doelVak(g.naam);
-  const m0 = (g.punten[0].datum || '').slice(0, 7), eerst = g.punten.filter(p => (p.datum || '').slice(0, 7) === m0).at(-1), top = g.punten.reduce((a, p) => p.totaal > a.totaal ? p : a), n = rond1(g.nu) - rond1(eerst.totaal), m = MAAND(eerst.datum);
-  const zin = g.punten.length < 2 ? `Nog maar één punt voor ${vakKaal(g.naam)}` : `${gem ? 'Je gemiddelde' : vakKaal(g.naam)} ${n ? `was ${pct(eerst.totaal, doel)} in ${m}` : `is gelijk met ${m}`}${gem ? '' : rond1(top.totaal) > rond1(g.nu) ? `, je beste moment was ${pct(top.totaal)}` : ', je beste moment is nu'}`;
-  const keus = r => { const k = knop('lijnkeus' + (r === g ? ' aan' : ''), () => { lijnVak = r.naam; teken(); }, r.naam === GEM ? icoonTegel('punt') : vakTegel(r.naam, r !== g || kleurVan(r.naam).startsWith('var')), el('b', 'groei', r.naam === GEM ? GEM : vakKaal(r.naam)), el('b', '', pct(r.nu))); if (r.naam !== GEM) vakKleur(k, r.naam); else { k.style.setProperty('--vk', 'var(--nadruk)'); k.style.setProperty('--op', 'var(--opnadruk)'); } k.setAttribute('aria-pressed', r === g); return k; };
-  return [vakChips(), el('div', 'grafiekvak', el('div', 'groei', lijnGrafiek(reeksen, g.naam, doel), el('p', 'grafiekzin', zin), gem && !aan('halen') ? doelDeel('', doel, c.totaal, zetDoelTotaal('totaal')) : null), el('div', 'lijnkeuzes', ...reeksen.map(keus)))];
+  const c = cijfers(), gem = { gem: true, naam: 'Gemiddelde', kleur: 'var(--tekst)', punten: totaalVerloop(c.punten), nu: c.totaal }, vakken = vakVolgorde(c).map(v => ({ naam: v.naam, kleur: kleurVan(v.naam), punten: vakVerloop(v), nu: v.totaal })).filter(r => r.punten.length);
+  if (gem.punten.length < 2) return [vakChips(), gem.punten.length ? el('div', 'deel legestart', leegTekening('vakken'), el('h3', '', 'Nog te weinig punten'), el('p', 'stil_', 'De grafiek verschijnt zodra je punten van twee verschillende dagen hebt.')) : geenPunten()];
+  if (lijnVak) { lijnen = [lijnVak]; lijnVak = null; } lijnen = lijnen.filter(k => vakken.some(r => r.naam === k)).slice(-3);
+  const doel = doelVan('totaal'), aan_ = lijnen.map(k => vakken.find(r => r.naam === k)), g = aan_.at(-1) || gem, m0 = (g.punten[0].datum || '').slice(0, 7), eerst = g.punten.filter(p => (p.datum || '').slice(0, 7) === m0).at(-1), n = rond1(g.nu) - rond1(eerst.totaal), m = MAAND(eerst.datum), wie = g.gem ? 'Je gemiddelde' : vakKaal(g.naam);
+  const zin = g.punten.length < 2 ? `${wie} heeft nog maar één punt` : n ? `${wie} was ${pct(eerst.totaal)} in ${m}, nu ${pct(g.nu)}` : `${wie} is gelijk met ${m}`;
+  const keus = r => { const i = lijnen.indexOf(r.naam), k = vakKleur(knop('evkeus' + (i >= 0 ? ' aan' : ''), () => { lijnen = i >= 0 ? lijnen.filter(x => x !== r.naam) : [...lijnen, r.naam].slice(-3); teken(); }, vakTegel(r.naam, i < 0 || kleurVan(r.naam).startsWith('var')), el('b', 'groei', vakKaal(r.naam)), el('span', 'evpct', pct(r.nu)), el('span', 'evvink', ikoon(i >= 0 ? TEKEN.vink : TEKEN.plus))), r.naam); k.setAttribute('aria-pressed', i >= 0); return k; };
+  return [vakChips(), el('div', 'grafiekvak', el('div', 'groei', evoGrafiek([gem, ...aan_], doel), el('p', 'evzin', zin), !aan('halen') ? doelDeel('', doel, c.totaal, zetDoelTotaal('totaal')) : null), el('section', 'evkeuzes', el('div', 'deelkop', el('h3', '', 'Vergelijk'), el('span', '', lijnen.length ? `${lijnen.length} van 3` : 'tot 3 vakken')), ...vakken.map(keus)))];
 }
 
 // ---------- tabel ----------
