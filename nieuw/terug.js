@@ -48,8 +48,9 @@ const laagVan = n => ({ laag: true, sleutel: n.id === 'venster' ? n._sleutel || 
 function verzoen() {
   if (!stapel || terugWacht !== null || terugHerstel) return;
   const open = openLagen(), k = plekSleutel(), onder = plekOnder(plekNr), hier = stapel[onder], n = plekNr - onder, plek = () => ({ k, s: plekStand(), smal: smal() });
+  // Op laptop is Profiel één plek: de onderdelen staan er in de zijbalk naast.
   // Je draaide of verbreedde het scherm, of de laptop koos zelf wat er naast de lijst open staat: nog altijd dezelfde plek.
-  const vanzelf = !smal() && k !== hier.k && k.split('|')[0] === hier.k.split('|')[0] && (hier.k.endsWith('|') && k.startsWith(hier.k) || k.startsWith('groepen|') && performance.now() - (laatsteTik?.t ?? -9999) > 1500);
+  const vanzelf = !smal() && k !== hier.k && k.split('|')[0] === hier.k.split('|')[0] && (hier.k.endsWith('|') && k.startsWith(hier.k) || k.startsWith('profiel|') || k.startsWith('groepen|') && performance.now() - (laatsteTik?.t ?? -9999) > 1500);
   if (hier.smal !== smal() || vanzelf) Object.assign(hier, plek());
   if (k === hier.k) {
     hier.s = plekStand(); oudeStand = undefined;
@@ -116,4 +117,9 @@ addEventListener('popstate', e => {
 function terugStap(anders) {
   if (!stapel || !plekNr) return anders(); if (pijlBezig || terugWacht !== null) return;
   pijlBezig = true; setTimeout(() => { pijlBezig = false; }, 800); history.back();
+}
+// Terug in de zijbalk van Profiel gaat in één keer uit Profiel, hoeveel onderdelen je ook bekeek.
+function uitProfiel() {
+  if (!stapel) return gaNaar(profielVan); if (pijlBezig || terugWacht !== null) return; let n = plekNr; while (n >= 0 && (stapel[n].laag || stapel[n].k.startsWith('profiel|'))) n--;
+  if (n < 0) return gaNaar(profielVan); pijlBezig = true; setTimeout(() => { pijlBezig = false; }, 800); history.go(n - plekNr);
 }

@@ -44,3 +44,13 @@ test('1: vernieuwen houdt je plaats, en na afmelden is er niets om naar terug te
 test('1: vanaf een melding ligt Vandaag eronder', async () => {
   const x = await open(b, N, { toestel: GSM, pad: VOORBEELD }), p = x.pg; await p.waitForTimeout(400); await p.evaluate(() => { startMelding = new URLSearchParams('scherm=punten'); volgStartMelding(); }); await p.waitForTimeout(500); assert.equal(await p.evaluate(() => scherm), 'punten'); await terug(p); assert.equal(await p.evaluate(() => scherm), 'vandaag'); await x.sluit();
 });
+test('Terug in de zijbalk van Profiel verlaat Profiel in één klik, hoeveel onderdelen je ook bekeek', async () => {
+  const x = await open(b, N, { toestel: { ...LAPTOP, viewport: { width: 1440, height: 900 } }, pad: '/nieuw/?voorbeeld' }), p = x.pg, waar = () => p.evaluate(() => scherm);
+  const kies = async namen => { for (const n of namen) { await p.locator('.izij', { hasText: n }).first().click(); await p.waitForTimeout(350); } };
+  for (const plek of ['punten', 'agenda', 'berichten']) { await p.evaluate(s => gaNaar(s), plek); await p.waitForTimeout(500); const was = await waar(); await p.evaluate(() => gaNaar('profiel')); await p.waitForTimeout(500); await kies(['Kleuren', 'Semesters', 'Totaal', 'Mijn gegevens', 'Uitzicht']); await p.locator('.izijterug').click(); await p.waitForTimeout(600); assert.equal((await waar()).replace('groepen', 'berichten'), was.replace('groepen', 'berichten'), plek); await p.waitForTimeout(600); }
+  // ook de terugknop van de browser gaat er in één keer uit, en met vooruit sta je weer bij het laatste onderdeel
+  await p.evaluate(() => gaNaar('punten')); await p.waitForTimeout(500); await p.evaluate(() => gaNaar('profiel')); await p.waitForTimeout(500); await kies(['Kleuren', 'Semesters']); await p.goBack(); await p.waitForTimeout(600); assert.equal(await waar(), 'punten'); await p.goForward(); await p.waitForTimeout(600); assert.equal(await waar(), 'profiel');
+  assert.match(await p.locator('.izij[aria-current=page]').innerText(), /Semesters/);
+  // begonnen op een smal scherm, waar elk onderdeel wel een eigen plek is, en dan verbreed
+  await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(400); await p.evaluate(() => gaNaar('vandaag')); await p.waitForTimeout(400); await p.evaluate(() => gaNaar('profiel')); await p.waitForTimeout(400); await p.locator('.imenu', { hasText: 'Kleuren' }).click(); await p.waitForTimeout(500); await p.setViewportSize({ width: 1440, height: 900 }); await p.waitForTimeout(500); await p.locator('.izijterug').click(); await p.waitForTimeout(600); assert.equal(await waar(), 'vandaag'); assert.deepEqual(x.fouten, []); await x.sluit();
+});

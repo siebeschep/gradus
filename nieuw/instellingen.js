@@ -35,7 +35,7 @@ function instelKop() {
   const [titel, kl] = IPAG[k]; return { titel: k === 'berekening' && isHoger() ? 'Gemiddelde berekenen' : titel, eenregel: true, kleur: kl, op: tekstOp(kl), ...(smal() ? { terug: () => { profielPagina = null; teken(); naarHoogte(0); } } : {}) };
 }
 function instelZij() {
-  const nu = instelNu(), terug = knop('zijkeus izijterug', () => terugStap(() => gaNaar(profielVan)), ikoon('M15 5l-7 7 7 7'), 'Terug');
+  const nu = instelNu(), terug = knop('zijkeus izijterug', uitProfiel, ikoon('M15 5l-7 7 7 7'), 'Terug');
   return [['', terug], ...IGROEP.map(([naam, l]) => [naam, ...l.filter(instelKan).map(k => { const b = knop('zijkeus izij', () => instelOpen(k), itegel(k), IPAG[k][0]); if (k === nu) b.setAttribute('aria-current', 'page'); return b; })])];
 }
 function instelMenu() {
