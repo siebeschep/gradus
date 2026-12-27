@@ -817,7 +817,7 @@ dialog.bevestig{width:min(400px,calc(100vw - 32px));max-width:none;padding:var(-
 .dockaart .knop+.knop.stil,dialog.fotokijk .dockaart .knop.stil{background:none;color:#fff}.dockaart .knoppen{display:grid;gap:var(--s8);width:100%;margin:0}.dockaart .knoppen .knop{width:100%}
 
 /* ---------- aanmelden en eerste keer instellen (begin.js) ---------- */
-.podium{position:fixed;inset:0;z-index:60;overflow:hidden;background:var(--grond);color:var(--tekst);font-size:var(--t17)}.podium[hidden]{display:none}.podium form{position:absolute;inset:0;margin:0}.podium.door{background:none;pointer-events:none}
+.podium{position:fixed;inset:0;z-index:60;overflow:hidden;background:var(--grond);color:var(--tekst);font-size:var(--t17)}.podium[hidden]{display:none}.podium form{position:absolute;inset:0;margin:0}.podium.door{background:none;pointer-events:none}.podium.door.reist{background:var(--grond)}.podium.door.reist #pvlak{transition-duration:.42s}.podium.door.reist :is(#pkop,#pvoet){opacity:0;transition:opacity .11s}
 /* Op en naast de kleurvlakken: donkerder grijs, zodat kleine tekst overal goed leesbaar is. */
 :root:not([data-thema=donker]) .podium{--zachttekst:#3D414B}@media (prefers-color-scheme:dark){:root:not([data-thema=licht]) .podium{--zachttekst:#B3B9C7}}
 #pvlak{position:absolute;inset:0;background:#FFC629;transition:clip-path .74s var(--vloei);contain:strict}#pvlak span{position:absolute;inset:0}

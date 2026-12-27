@@ -1,8 +1,8 @@
 // Aanmelden, de eerste keer instellen en de overgang naar Vandaag: één scherm dat verandert, geen losse schermen.
 // Wat blijft beweegt mee (gekleurd vlak, balkjes van het logo, voortgang, knop), wat weggaat schuift kort weg, wat komt schuift na elkaar binnen.
 const PKLEUR = { geel: '#FFC629', blauw: '#8FD3FF', groen: '#5BE08A', koraal: '#FF9E8A', inkt: '#16181D' };
-const PVEER = 'cubic-bezier(.22,1,.36,1)', PGOLF = 760;
-const pod = { vorm: '', kleur: '', balk: PKLEUR.geel, titel: null, laag: null, nr: 0 };
+const PVEER = 'cubic-bezier(.22,1,.36,1)', PGOLF = 320;
+const pod = { vorm: '', kleur: '', balk: PKLEUR.geel, knop: null, titel: null, laag: null, nr: 0 };
 const podAan = () => !$('aanmelden').hidden;
 
 // o: { vorm: start | stap, kleur, titel, sub, laag, kant (1 verder, -1 terug), deel (0 tot 1), terug, stil: [naam, actie] }
@@ -10,10 +10,10 @@ function podium(o) {
   zetPagina(wizard ? 'Instellen' : 'Aanmelden');
   const P = $('aanmelden'), eerst = P.hidden || !pod.vorm, stilstaan = eerst || rustig(), kant = o.kant ?? 1, vorm = o.vorm || 'stap', oudT = pod.titel, oudL = pod.laag, van = pod.vorm;
   if (P.hidden) { P.hidden = false; $('app').inert = true; if (!rustig() && !$('app').hidden) P.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220 }); }
-  P.getAnimations().forEach(a => a.effect.getKeyframes().at(-1).opacity === '0' && a.cancel()); clearTimeout(pod.dicht); P.classList.remove('door', 'voor_'); P.inert = false; pod.nr++; $('pstaven').getAnimations().forEach(a => a.cancel());
+  P.getAnimations().forEach(a => a.effect.getKeyframes().at(-1).opacity === '0' && a.cancel()); clearTimeout(pod.dicht); P.classList.remove('door', 'reist', 'voor_'); P.inert = false; pod.nr++; $('pstaven').getAnimations().forEach(a => a.cancel());
   const h = el('h1', '', ...o.titel.split(/(\S+-\S+)/).map((x, i) => i % 2 ? el('span', 'heel_', x) : x)), t = el('div', 'ptitel v-' + vorm, h, o.sub ? el('p', '', o.sub) : null); h.tabIndex = -1; h.id = 'ptitel'; if (oudT) oudT.firstChild.removeAttribute('id');
   const klaarGezet = eerst && !oudT && vorm === 'start' && !!$('ptitels').firstChild; if (!oudT) $('ptitels').replaceChildren(); // het startscherm stond al in de pagina: dan komt de titel niet nog eens binnen
-  if (stilstaan) P.classList.add('meteen'); pod.rand = podRand(); $('pvlak').style.transitionDelay = '';
+  if (stilstaan) P.classList.add('meteen'); $('pvlak').style.transitionDelay = '';
   podFlip(() => {
     P.dataset.vorm = vorm; $('ptitels').append(t); pod.titel = t; pod.vorm = vorm; pod.laag = o.laag || null;
     if (o.laag) { if (!o.laag.isConnected) $('pinhoud').append(o.laag); o.laag.getAnimations().forEach(a => a.cancel()); o.laag.hidden = false; o.laag.inert = false; o.laag.scrollTop = 0; }
@@ -24,34 +24,26 @@ function podium(o) {
   if (o.kleur !== pod.kleur) podGolf(o.kleur, stilstaan);
   if (stilstaan) { void P.offsetWidth; P.classList.remove('meteen'); }
   if (oudT) podWeg(oudT, kant, stilstaan, true); if (oudL && oudL !== o.laag) podWeg(oudL, kant, stilstaan, !oudL.dataset.s);
-  const na = van === 'start' && smal() ? 280 : 160; // de nieuwe tekst komt pas als het vlak en de balkjes voorbij zijn
+  const na = van === 'start' ? smal() ? 330 : 240 : 160; // de nieuwe tekst komt pas als de oude weg is (120 ms) en het vlak en de balkjes voorbij zijn
   if (!rustig()) { const op = vorm !== 'stap'; if (!klaarGezet) podKom([...t.children], kant, op, eerst ? 0 : na); if (o.laag && o.laag !== oudL) podKom([...o.laag.children], kant, op, eerst ? 60 : na + 40); if (eerst && vorm === 'start') podGroei(); }
 }
 function podWeg(n, kant, meteen, verwijder) {
   const klaar = () => { if (n === pod.laag || n === pod.titel) return; verwijder ? n.remove() : n.hidden = true; }; n.inert = true; if (meteen) return klaar();
-  const a = n.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateX(${-kant * 52}px)` }], { duration: 230, easing: 'ease-in', fill: 'forwards' }); a.onfinish = () => { klaar(); a.cancel(); };
+  const a = n.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateX(${-kant * 52}px)` }], { duration: 120, easing: 'ease-in', fill: 'forwards' }); a.onfinish = () => { klaar(); a.cancel(); };
 }
 const podKom = (l, kant, op, na) => l.slice(0, 14).forEach((n, i) => n.animate([{ opacity: 0, transform: op ? 'translateY(40px)' : `translateX(${kant * 52}px)` }, { opacity: 1, transform: 'none' }], { duration: 620, delay: na + i * 55, easing: PVEER, fill: 'backwards' }));
 const podGroei = () => $('pstaven').querySelectorAll('i').forEach((n, i) => n.animate([{ transform: 'scaleY(0)' }, { transform: 'none' }], { duration: 900, delay: 120 + i * 110, easing: PVEER, fill: 'backwards' }));
-// De nieuwe kleur vloeit als een cirkel open vanuit de knop. Kleuren mengen nooit.
+// De nieuwe kleur groeit in 320 ms als een cirkel over de oude, vanuit de knop waarop je tikte. Kleuren mengen nooit.
 // Liggend staat het gekleurde vlak links, zoals op een laptop.
 const podSmal = () => smal() && !liggend();
-const podRand = () => podSmal() ? [$('pvlak').clientWidth / 2, pod.ph || 200] : [$('pvlak').clientWidth * (pod.vorm === 'stap' ? .42 : 1), $('pvlak').clientHeight * .86]; // waar de kleur binnenkomt: midden onderaan op gsm, rechts op laptop
-function podGolf(kleur, meteen, plek) {
-  const V = $('pvlak'), nr = pod.nr; pod.kleur = kleur; const zet = () => { pod.balk = kleur; balkKleur(); };
+document.getElementById('aanmelden').addEventListener('click', e => { const k = e.target.closest('button'); if (k) { const r = k.getBoundingClientRect(); pod.knop = { p: [r.left + r.width / 2, r.top + r.height / 2], t: performance.now() }; } }, true);
+const podVan = () => { if (pod.knop && performance.now() - pod.knop.t < 8000) return pod.knop.p; const r = $('lvolg').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }; // met Enter of na het wachten op het net: de grote knop
+function podGolf(kleur, meteen) {
+  const V = $('pvlak'), nr = pod.nr, van = podVan(); pod.knop = null; pod.kleur = kleur; const zet = () => { pod.balk = kleur; balkKleur(); };
   if (meteen) { V.style.backgroundColor = kleur; V.replaceChildren(); return zet(); }
-  // Kleurt iOS de balk bij de klok zelf, dan mengt het die in 7 beeldjes, elk ongeveer 15 % (gemeten in een opname). Een golf kan daar nooit gelijk mee lopen,
-  // dus mengt het vlak beeldje per beeldje mee, vanaf exact hetzelfde beeldje. Een gewone animatie loopt voor als het toestel net druk is met tekenen.
-  if (smal() && document.documentElement.classList.contains('app-strook')) {
-    const g = el('span'); g.style.backgroundColor = kleur; g.style.opacity = 0; V.append(g); let t0 = 0;
-    const klaar = () => { V.style.backgroundColor = kleur; for (const n of [...V.children]) { n.remove(); if (n === g) break; } };
-    const stap = t => { if (!g.isConnected) return; if (!t0) { t0 = t; if (nr === pod.nr) zet(); } const deel = .12 + .147 * Math.round((t - t0) / 16.67); if (deel >= .99) return klaar(); g.style.opacity = deel; requestAnimationFrame(stap); };
-    requestAnimationFrame(() => requestAnimationFrame(stap)); return;
-  }
-  // Het middelpunt reist mee met de rand van het vlak, want dat krimpt of groeit tegelijk.
-  const W = V.clientWidth, H = V.clientHeight, [x, y] = plek || podRand(), [vx, vy] = pod.rand || [x, y], R = Math.hypot(Math.max(x, W - x), Math.max(y, H - y)) + 20, g = el('span'); g.style.backgroundColor = kleur; V.append(g);
-  g.animate([{ clipPath: `circle(0px at ${vx}px ${vy}px)` }, { clipPath: `circle(${R}px at ${x}px ${y}px)` }], { duration: PGOLF, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'both' }).onfinish = () => { V.style.backgroundColor = kleur; for (const n of [...V.children]) { n.remove(); if (n === g) break; } };
-  setTimeout(() => { if (nr === pod.nr) zet(); }, 360); // iOS kleurt de balk bij de klok zelf: pas als de cirkel daar aankomt
+  const o = V.getBoundingClientRect(), W = V.clientWidth, H = V.clientHeight, x = van[0] - o.left, y = van[1] - o.top, R = Math.hypot(Math.max(x, W - x), Math.max(y, H - y)) + 20, g = el('span'); g.style.backgroundColor = kleur; V.append(g);
+  g.animate([{ clipPath: `circle(0px at ${x}px ${y}px)` }, { clipPath: `circle(${R}px at ${x}px ${y}px)` }], { duration: PGOLF, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'both' }).onfinish = () => { V.style.backgroundColor = kleur; for (const n of [...V.children]) { n.remove(); if (n === g) break; } };
+  setTimeout(() => { if (nr === pod.nr) zet(); }, PGOLF * (.1 + .5 * Math.hypot(x - W / 2, y) / R)); // de balk bij de klok verandert als de cirkel daar aankomt
 }
 // Wat van plaats verandert (knop), glijdt mee in plaats van te springen. Ook als het toetsenbord open- of dichtgaat; de curve is die van iPhone.
 let podLoopt = null;
@@ -83,15 +75,23 @@ function podMeet() {
 function podDicht() {
   const P = $('aanmelden'); if (P.hidden) return; $('app').inert = false; const weg = () => { P.hidden = true; P.inert = false; P.classList.remove('door', 'voor_'); pod.vorm = ''; if (pod.titel) pod.titel.remove(); if (pod.laag) pod.laag.dataset.s ? pod.laag.hidden = true : pod.laag.remove(); pod.titel = pod.laag = null; $('pvlak').replaceChildren(); $('pvlak').style.transitionDelay = ''; $('pstaven').getAnimations().forEach(a => a.cancel()); balkKleur(); };
   document.activeElement?.closest?.('#aanmelden') && document.activeElement.blur(); if (rustig() || $('app').hidden) return weg();
-  const k = $('kop').getBoundingClientRect(), W = P.clientWidth, H = P.clientHeight, r = smal() ? [0, 32] : [32, 32]; pod.nr++; pod.rand = smal() ? [W / 2, pod.ph] : podRand(); P.inert = true; const uitStap = pod.vorm === 'stap', wacht = smal() ? 140 : 0; P.classList.add('door'); P.dataset.vorm = 'app'; $('pvlak').style.transitionDelay = wacht + 'ms';
-  if (pod.titel) pod.titel.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(-26px)' }], { duration: 150, easing: 'ease-in', fill: 'forwards' }); if (pod.laag) pod.laag.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateX(-40px)' }], { duration: 140, easing: 'ease-in', fill: 'forwards' });
-  if (pod.kleur !== kopEcht) podGolf(kopEcht, false, smal() ? [W / 2, Math.max(0, k.bottom)] : [k.right, k.bottom]); pod.kleur = '';
+  const k = $('kop').getBoundingClientRect(), W = P.clientWidth, H = P.clientHeight, r = smal() ? [0, 32] : [32, 32]; pod.nr++; P.inert = true; const uitStap = pod.vorm === 'stap', wacht = smal() ? 140 : 110; P.classList.add('door'); P.dataset.vorm = 'app'; $('pvlak').style.transitionDelay = wacht + 'ms';
+  if (pod.titel) pod.titel.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(-26px)' }], { duration: 120, easing: 'ease-in', fill: 'forwards' }); if (pod.laag) pod.laag.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateX(-40px)' }], { duration: 120, easing: 'ease-in', fill: 'forwards' });
+  if (pod.kleur !== kopEcht) podGolf(kopEcht); pod.kleur = '';
   $('pvlak').style.clipPath = `inset(${Math.max(0, k.top)}px ${Math.max(0, W - k.right)}px calc(100% - ${k.bottom}px) ${Math.max(0, k.left)}px round ${r[0]}px ${r[0]}px ${r[1]}px ${r[1]}px)`;
-  $('pstaven').animate([{ opacity: 1 }, { opacity: 0 }], { duration: smal() ? 120 : 170, easing: 'linear', fill: 'forwards' });
+  $('pstaven').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, easing: 'linear', fill: 'forwards' });
+  // Op laptop reist het vlak over een leeg scherm naar zijn plaats. Pas dan staat Vandaag er, en de inhoud verschijnt in 200 ms.
+  if (!smal()) {
+    P.classList.add('reist'); const nr = pod.nr, daar = () => {
+      if (nr !== pod.nr || !P.classList.contains('reist')) return; P.classList.remove('reist'); weg();
+      for (const n of [...$('kop').children].filter(n => n.id !== 'kopwas').concat($('scherm'), $('zij'))) n.animate([{ opacity: 0 }, { opacity: 1 }], { duration: SNEL, easing: 'ease-out' });
+    };
+    pod.dicht = setTimeout(daar, wacht + 440); return;
+  }
   // De inhoud van de kop komt binnen zodra het vlak er bijna is: nooit een lege gele kop. Kom je van een stap, dan komt ook de rest zacht op.
   const in_ = (n, na, y) => n && n.animate([{ opacity: 0, transform: `translateY(${y}px)` }, { opacity: 1, transform: 'none' }], { duration: 460, delay: na, easing: PVEER, fill: 'backwards' });
-  if (smal()) { [...$('kop').children].filter(n => n.id !== 'kopwas').forEach((n, i) => in_(n, wacht + 200 + i * 60, 14)); if (uitStap) { const g = getComputedStyle(document.documentElement).getPropertyValue('--grond').trim(); P.animate([{ background: g }, { background: g }], { duration: wacht }); $('kop').animate([{ opacity: 0 }, { opacity: 0 }], { duration: wacht + 190 }); in_($('scherm'), wacht, 20); in_($('menu'), wacht, 0); in_($('voegtoe'), wacht, 0); } }
-  pod.dicht = setTimeout(() => { P.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: 'forwards' }).onfinish = e => { if (!P.classList.contains('door')) return; weg(); e.target.cancel(); }; }, smal() ? wacht + 200 : 560);
+  { [...$('kop').children].filter(n => n.id !== 'kopwas').forEach((n, i) => in_(n, wacht + 200 + i * 60, 14)); if (uitStap) { const g = getComputedStyle(document.documentElement).getPropertyValue('--grond').trim(); P.animate([{ background: g }, { background: g }], { duration: wacht }); $('kop').animate([{ opacity: 0 }, { opacity: 0 }], { duration: wacht + 190 }); in_($('scherm'), wacht, 20); in_($('menu'), wacht, 0); in_($('voegtoe'), wacht, 0); } }
+  pod.dicht = setTimeout(() => { P.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: 'forwards' }).onfinish = e => { if (!P.classList.contains('door')) return; weg(); e.target.cancel(); }; }, wacht + 200);
 }
 // iOS geeft de ruimte voor de streep onderaan pas na het eerste beeld door, en ook het lettertype kan later komen: meet dan opnieuw, zonder beweging.
 const podNa = () => { if (!pod.titel || !podAan() || podDoor()) return; const v = $('pvoet').offsetHeight, th = pod.titel.offsetHeight; if (v === pod.vh && th === pod.th) return; const P = $('aanmelden'); P.classList.add('meteen'); podMeet(); void P.offsetWidth; P.classList.remove('meteen'); podThuis(); };
