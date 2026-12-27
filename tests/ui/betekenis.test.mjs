@@ -9,3 +9,11 @@ for (const thema of ['licht', 'donker']) for (const w of [390, 1440]) test(`29: 
   const t = await p.evaluate(() => [...document.querySelectorAll('.teller')].filter(n => n.offsetWidth).map(n => getComputedStyle(n).backgroundColor)); assert.ok(t.length); for (const k of t) assert.equal(k, 'rgb(192, 38, 26)');
   assert.deepEqual(x.fouten, []); await x.sluit();
 });
+for (const w of [390, 1440]) test(`35: elke profielpagina heeft de zwarte kop, en die wisselt mee met het thema, ${w}`, async () => {
+  const x = await zet(w, 'licht'), p = x.pg; await p.evaluate("gaNaar('profiel')"); const kop = () => p.evaluate(() => { const s = getComputedStyle(document.querySelector('#kop')); return [getComputedStyle(document.querySelector('#kopwas')).backgroundColor, s.color, kopEcht()]; });
+  for (const k of await p.evaluate("Object.keys(IPAG)")) { await p.evaluate(`instelOpen('${k}')`); await p.waitForTimeout(450); const [v, t] = await kop(); assert.equal(v, 'rgb(22, 24, 29)', k); assert.equal(t, 'rgb(255, 255, 255)', k); }
+  const m1 = (await kop())[2]; await p.evaluate("inst.thema='donker';zetThema('donker')"); await p.waitForTimeout(700); const [v, , m2] = await kop(); assert.equal(v, 'rgb(43, 50, 66)'); assert.deepEqual([m1, m2], ['#16181D', '#2B3242']);
+  // de iconen in de lijst houden hun eigen kleur
+  await p.evaluate("profielPagina=null;teken()"); await p.waitForTimeout(300); assert.ok(await p.evaluate(() => new Set([...document.querySelectorAll('.vt.om')].map(n => n.style.getPropertyValue('--vk'))).size) > 6);
+  assert.deepEqual(x.fouten, []); await x.sluit();
+});

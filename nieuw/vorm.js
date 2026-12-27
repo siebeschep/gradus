@@ -150,11 +150,10 @@ function tekenKop() {
     }
     kopPlek = sleutel; kopWas = kleur_;
   }
-  const echt = kleur_.startsWith('var') ? getComputedStyle($('kopwas')).backgroundColor : kleur_;
-  kopEcht = echt; balkKleur();
+  balkKleur();
 }
 // De balk van het venster: op gsm de kleur van de kop, op laptop gewoon wit of zwart zoals het thema.
-let kopEcht = '#FFC629';
+const kopEcht = () => kopWas.startsWith('var(--') ? getComputedStyle(document.documentElement).getPropertyValue(kopWas.slice(4, -1)).trim() : kopWas; // een kop met een variabele wisselt mee met het thema
 // Is de app zelf niet te zien (aanmelden, eerste instelling), dan is er geen gekleurde kop en neemt de balk de achtergrond over.
 const zonderKop = () => document.getElementById('app').hidden || !document.getElementById('aanmelden').hidden;
 // Ligt er een waas over de app (een blad van onderaan), dan ligt ze ook over de balk bij de klok.
@@ -166,7 +165,7 @@ function metWaas(k) {
 }
 new MutationObserver(() => { if (smal()) balkKleur(); }).observe(document.documentElement, { attributes: true, subtree: true, attributeFilter: ['open'] });
 let nfRand = null; // op gsm neemt de balk bij de klok de kleur van het formulier over
-function balkKleur() { const z = zonderKop(), vol = z && typeof pod !== 'undefined' && (smal() || pod.vorm !== 'stap'); const k = vol ? metWaas(pod.balk) : smal() && !z ? nfRand || metWaas(VOORBEELD ? '#16181D' : kopEcht) : getComputedStyle(document.documentElement).getPropertyValue('--grond').trim(); document.querySelectorAll('meta[name=theme-color]').forEach(m => { if (m.content !== k) m.content = k; }); randKleur(k); }
+function balkKleur() { const z = zonderKop(), vol = z && typeof pod !== 'undefined' && (smal() || pod.vorm !== 'stap'); const k = vol ? metWaas(pod.balk) : smal() && !z ? nfRand || metWaas(VOORBEELD ? '#16181D' : kopEcht()) : getComputedStyle(document.documentElement).getPropertyValue('--grond').trim(); document.querySelectorAll('meta[name=theme-color]').forEach(m => { if (m.content !== k) m.content = k; }); randKleur(k); }
 new MutationObserver(balkKleur).observe(document.documentElement, { attributes: true, attributeFilter: ['data-thema'] });
 for (const [id, wat] of [['app', 'hidden'], ['aanmelden', 'hidden']]) new MutationObserver(balkKleur).observe(document.getElementById(id), { attributes: true, attributeFilter: [wat] });
 for (const q of ['(prefers-color-scheme:dark)', SMAL_]) matchMedia(q).addEventListener('change', balkKleur);
@@ -179,7 +178,7 @@ function randKleur(kleur) {
   randWas = kleur; const oud = $('bovenrand'), n = oud.cloneNode(false); n.style.backgroundColor = kleur; oud.replaceWith(n);
 }
 let kopWas = '#FFC629';
-const KOPKLEUR = { vandaag: '#FFC629', agenda: '#8FD3FF', vakken: '#5BE08A', samen: '#FF9E8A', profiel: '#16181D' };
+const KOPKLEUR = { vandaag: '#FFC629', agenda: '#8FD3FF', vakken: '#5BE08A', samen: '#FF9E8A', profiel: 'var(--pkop)' };
 let laatsteTik = null;
 document.addEventListener('pointerdown', e => { laatsteTik = { x: e.clientX, y: e.clientY, t: performance.now() }; }, true);
 // De allereerste keer op een scherm krijgt een rustigere, langere opbouw.

@@ -77,7 +77,7 @@ function podDicht() {
   document.activeElement?.closest?.('#aanmelden') && document.activeElement.blur(); if (rustig() || $('app').hidden) return weg();
   const k = $('kop').getBoundingClientRect(), W = P.clientWidth, H = P.clientHeight, r = smal() ? [0, 32] : [32, 32]; pod.nr++; P.inert = true; const uitStap = pod.vorm === 'stap', wacht = smal() ? 140 : 110; P.classList.add('door'); P.dataset.vorm = 'app'; $('pvlak').style.transitionDelay = wacht + 'ms';
   if (pod.titel) pod.titel.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(-26px)' }], { duration: 120, easing: 'ease-in', fill: 'forwards' }); if (pod.laag) pod.laag.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateX(-40px)' }], { duration: 120, easing: 'ease-in', fill: 'forwards' });
-  if (pod.kleur !== kopEcht) podGolf(kopEcht); pod.kleur = '';
+  if (pod.kleur !== kopEcht()) podGolf(kopEcht()); pod.kleur = '';
   $('pvlak').style.clipPath = `inset(${Math.max(0, k.top)}px ${Math.max(0, W - k.right)}px calc(100% - ${k.bottom}px) ${Math.max(0, k.left)}px round ${r[0]}px ${r[0]}px ${r[1]}px ${r[1]}px)`;
   $('pstaven').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, easing: 'linear', fill: 'forwards' });
   // Op laptop reist het vlak over een leeg scherm naar zijn plaats. Pas dan staat Vandaag er, en de inhoud verschijnt in 200 ms.

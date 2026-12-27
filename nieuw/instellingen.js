@@ -30,9 +30,9 @@ function instelWaarde(k) {
 // ---------- kop, zijbalk en menu ----------
 function instelKop() {
   const k = instelNu(), naam = (inst.naam || gebruiker?.email?.split('@')[0] || 'Profiel').trim();
-  if (!k) return { titel: naam.split(/\s+/)[0], sub: gebruiker?.email || '', kleur: '#16181D', op: '#FFFFFF', terug: () => gaNaar(profielVan) };
+  if (!k) return { titel: naam.split(/\s+/)[0], sub: gebruiker?.email || '', kleur: KOPKLEUR.profiel, op: '#FFFFFF', terug: () => gaNaar(profielVan) };
   if (smal() && k === 'kleuren' && instelVak) { const s = vakStijl(instelVak), kl = s.kleur.startsWith('var') ? '#1B1D24' : s.kleur; return { titel: kortVak(instelVak), sub: 'Zo ziet het er overal uit', kleur: kl, op: tekstOp(kl), terug: () => { instelVak = null; teken(); naarHoogte(0); }, rechts: vakTegel(instelVak, false, 'ikoptegel') }; }
-  const [titel, kl] = IPAG[k]; return { titel: k === 'berekening' && isHoger() ? 'Gemiddelde berekenen' : titel, eenregel: true, kleur: kl, op: tekstOp(kl), ...(smal() ? { terug: () => { profielPagina = null; teken(); naarHoogte(0); } } : {}) };
+  const [titel] = IPAG[k]; return { titel: k === 'berekening' && isHoger() ? 'Gemiddelde berekenen' : titel, eenregel: true, kleur: KOPKLEUR.profiel, op: '#FFFFFF', ...(smal() ? { terug: () => { profielPagina = null; teken(); naarHoogte(0); } } : {}) };
 }
 function instelZij() {
   const nu = instelNu(), terug = knop('zijkeus izijterug', uitProfiel, ikoon('M15 5l-7 7 7 7'), 'Terug');

@@ -15,12 +15,12 @@
  --vloei:cubic-bezier(.22,1,.36,1);--veer:cubic-bezier(.3,1.5,.5,1);--glad:var(--vloei);
  --tik:.12s;--snel:.2s;--gewoon:.32s;
  --rand-x:var(--s16);
- --grond:#fff;--vlak:#EEF0F4;--vlak2:#F6F7F9;--tekst:#16181D;--zachttekst:#555A66;--streep_:#E4E7ED;--menu:#16181D;--menu2:#282C35;--menutekst:#C6CBD6;--waas:rgba(22,24,29,.5);--goed:#1B7A34;--fout:#C0261A;--nadruk:#16181D;--opnadruk:#fff;--frans:#1B1D24;--frans-op:#fff;--schijf:#fff;
+ --grond:#fff;--vlak:#EEF0F4;--vlak2:#F6F7F9;--tekst:#16181D;--zachttekst:#555A66;--streep_:#E4E7ED;--menu:#16181D;--menu2:#282C35;--menutekst:#C6CBD6;--waas:rgba(22,24,29,.5);--goed:#1B7A34;--fout:#C0261A;--nadruk:#16181D;--opnadruk:#fff;--frans:#1B1D24;--frans-op:#fff;--schijf:#fff;--pkop:#16181D;
  /* namen uit het oude ontwerp, zodat wat nog niet herbouwd is de nieuwe kleuren krijgt */
  color-scheme:light;--ink:var(--tekst);--mut:var(--zachttekst);--bg:var(--grond);--kaart:var(--vlak2);--kaartvast:var(--grond);--binnen:var(--grond);--venster:var(--grond);--lijn:var(--streep_);--rand:transparent;--zacht:var(--vlak);--acc:#16181D;--acct:#16181D;--vel:var(--grond);--streep:var(--streep_);--veld:var(--vlak);--schaduw:none;--schaduwop:none;--verloop:none
 }
-:root[data-thema=donker]{color-scheme:dark;--grond:#101218;--vlak:#242936;--vlak2:#191D27;--tekst:#F4F5F8;--zachttekst:#B3B9C7;--streep_:#2C3240;--menu:#1B1F29;--menu2:#2C3240;--waas:rgba(0,0,0,.62);--goed:#5BE08A;--fout:#FF6B5E;--roodtekst:#FF6B5E;--nadruk:#F4F5F8;--opnadruk:#16181D;--frans:#F4F5F8;--frans-op:#16181D;--schijf:#3A4152;--acc:#4B5468;--acct:#F4F5F8}
-@media (prefers-color-scheme:dark){:root:not([data-thema=licht]){color-scheme:dark;--grond:#101218;--vlak:#242936;--vlak2:#191D27;--tekst:#F4F5F8;--zachttekst:#B3B9C7;--streep_:#2C3240;--menu:#1B1F29;--menu2:#2C3240;--waas:rgba(0,0,0,.62);--goed:#5BE08A;--fout:#FF6B5E;--roodtekst:#FF6B5E;--nadruk:#F4F5F8;--opnadruk:#16181D;--frans:#F4F5F8;--frans-op:#16181D;--schijf:#3A4152;--acc:#4B5468;--acct:#F4F5F8}}
+:root[data-thema=donker]{color-scheme:dark;--grond:#101218;--vlak:#242936;--vlak2:#191D27;--tekst:#F4F5F8;--zachttekst:#B3B9C7;--streep_:#2C3240;--menu:#1B1F29;--menu2:#2C3240;--waas:rgba(0,0,0,.62);--goed:#5BE08A;--fout:#FF6B5E;--roodtekst:#FF6B5E;--nadruk:#F4F5F8;--opnadruk:#16181D;--frans:#F4F5F8;--frans-op:#16181D;--schijf:#3A4152;--pkop:#2B3242;--acc:#4B5468;--acct:#F4F5F8}
+@media (prefers-color-scheme:dark){:root:not([data-thema=licht]){color-scheme:dark;--grond:#101218;--vlak:#242936;--vlak2:#191D27;--tekst:#F4F5F8;--zachttekst:#B3B9C7;--streep_:#2C3240;--menu:#1B1F29;--menu2:#2C3240;--waas:rgba(0,0,0,.62);--goed:#5BE08A;--fout:#FF6B5E;--roodtekst:#FF6B5E;--nadruk:#F4F5F8;--opnadruk:#16181D;--frans:#F4F5F8;--frans-op:#16181D;--schijf:#3A4152;--pkop:#2B3242;--acc:#4B5468;--acct:#F4F5F8}}
 body[data-plek=vandaag]{--plek:var(--geel)}body[data-plek=agenda]{--plek:var(--blauw)}body[data-plek=vakken]{--plek:var(--groen)}body[data-plek=samen]{--plek:var(--koraal)}body[data-plek=profiel]{--plek:#16181D}
 body{--plek:var(--geel)}
 
