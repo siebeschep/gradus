@@ -353,22 +353,23 @@ function watAlsScherm() {
   const rij = r => {
     const veld = puntVeld({ ...waarde_(r) }, vakKaal(r.v.naam), (s, max) => { if (s !== null) zet(r, { s, max }); });
     const stap = (d, t, naam) => { const k = knop('alsstap', () => { const w = waarde_(r), s = Math.max(0, Math.min(w.max, Math.round((w.s + d) * 100) / 100)); veld.toon(s, w.max); zet(r, { s }); }, ikoon(t)); k.setAttribute('aria-label', `${vakKaal(r.v.naam)}: ${naam}`); return k; };
-    const min = stap(-1, 'M5 12h14', 'een punt minder'), meer = stap(1, TEKEN.plus, 'een punt meer'), onder = el('span', ''), uit_ = el('b', ''), nu_ = el('span', '');
-    uitvoer.set(r, n => { const w = waarde_(r), gezet = alsStand.has(r.id); min.disabled = w.s <= 0; meer.disabled = w.s >= w.max; onder.textContent = r.onder + (w.pw ? ', proefwerk' : ''); uit_.textContent = pct(n, doelVak(r.v.naam)); nu_.textContent = gezet && rond1(n) !== rond1(r.v.totaal) ? 'nu ' + pct(r.v.totaal, doelVak(r.v.naam)) : gezet ? 'blijft gelijk' : 'nu'; });
+    const min = stap(-1, 'M5 12h14', 'een punt minder'), meer = stap(1, TEKEN.plus, 'een punt meer'), onder = el('span', ''), uit_ = el('b', ''), nu_ = el('span', ''), vol = el('i'), was = el('s'), balk = el('span', 'alsbalk', vol, was); balk.setAttribute('aria-hidden', 'true');
+    uitvoer.set(r, n => { const w = waarde_(r), gezet = alsStand.has(r.id); min.disabled = w.s <= 0; meer.disabled = w.s >= w.max; vol.style.width = Math.max(3, Math.min(100, n)) + '%'; was.style.left = Math.min(100, r.v.totaal) + '%'; was.hidden = !gezet || rond1(n) === rond1(r.v.totaal); onder.textContent = r.onder + (w.pw ? ', proefwerk' : ''); uit_.textContent = pct(n, doelVak(r.v.naam)); nu_.textContent = gezet && rond1(n) !== rond1(r.v.totaal) ? 'nu ' + pct(r.v.totaal, doelVak(r.v.naam)) : gezet ? 'blijft gelijk' : 'nu'; });
     const acties = () => { const w = waarde_(r); return [[w.pw ? 'Telt als dagelijks werk' : 'Telt als proefwerk', () => zet(r, { pw: !w.pw })], r.extra && ['Weghalen', () => { alsExtra = alsExtra.filter(x => x !== r.v.naam); alsStand.delete(r.id); teken(); }, true]]; };
-    return vakKleur(el('div', 'alsrij', vakTegel(r.v.naam, false), el('span', 'groei', el('b', '', smal() ? kortVak(r.v.naam) : vakKaal(r.v.naam)), onder), el('span', 'alskeuze', min, veld, meer), el('span', 'alsuit', uit_, nu_), meerKnop(acties, vakKaal(r.v.naam))), r.v.naam); };
+    return vakKleur(el('div', 'alsrij', vakTegel(r.v.naam), el('span', 'groei', el('b', '', smal() ? kortVak(r.v.naam) : vakKaal(r.v.naam)), onder), balk, el('span', 'alskeuze', min, veld, meer), el('span', 'alsuit', uit_, nu_), meerKnop(acties, vakKaal(r.v.naam))), r.v.naam); };
   const over = met.filter(v => !rijen_.some(r => r.v === v)), plus = over.length ? knop('deelknop', () => openMenu(plus.getBoundingClientRect(), over.map(v => [vakKaal(v.naam), () => { alsExtra.push(v.naam); teken(); }]), plus), '+ Vak') : '';
-  const uit = el('div', 'nodigkaart alstotaal'); uit.setAttribute('aria-live', 'polite');
+  const uit = el('div', 'alstotaal'); uit.setAttribute('aria-live', 'polite');
   const opnieuw = knop('deelknop zachtknop', () => { alsStand.clear(); teken(); }, 'Opnieuw'); opnieuw.hidden = !smal() || !alsStand.size;
   // Rekent alles opnieuw uit zonder het scherm te hertekenen, zodat je kan blijven typen. Wat je niet verandert, blijft zoals het nu is.
   function reken() {
     const nieuw = new Map(met.map(v => { const l = rijen_.filter(r => r.v === v && alsStand.has(r.id)); return [v.naam, l.length ? vakTotaal([...v.eigen, ...l.map(nep)], inst.aandeel).totaal : v.totaal]; }));
     const totaal = [...nieuw.values()].reduce((a, b) => a + b, 0) / nieuw.size, dT = Math.round(totaal * 10) - Math.round(c.totaal * 10);
     for (const [r, f] of uitvoer) f(nieuw.get(r.v.naam));
-    uit.replaceChildren(...[el('div', 'nodigtekst', el('b', 'nodiggetal' + (dT < 0 ? ' oranje_' : ''), pct1(totaal, doelVan('totaal'))), el('p', '', alsStand.size ? `wordt je gemiddelde, nu ${pct1(c.totaal, doelVan('totaal'))}.` : 'is je gemiddelde. Kies hierboven een punt en zie wat het doet.')), alsStand.size ? el('b', '', dT > 0 ? 'Je gaat erop vooruit' : dT < 0 ? 'Je gaat erop achteruit' : 'Je blijft gelijk') : null].filter(Boolean));
+    const doel = doelVan('totaal'), veranderd = alsStand.size > 0;
+    uit.replaceChildren(el('b', 'alsgetal', pct1(totaal, doel)), el('span', 'groei', el('b', '', veranderd ? 'Nieuw gemiddelde' : 'Je gemiddelde'), el('span', '', veranderd ? `Nu ${pct1(c.totaal, doel)}` : 'Kies hieronder een punt')), veranderd ? el('span', 'alsverschil' + (dT > 0 ? ' op_' : dT < 0 ? ' neer_' : ''), el('b', '', dT ? (dT > 0 ? '+' : '−') + pct1(Math.abs(dT) / 10) : '='), el('span', '', dT > 0 ? 'hoger' : dT < 0 ? 'lager' : 'gelijk')) : '');
   }
   const lijst_ = rijen_.map(rij); reken();
-  return [vakChips(), vakDeel('Wat als je dit haalt?', el('span', 'deelknoppen', opnieuw, plus), el('div', 'alslijst', ...lijst_)), uit, doelDeel('', doelVan('totaal'), c.totaal, zetDoelTotaal('totaal'))].filter(Boolean);
+  return [vakChips(), uit, vakDeel('Wat als je dit haalt?', el('span', 'deelknoppen', opnieuw, plus), el('div', 'alslijst', ...lijst_)), doelDeel('', doelVan('totaal'), c.totaal, zetDoelTotaal('totaal'))].filter(Boolean);
 }
 
 // ---------- rapport ----------

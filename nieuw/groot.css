@@ -28,8 +28,9 @@
 /* vakken: de balk krijgt heel de breedte, het cijfer staat eronder */
 @media (max-width:28em){
 .groteletter .vakrij_{flex-wrap:wrap;gap:var(--s4) var(--s12)}.groteletter .vakrij_ .vakbalk{flex:1 1 100%;height:calc(96px)}.groteletter .vakrij_ .vakgetal{width:auto;display:flex;align-items:baseline;gap:var(--s12);margin-left:auto}
-.groteletter .alsrij{grid-template-columns:auto minmax(0,1fr) auto}.groteletter .alsrij .alsuit{grid-row:2;grid-column:2/-1;justify-self:start}.groteletter .alsrij .alskeuze{grid-row:3}.groteletter .alsrij>:last-child{grid-column:3}
+.groteletter .alsrij{grid-template-columns:auto minmax(0,1fr) auto}.groteletter .alsrij .alsuit{grid-row:2;grid-column:1/-1;display:flex;align-items:baseline;gap:var(--s8);justify-self:start}.groteletter .alsrij .alsbalk{grid-row:3;width:100%}.groteletter .alsrij .alskeuze{grid-row:4;justify-self:start}.groteletter .alsrij>:last-child{grid-column:3}.groteletter .alstotaal{position:relative;top:auto;flex-wrap:wrap}.groteletter .alstotaal .groei{flex:1 1 100%;order:3}
 }
+.groteletter .alstotaal{position:relative;top:auto}
 .groteletter .lijngrafiek{--links:76px}.groteletter .lgstreep.doel_ span,.groteletter .lgstreep.doel_:is(.links_,.midden_) span{left:42%;right:auto;bottom:auto;top:14px}.groteletter .lgas{height:calc(50px)}.groteletter .lgstip b{font-size:var(--t20)}
 .groteletter .maandkop,.groteletter .maandkop *{font-size:clamp(calc(13px),calc(4.4vw),1.2rem);letter-spacing:-.03em}
 /* voorbeeldbalk */
