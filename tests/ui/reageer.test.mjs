@@ -28,7 +28,7 @@ test('19: met de muis: aanwijzen, indrukken en loslaten, op elke breedte', async
 test('19: met de vinger: enkel bij indrukken, en een uitgeschakelde knop doet niets', async () => {
   const x = await open(b, N, { pad: '/nieuw/?voorbeeld' }), p = x.pg; await p.evaluate("gaNaar('vandaag')"); await p.waitForTimeout(400); const doe = (s, t, soort) => p.evaluate(([s, t, soort]) => { const n = document.querySelector(s); n.dispatchEvent(new PointerEvent(t, { bubbles: true, pointerType: soort, button: 0 })); return vlakVan(n).className; }, [s, t, soort]);
   assert.doesNotMatch(await doe('.rijtekst', 'pointerover', 'touch'), /wijst_/); assert.match(await doe('.rijtekst', 'pointerdown', 'touch'), /wijst_.*druk_|wijsrij_/); assert.doesNotMatch(await doe('.rijtekst', 'pointercancel', 'touch'), /wijst_|druk_/);
-  await p.evaluate("document.querySelector('.nupaneel').disabled = true"); assert.doesNotMatch(await doe('.nupaneel', 'pointerdown', 'touch'), /wijst_/); await p.waitForTimeout(300); assert.equal(await p.evaluate("getComputedStyle(document.querySelector('.nupaneel')).opacity"), '0.4'); assert.deepEqual(x.fouten, []); await x.sluit();
+  await p.evaluate("document.querySelector('#scherm .deelknop').disabled = true"); assert.doesNotMatch(await doe('#scherm .deelknop', 'pointerdown', 'touch'), /wijst_/); await p.waitForTimeout(300); assert.equal(await p.evaluate("getComputedStyle(document.querySelector('#scherm .deelknop')).opacity"), '0.4'); assert.deepEqual(x.fouten, []); await x.sluit();
 });
 test('19: met de muis is er nooit vertraging: het nieuwe vlak staat er meteen, het oude is meteen weg', async () => {
   const x = await open(b, N, { toestel: { ...LAPTOP, viewport: { width: 1440, height: 900 } }, pad: '/nieuw/?voorbeeld' }), p = x.pg;
