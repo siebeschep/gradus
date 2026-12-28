@@ -31,7 +31,7 @@ function instelWaarde(k) {
 function instelKop() {
   const k = instelNu(); if (!k) return { titel: 'Instellingen', eenregel: true, kleur: KOPKLEUR.profiel, op: '#FFFFFF', terug: () => gaNaar(profielVan) };
   if (smal() && k === 'kleuren' && instelVak) { const s = vakStijl(instelVak), kl = s.kleur.startsWith('var') ? '#1B1D24' : s.kleur; return { titel: kortVak(instelVak), sub: 'Zo ziet het er overal uit', kleur: kl, op: tekstOp(kl), terug: () => { instelVak = null; teken(); naarHoogte(0); }, rechts: vakTegel(instelVak, false, 'ikoptegel') }; }
-  return { titel: IPAG[k][0], eenregel: true, kleur: KOPKLEUR.profiel, op: '#FFFFFF', ...(smal() || IOUDER[k] ? { terug: () => { profielPagina = IOUDER[k] || null; instelVak = null; teken(); naarHoogte(0); } } : {}) };
+  return { titel: IPAG[k][0], eenregel: true, kleur: KOPKLEUR.profiel, op: '#FFFFFF', ...(smal() || IOUDER[k] ? { direct: !smal(), terug: () => { profielPagina = IOUDER[k] || null; instelVak = null; teken(); naarHoogte(0); } } : {}) };
 }
 function instelZij() {
   const nu = instelNu(), terug = knop('zijkeus izijterug', uitProfiel, ikoon('M15 5l-7 7 7 7'), 'Terug');
@@ -41,7 +41,7 @@ function instelMenu() {
   const naam = (inst.naam || gebruiker?.email?.split('@')[0] || 'Profiel').trim(), foto = el('span', 'iletter', naam[0].toUpperCase()), sub = [inst.klas, isHoger() ? inst.jaar : '', schoolVan(inst.school)?.naam].filter(Boolean).join(', '); foto.setAttribute('aria-hidden', 'true');
   return [!isHoger() && gekoppeld === false ? el('div', 'ikaart let_', el('div', 'groei', el('b', '', 'Koppel Smartschool'), el('span', '', extensie ? 'Dan komen je punten, rooster en taken vanzelf.' : opGsm() ? 'Dat doe je één keer op je laptop, in Chrome.' : 'Dat doe je één keer, in Chrome.')), extensie ? knop('knop klein', koppel, 'Koppel') : null) : null,
     el('div', 'ipagina imenus', knop('iprofiel', () => instelOpen('gegevens'), foto, el('span', 'groei', el('b', '', naam), el('span', '', sub || 'Je naam, klas en school')), pijl_()),
-      ...IHOOFD.map(l => el('div', 'ilijst iblok', ...l.filter(instelKan).map(k => { const w = instelWaarde(k); return knop('imenu', () => instelOpen(k), itegel(k), el('span', 'groei', el('b', '', IPAG[k][0]), w ? el('span', 'knip', w) : null), pijl_()); }))))].filter(Boolean);
+      ...IHOOFD.map(l => el('div', 'ilijst iblok', ...l.filter(instelKan).map(k => { const w = instelWaarde(k); return knop('imenu', () => instelOpen(k), itegel(k), el('span', 'groei', el('b', '', IPAG[k][0]), w ? el('span', '', w) : null), pijl_()); }))))].filter(Boolean);
 }
 function profiel() {
   const k = instelNu(); if (!k) return instelMenu();
@@ -179,7 +179,7 @@ const IPAGINA = {
     const naar = (tekst, adres, klas = '') => { const a = el('a', 'knop stil ' + klas, tekst); a.href = adres; if (/^https/.test(adres)) { a.target = '_blank'; a.rel = 'noopener noreferrer'; } if (VOORBEELD) a.onclick = e => { e.preventDefault(); toast('Dit is een voorbeeld. Dat kan met je eigen account.'); }; return a; };
     function toon() {
       const s = agLink, aan_ = !!s, schakel = nfSchakel('Apple of Google Agenda', 'Zet je toetsen en taken erin', aan_, v => { schakel.disabled = true; v ? zetAan() : weg(); }); schakel.classList.add('alschakel'); schakel.disabled = s === undefined;
-      let_.hidden = !aan_; if (!aan_) return vak.replaceChildren(schakel);
+      if (!aan_) return vak.replaceChildren(schakel);
       const tekst = el('p', 'allink', url(s)), k = knop('knop', () => kopieer(url(s), 'Gekopieerd', k), 'Kopieer de link');
       vak.replaceChildren(...[schakel, el('div', 'alvak', el('b', '', 'Jouw geheime link'), tekst), el('div', 'alknoppen', k, apple ? naar('Open in Apple Agenda', web(s)) : null, gsm ? null : naar('Google Agenda', 'https://calendar.google.com/calendar/r?cid=' + encodeURIComponent(web(s)))),
         gsm ? el('p', 'iuitleg', 'Google Agenda? Open Gradus op een laptop. Op een gsm laat Google dit niet toe.') : null, itik('Nieuwe link', 'De oude werkt dan meteen niet meer', '', nieuw_), itik('Link intrekken', 'Je toetsen verdwijnen uit de andere agenda', '', weg, 'rood')].filter(Boolean));

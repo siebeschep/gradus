@@ -1,0 +1,19 @@
+// Instellingen: zeven onderdelen. Wat samenhoort staat samen, en alles van vroeger is er nog en één of twee tikken ver.
+import test, { before, after } from 'node:test'; import assert from 'node:assert/strict'; import { bouw } from '../hulp/nep.mjs'; import { browser, open, GSM, LAPTOP } from '../hulp/scherm.mjs';
+let N, b; before(async () => { N = await bouw(); b = await browser(); }); after(async () => { await b.close(); await N.stop(); });
+const ZEVEN = ['Profiel', 'Vakken', 'Agenda', 'Meldingen', 'Uitzicht', 'Smartschool', 'Account'];
+for (const [naam, toestel] of [['gsm', GSM], ['laptop', LAPTOP]]) test('instellingen in zeven onderdelen, ' + naam, async () => {
+  const x = await open(b, N, { toestel, pad: '/nieuw/?voorbeeld' }), p = x.pg, gsm = naam === 'gsm', rust = () => p.waitForTimeout(450), h3 = () => p.locator('#scherm h3').allInnerTexts(), kop = () => p.locator('#titel').innerText(); await p.evaluate("gaNaar('profiel')"); await rust();
+  assert.deepEqual(gsm ? ['Profiel', ...await p.locator('.imenu b').allInnerTexts()] : await p.locator('.izij').allInnerTexts().then(l => l.map(t => t.trim())), ZEVEN); if (gsm) { assert.equal(await kop(), 'Instellingen'); assert.ok(await p.locator('.iprofiel').isVisible()); }
+  for (const [k, titel, delen] of [['vakken', 'Vakken', ['Kleuren en iconen', 'Totaal berekenen', 'Semesters']], ['agenda', 'Agenda', ['Boekentas', 'Examens', 'Andere agenda']], ['uitzicht', 'Uitzicht', gsm ? ['Thema', 'Vandaag'] : ['Thema', 'Zo ziet je Vandaag er nu uit', 'Wat staat er op Vandaag']], ['account', 'Account', ['Aanmelden', 'App', 'Je gegevens']]]) { await p.evaluate(k => instelOpen(k), k); await rust(); assert.equal(await kop(), titel); assert.deepEqual(await h3(), delen); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), k); assert.ok(await p.evaluate(() => [...document.querySelectorAll('.iblok button,.iblok a')].filter(n => n.offsetWidth).every(n => n.offsetHeight >= 36)), k + ': groot genoeg om op te tikken'); }
+  // Oude namen openen de juiste pagina en tonen het juiste deel.
+  for (const [k, titel] of [['semesters', 'Vakken'], ['berekening', 'Vakken'], ['examens', 'Agenda'], ['agendalink', 'Agenda']]) { await p.evaluate(k => instelOpen(k), k); await rust(); assert.equal(await p.evaluate(() => IPAG[instelNu()][0]), titel, k); const r = await p.locator('#i-' + k + ' h3').boundingBox(); assert.ok(r && r.y >= 0 && r.y < toestel.viewport.height, k + ' staat in beeld'); }
+  // Eén stap dieper, en met de terugknop terug naar waar je vandaan kwam.
+  await p.evaluate("instelOpen('account')"); await rust(); await p.locator('.itik', { hasText: 'Verwijderde items' }).click(); await rust(); assert.equal(await kop(), 'Verwijderd'); await p.locator('.kopterug').click(); await rust(); assert.equal(await kop(), 'Account');
+  await p.evaluate("instelOpen('vakken')"); await rust(); if (gsm) { await p.locator('.itik', { hasText: 'Je vakken' }).click(); await rust(); } await p.locator('.kvaktegel', { hasText: 'Chemie' }).click(); await rust(); assert.ok(await p.locator('.keditor').isVisible()); await p.locator('.kopterug').click(); await rust(); assert.equal(await kop(), gsm ? 'Kleuren en iconen' : 'Vakken');
+  assert.deepEqual(x.fouten, []); await x.sluit();
+});
+test('de herinnering voor je boekentas is op beide plaatsen dezelfde', async () => {
+  const x = await open(b, N, { toestel: GSM, pad: '/nieuw/?voorbeeld' }), p = x.pg; await p.evaluate("gaNaar('profiel');instelOpen('agenda')"); await p.waitForTimeout(500); await p.getByRole('switch', { name: /Herinnering/ }).click(); await p.waitForTimeout(400); assert.equal(await p.evaluate(() => meldKeuze().tas), false);
+  await p.evaluate("instelOpen('meldingen')"); await p.waitForTimeout(500); assert.equal(await p.getByRole('switch', { name: /^Boekentas/ }).getAttribute('aria-checked'), 'false'); assert.deepEqual(x.fouten, []); await x.sluit();
+});

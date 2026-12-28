@@ -124,7 +124,7 @@ function tekenKop() {
   const kop = $('kop'), sleutel = k.kleur || plek, kleur_ = kopVar(k.kleur || KOPKLEUR[plek]); kop.dataset.scherm = scherm;
   // Een vak open op gsm: de kop krijgt de kleur van het vak, met een knop terug.
   kop.classList.toggle('vakkop', !!k.terug); kop.classList.toggle('eenregel', !!k.eenregel); kop.classList.toggle('leeskop_', !!k.leeskop); document.querySelector('.koprij .kopterug')?.remove(); document.querySelectorAll('.koprij>:is(.kopgetal,.kopmeer,.ikoptegel)').forEach(n => n.remove());
-  if (k.terug) { const t = ronderug(() => terugStap(k.terug)); t.classList.add('kopterug'); document.querySelector('.koprij').prepend(t); if (k.rechts) document.querySelector('.koprij').append(k.rechts); }
+  if (k.terug) { const t = ronderug(k.direct ? k.terug : () => terugStap(k.terug)); t.classList.add('kopterug'); document.querySelector('.koprij').prepend(t); if (k.rechts) document.querySelector('.koprij').append(k.rechts); }
   document.body.dataset.plek = plek; zetPagina(paginaNaam(k));
   if (kopPlek !== sleutel) {
     const eerst = kopPlek === null, was = $('kopwas'), oud = kopWas;
