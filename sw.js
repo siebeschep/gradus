@@ -4,7 +4,7 @@ self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('push', e => {
   let m = {};
   try { m = e.data.json(); } catch (_) {}
-  e.waitUntil(self.registration.showNotification(m.titel || 'Gradus', { body: m.tekst || '', icon: 'icoon192.png', badge: 'icoon48.png', tag: 'gradus-' + (m.id || Date.now()), data: { scherm: m.scherm || 'vandaag', id: m.id || 0 } }));
+  e.waitUntil(self.registration.showNotification(m.titel || 'Gradus', { body: m.tekst || '', icon: 'nieuw/beginscherm192.png', badge: 'icoon48.png', tag: 'gradus-' + (m.id || Date.now()), data: { scherm: m.scherm || 'vandaag', id: m.id || 0 } }));
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();
