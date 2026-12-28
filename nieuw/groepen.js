@@ -5,9 +5,11 @@ async function laadGroepen() {
   const ik = gebruiker?.id, anders = () => { if (gebruiker?.id !== ik) throw new Error('Ander account'); }; anders(); gr.ik = ik;
   const [g, l, q, w] = await Promise.all([db.from('groepen').select('id,naam,soort,code,eigenaar,school,klas').order('aangemaakt'), db.from('groep_leden').select('groep_id,user_id,rol,stil,ontvangen_tot,gelezen_tot,gelezen_op'), db.from('klas_aanvragen').select('groep_id,user_id,naam,klas,status,aangemaakt,beslist_op'), db.from('groep_geweerd').select('groep_id,user_id,naam,op').order('op')]);
   anders(); if (g.error || l.error) throw new Error((g.error || l.error).message);
-  gr.lijst = g.data; gr.geweerd = w.data || []; gr.vragen = q.data || gr.vragen || []; gr.leden = {};
-  for (const x of l.data) (gr.leden[x.groep_id] ||= []).push(x);
-  const ids = [...new Set([ik, ...l.data.map(x => x.user_id)])];
+  // Een beheerder mag in de databank elke groep lezen. Hier zie je enkel waar je zelf lid van bent.
+  const mijn = new Set(l.data.filter(x => x.user_id === ik).map(x => x.groep_id)), leden = l.data.filter(x => mijn.has(x.groep_id));
+  gr.lijst = g.data.filter(x => mijn.has(x.id)); gr.geweerd = w.data || []; gr.vragen = q.data || gr.vragen || []; gr.leden = {};
+  for (const x of leden) (gr.leden[x.groep_id] ||= []).push(x);
+  const ids = [...new Set([ik, ...leden.map(x => x.user_id)])];
   const { data: p } = await db.from('profielen').select('user_id,naam').in('user_id', ids);
   anders(); gr.namen = Object.fromEntries((p || []).map(x => [x.user_id, x.naam]));
   // Je naam voor de anderen: enkel bewaren als hij veranderde.
@@ -129,9 +131,10 @@ const grWie = u => u ? (gr.namen[u] || 'Iemand') : 'Iedereen';
 async function laadGroepAgenda() {
   laadSamen(); if (BEKIJK) { grAgendaItems = []; return; }
   const ik = gebruiker?.id || (await db.auth.getUser()).data?.user?.id; if (!ik) return;
-  const [g, t, v] = await Promise.all([db.from('groepen').select('id,naam'), db.from('groep_taken').select('id,groep_id,titel,wie,deadline,uur,klaar'), db.from('groep_voorstellen').select('id,groep_id,titel,gekozen')]);
-  if (g.error || t.error || v.error || gebruiker?.id !== ik) return;
-  neemGroepAgenda({ groepen: g.data, taken: t.data, voorstellen: v.data }, ik);
+  const [g, t, v, l] = await Promise.all([db.from('groepen').select('id,naam'), db.from('groep_taken').select('id,groep_id,titel,wie,deadline,uur,klaar'), db.from('groep_voorstellen').select('id,groep_id,titel,gekozen'), db.from('groep_leden').select('groep_id').eq('user_id', ik)]);
+  if (g.error || t.error || v.error || l.error || gebruiker?.id !== ik) return;
+  const mijn = new Set(l.data.map(x => x.groep_id));
+  neemGroepAgenda({ groepen: g.data.filter(x => mijn.has(x.id)), taken: t.data, voorstellen: v.data }, ik);
 }
 function neemGroepAgenda({ groepen, taken, voorstellen }, ik) {
   grAgendaItems = []; const naam = Object.fromEntries((groepen || []).map(x => [x.id, x.naam])), mijn = x => x.groep_id in naam;

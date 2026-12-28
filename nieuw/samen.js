@@ -69,7 +69,7 @@ function zetGelezen(id, tot) {
 }
 async function laadRecent() {
   const mijn = gr;
-  const { data, error } = await db.from('berichten').select('id,groep_id,user_id,tekst,aangemaakt,verwijderd').eq('verwijderd', false).order('id', { ascending: false }).limit(400);
+  const { data, error } = !gr.lijst.length ? { data: [] } : await db.from('berichten').select('id,groep_id,user_id,tekst,aangemaakt,verwijderd').in('groep_id', gr.lijst.map(g => g.id)).eq('verwijderd', false).order('id', { ascending: false }).limit(400);
   if (gr !== mijn) return; if (error) throw new Error(error.message);
   gr.recent = data.filter(b => !b.verwijderd).sort((a, b) => b.id - a.id);
   for (const g of gr.lijst) meldStand(g.id, 'o', laatsteVan(g)?.id);
