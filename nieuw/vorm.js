@@ -168,8 +168,9 @@ for (const q of ['(prefers-color-scheme:dark)', SMAL_]) matchMedia(q).addEventLi
 // Meteen, niet na de animatie van de kop: iOS mengt zelf nog een tiende seconde.
 let randWas = '';
 function randKleur(kleur) {
-  if (kleur === randWas) return;
-  randWas = kleur; const oud = $('bovenrand'), n = oud.cloneNode(false); n.style.backgroundColor = kleur; oud.replaceWith(n);
+  // Achter een schermvullend venster ziet iOS het strookje niet. Dan hangt het in dat venster zelf.
+  const thuis = typeof focusLaag !== 'undefined' && focusLaag || document.body, oud = $('bovenrand'); if (kleur === randWas && oud.parentNode === thuis) return;
+  randWas = kleur; const n = oud.cloneNode(false); n.style.backgroundColor = kleur; oud.remove(); thuis === document.body ? thuis.prepend(n) : thuis.querySelector('.finhoud').before(n);
 }
 let kopWas = 'var(--kgeel)';
 // 38: een leeg scherm toont de blokken die er straks staan. Enkel versiering: een schermlezer slaat ze over.

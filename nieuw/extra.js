@@ -80,7 +80,7 @@ function startTimer(fase = 'werk') {
   const duur = k.modus === 'stopwatch' ? 0 : fase === 'pauze' ? 5 * 60 : (k.modus === 'pomodoro' ? 25 : k.minuten) * 60;
   geluidKlaar();
   zetTimer({ id: crypto.randomUUID(), wie: gebruiker.id, modus: k.modus, fase, duur, verzameld: 0, sinds: Date.now(), begon: new Date().toISOString(), voor: voor ? { vak: voor.vak, titel: voor.titel, item_id: voor.item_id } : { vak: '', titel: '', item_id: '' } });
-  focusOpen(); loopTimer(); teken();
+  focusOpen(); loopTimer(); naGolf(teken); // het scherm erachter verandert pas als je het niet meer ziet
 }
 function pauzeer() {
   const t = timer(); if (!t) return;

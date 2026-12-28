@@ -75,7 +75,20 @@ function focusOpen(enkelKlaar) {
   const d = focusLaag = el('dialog', 'focusvol'), v = el('i', 'fwater'); v.setAttribute('aria-hidden', 'true'); d.append(v, el('div', 'finhoud')); d.setAttribute('aria-label', 'Focus'); document.body.append(d);
   d.addEventListener('cancel', e => { e.preventDefault(); focusDicht(); }); d.addEventListener('keydown', e => { if (e.key === ' ' && !e.target.closest('button') && timer()) { e.preventDefault(); pauzeer(); } });
   if ($('venster').open) $('venster').close(); sluitPop(); d.showModal(); if (!enkelKlaar) { focusVers(); loopTimer(); }
-  if (!rustig()) { const s = laatsteTik && performance.now() - laatsteTik.t < 1200 ? laatsteTik : { x: innerWidth / 2, y: innerHeight }; d.animate([{ clipPath: `circle(0px at ${s.x}px ${s.y}px)` }, { clipPath: `circle(${Math.hypot(innerWidth, innerHeight)}px at ${s.x}px ${s.y}px)` }], { duration: GEWOON, easing: 'cubic-bezier(.4,0,.2,1)' }); [...d.lastChild.children].forEach((n, i) => n.animate([{ opacity: 0, transform: 'translateY(22px)' }, { opacity: 1, transform: 'none' }], { duration: GEWOON, delay: 180 + i * 70, easing: FOTOVEER, fill: 'backwards' })); }
+  if (!rustig()) focusGroei(d, v);
+}
+// Openen in één beweging: de kleur groeit als een cirkel uit de knop, het vlak stijgt erin en de inhoud komt mee omhoog. Alles schuift of schaalt, dan hapert het niet.
+let focusGolf = null;
+const naGolf = doe => focusGolf ? focusGolf.then(doe) : doe();
+function focusGroei(d, v) {
+  const s = laatsteTik && performance.now() - laatsteTik.t < 1200 ? laatsteTik : { x: innerWidth / 2, y: innerHeight }, R = Math.hypot(Math.max(s.x, innerWidth - s.x), Math.max(s.y, innerHeight - s.y)) + 8, g = el('i', 'fgolf'), veer = { duration: GEWOON, easing: FOTOVEER, fill: 'backwards' };
+  g.setAttribute('aria-hidden', 'true'); g.style.left = s.x - 200 + 'px'; g.style.top = s.y - 200 + 'px'; d.classList.add('golft_'); v.before(g);
+  const a = g.animate([{ transform: 'scale(.02)' }, { transform: `scale(${R / 200})` }], { duration: GEWOON, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'both' });
+  v.animate([{ transform: `translateY(${d.clientHeight}px)` }, { transform: v.style.transform }], { ...veer, delay: SNEL });
+  [...d.querySelector('.finhoud').children].forEach((n, i) => n.animate([{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { ...veer, delay: SNEL + i * 40 }));
+  // De balk bij de klok verandert als de cirkel daar aankomt.
+  const rand = nfRand; nfRand = null; balkKleur(); setTimeout(() => { if (focusLaag === d) { nfRand = rand; balkKleur(); } }, GEWOON * (.15 + .5 * Math.hypot(s.x - innerWidth / 2, s.y) / R));
+  focusGolf = new Promise(klaar => { const af = () => { if (!g.isConnected) return; d.style.transition = 'none'; d.classList.remove('golft_'); void d.offsetWidth; d.style.transition = ''; g.remove(); focusGolf = null; klaar(); }; a.onfinish = af; setTimeout(af, GEWOON + 200); });
 }
 function focusKleed(kl) { const s = focusLaag.style; s.setProperty('--fv', kl.vlak); s.setProperty('--fb', kl.boven); s.setProperty('--fo', kl.op); s.setProperty('--fk', kl.blok); s.setProperty('--fl', kl.leeg); nfRand = smal() ? kl.boven : null; balkKleur(); }
 const focusKopje = (tegel, naam, sub, weg, wegNaam) => { const x = knop('fweg', weg, ikoon(wegNaam === 'Sluiten' ? 'M6 6l12 12M18 6L6 18' : 'M6 9l6 6 6-6')); x.setAttribute('aria-label', wegNaam); if (muis()) x.dataset.tip = wegNaam; return el('header', 'fkop', tegel, el('span', 'groei', el('b', 'knip', naam), sub ? el('span', 'knip', sub) : null), x); };
@@ -91,14 +104,14 @@ function focusVers() {
 }
 function focusTik(t, nu, tekst, meteen) {
   focusTitel(`${tekst} ${t.fase === 'pauze' ? 'Pauze' : t.voor.vak ? kortVak(t.voor.vak) : 'Focus'}`); const op = document.querySelector('.floopttijd'); if (op) op.textContent = tekst; const d = focusLaag; if (!d || d.classList.contains('klaar__')) return;
-  const n = d.querySelector('.fklok'), v = d.firstChild; if (!n) return; if (n.textContent !== tekst) { n.textContent = tekst; n.classList.toggle('lang_', tekst.length > 5); }
+  const n = d.querySelector('.fklok'), v = d.querySelector('.fwater'); if (!n) return; if (n.textContent !== tekst) { n.textContent = tekst; n.classList.toggle('lang_', tekst.length > 5); }
   // Hoeveel tijd er nog is, zo hoog staat het vlak. Een stopwatch vult het scherm rustig in een uur.
   const p = t.duur ? Math.max(0, 1 - nu / t.duur) : Math.min(1, nu / 3600); if (meteen) v.style.transition = 'none'; const h = d.clientHeight, top_ = (d.querySelector('.fkop')?.getBoundingClientRect().bottom || 80) + 16; v.style.transform = `translateY(${Math.round((top_ + (1 - p) * (h * .94 - top_)) * 10) / 10}px)`; // nooit door de titel if (meteen) { void v.offsetWidth; v.style.transition = ''; }
 }
 // De tijd is om, of je tikte op Klaar: wat je deed, en wat er nu kan.
 function focusKlaar(t, sec) {
   if (!focusLaag) focusOpen(true); const d = focusLaag, pauze = t.fase === 'pauze', w = focusWeek(); if (!d) return; loopTimer(); focusLicht(false); d.classList.add('klaar__'); d.classList.remove('stil__'); navigator.vibrate?.([12, 60, 12]);
-  focusKleed(focusKleur(pauze ? { ...t, fase: 'werk' } : t)); d.firstChild.style.transform = 'translateY(0)';
+  focusKleed(focusKleur(pauze ? { ...t, fase: 'werk' } : t)); d.querySelector('.fwater').style.transform = 'translateY(0)';
   const taak = !pauze && t.voor.item_id && zichtbareAgenda().find(e => String(e.id) === String(t.voor.item_id)), toets = taak && (soortTaak(taak) === 'Toets' || taak.soort !== 'taak'), g = toets ? geleerdMin(taak) : 0, doel_ = toets ? leerDoel(taak) : 0, balk = el('i', '');
   if (toets) balk.style.width = Math.min(100, g / doel_ * 100) + '%';
   const af = taak && !toets && !taak.klaar ? knop('fknop zwart', () => { focusDicht(); doe(() => zetKlaar(taak)); }, 'Taak is af') : null;
@@ -108,6 +121,6 @@ function focusKlaar(t, sec) {
   if (!rustig()) [...d.lastChild.children].slice(1).forEach((n, i) => n.animate([{ opacity: 0, transform: 'translateY(26px)' }, { opacity: 1, transform: 'none' }], { duration: GEWOON, delay: i * 80, easing: FOTOVEER, fill: 'backwards' }));
 }
 function focusDicht() {
-  const d = focusLaag; if (!d) return; focusLaag = null; focusLicht(false); nfRand = null; balkKleur(); const weg = () => { if (!d.isConnected) return; d.close(); d.remove(); }; if (geladen) teken(); if (rustig()) return weg();
+  const d = focusLaag; if (!d) return; focusLaag = null; focusLicht(false); nfRand = null; balkKleur(); const weg = () => { if (!d.isConnected) return; d.close(); d.remove(); randWas = null; balkKleur(); }; if (geladen) teken(); if (rustig()) return weg();
   d.style.pointerEvents = 'none'; d.animate([{ transform: 'none', borderRadius: '0' }, { transform: 'translateY(100%)', borderRadius: '32px' }], { duration: GEWOON, easing: 'cubic-bezier(.4,0,.7,.4)', fill: 'forwards' }).onfinish = weg; setTimeout(weg, 600);
 }
