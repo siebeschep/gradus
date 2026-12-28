@@ -14,13 +14,13 @@
 .groteletter .deelknop{white-space:nowrap}
 /* rijen: de tijd, het punt of de waarde komt onder de naam als het niet naast elkaar past */
 @media (max-width:28em){
-.groteletter :is(.lestegel,.dagtegelkop,.regelrij,.irij,.gesprek,.imenu,.nurij,.puntopen,.ftaak,.mapvak,.bestandopen,.nfkaart,.leerkop){flex-wrap:wrap;row-gap:var(--s4)}
-.groteletter :is(.lestegel,.dagtegelkop,.regelrij,.irij,.gesprek,.imenu,.nurij,.ftaak,.nfkaart)>.groei{flex:1 1 calc(100% - 90px);min-width:0}
+.groteletter :is(.lestegel,.dagtegelkop,.regelrij,.irij,.imenu,.nurij,.puntopen,.ftaak,.mapvak,.bestandopen,.nfkaart,.leerkop){flex-wrap:wrap;row-gap:var(--s4)}
+.groteletter :is(.lestegel,.dagtegelkop,.regelrij,.irij,.imenu,.nurij,.ftaak,.nfkaart)>.groei{flex:1 1 calc(100% - 90px);min-width:0}
 .groteletter :is(.dagtegelkop,.lestegel)>.tijden{display:flex;gap:var(--s8);align-items:baseline;margin-left:58px}.groteletter :is(.dagtegelkop,.lestegel)>.merkje{margin-left:58px}.groteletter :is(.dagtegelkop,.lestegel)>.merkje+.tijden{margin-left:0}
 .groteletter .nurij>.nutijd{margin-left:65px}
 .groteletter .regelrij>:is(.score,.dagen,small,.knoppil){margin-left:54px}
 .groteletter .puntrij.toets{align-items:flex-start}.groteletter .puntopen>.groei{flex:1 1 calc(100% - 60px)}.groteletter .puntopen>:is(.score,.merkje){margin-left:52px}.groteletter .puntopen>.merkje+.score{margin-left:0}.groteletter .puntopen:not(:has(>.vt))>:is(.score,.merkje){margin-left:0}
-.groteletter .gesprekrechts{display:flex;align-items:center;gap:var(--s8);margin-left:58px;align-self:auto}
+.groteletter .gesprek .groei>b{grid-column:2/4;white-space:normal;overflow-wrap:anywhere}.groteletter .gesprek .groei>.knip:not(b){line-height:1.3}.groteletter .gesprekrechts small{grid-area:3/2;justify-self:start}.groteletter .gesprek>:first-child{grid-row:1/4}
 .groteletter .taakrij{align-items:flex-start;flex-wrap:wrap}.groteletter .taakrij .rijtekst{flex:1 1 calc(100% - 60px)}
 .groteletter .imenu:not(:has(>.iwaarde))>.groei{flex:1 1 0}.groteletter .imenu>.iwaarde{flex:1;text-align:left;margin-left:58px}.groteletter .irij>.iwaarde{text-align:left}
 .groteletter .npvlak{grid-template-columns:auto minmax(0,1fr)}.groteletter .npscore{grid-column:2}
@@ -49,7 +49,7 @@
 @media (max-width:28em){.groteletter .nftabs{flex-wrap:wrap}.groteletter .nftabs button{flex:1 1 40%}.groteletter .nfdagen,.groteletter .nfdagen.vijf_{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .groteletter .nfsoorten{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
 .groteletter :is(.ivelden,.ilijst,.ikol,.nflijf,.nfveld,.pveld)>*{min-width:0;max-width:100%}.groteletter :is(input,textarea,select){min-width:0;max-width:100%}
-.groteletter .teller{line-height:1}
+.groteletter .teller{line-height:1}.groteletter .telbol{min-width:1.6em;height:1.6em;border-radius:var(--rond)}
 /* menu onderaan: de namen groeien mee zolang ze naast elkaar passen, de + staat erboven */
 @media (max-width:999px){
  .groteletter #menu{left:8px!important;right:8px!important;height:auto;min-height:calc(80px);padding:var(--s8)}.groteletter #menu button{height:calc(64px);min-height:0;font-size:min(17px,calc(22px),17.01vw/4)}.groteletter #menu .ikoon{width:28px;height:28px}.groteletter #menu .teller{font-size:min(14px,3.6vw);min-width:22px;height:22px;left:calc(50% + 4px);right:auto;margin:0}
@@ -81,6 +81,7 @@
  :root:not(.groteletter) #koponder{order:1;display:grid;gap:var(--s8)}:root:not(.groteletter) #kop .kopknoppen{order:2;margin-top:auto;display:flex;flex-wrap:wrap}
  :root:not(.groteletter) #titel{font-size:var(--t28);overflow-wrap:break-word;white-space:normal}:root:not(.groteletter) #kopsub{white-space:normal;flex-wrap:wrap}
  :root:not(.groteletter) #kop .seg{display:flex}:root:not(.groteletter) #kop .seg button{flex:1 1 auto;padding:0 var(--s4);min-width:0;font-size:var(--t13);letter-spacing:-.035em}:root:not(.groteletter) .kopgetal{align-self:flex-start;margin:0}
+ :root:not(.groteletter) #kop .seg:has(button:nth-of-type(4)):not(.agtabs){flex-wrap:wrap}:root:not(.groteletter) #kop .seg:has(button:nth-of-type(4)):not(.agtabs) button{flex:1 1 40%}
  :root:not(.groteletter) .semrij{flex-direction:column;align-items:stretch}
  :root:not(.groteletter) .nupaneel{padding:var(--s12)}:root:not(.groteletter) .nurij{flex-wrap:wrap;gap:var(--s4) var(--s8)}:root:not(.groteletter) .nurij>.groei{flex:1 1 110px}:root:not(.groteletter) .nunaam{font-size:var(--t20)}
  :root:not(.groteletter) #minititel,:root:not(.groteletter) #bovenrand{display:none!important}

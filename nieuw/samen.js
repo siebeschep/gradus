@@ -153,7 +153,7 @@ function samenKop() {
   if (smal() && o?.w) return { titel: o.w.v.klas, eenregel: true, sub: o.w.s === 'nee' ? 'Niet toegelaten' : 'Wacht op een klasgenoot', terug: samenTerug };
   if (smal() && o?.b) return { titel: o.b.onderwerp || '(geen onderwerp)', leeskop: true, terug: samenTerug };
   const beide = metGroepen() && metSchool(), vr = nieuweVragen();
-  return { titel: 'Samen', knoppen: [samenNieuw()], sub: n ? [n - vr && `${n - vr} ongelezen`, vr && (smal() ? telTekst(vr, 'vraag', 'vragen') : telTekst(vr, 'klasgenoot wil erbij', 'klasgenoten willen erbij'))].filter(Boolean).join(', ') : 'Alles gelezen', onder: smal() && beide ? samenSeg([['alles', 'Alles'], ['groepen', 'Groepen'], ['school', 'Smartschool']], samenToon === 'nieuw' ? 'alles' : samenToon, k => { samenToon = k; teken(); }) : null };
+  return { titel: 'Samen', knoppen: [samenNieuw()], sub: n ? [n - vr && `${n - vr} ongelezen`, vr && (smal() ? telTekst(vr, 'vraag', 'vragen') : telTekst(vr, 'klasgenoot wil erbij', 'klasgenoten willen erbij'))].filter(Boolean).join(', ') : 'Alles gelezen', onder: smal() && beide ? samenSeg([['alles', 'Alles'], ['nieuw', 'Ongelezen'], ['groepen', 'Groepen'], ['school', 'Smartschool']], samenToon, k => { samenToon = k; teken(); }) : null };
 }
 function samenZij() {
   const uit = [], kies = (k, t, d) => { const b = knop('zijkeus', () => { samenToon = k; teken(); }, ikoon(d), t); if (samenToon === k) b.setAttribute('aria-current', 'true'); return b; };
@@ -173,9 +173,11 @@ const eigenBericht = () => bewerk('bericht', null, { van: 'Ik', datum: new Date(
 
 // ---------- de lijst links ----------
 const telBol = (n, stil) => n ? el('i', 'telbol' + (stil ? ' stil_' : ''), n > 99 ? '99+' : String(n)) : null;
+// Eén rij, overal dezelfde: naam en uur boven, bericht en teller onder. Het icoontje op de foto zegt wat het is: een groep, een chat of Smartschool.
+const GSOORT = { groep: ['groep', 'groep', 'M9 11a3.500 3.500 0 100-7 3.500 3.500 0 000 7M3 20a6 6 0 0112 0M16 4.500a3.500 3.500 0 010 6.500M17.500 14.500A6 6 0 0121 20'], chat: ['chat', 'chat', 'M4 5h16v11H11l-4 4v-4H4z'], school: ['school', 'Smartschool', 'M3 6h18v13H3zM3.500 7l8.500 6 8.500-6'] };
 function gesprekRij(rond, naam, sub, tijd, n, open, gekozen, stil, klip, merk) {
-  const k = knop('gesprek' + (n && !stil ? ' nieuw_' : ''), open, rond, el('span', 'groei', merk ? el('span', 'gnaam', el('b', '', naam), el('i', 'gmerk ' + merk.toLowerCase(), merk)) : el('b', '', naam), klip ? el('span', 'knip metklip', ikoon(KLIP), sub) : el('span', 'knip', sub)), el('span', 'gesprekrechts', el('small', '', tijd), n ? telBol(n, stil) : stil ? ikoon('M6 16V11a6 6 0 019-5.200M18 11v5l1.500 2h-13M10 20a2 2 0 004 0M4 4l16 16') : null));
-  zegNaam(k, n && (n === 1 ? 'nieuw bericht' : 'nieuwe berichten'), stil && 'meldingen uit', klip && 'met bijlage'); if (gekozen) k.setAttribute('aria-current', 'true'); return k;
+  const k = knop('gesprek' + (n && !stil ? ' nieuw_' : '') + (n || stil ? ' teken_' : ''), open, merk ? el('span', 'gvak', rond, el('i', 'gsoort ' + merk[0], ikoon(merk[2]))) : rond, el('span', 'groei', el('b', 'knip', naam), klip ? el('span', 'knip metklip', ikoon(KLIP), sub) : el('span', 'knip', sub)), el('span', 'gesprekrechts', el('small', '', tijd), n ? telBol(n, stil) : stil ? ikoon('M6 16V11a6 6 0 019-5.200M18 11v5l1.500 2h-13M10 20a2 2 0 004 0M4 4l16 16') : null));
+  zegNaam(k, merk && merk[1], n && (n === 1 ? 'nieuw bericht' : 'nieuwe berichten'), stil && 'meldingen uit', klip && 'met bijlage'); if (gekozen) k.setAttribute('aria-current', 'true'); return k;
 }
 const voorproef = (b, prive) => {
   if (!b) return 'Nog geen berichten'; const ik = b.user_id === gr.ik, wie = ik ? 'Jij' : gr.namen[b.user_id] || 'Iemand';
@@ -189,8 +191,8 @@ function samenOrde(gl, sl) {
   for (const x of l) if (x.vers) samenVers.add(x.id); return l.sort((x, y) => samenVers.has(y.id) - samenVers.has(x.id) || y.t - x.t);
 }
 const samenWeg = () => { samenVers.clear(); samenBinnen = false; };
-const groepRij_ = (g, o, merk) => metMenu(gesprekRij(groepRond(g, g.soort === 'prive' ? '' : 'gvier'), grNaam(g), vragenVan(g).length ? `${vragenVan(g)[0].naam} wil bij de klas` : voorproef(laatsteVan(g), g.soort === 'prive'), wanneerKort(laatsteVan(g)?.aangemaakt), nieuwIn(g) + vragenVan(g).length, () => openGroep(g.id), o?.g === g, grMij(g)?.stil, false, merk && 'Groep'), () => groepActies(g));
-const schoolRij_ = (b, o, merk) => metMenu(gesprekRij(rondje(b.van), b.van || 'Smartschool', b.onderwerp || '(geen onderwerp)', wanneerKort(b.datum), b.ongelezen ? 1 : 0, () => openBericht(b.id), o?.b?.id === b.id, false, !!(bijlagenVan(b).length || b.bijlageAantal), merk && 'Smartschool'), () => berichtActies_(b));
+const groepRij_ = (g, o, merk) => metMenu(gesprekRij(groepRond(g, g.soort === 'prive' ? '' : 'gvier'), grNaam(g), vragenVan(g).length ? `${vragenVan(g)[0].naam} wil bij de klas` : voorproef(laatsteVan(g), g.soort === 'prive'), wanneerKort(laatsteVan(g)?.aangemaakt), nieuwIn(g) + vragenVan(g).length, () => openGroep(g.id), o?.g === g, grMij(g)?.stil, false, merk && (g.soort === 'prive' ? GSOORT.chat : GSOORT.groep)), () => groepActies(g));
+const schoolRij_ = (b, o, merk) => metMenu(gesprekRij(rondje(b.van), b.van || 'Smartschool', b.onderwerp || '(geen onderwerp)', wanneerKort(b.datum), b.ongelezen ? 1 : 0, () => openBericht(b.id), o?.b?.id === b.id, false, !!(bijlagenVan(b).length || b.bijlageAantal), merk && GSOORT.school), () => berichtActies_(b));
 function gesprekken() {
   const o = samenOpen(), q = zoek.trim().toLowerCase(), uit = [], G = metGroepen() && samenToon !== 'school', S = metSchool() && samenToon !== 'groepen', nieuw = samenToon === 'nieuw';
   const gl = G && gr.geladen ? groepenOpTijd().filter(g => (!nieuw || nieuwIn(g) || vragenVan(g).length || o?.g === g) && (!q || `${grNaam(g)} ${(gr.leden[g.id] || []).map(x => gr.namen[x.user_id]).join(' ')}`.toLowerCase().includes(q))) : [];
@@ -245,7 +247,7 @@ function samenScherm() {
   const sleutel = o?.g?.id || (o?.w ? 'klaswacht' : o?.b?.id) || '', delen = [lijstVak()];
   if (o?.g) {
     const g = o.g, meer = meerKnop(() => groepActies(g), grNaam(g)), org = orgKnop(g);
-    const hoofd = el('header', 'chathoofd', groepRond(g), el('div', 'groei', el('h3', '', grNaam(g)), el('span', 'knip', ledenTekst(g, 6))), org, meer), vak = chatVak(g), midden = gr.vak.midden ||= el('section', 'chatkader'); zetKinderen(midden, [hoofd, ...vak]);
+    const hoofd = el('header', 'chathoofd', groepRond(g, g.soort === 'prive' ? '' : 'gvier'), el('div', 'groei', el('h3', '', grNaam(g)), el('span', 'knip', ledenTekst(g, 6))), org, meer), vak = chatVak(g), midden = gr.vak.midden ||= el('section', 'chatkader'); zetKinderen(midden, [hoofd, ...vak]);
     delen.push(midden);
     if (orgIsOpen(g)) delen.push(el('div', 'gpaneel blijfstaan', samenSeg([['plan', 'Organiseren'], ['bestanden', 'Bestanden'], ['leden', 'Leden']], samenPaneel, k => { samenPaneel = k; teken(); }), ...({ plan: planDelen, bestanden: bestandDelen, leden: ledenDelen }[samenPaneel](g))));
   } else if (o?.w) delen.push(el('section', 'chatkader leegkader', klasWacht(o.w)));
