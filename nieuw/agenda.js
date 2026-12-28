@@ -98,7 +98,7 @@ function agendaKop() {
   }
   const d = dagKeuze(), x = dagInhoud(d), lessen = x.blokken.filter(schoolBlok_), nu = isVandaag(d), rest = lessen.filter(q => q.tot > nuMin()).length;
   const stand_ = x.vrij ? x.vrij.naam : !lessen.length ? 'geen lessen' : nu ? (rest ? `nog ${telTekst(rest, 'les', 'lessen')}` : 'lessen voorbij') : telTekst(lessen.length, 'les', 'lessen');
-  return { titel: hoofd(weekdag(d)), sub: nu && !x.vrij ? [hoofd_(d), stand_].join(', ') : hoofd_(d), subknop: nu ? null : nu_(true), delen: tabs, knoppen: [], onder: dagStrip(d) };
+  return { titel: hoofd(weekdag(d)), sub: nu && !x.vrij ? [d.toLocaleDateString('nl-BE', { day: 'numeric', month: 'short' }), stand_].join(', ') : hoofd_(d), subknop: nu ? null : nu_(true), delen: tabs, knoppen: [], onder: dagStrip(d) };
 }
 const schoolBlok_ = b => !b.leer && schoolBlok(b);
 // De week als strook in de kop. Bolletjes in de kleur van het vak: wat er die dag nog moet.

@@ -49,7 +49,7 @@
 @media (max-width:28em){.groteletter .nftabs{flex-wrap:wrap}.groteletter .nftabs button{flex:1 1 40%}.groteletter .nfdagen,.groteletter .nfdagen.vijf_{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .groteletter .nfsoorten{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
 .groteletter :is(.ivelden,.ilijst,.ikol,.nflijf,.nfveld,.pveld)>*{min-width:0;max-width:100%}.groteletter :is(input,textarea,select){min-width:0;max-width:100%}
-.groteletter .teller{line-height:1}.groteletter .telbol{min-width:1.6em;height:1.6em;border-radius:var(--rond)}
+.groteletter .teller{line-height:1}.groteletter .voorbijkaart{grid-template-columns:minmax(0,1fr)}.groteletter .voorbijkaart button{flex-wrap:wrap;gap:0 var(--s8);padding:var(--s4) 0}.groteletter .voorbijkaart b{flex:1 1 calc(100% - 60px);white-space:normal;overflow-wrap:anywhere}.groteletter .voorbijkaart button>span:last-child{margin-left:calc(44px)}.groteletter .telbol{min-width:1.6em;height:1.6em;border-radius:var(--rond)}
 /* menu onderaan: de namen groeien mee zolang ze naast elkaar passen, de + staat erboven */
 @media (max-width:999px){
  .groteletter #menu{left:8px!important;right:8px!important;height:auto;min-height:calc(80px);padding:var(--s8)}.groteletter #menu button{height:calc(64px);min-height:0;font-size:min(17px,calc(22px),17.01vw/4)}.groteletter #menu .ikoon{width:28px;height:28px}.groteletter #menu .teller{font-size:min(14px,3.6vw);min-width:22px;height:22px;left:calc(50% + 4px);right:auto;margin:0}
