@@ -25,6 +25,8 @@ async function markeer(lijst_) {
 }
 // Naar het scherm dat bij de melding hoort.
 function openScherm(naam, id) {
+  const koppelen = naam === 'smartschool' && !isHoger(); // het seintje dat er niets meer binnenkomt
+  if (koppelen) { profielPagina = 'extensie'; if (laatAf) instelVak = null; naam = 'profiel'; }
   scherm = SCHERMEN[naam] && zichtbaar(naam) ? naam : 'vandaag';
   detail = false; zoek = ''; gr.open = null; gr.wacht = false;
   if ($('venster').open) $('venster').close();
