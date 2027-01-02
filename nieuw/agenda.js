@@ -377,22 +377,34 @@ function taakMeer(t, kort) {
     el('div', 'dagmeerknoppen', !t.klaar && !t.groepTaak && kanLeren() ? knop('', () => leerNu(t), toets ? 'Leren' : 'Focus') : null, BEKIJK || t.groepTaak ? null : knop('', () => naarNotitie(itemInfo(t)), 'Notitie'), knop('', () => detailItem(t), 'Meer'))));
 }
 // Een les of taak openklappen op gsm. Er staat er één tegelijk open, en wat eronder staat glijdt mee.
+// Van een tegel die van vorm wisselt, blijft een afdruk liggen: die krimpt of vervaagt tot de nieuwe vorm er staat, zodat er nooit iets ineens verdwijnt.
+function klapGeest(n) { const r = n.getBoundingClientRect(), g = n.cloneNode(true); g.querySelectorAll('[id]').forEach(x => x.removeAttribute('id')); g.removeAttribute('data-flip'); g.classList.add('klapgeest'); g.inert = true; g.setAttribute('aria-hidden', 'true'); Object.assign(g.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' }); return { n, r, g, delen: Object.fromEntries(['.vinkje', '.rijtekst>b', '.rijtekst>span', '.merkje'].map(k => { const d = n.querySelector(':scope>' + k); return [':scope>' + k, d && klapPlek(n, d)]; })) }; }
+// Waar een stukje in zijn tegel staat, los van elke beweging (een rechts uitgelijnd merkje houdt zijn plaats).
+const klapPlek = (n, d) => { const a = n.getBoundingClientRect(), b = d.getBoundingClientRect(); return { x: b.left - a.left, y: b.top - a.top }; };
 function klap(n, kop, sleutel, meer) {
-  const open = !n.classList.contains('open'), oud = open ? $('scherm').querySelector('.klapt.open') : null, h0 = n.offsetHeight; lesOpen = open ? sleutel : null;
-  glijMee([n, oud].filter(Boolean), () => { oud?._dicht(); n._dicht(); if (open) { n.classList.add('klapt', 'open'); kop.setAttribute('aria-expanded', 'true'); n.append(meer()); } });
-  if (!open) return;
-  const h1 = n.offsetHeight, over = n.getBoundingClientRect().bottom + 12 - (innerHeight - ruimteOnder()), hoog = n.getBoundingClientRect().top - ($('kop').classList.contains('klein') ? 0 : 60);
-  if (over > 0) schuiver().scrollBy({ top: Math.min(over, Math.max(0, hoog)), behavior: rustig() ? 'auto' : 'smooth' });
-  if (rustig()) return;
-  const opt = { duration: GEWOON, easing: 'cubic-bezier(.22,1,.36,1)' };
-  n.animate([{ clipPath: `inset(-6px -6px ${Math.max(-6, h1 - h0)}px -6px round 24px)` }, { clipPath: 'inset(-6px -6px -6px -6px round 24px)' }], opt); n.querySelector('.dagmeer>div')?.animate([{ opacity: 0, transform: 'translateY(-8px)' }, { opacity: 1, transform: 'none' }], opt);
+  const open = !n.classList.contains('open'), oud = open ? $('scherm').querySelector('.klapt.open') : null, tegels = [oud, n].filter(Boolean), geesten = rustig() ? [] : tegels.map(t => { vlakWeg(t); return klapGeest(t); }), s = schuiver(); lesOpen = open ? sleutel : null;
+  tegels.forEach(t => t.classList.add('klapwissel')); setTimeout(() => tegels.forEach(t => t.classList.remove('klapwissel')), GEWOON);
+  glijMee(tegels, () => {
+    oud?._dicht(); n._dicht(); if (open) { n.classList.add('klapt', 'open'); kop.setAttribute('aria-expanded', 'true'); n.append(meer()); }
+    // De pagina schuift meteen naar haar nieuwe plaats en glijdt dan mee: één beweging in plaats van twee na elkaar.
+    const q = n.getBoundingClientRect(), over = open ? q.bottom + 12 - (innerHeight - ruimteOnder()) : 0, hoog = q.top - ($('kop').classList.contains('klein') ? 0 : 60), max = s.scrollHeight - s.clientHeight, naar = Math.min(max, s.scrollTop + Math.max(0, Math.min(over, Math.max(0, hoog)))); if (Math.abs(naar - s.scrollTop) >= 1) s.scrollTop = naar;
+    for (const g of geesten) g.q = g.n.getBoundingClientRect();
+  });
+  for (const { n: t, r, g, q, delen } of geesten) {
+    const opt = { duration: GEWOON, easing: 'cubic-bezier(.22,1,.36,1)' }, rand = t.classList.contains('toets_') ? 6 : 0, rond = `round ${parseFloat(getComputedStyle(g.classList.contains('open') ? g : t).borderRadius) + rand || 20}px`, knip = onder => `inset(${-rand}px ${-rand}px ${Math.max(0, onder) - rand}px ${-rand}px ${rond})`, van = { transform: 'none' }, tot = { transform: `translate(${q.left - r.left}px,${q.top - r.top}px)` }, rij = t.classList.contains('taakrij'); document.body.append(g);
+    if (t === n && open) { t.animate([{ clipPath: knip(q.height - r.height) }, { clipPath: knip(0) }], opt); if (rij) t.animate([{ opacity: 0 }, { opacity: 1 }], { duration: TIK, easing: 'linear' }); t.querySelector('.dagmeer>div')?.animate([{ opacity: 0, transform: 'translateY(-8px)' }, { opacity: 1, transform: 'none' }], opt); g.animate([van, tot], opt); g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: TIK, easing: 'linear', fill: 'forwards' }).onfinish = () => g.remove(); }
+    else { g.animate([{ ...van, clipPath: knip(0), opacity: 1 }, { opacity: 1, offset: .7 }, { ...tot, clipPath: knip(r.height - q.height), opacity: 0 }], { ...opt, fill: 'forwards' }).onfinish = () => g.remove(); if (rij) t.animate([{ opacity: 0 }, { opacity: 0, offset: .7 }, { opacity: 1 }], opt); }
+    // Vinkje, titel, zin en merkje van de oude en de nieuwe vorm schuiven samen naar hun plaats: zo zie je ze nooit dubbel.
+    if (rij) for (const k in delen) { const a = g.querySelector(k), b = t.querySelector(k), o = delen[k]; if (!a || !b || !o) continue; const nu = klapPlek(t, b), dx = nu.x - o.x, dy = nu.y - o.y; a.animate([{ transform: 'none' }, { transform: `translate(${dx}px,${dy}px)` }], { ...opt, fill: 'forwards' }); b.animate([{ transform: `translate(${-dx}px,${-dy}px)` }, { transform: 'none' }], opt); }
+    setTimeout(() => g.remove(), GEWOON + 200);
+  }
 }
 const ruimteOnder = () => { const m = $('menu'); return m.offsetHeight ? Math.max(0, ...[m, $('snelplus')].filter(n => n.offsetHeight).map(n => innerHeight - n.getBoundingClientRect().top)) : 0; };
 const maakDicht = (n, kop) => () => { n.classList.remove('open'); kop.setAttribute('aria-expanded', 'false'); n.querySelector(':scope>.dagmeer')?.remove(); };
 // Alles wat na deze blokken komt, glijdt naar zijn nieuwe plek. Zit een blok in een ander dat ook schuift, dan telt enkel het verschil.
 function glijMee(blokken, doe_) {
   const na = new Set(); for (const b of blokken) for (let n = b; n && n.id !== 'scherm'; n = n.parentElement) for (let m = n.nextElementSibling; m; m = m.nextElementSibling) na.add(m);
-  for (const b of blokken) na.add(b); const voor = new Map([...na].map(n => [n, n.getBoundingClientRect()])); doe_(); if (rustig()) return;
+  for (const b of blokken) na.add(b); for (const w of ['kop', 'scherm']) na.add($(w)); const voor = new Map([...na].map(n => [n, n.getBoundingClientRect()])); doe_(); if (rustig()) return;
   const weg = new Map([...voor].filter(([n]) => n.isConnected).map(([n, r]) => { const q = n.getBoundingClientRect(); return [n, [r.left - q.left, r.top - q.top]]; }));
   for (const [n, [x, y]] of weg) { let o = n.parentElement; while (o && !weg.has(o)) o = o.parentElement; const [ox, oy] = o ? weg.get(o) : [0, 0], dx = x - ox, dy = y - oy; if (Math.abs(dx) > 1 || Math.abs(dy) > 1) n.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: GEWOON, easing: 'cubic-bezier(.22,1,.36,1)' }); }
 }

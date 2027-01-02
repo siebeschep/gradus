@@ -21,3 +21,12 @@ test('27: afvinken, notitie en Meer werken in de open rij', async () => {
   await p.evaluate("gaNaar('vandaag')"); await p.waitForTimeout(400); assert.equal(await p.locator('.klapt.open').count(), 0); await p.locator('.rijtekst', { hasText: T }).click(); await p.waitForTimeout(500); await p.locator('.taakrij.open').getByRole('button', { name: 'Meer' }).click(); await p.waitForTimeout(500); assert.equal(await p.locator('#vtitel').innerText(), T); await p.keyboard.press('Escape'); await p.waitForTimeout(500);
   await p.locator('.taakrij.open').getByRole('checkbox').click(); await p.waitForTimeout(1400); assert.match(await p.locator('#toast').innerText(), /Afgewerkt/); assert.deepEqual(x.fouten, []); await x.sluit();
 });
+test('een taak onderaan open- en dichtklappen: het eerste beeld is precies het vorige, niets verspringt of verdwijnt', async () => {
+  const x = await open(b, N, { toestel: { ...LAPTOP, viewport: { width: 390, height: 700 } }, pad: '/nieuw/?voorbeeld' }), p = x.pg; await p.evaluate("agBeeld = 'lijst'; gaNaar('agenda'); teken()"); await p.waitForTimeout(600); await p.evaluate('schuiver().scrollTop = 99999'); await p.waitForTimeout(500);
+  for (const wat of ['open', 'dicht']) {
+    const r = await p.evaluate(() => { const alle = [...document.querySelectorAll('#scherm .taakrij')], n = alle.at(-1), plek = () => alle.map(q => Math.round(q.getBoundingClientRect().top)), voor = plek(), hoog = n.offsetHeight; n.querySelector('.rijtekst').click(); const eigen = document.getAnimations().filter(a => a.constructor.name === 'Animation'); eigen.forEach(a => { a.pause(); a.currentTime = 0; });
+      const na = plek(), g = document.querySelector('.klapgeest'), uit = { ver: Math.max(...voor.map((v, i) => Math.abs(v - na[i]))), geest: !!g && Math.abs(g.offsetHeight - hoog) <= 1, hoek: g && getComputedStyle(g).clipPath }; eigen.forEach(a => a.play()); return uit; });
+    assert.ok(r.ver <= 1, `${wat}: verspringt ${r.ver} px`); assert.ok(r.geest, wat + ': de oude vorm ligt er nog'); await p.waitForTimeout(800); assert.equal(await p.locator('.klapgeest').count(), 0); assert.equal(await p.locator('.klapt.open').count(), wat === 'open' ? 1 : 0);
+  }
+  assert.deepEqual(x.fouten, []); await x.sluit();
+});
