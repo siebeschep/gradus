@@ -2,7 +2,11 @@
 // Wat blijft beweegt mee (gekleurd vlak, balkjes van het logo, voortgang, knop), wat weggaat schuift kort weg, wat komt schuift na elkaar binnen.
 const PKLEUR = { geel: '#FFC629', blauw: '#8FD3FF', groen: '#5BE08A', koraal: '#FF9E8A', inkt: '#16181D' };
 const PVEER = 'cubic-bezier(.22,1,.36,1)', PGOLF = 320;
-const pod = { vorm: '', kleur: '', balk: PKLEUR.geel, knop: null, titel: null, laag: null, nr: 0 };
+// Het startscherm is het icoon in het groot: wit bij licht, zwart bij donker, met de trap van 1, 2 en 3 blokken in blauw, groen en geel.
+const podGrond = () => getComputedStyle(document.documentElement).getPropertyValue('--grond').trim();
+function podThema() { if (!podAan() || pod.vorm !== 'start') return; pod.kleur = pod.balk = podGrond(); $('pvlak').replaceChildren(); $('pvlak').style.backgroundColor = pod.kleur; balkKleur(); }
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change', podThema);
+const pod = { vorm: '', kleur: '', balk: '', knop: null, titel: null, laag: null, nr: 0 };
 const podAan = () => !$('aanmelden').hidden;
 
 // o: { vorm: start | stap, kleur, titel, sub, laag, kant (1 verder, -1 terug), deel (0 tot 1), terug, stil: [naam, actie] }
@@ -58,18 +62,19 @@ function podMeet() {
   const P = $('aanmelden'); if (P.hidden || !pod.titel) return; const W = P.clientWidth, H = P.clientHeight, vorm = pod.vorm, voet = $('pvoet'), vh = pod.vh = voet.offsetHeight, px = v => Math.round(v * 10) / 10 + 'px'; pod.th = pod.titel.offsetHeight;
   P.classList.toggle('krap', podSmal() && document.documentElement.classList.contains('klavier') && H - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--kb')) || 0) < 390); // klein scherm met het toetsenbord open: enkel de titel blijft
   P.style.setProperty('--voet', vh + 'px'); let clip, B; const kop = $('pkop').offsetTop + 34;
+  const trap = (w, midden, y, tussen = w * .163) => ({ x: [0, 1, 2].map(i => midden - w * 1.5 - tussen + i * (w + tussen)), w, y, h: [w, w * 2, w * 3], r: w * .306 + 'px', k: [PKLEUR.blauw, PKLEUR.groen, PKLEUR.geel] });
+  const klein = rechts => ({ ...trap(10.500, rechts - 18.500, kop, 2.500), k: Array(3).fill(PKLEUR.inkt) }); // op een kleurvlak blijft de trap zwart
   if (podSmal()) {
     const ph = vorm === 'stap' ? pod.titel.offsetTop + pod.titel.offsetHeight + 22 : H - vh; pod.ph = ph; if (pod.laag) pod.laag.style.setProperty('--t', ph + 'px');
-    clip = [0, 0, H - ph, 0, 0, 32]; const vrij = Math.max(90, ph - pod.titel.offsetTop - pod.titel.offsetHeight - 40), u = Math.min(W, 460) / 390, x0 = (W - Math.min(W, 460)) / 2;
-    B = vorm === 'start' ? { x: [49, 153, 257].map(x => x0 + x * u), w: 84 * u, y: ph, h: [.38, .68, 1].map(f => f * Math.min(420, vrij)), r: '30px 30px 0 0' }
-      : { x: [57, 43, 29].map(x => W - x), w: 9, y: kop, h: [12, 22, 32], r: '3px 3px 3px 3px' };
+    clip = [0, 0, H - ph, 0, 0, 32]; const vrij = ph - pod.titel.offsetTop - pod.titel.offsetHeight - 52;
+    B = vorm === 'start' ? trap(Math.max(20, Math.min((Math.min(W, 460) - 48) / 3.327, vrij / 3)), W / 2, ph - 24) : klein(W - 20);
   } else {
     pod.ph = H; clip = vorm === 'stap' ? liggend() ? [0, W * .58, 0, 0, 0, 0] : [16, W * .58, 16, 16, 36, 36] : [0, 0, 0, 0, 0, 0];
-    B = vorm === 'stap' ? { x: [72, 57, 42].map(x => W * .42 - x), w: 10, y: kop + 2, h: [14, 25, 36], r: '3px 3px 3px 3px' } : { x: [.56, .69, .82].map(f => f * W), w: W * .11, y: H, h: [.31, .57, .84].map(f => f * H), r: '46px 46px 0px 0px' };
+    B = vorm === 'stap' ? klein(W * .42 - 31) : (w => trap(w, W * .74, H / 2 + w * 1.5))(Math.min(W * .125, H * .24));
   }
   const [bo, re, on, li, r1, r2] = clip; // Op gsm hangt de onderrand vast aan de bovenkant: gaat het toetsenbord dicht, dan verandert de hoogte van het scherm en mag de kop niet mee uitrekken.
   $('pvlak').style.clipPath = `inset(${px(bo)} ${px(re)} ${podSmal() ? `calc(100% - ${px(pod.ph)})` : px(on)} ${px(li)} round ${r1}px ${r1}px ${r2}px ${r2}px)`;
-  $('pstaven').querySelectorAll('i').forEach((n, i) => { Object.assign(n.style, { left: px(B.x[i]), top: px(B.y - B.h[i]), width: px(B.w), height: px(B.h[i]), borderRadius: B.r, backgroundColor: PKLEUR.inkt }); });
+  $('pstaven').querySelectorAll('i').forEach((n, i) => { Object.assign(n.style, { left: px(B.x[i]), top: px(B.y - B.h[i]), width: px(B.w), height: px(B.h[i]), borderRadius: B.r, backgroundColor: B.k[i] }); });
 }
 // Klaar: het gekleurde vlak krimpt tot de kop van de app, die er al achter staat.
 function podDicht() {
@@ -130,7 +135,7 @@ let podTijd; addEventListener('resize', () => { if (podAan()) { $('aanmelden').c
 let loginStap = 0, codeVan = 1, nieuwWw = false, wachtOpWw = false, viaWachtwoord = false;
 const loginLaag = n => $('login').querySelector(`.plaag[data-s="${n === 2 ? 1 : n}"]`) || null, mailGoed = () => $('email').validity.valid && !!$('email').value.trim();
 const LSTAP = [
-  () => ({ vorm: 'start', kleur: PKLEUR.geel, titel: 'Gradus', sub: 'Je punten, je rooster en je taken op één plek.', stil: ['Ik heb al een account', () => toonLoginStap(2, true)] }),
+  () => ({ vorm: 'start', kleur: podGrond(), titel: 'Gradus', sub: 'Je punten, je rooster en je taken op één plek.', stil: ['Ik heb al een account', () => toonLoginStap(2, true)] }),
   () => ({ kleur: PKLEUR.blauw, titel: 'Wat is je e-mailadres?', sub: 'We sturen je een code. Zo weten we dat het van jou is.', deel: .12, stil: ['Ik heb al een account', () => toonLoginStap(2, true)] }),
   () => ({ kleur: PKLEUR.blauw, titel: 'Welkom terug', sub: 'Meld je aan met je e-mailadres.', stil: ['Maak een account', () => toonLoginStap(1, true)] }),
   () => ({ kleur: PKLEUR.blauw, titel: 'Vul de code in', sub: demoMail() ? 'Je demo-code staat in de beheerapp.' : `Ze staat in de mail naar ${$('email').value.trim()}.`, deel: codeVan === 2 ? null : .24 }),

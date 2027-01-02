@@ -96,8 +96,7 @@
  :root:not(.groteletter) .ptitel.v-start{top:auto;bottom:calc(50% + 34px);width:46vw}:root:not(.groteletter) .ptitel.v-start h1{font-size:60px}:root:not(.groteletter) .ptitel.v-start p{font-size:var(--t17);max-width:330px}
  :root:not(.groteletter) .plaag{left:42vw;right:env(safe-area-inset-right);top:0!important;bottom:calc(var(--voet,90px) + var(--kb,0px));padding:var(--s16) var(--s24) var(--s12);justify-content:safe center}
  :root:not(.groteletter) #pvoet{left:42vw;right:env(safe-area-inset-right);width:auto;padding:var(--s8) var(--s24) var(--s16)}:root:not(.groteletter) #pvoet .knop{min-height:var(--k52)}
- :root:not(.groteletter) [data-vorm=start] #pvoet{left:calc(24px + env(safe-area-inset-left));right:auto;width:44vw;bottom:auto;top:calc(50% - 26px);padding:0;grid-template-columns:1fr 1fr}:root:not(.groteletter) [data-vorm=start] #pvoet>:not(.knop){grid-column:1/-1}:root:not(.groteletter) [data-vorm=start] #pvoet #pstil{min-height:50px;background:#fff;color:#16181D;font-size:var(--t17)}:root:not(.groteletter) [data-vorm=start] #lvolg{background:#16181D!important;color:#fff!important;font-size:var(--t17)}
- :root:not(.groteletter) :is([data-vorm=start] #loginstatus,[data-vorm=start] #pvanaf,[data-vorm=start] #pvanaf a,[data-vorm=start] #pvoorbeeld){color:#16181D}
+ :root:not(.groteletter) [data-vorm=start] #pvoet{left:calc(24px + env(safe-area-inset-left));right:auto;width:44vw;bottom:auto;top:calc(50% - 26px);padding:0;grid-template-columns:1fr 1fr}:root:not(.groteletter) [data-vorm=start] #pvoet>:not(.knop){grid-column:1/-1}:root:not(.groteletter) [data-vorm=start] #pvoet #pstil{min-height:50px;font-size:var(--t17)}:root:not(.groteletter) [data-vorm=start] #lvolg{font-size:var(--t17)}
  :root:not(.groteletter).klavier #kop{display:none}:root:not(.groteletter).klavier main{padding-left:0}
 }
 /* week liggend: elke dag een kolom, de hoogte van een les is haar duur */
