@@ -48,10 +48,10 @@ function boekentasKaart() {
   const k = kaart('Boekentas voor ' + (vandaag ? 'vandaag' : 'morgen'), el('div', 'taskop', teller, el('div', 'tasbalk', balk)),
     el('div', 'taslijst', ...vakken.flatMap(v => {
       const r = rij('v:' + v.s, v.naam, stip(v.naam), 'tasvak');
-      if (!BEKIJK) { const p = knop('pen tasplus', () => tasVenster(v.naam, v.oud), ikoon(v.l?.length ? 'M4 20l4-1L19 8l-3-3L5 16z' : 'M12 5v14M5 12h14')); p.setAttribute('aria-label', 'Vaste spullen voor ' + v.naam); r.append(p); }
+      if (!BEKIJK) { const p = knop('pen tasplus', () => tasVenster(v.naam, v.oud), ikoon(v.l?.length ? 'M4 20l4-1L19 8l-3-3L5 16z' : 'M12 5v14M5 12h14')); p.setAttribute('aria-label', 'Vaste benodigdheden voor ' + v.naam); r.append(p); }
       return [r, ...(v.l || []).map(x => rij(`s:${v.s}:${x}`, x, null, 'tasding'))];
     })),
-    klaar, metSpullen || BEKIJK ? null : el('p', 'mut', 'Moet er bij een vak altijd iets mee, zoals je turnzak? Tik op + naast het vak.'),
+    klaar, metSpullen || BEKIJK ? null : el('p', 'mut', 'Voeg met + vaste benodigdheden toe aan een vak, zoals een turnzak.'),
     BEKIJK ? null : el('div', 'knoppen', knop('knop stil', () => { const alles = af.size < nodig.length; zet(nodig, alles); alles_.textContent = alles ? 'Alles uitvinken' : 'Alles afvinken'; }, af.size < nodig.length ? 'Alles afvinken' : 'Alles uitvinken')));
   const alles_ = k.querySelector('.knoppen button'); k.addEventListener('change', () => { if (alles_) alles_.textContent = af.size < nodig.length ? 'Alles afvinken' : 'Alles uitvinken'; });
   k.classList.add('boekentas'); stand(); return k;
@@ -61,14 +61,14 @@ function boekentasKaart() {
 const TASIDEE = [[/lichamelijke|\blo\b|sport|zwem/i, ['Turnzak', 'Sportschoenen', 'Drinkfles']], [/wiskunde/i, ['Rekenmachine', 'Geodriehoek', 'Passer']], [/fysica|chemie|biolog|labo|stem|btcsw|wetenschap/i, ['Labojas', 'Rekenmachine', 'Labobundel']], [/aardrijk/i, ['Atlas']], [/frans|engels|duits|nederlands|spaans|latijn|grieks/i, ['Woordenboek', 'Leesboek']]];
 function tasVenster(naam, oud) {
   const r = tasRegel(naam, oud), l = [...(r.l || [])], d = $('venster'), lijst_ = el('div', 'tasdingen'), ideeen = el('div', 'tipjes'); let geen = !!r.geen;
-  const erbij = t => { t = t.trim(); if (!t) return; if (l.length >= 12) return toast('Je kan hoogstens 12 spullen toevoegen. Verwijder er eerst een.'); if (!l.some(x => x.toLowerCase() === t.toLowerCase())) l.push(t); toon(); };
+  const erbij = t => { t = t.trim(); if (!t) return; if (l.length >= 12) return toast('Je kan maximaal 12 items toevoegen. Verwijder er eerst een.'); if (!l.some(x => x.toLowerCase() === t.toLowerCase())) l.push(t); toon(); };
   const toon = () => {
     lijst_.hidden = !l.length; lijst_.replaceChildren(...l.map((x, i) => { const w = knop('tasding', () => { l.splice(i, 1); toon(); }, x, ikoon('M6 6l12 12M18 6L6 18')); w.setAttribute('aria-label', x + ' weghalen'); return w; }));
     ideeen.replaceChildren(...[...(TASIDEE.find(([re]) => re.test(naam))?.[1] || []), 'Handboek', 'Map', 'Laptop'].filter(x => !l.some(y => y.toLowerCase() === x.toLowerCase())).slice(0, 5).map(x => knop('', () => erbij(x), '+ ' + x)));
   };
-  const veld = nfTekst('', { maxLength: 40, placeholder: 'Bv. turnzak', enterKeyHint: 'done' }, () => {}), voeg = () => { erbij(veld.value); veld.value = ''; }; veld.setAttribute('aria-label', 'Nieuw ding'); veld.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); voeg(); } }; toon();
+  const veld = nfTekst('', { maxLength: 40, placeholder: 'Bv. turnzak', enterKeyHint: 'done' }, () => {}), voeg = () => { erbij(veld.value); veld.value = ''; }; veld.setAttribute('aria-label', 'Nieuw item'); veld.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); voeg(); } }; toon();
   const st = vakStijl(naam).kleur;
-  vormVenster({ kleur: st.startsWith('var') ? '#8FD3FF' : tekstOp(st) === INKT ? st : '#8FD3FF', titel: kortVak(naam), sub: 'Wat moet er altijd mee?', inhoud: [lijst_, nfVeld('Nog iets', el('div', 'tasnieuw', veld, knop('knop stil', () => { voeg(); veld.focus(); }, 'Voeg toe')), ideeen), nfSchakel('Niet in mijn boekentas', 'Voor een vak waar je nooit iets voor nodig hebt', geen, v => { geen = v; })], opslaan: () => {
+  vormVenster({ kleur: st.startsWith('var') ? '#8FD3FF' : tekstOp(st) === INKT ? st : '#8FD3FF', titel: kortVak(naam), sub: 'Wat heb je altijd nodig?', inhoud: [lijst_, nfVeld('Item toevoegen', el('div', 'tasnieuw', veld, knop('knop stil', () => { voeg(); veld.focus(); }, 'Toevoegen')), ideeen), nfSchakel('Niet in mijn boekentas', 'Voor een vak waar je nooit iets voor nodig hebt', geen, v => { geen = v; })], opslaan: () => {
     voeg(); const spullen = { ...tasVan().spullen }; if (oud) delete spullen[vakSleutel(oud)]; delete spullen[vakSleutel(naam)];
     if (l.length || geen) spullen[vakSleutel(naam)] = { vak: naam, ...(l.length ? { l } : {}), ...(geen ? { geen: true } : {}) };
     const nieuw_ = inst.boekentas = { ...tasVan(), spullen };

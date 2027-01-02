@@ -38,7 +38,7 @@ function verandering(reeks) {
 const verschilTekst = n => n === 0 ? 'gelijk' : (n > 0 ? '+' : '−') + Math.abs(n) + '%';
 
 // ---------- wisselen van beeld ----------
-const VAKBEELD = { overzicht: ['Punten', 'M4 6h16M4 12h11M4 18h7'], grafiek: ['Grafiek', 'M4 4v16h16M7.500 15l4-5 3 3 5-7'], tabel: ['Alle punten', 'M4 5h16v14H4zM4 10h16M4 14.500h16M10 5v14'], watals: ['Wat als', 'M4 8h9M19 8h1M16 5.500v5M4 16h1M11 16h9M8 13.500v5'], rapport: ['Rapport', 'M6 3h9l4 4v14H6zM14.500 3.500V8H19M9 13h7M9 17h5'], bestanden: ['Bestanden', 'M4 6h6l2 2.500h8V19H4z'] };
+const VAKBEELD = { overzicht: ['Punten', 'M4 6h16M4 12h11M4 18h7'], grafiek: ['Grafiek', 'M4 4v16h16M7.500 15l4-5 3 3 5-7'], tabel: ['Alle punten', 'M4 5h16v14H4zM4 10h16M4 14.500h16M10 5v14'], watals: ['Simulatie', 'M4 8h9M19 8h1M16 5.500v5M4 16h1M11 16h9M8 13.500v5'], rapport: ['Rapport', 'M6 3h9l4 4v14H6zM14.500 3.500V8H19M9 13h7M9 17h5'], bestanden: ['Bestanden', 'M4 6h6l2 2.500h8V19H4z'] };
 const vakBeelden = () => [...(zichtbaar('punten') ? ['overzicht', ...(isHoger() ? [] : [aan('grafieken') && 'grafiek', 'tabel', aan('halen') && 'watals', lijst('rapport').length && 'rapport'])] : []), zichtbaar('bestanden') && 'bestanden'].filter(Boolean);
 const vakBeeldNu = () => scherm === 'bestanden' ? 'bestanden' : vakBeelden().includes(weergave) ? weergave : 'overzicht';
 function vakNaar(b) {
@@ -88,8 +88,8 @@ function vakkenKop() {
   const deel_ = { delen: gsm ? periodeSeg() : null, knoppen: gsm ? [] : [periodeSeg()] };
   const terug = achterPunten(b) ? { terug: () => { lijnVak = null; lijnen = []; vakNaar('overzicht'); } } : {};
   if (b === 'grafiek') return { titel: 'Je evolutie', sub: hoofd(semNaam()), ...deel_, ...terug };
-  if (b === 'tabel') { const n = tabPunten(c).length; return { titel: 'Alle punten', sub: telTekst(n, 'punt', 'punten') + ' van ' + semNaam(), delen: deel_.delen, knoppen: gsm ? [] : [n ? knop('nupil csvknop', naarExcel, ikoon('M12 4v11M7.500 11l4.500 4.500 4.500-4.500M5 20h14'), 'Naar Excel') : null, periodeSeg()] }; }
-  if (b === 'watals') return { titel: 'Wat als', sub: 'Probeer punten, er wordt niets bewaard', delen: null, knoppen: alsStand.size && !gsm ? [knop('nupil', () => { alsStand.clear(); teken(); }, 'Opnieuw')] : [], ...terug };
+  if (b === 'tabel') { const n = tabPunten(c).length; return { titel: 'Alle punten', sub: telTekst(n, 'punt', 'punten') + ' van ' + semNaam(), delen: deel_.delen, knoppen: gsm ? [] : [n ? knop('nupil csvknop', naarExcel, ikoon('M12 4v11M7.500 11l4.500 4.500 4.500-4.500M5 20h14'), 'Exporteren naar Excel') : null, periodeSeg()] }; }
+  if (b === 'watals') return { titel: 'Simulatie', sub: 'Test punten. Er wordt niets opgeslagen.', delen: null, knoppen: alsStand.size && !gsm ? [knop('nupil', () => { alsStand.clear(); teken(); }, 'Opnieuw')] : [], ...terug };
   if (b === 'rapport') { const r = rapportNu(); return { titel: r.naam || r.titel || 'Rapport', sub: [r.klas, r.schooljaar, r.datum && dagMaand(r.datum)].filter(Boolean).join(', '), knoppen: r.link && !gsm ? [isSchoolBestand({ url: r.link }) ? schoolLink(buiten('Origineel rapport', r.link, 'nupil'), schoolVanRapport(r)) : buiten('Origineel rapport', r.link, 'nupil')] : [], delen: null }; }
   if (gsm) deel_.delen = semMetWatAls(c);
   if (!met.length) return { titel: 'Vakken', sub: 'Nog geen punten van ' + semNaam(), ...deel_ };
@@ -146,14 +146,14 @@ function evolutieRij(c) {
   const s = svgEl('svg', { viewBox: '0 0 96 34', class: 'evolijn', 'aria-hidden': 'true' }); s.append(svgEl('polyline', { points: w.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ') }), svgEl('circle', { cx: 91, cy: y(w.at(-1)).toFixed(1), r: 5 }));
   return knop('evorij', () => vakNaar('grafiek'), s, el('span', 'groei', el('b', '', 'Je evolutie'), el('span', '', pct(w[0]) === pct(w.at(-1)) ? `Je blijft op ${pct(w[0])}` : `Van ${pct(w[0])} naar ${pct(w.at(-1))}`)), ikoon(TEKEN.pijl));
 }
-// "Wat als" staat op gsm naast je semester, zo duwt het je vakken niet naar beneden.
+// "Simulatie" staat op gsm naast je semester, zo duwt het je vakken niet naar beneden.
 function semMetWatAls(c) {
   const seg = periodeSeg(); if (!aan('halen') || c.totaal === null) return seg; const l = [...seg.children]; if (l.length > 2) l.forEach(k => { const v = k.textContent; if (/^Semester/.test(v)) { k.setAttribute('aria-label', v); k.textContent = v.replace('Semester', 'Sem.'); } });
-  const k = knop('watalsknop', () => vakNaar('watals'), ikoon(VAKBEELD.watals[1]), el('span', '', 'Wat als')); k.setAttribute('aria-label', 'Wat als ik een punt haal?'); return el('div', 'semrij', seg, k);
+  const k = knop('watalsknop', () => vakNaar('watals'), ikoon(VAKBEELD.watals[1]), el('span', '', 'Simulatie')); k.setAttribute('aria-label', 'Simulatie van een punt'); return el('div', 'semrij', seg, k);
 }
 function geenPunten() {
   const ander = jaarPunten().length > 0;
-  return el('div', 'deel legestart', leegTekening('vakken'), el('h3', '', ander ? `Nog geen punten van ${semNaam()}` : 'Nog geen punten'), el('p', 'stil_', ander ? 'Je punten van een andere periode staan er nog.' : gekoppeld ? 'Zodra er een punt op Smartschool staat, komt het hier vanzelf bij.' : 'Koppel Smartschool, of voeg zelf een punt toe.'),
+  return el('div', 'deel legestart', leegTekening('vakken'), el('h3', '', ander ? `Nog geen punten van ${semNaam()}` : 'Nog geen punten'), el('p', 'stil_', ander ? 'Je punten van een andere periode staan er nog.' : gekoppeld ? 'Nieuwe punten op Smartschool verschijnen hier automatisch.' : 'Koppel Smartschool, of voeg zelf een punt toe.'),
     el('div', 'knoppen', ander ? knop('knop', () => { periode = ''; teken(); }, 'Toon heel het jaar') : null, BEKIJK ? null : knop(ander ? 'knop stil' : 'knop', () => bewerk('punt', null, { vak: gekozenVak, datum: dagSleutel(new Date()) }), '+ Punt')));
 }
 
@@ -179,11 +179,11 @@ function doelBalk({ naam, doel, nu, zet, tijdens }) {
 }
 async function bewaarDoel(actie, w) {
   const had = document.activeElement?.closest?.('.doelbalk');
-  try { const klaar = actie(w); tekenKop(); tekenInhoud(); if (had) $('scherm').querySelector('.doelbalk input')?.focus({ preventScroll: true }); await klaar; } catch (e) { meldFout('Niet bewaard: ' + e.message); }
+  try { const klaar = actie(w); tekenKop(); tekenInhoud(); if (had) $('scherm').querySelector('.doelbalk input')?.focus({ preventScroll: true }); await klaar; } catch (e) { meldFout('Niet opgeslagen: ' + e.message); }
 }
 function doelDeel(naam, doel, nu, actie, tijdens) {
   if (!aan('doelen') || BEKIJK) return null;
-  return vakDeel('Waar wil je naartoe?', doel ? knop('deelknop', () => bewaarDoel(actie, null), 'Doel wissen') : nu === null ? '' : 'gele streep = je gemiddelde nu', doelBalk({ naam, doel, nu, zet: w => bewaarDoel(actie, w), tijdens }));
+  return vakDeel('Stel je doel in', doel ? knop('deelknop', () => bewaarDoel(actie, null), 'Doel wissen') : nu === null ? '' : 'gele streep = je gemiddelde nu', doelBalk({ naam, doel, nu, zet: w => bewaarDoel(actie, w), tijdens }));
 }
 // Een punt dat je zelf typt, met of zonder komma: 14,5 op 20. zet(s, max) krijgt altijd geldige getallen, of s = null als het leeg is.
 const cijf = x => String(Math.round(x * 100) / 100).replace('.', ',');
@@ -214,9 +214,9 @@ function nodigKaart(v) {
     const m = cijf(k.max), u = doel ? nodigVoor(v.eigen, inst.aandeel, { max: k.max, onderdeel: k.soort, datum: punt().datum, periode: punt().periode }, doel) : null;
     veld.leeg(u && u.nodig !== undefined && u.status !== 'zeker' && u.status !== 'onhaalbaar' ? getal(u.nodig) : '...'); wis.hidden = k.s === null;
     if (k.s !== null) { const na = vakTotaal([...v.eigen, { ...punt(), score: `${k.s}/${k.max}` }], inst.aandeel).totaal, d = Math.round(Math.round(na * 10) - Math.round(v.totaal * 10)) / 10; return groot(pct1(na, doel), `met ${cijf(k.s)}/${m} op ${waar}${d ? `, ${getal(Math.abs(d))}% ${d > 0 ? 'erbij' : 'eraf'}` : ', dat blijft gelijk'}.`, doel ? na < doel ? 'oranje_' : '' : d < 0 ? 'oranje_' : ''); }
-    if (!u) return tekst.replaceChildren(el('p', '', el('b', '', 'Kies een doel'), ' en je ziet wat je nodig hebt. Of typ een punt en zie waar je dan staat.'));
-    if (u.status === 'zeker') return groot('Je zit goed', `Zelfs met 0/${m} blijf je op ${pct1(u.laag, doel)}.`);
-    if (u.status === 'onhaalbaar') return groot('Niet in één keer', `Met ${m}/${m} op ${waar} kom je op ${pct1(u.hoog, doel)}.`, 'oranje_');
+    if (!u) return tekst.replaceChildren(el('p', '', el('b', '', 'Kies een doel'), ' om te zien welk punt je nodig hebt, of vul een punt in om het resultaat te bekijken.'));
+    if (u.status === 'zeker') return groot('Je doel blijft behaald', `Zelfs met 0/${m} blijf je op ${pct1(u.laag, doel)}.`);
+    if (u.status === 'onhaalbaar') return groot('Niet haalbaar met één punt', `Met ${m}/${m} op ${waar} kom je op ${pct1(u.hoog, doel)}.`, 'oranje_');
     groot(`${getal(u.nodig)}/${m}`, `nodig op ${waar} om op ${getal(doel)}% te komen.`);
   };
   const menu = (acties, ...in_) => { const b = knop('nodigkeus', () => { if (pop?.van === b) return sluitPop(); openMenu(b.getBoundingClientRect(), acties(), b); }, ...in_, ikoon('M6 9l6 6 6-6')); b.setAttribute('aria-haspopup', 'menu'); return b; };
@@ -342,7 +342,7 @@ function tabelScherm() {
   const balk = el('div', 'lijstbalk', smalT ? menuK({ datum: 'Op datum', vak: 'Per vak', procent: tabOrde.om < 0 ? 'Hoogste eerst' : 'Laagste eerst' }[tabOrde.k], () => [['Op datum', zetOrde('datum', -1)], ['Per vak', zetOrde('vak', 1)], ['Hoogste eerst', zetOrde('procent', -1)], ['Laagste eerst', zetOrde('procent', 1)]]) : null,
     menuK(tabVak ? vakKaal(tabVak) : 'Vak', () => [['Alle vakken', () => { tabVak = ''; teken(); }], ...c.vakken.map(v => [vakKaal(v.naam), () => { tabVak = v.naam; teken(); }])], tabVak),
     smalT && smal() ? menuK(soort || 'Soort', () => [['Alles', () => { tabWeg.clear(); teken(); }], ['Dagelijks werk', () => { tabWeg = new Set(['PW']); teken(); }], ['Proefwerken', () => { tabWeg = new Set(['DW']); teken(); }]], soort) : null);
-  if (!l.length) return [vakChips(), balk, el('p', 'stil_', 'Geen punten met deze keuze.')];
+  if (!l.length) return [vakChips(), balk, el('p', 'stil_', 'Geen punten voor deze selectie.')];
   if (smalT) return [vakChips(), balk, el('div', 'puntlijst', ...l.map(p => vakPuntRij(p, true)))];
   const kop = (naam, k) => { const th = el('th', '', k ? knop('sorteer', () => { tabOrde = { k, om: tabOrde.k === k ? -tabOrde.om : k === 'vak' ? 1 : -1 }; teken(); }, naam, ikoon(tabOrde.k === k && tabOrde.om > 0 ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6')) : naam); th.scope = 'col'; if (k && tabOrde.k === k) th.setAttribute('aria-sort', tabOrde.om > 0 ? 'ascending' : 'descending'); return th; };
   const rij = p => { const pc = procentVan(p), b = el('i'); b.style.width = (pc || 0) + '%'; const open = () => detailPunt(p), wat = isFormatief(p) ? 'Telt niet mee' : soortPunt(p);
@@ -374,7 +374,7 @@ function watAlsScherm() {
     const stap = (d, t, naam) => { const k = knop('alsstap', () => { const w = waarde_(r), s = Math.max(0, Math.min(w.max, Math.round((w.s + d) * 100) / 100)); veld.toon(s, w.max); zet(r, { s }); }, ikoon(t)); k.setAttribute('aria-label', `${vakKaal(r.v.naam)}: ${naam}`); return k; };
     const min = stap(-1, 'M5 12h14', 'een punt minder'), meer = stap(1, TEKEN.plus, 'een punt meer'), onder = el('span', ''), uit_ = el('b', ''), nu_ = el('span', ''), vol = el('i'), was = el('s'), balk = el('span', 'alsbalk', vol, was); balk.setAttribute('aria-hidden', 'true');
     uitvoer.set(r, n => { const w = waarde_(r), gezet = alsStand.has(r.id); min.disabled = w.s <= 0; meer.disabled = w.s >= w.max; vol.style.width = Math.max(3, Math.min(100, n)) + '%'; was.style.left = Math.min(100, r.v.totaal) + '%'; was.hidden = !gezet || rond1(n) === rond1(r.v.totaal); onder.textContent = r.onder + (w.pw ? ', proefwerk' : ''); uit_.textContent = pct(n, doelVak(r.v.naam)); nu_.textContent = gezet && rond1(n) !== rond1(r.v.totaal) ? 'nu ' + pct(r.v.totaal, doelVak(r.v.naam)) : gezet ? 'blijft gelijk' : 'nu'; });
-    const acties = () => { const w = waarde_(r); return [[w.pw ? 'Telt als dagelijks werk' : 'Telt als proefwerk', () => zet(r, { pw: !w.pw })], r.extra && ['Weghalen', () => { alsExtra = alsExtra.filter(x => x !== r.v.naam); alsStand.delete(r.id); teken(); }, true]]; };
+    const acties = () => { const w = waarde_(r); return [[w.pw ? 'Telt als dagelijks werk' : 'Telt als proefwerk', () => zet(r, { pw: !w.pw })], r.extra && ['Verwijderen', () => { alsExtra = alsExtra.filter(x => x !== r.v.naam); alsStand.delete(r.id); teken(); }, true]]; };
     return vakKleur(el('div', 'alsrij', vakTegel(r.v.naam), el('span', 'groei', el('b', '', smal() ? kortVak(r.v.naam) : vakKaal(r.v.naam)), onder), balk, el('span', 'alskeuze', min, veld, meer), el('span', 'alsuit', uit_, nu_), meerKnop(acties, vakKaal(r.v.naam))), r.v.naam); };
   const over = met.filter(v => !rijen_.some(r => r.v === v)), plus = over.length ? knop('deelknop', () => openMenu(plus.getBoundingClientRect(), over.map(v => [vakKaal(v.naam), () => { alsExtra.push(v.naam); teken(); }]), plus), '+ Vak') : '';
   const uit = el('div', 'alstotaal'); uit.setAttribute('aria-live', 'polite');
@@ -388,7 +388,7 @@ function watAlsScherm() {
     uit.replaceChildren(el('b', 'alsgetal', pct1(totaal, doel)), el('span', 'groei', el('b', '', veranderd ? 'Nieuw gemiddelde' : 'Je gemiddelde'), el('span', '', veranderd ? `Nu ${pct1(c.totaal, doel)}` : 'Kies hieronder een punt')), veranderd ? el('span', 'alsverschil' + (dT > 0 ? ' op_' : dT < 0 ? ' neer_' : ''), el('b', '', dT ? (dT > 0 ? '+' : '−') + pct1(Math.abs(dT) / 10) : '='), el('span', '', dT > 0 ? 'hoger' : dT < 0 ? 'lager' : 'gelijk')) : '');
   }
   const lijst_ = rijen_.map(rij); reken();
-  return [vakChips(), uit, vakDeel('Wat als je dit haalt?', el('span', 'deelknoppen', opnieuw, plus), el('div', 'alslijst', ...lijst_)), doelDeel('', doelVan('totaal'), c.totaal, zetDoelTotaal('totaal'))].filter(Boolean);
+  return [vakChips(), uit, vakDeel('Simulatie', el('span', 'deelknoppen', opnieuw, plus), el('div', 'alslijst', ...lijst_)), doelDeel('', doelVan('totaal'), c.totaal, zetDoelTotaal('totaal'))].filter(Boolean);
 }
 
 // ---------- rapport ----------
@@ -422,7 +422,7 @@ function bestandRij(f, waar) {
   const s = extVan(f), t = el('span', 'vt bestandvt b-' + soortBestand(f), ikoon(BESTANDTEKEN[s === 'link' ? 'link' : soortBestand(f)])); t.setAttribute('aria-hidden', 'true');
   const naam = s !== 'link' && f.naam.toLowerCase().endsWith('.' + s) ? f.naam.slice(0, -s.length - 1) : f.naam;
   const a = buiten('', f.url, 'bestandopen'); if (isSchoolBestand(f)) schoolLink(a, schoolVanBestand(f, waar)); a.append(t, el('span', 'groei', el('b', '', naam), el('span', '', [EXTNAAM[s] || s.toUpperCase(), waar, f.datum && dagMaand(f.datum)].filter(Boolean).join(', '))));
-  const laad = veilig(f.download) ? buiten('', f.download, 'meerknop') : null; if (laad) { laad.append(ikoon('M12 4v11M7.500 11l4.500 4.500 4.500-4.500M5 20h14')); laad.setAttribute('aria-label', 'Download ' + naam); laad.dataset.tip = 'Downloaden'; }
+  const laad = veilig(f.download) ? buiten('', f.download, 'meerknop') : null; if (laad) { laad.append(ikoon('M12 4v11M7.500 11l4.500 4.500 4.500-4.500M5 20h14')); laad.setAttribute('aria-label', 'Downloaden ' + naam); laad.dataset.tip = 'Downloaden'; }
   return el('div', 'bestandrij', a, laad, ligtVast(f) ? null : meerKnop(() => [['Aanpassen', () => bewerk('bestand', f)], f.rij && !f.rij.bron && ['Verwijderen', itemWeg(f.rij), true]], naam));
 }
 const alleBestanden = () => { const v = mijnVakken(); return lijst('bestand').filter(f => !typeWeg.has(soortBestand(f)) && (!isHoger() || v.some(x => x.id === f.vak))).sort((a, b) => opNaam.compare(a.naam, b.naam)); };

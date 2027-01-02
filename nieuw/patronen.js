@@ -96,7 +96,7 @@ matchMedia(SMAL_).addEventListener('change', () => { if (typeof geladen !== 'und
   const dicht = () => { const k = open; open = null; if (!k) return; k.style.transition = 'transform .26s var(--glad)'; k.style.transform = ''; setTimeout(() => { if (open === k) return; k.querySelector(':scope>.rijacties')?.remove(); k.parentElement?.classList.remove('veegkaart'); k.style.transition = ''; }, 260); };
   const maak = k => {
     if (k.querySelector(':scope>.rijacties')) return;
-    const l = k._menu().filter(Boolean).filter(([n]) => n !== 'Details').map(([naam, doe_, rood]) => knop(rood ? 'rood' : /meld/i.test(naam) ? 'meld' : /form|tellen/i.test(naam) ? 'form' : '', () => { dicht(); doe_(); }, naam.replace('Formatief maken', 'Formatief').replace('Toch laten meetellen', 'Meetellen')));
+    const l = k._menu().filter(Boolean).filter(([n]) => n !== 'Details').map(([naam, doe_, rood]) => knop(rood ? 'rood' : /meld/i.test(naam) ? 'meld' : /form|tellen/i.test(naam) ? 'form' : '', () => { dicht(); doe_(); }, naam.replace('Formatief maken', 'Formatief').replace('Laten meetellen', 'Meetellen')));
     k.append(el('div', 'rijacties', ...l)); k.parentElement.classList.add('veegkaart');
   };
   document.addEventListener('touchstart', e => {

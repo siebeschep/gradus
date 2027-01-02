@@ -2,7 +2,7 @@
 // Wordt vóór app.js geladen: hier staan enkel functies, die pas later lopen.
 
 // ---------- schakelaars en onderhoud ----------
-const FUNCTIES = { punten: 'Punten', agenda: 'Agenda', berichten: 'Berichten', groepen: 'Groepen en chat', vakken: 'Vakken en bestanden', focus: 'Focustimer', streak: 'Streak', aftellen: 'Aftellers', notities: 'Notities', grafieken: 'Grafieken', doelen: 'Doelen en waarschuwingen', halen: 'Wat moet ik halen', melden: 'Fout melden', meldingen: 'Meldingen', examens: 'Examenmodus', boekentas: 'Boekentas' };
+const FUNCTIES = { punten: 'Punten', agenda: 'Agenda', berichten: 'Berichten', groepen: 'Groepen en chat', vakken: 'Vakken en bestanden', focus: 'Focustimer', streak: 'Streak', aftellen: 'Aftellers', notities: 'Notities', grafieken: 'Grafieken', doelen: 'Doelen en waarschuwingen', halen: 'Benodigd punt', melden: 'Fout melden', meldingen: 'Meldingen', examens: 'Examenmodus', boekentas: 'Boekentas' };
 
 // Eigen bevestigingsvenster in plaats van het venster van de browser.
 var schakel = [], onderhoud = { aan: false, tekst: '' }, activiteit = [], notities = [];
@@ -99,7 +99,7 @@ async function stopTimer(vanzelf = false) {
     inWachtrij(rij);
     if (vanzelf) piep(); focusKlaar(t, sec); teken(); await bewaarWachtrij(); return;
   }
-  if (vanzelf) { piep(); focusKlaar(t, sec); } else { focusDicht(); if (t.fase === 'werk') toast('Korter dan 1 minuut: niet bewaard.'); }
+  if (vanzelf) { piep(); focusKlaar(t, sec); } else { focusDicht(); if (t.fase === 'werk') toast('Sessies korter dan 1 minuut worden niet opgeslagen.'); }
   teken();
 }
 // Wat niet bewaard raakte (geen internet), gaat later alsnog mee: studietijd en afgevinkte taken.

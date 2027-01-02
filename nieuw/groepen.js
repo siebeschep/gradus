@@ -18,7 +18,7 @@ async function laadGroepen() {
 }
 const grNaam = g => g.soort === 'prive' ? (gr.leden[g.id] || []).filter(x => x.user_id !== gr.ik).map(x => gr.namen[x.user_id]).filter(Boolean)[0] || 'Privéchat' : g.naam;
 const grMij = g => (gr.leden[g.id] || []).find(x => x.user_id === gr.ik);
-const kopieer = async (t, ok, k) => { try { await navigator.clipboard.writeText(t); k ? knopZegt(k, 'Gekopieerd') : toast(ok); } catch { toast('Kopieer zelf: ' + t); } };
+const kopieer = async (t, ok, k) => { try { await navigator.clipboard.writeText(t); k ? knopZegt(k, 'Gekopieerd') : toast(ok); } catch { toast('Handmatig kopiëren: ' + t); } };
 
 
 // ---------- bestanden (chat, map van de groep en taken) ----------

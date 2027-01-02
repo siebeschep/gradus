@@ -8,8 +8,8 @@ const GELUID = ['M4 9.500v5h3.500L12 19V5L7.500 9.500zM15.500 9a4 4 0 010 6M18 6
 function bewaarKnop(nu) {
   const deelt = navigator.canShare && !muis();
   return fotoKnop(deelt ? 'M12 15V4M8 7.500L12 3.500l4 4M6 11H5v9h14v-9h-1' : 'M12 4v11M7.500 11l4.500 4.500 4.500-4.500M5 20h14', deelt ? 'Bewaren of delen' : 'Downloaden', async () => {
-    const f = nu(); let b; try { b = await f.blob(); } catch (_) {} if (!b) return meldFout('Het bestand ophalen lukt niet. Controleer je internet.');
-    if (deelt) { const bestand = new File([b], f.naam, { type: b.type || 'application/octet-stream' }); if (navigator.canShare({ files: [bestand] })) return navigator.share({ files: [bestand] }).catch(e => { if (e?.name === 'NotAllowedError') toast('Klaar. Tik nog eens om te bewaren of te delen.'); }); }
+    const f = nu(); let b; try { b = await f.blob(); } catch (_) {} if (!b) return meldFout('Het bestand kan niet worden opgehaald. Controleer je internet.');
+    if (deelt) { const bestand = new File([b], f.naam, { type: b.type || 'application/octet-stream' }); if (navigator.canShare({ files: [bestand] })) return navigator.share({ files: [bestand] }).catch(e => { if (e?.name === 'NotAllowedError') toast('Klaar. Tik opnieuw om te bewaren of te delen.'); }); }
     const u = URL.createObjectURL(b), a = Object.assign(document.createElement('a'), { href: u, download: f.naam }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
   });
 }

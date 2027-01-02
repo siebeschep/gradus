@@ -147,7 +147,7 @@ function toonLoginStap(n, focus) {
 // Een grijze knop zegt zelf wat er nog ontbreekt.
 function loginKnop() {
   if (wizard) return; const n = loginStap, k = $('lvolg'); k.disabled = !loginGeldig();
-  k.textContent = !k.disabled ? ['Maak een account', 'Stuur me een code', demoMail() ? 'Volgende' : 'Aanmelden', 'Volgende', nieuwWw ? 'Bewaar' : 'Volgende'][n] : n < 3 && !mailGoed() ? 'Vul je e-mailadres in' : n === 2 ? 'Vul je wachtwoord in' : n === 3 ? 'Vul de code uit je mail in' : 'Kies minstens 8 tekens';
+  k.textContent = !k.disabled ? ['Maak een account', 'Code aanvragen', demoMail() ? 'Volgende' : 'Aanmelden', 'Volgende', nieuwWw ? 'Opslaan' : 'Volgende'][n] : n < 3 && !mailGoed() ? 'Vul je e-mailadres in' : n === 2 ? 'Vul je wachtwoord in' : n === 3 ? 'Vul de code uit je mail in' : 'Kies minstens 8 tekens';
 }
 
 // ---------- de eerste keer instellen ----------
@@ -192,7 +192,7 @@ async function voegSchoolToe() {
   let s = scholen.find(x => x.niveau === niveau && x.naam.toLowerCase() === naam.toLowerCase());
   if (!s) {
     const { data, error } = await db.from('scholen').insert({ naam, gemeente: n.gemeente.trim(), niveau, dw: niveau === 'secundair' ? dw : null }).select('id,naam,afkorting,gemeente,niveau,dw,status').single();
-    if (error) return mis(/row-level security/i.test(error.message) ? 'Je hebt al vijf scholen die op goedkeuring wachten.' : 'Niet gelukt: ' + error.message); scholen.push(s = data);
+    if (error) return mis(/row-level security/i.test(error.message) ? 'Je hebt al vijf scholen die op goedkeuring wachten.' : 'Mislukt: ' + error.message); scholen.push(s = data);
   }
   kiesSchool(s); wizard.nieuw = null; wizard.zoek = ''; tekenInstel(-1);
 }
@@ -200,7 +200,7 @@ const pakkoord = (naar, ...tekst) => { const i = el('input'); i.type = 'checkbox
 // Een gewijzigde privacyverklaring: enkel opnieuw aanvaarden, niet alles opnieuw instellen.
 function tekenAkkoord() {
   let ja = false; const l = el('div', 'plaag', el('p', 'puitl_', PRIVACY_NIEUW), pakkoord(v => v === undefined ? ja : ja = v, 'Ik heb de ', privacyLink(), ' gelezen en ga akkoord.'));
-  Object.assign(wizard, { geldig: () => ja, reden: () => 'Vink het akkoord aan', tekst: 'Akkoord', verder: async () => { try { await bewaarInst({ akkoord: PRIVACY }); teken(); sluitInstel(); } catch (e) { podStatus('Niet gelukt: ' + e.message, true); } } });
+  Object.assign(wizard, { geldig: () => ja, reden: () => 'Vink het akkoord aan', tekst: 'Akkoord', verder: async () => { try { await bewaarInst({ akkoord: PRIVACY }); teken(); sluitInstel(); } catch (e) { podStatus('Mislukt: ' + e.message, true); } } });
   podium({ kleur: PKLEUR.blauw, titel: 'Onze privacyverklaring is aangepast', laag: l, stil: ['Afmelden', () => meldAf(() => { wizard = null; return db.auth.signOut({ scope: 'local' }); })] }); podKnop();
 }
 // Per stap: kleur, titel, uitleg en inhoud.
@@ -215,7 +215,7 @@ const ISTAP = {
       geldig: () => !!(w.naam.trim() && w.akkoord), reden: () => w.naam.trim() ? 'Vink het akkoord aan' : 'Vul je voornaam in' };
   },
   // Enkel als Gradus nog niet weet hoe deze school telt.
-  punten: w => ({ kleur: PKLEUR.groen, titel: 'Hoe tellen je punten?', sub: 'Je school is nieuw in Gradus. Sleep tot het klopt.', inhoud: [verdeelBalk(w.aandeel, v => { w.aandeel = v; }).balk, pnoot('Weet je het niet? Laat het zo staan. Je past het later aan bij Profiel.')] }),
+  punten: w => ({ kleur: PKLEUR.groen, titel: 'Hoe tellen je punten?', sub: 'Je school is nieuw in Gradus. Versleep de grens naar de juiste verdeling.', inhoud: [verdeelBalk(w.aandeel, v => { w.aandeel = v; }).balk, pnoot('Weet je dit niet? Behoud deze verdeling. Je kan ze later aanpassen bij Instellingen, Vakken.')] }),
   smartschool: () => koppelStap(),
 };
 // Enkel wat nodig is om te beginnen. De rest staat bij Profiel, en over herinneringen gaat het pas bij je eerste toets (zie toetsVraag).
@@ -231,13 +231,13 @@ function tekenInstel(richting = 1) {
   if (!richting && pod.laag?.dataset.stap === stap) { pod.laag.replaceChildren(...inhoud); if (stap === 'smartschool') { $('pstil').hidden = !d.stil; if (d.stil) { $('pstil').textContent = d.stil[0]; $('pstil').onclick = d.stil[1]; } podMeet(); } return podKnop(); }
   const laag = el('div', 'plaag', ...inhoud); laag.dataset.stap = stap; if (!muis()) document.activeElement?.blur?.();
   podium({ kleur: d.kleur, titel: d.titel, sub: d.sub, laag, kant: richting || 1, deel: W.zelf ? (W.stap + 1) / l.length : .5 + .5 * W.stap / (l.length - 1),
-    terug: W.nieuw ? () => { W.nieuw = null; tekenInstel(-1); } : W.stap > 0 ? () => ga(-1) : null, stil: d.stil || (W.zelf && !W.stap && !W.nieuw ? ['Annuleer', () => { zetThema(inst.thema || ''); sluitInstel(); }] : null) }); podKnop();
+    terug: W.nieuw ? () => { W.nieuw = null; tekenInstel(-1); } : W.stap > 0 ? () => ga(-1) : null, stil: d.stil || (W.zelf && !W.stap && !W.nieuw ? ['Annuleren', () => { zetThema(inst.thema || ''); sluitInstel(); }] : null) }); podKnop();
   const i = laag.querySelector('input:not([type=checkbox],[type=range],[type=date])'); (muis() && i && stap !== 'school' ? i : $('ptitel')).focus({ preventScroll: true });
 }
 async function instelKlaar() {
   const w = wizard.w, { hoger } = instelStappen(w), naam = w.naam.trim();
   try { await bewaarInst({ niveau: w.niveau, school: w.school, naam, klas: w.klas.trim(), jaar: hoger ? w.jaar.trim() : '', aandeel: w.aandeel, thema: w.thema, meld: meldKeuze(), ...(wizard.zelf ? {} : { toetsvraag: 'straks' }), ...(!hoger && w.klasgroep === false && klasSleutel(w.klas) ? { klasgroep: `${w.school}:${klasSleutel(w.klas)}` } : {}), ingesteld: true, akkoord: PRIVACY }); }
-  catch (e) { return podStatus('Niet gelukt: ' + e.message, true); }
+  catch (e) { return podStatus('Mislukt: ' + e.message, true); }
   // Je klasgroep: op de achtergrond, het mag het instellen nooit tegenhouden. Lukt het niet, dan staat de kaart bij Samen.
   if (!hoger && w.klasgroep && klasKan() && !klasZelfde(klasGroep())) klasVraag(!!klasGroep(), true).then(() => { if (!podAan()) isSamen() ? verversSamen() : menu(); }).catch(() => {});
   const einde = () => { wizard = null; zetHuidig(); scherm = hoger && !mijnVakken().length ? 'punten' : 'vandaag'; teken(); podDicht(); };

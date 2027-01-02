@@ -40,7 +40,7 @@ function notiVenster() {
     el('b', '', n.titel), n.tekst ? el('span', '', n.tekst) : null, el('small', 'mut', wanneer(n.aangemaakt))));
   const inhoud = el('div', '', kop, regels.length ? el('div', 'notilijst', ...(() => { const nu = new Date().toDateString(), vers = notis.map(n => new Date(n.aangemaakt).toDateString() === nu), i = vers.indexOf(false); return vers.includes(true) && i > 0 ? [el('h4', '', 'Vandaag'), ...regels.slice(0, i), el('h4', '', 'Eerder'), ...regels.slice(i)] : regels; })()) : el('p', 'mut', 'Nog geen meldingen.'),
     el('div', 'knoppen', knop('knop stil', () => d.close(), 'Sluiten'),
-      notis.length ? knop('knop stil', async () => { const ids = notis.map(n => n.id); notis = []; tekenBel(); d.close(); await db.from('notificaties').delete().in('id', ids); }, 'Wis alles') : null,
+      notis.length ? knop('knop stil', async () => { const ids = notis.map(n => n.id); notis = []; tekenBel(); d.close(); await db.from('notificaties').delete().in('id', ids); }, 'Alles wissen') : null,
       knop('knop stil', () => { d.close(); scherm = 'profiel'; profielPagina = 'meldingen'; teken(); }, 'Instellingen')));
   if (inPop) { const b = $('bel'); openPop(inhoud, b.getBoundingClientRect(), { klas: 'notipop', rechts: true, van: b }); kop.tabIndex = -1; kop.focus({ preventScroll: true }); }
   else { delete d.dataset.uitleg; delete d.dataset.haal; d.replaceChildren(inhoud); toonDialoog(d); }
@@ -62,7 +62,7 @@ async function meldAanServer(sub) {
 async function zetPushAan() {
   if (VOORBEELD) return toast('Dit is een voorbeeld. Dat kan met je eigen account.');
   // Eerst de toestemming vragen: dat mag alleen meteen na een tik.
-  if (await Notification.requestPermission() !== 'granted') { teken(); return toast('Meldingen staan uit op je toestel. Zet ze aan bij de instellingen van je browser.'); }
+  if (await Notification.requestPermission() !== 'granted') { teken(); return toast('Meldingen staan uit op je toestel. Schakel ze in bij de instellingen van je browser.'); }
   try {
     await navigator.serviceWorker.register('../sw.js');
     const reg = await navigator.serviceWorker.ready;
@@ -72,7 +72,7 @@ async function zetPushAan() {
     await meldAanServer(sub);
     localStorage.setItem(PUSH, gebruiker.id); pushAan = true;
     toast('Meldingen staan aan op dit toestel.');
-  } catch (e) { meldFout('Aanzetten lukt niet: ' + e.message); }
+  } catch (e) { meldFout('Inschakelen mislukt: ' + e.message); }
   teken();
 }
 async function zetPushUit() {
@@ -127,10 +127,10 @@ function toetsVraag() {
   const t = eersteToets(); if (!t) return; const d = el(smal() ? 'dialog' : 'section', 'toetsvraag'), wie = document.activeElement, dag = dagTekst(t.van), uur = t.heleDag ? '' : ` om ${uurVan(t.van)}`;
   const klaar = async ja => {
     if (!toetsVraagOpen) return; toetsVraagOpen = null; d.close?.(); d.remove(); if (muis()) wie?.focus?.({ preventScroll: true });
-    const bewaar = bewaarInst({ toetsvraag: ja ? 'ja' : 'nee', ...(ja ? { meld: { ...meldKeuze(), taken: true, tas: false, studie: false, week: false } } : {}) }).catch(e => meldFout('Niet gelukt: ' + e.message)); // enkel aanzetten waar je ja op zei
+    const bewaar = bewaarInst({ toetsvraag: ja ? 'ja' : 'nee', ...(ja ? { meld: { ...meldKeuze(), taken: true, tas: false, studie: false, week: false } } : {}) }).catch(e => meldFout('Mislukt: ' + e.message)); // enkel aanzetten waar je ja op zei
     if (ja) await zetPushAan(); await bewaar;
-  }, h = el('h3', '', 'Je eerste toets staat erin'), tegel_ = el('span', 'vt', ikoon('M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0')); h.id = 'tvkop_'; h.tabIndex = -1; d.setAttribute('aria-labelledby', 'tvkop_'); if (!smal()) d.setAttribute('role', 'dialog');
-  d.append(el('div', 'tvkop', tegel_, h), el('p', '', `${vakKaal(t.vak || '') || titelTaak(t)}, ${dag}${uur}. Wil je de dag voor een toets of taak een herinnering?`), el('small', '', 'Dan krijg je ook een melding bij nieuwe punten en berichten. De rest kies je bij Profiel.'), el('div', '', knop('knop', () => klaar(true), 'Ja, herinner me'), knop('knop stil', () => klaar(false), 'Nu niet')));
+  }, h = el('h3', '', 'Je eerste toets is toegevoegd'), tegel_ = el('span', 'vt', ikoon('M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0')); h.id = 'tvkop_'; h.tabIndex = -1; d.setAttribute('aria-labelledby', 'tvkop_'); if (!smal()) d.setAttribute('role', 'dialog');
+  d.append(el('div', 'tvkop', tegel_, h), el('p', '', `${vakKaal(t.vak || '') || titelTaak(t)}, ${dag}${uur}. Wil je de dag voor een toets of taak een herinnering?`), el('small', '', 'Dan krijg je ook een melding bij nieuwe punten en berichten. De rest kies je bij Profiel.'), el('div', '', knop('knop', () => klaar(true), 'Herinneringen inschakelen'), knop('knop stil', () => klaar(false), 'Later')));
   toetsVraagOpen = d; d.addEventListener('cancel', e => { e.preventDefault(); klaar(false); }); d.addEventListener('keydown', e => { if (e.key === 'Escape' && !smal()) { e.stopPropagation(); klaar(false); } });
   document.body.append(d); if (smal()) d.showModal(); h.focus({ preventScroll: true });
 }

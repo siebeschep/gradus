@@ -57,7 +57,7 @@ function meldFout(t) {
   d.querySelector('.fout-tekst')?.remove();
   (d.querySelector('.nffout') || d).append(el('p', 'fout-tekst rood', t));
 }
-const doe = async actie => { try { await actie(); teken(); } catch (e) { meldFout('Niet gelukt: ' + e.message); teken(); } };
+const doe = async actie => { try { await actie(); teken(); } catch (e) { meldFout('Mislukt: ' + e.message); teken(); } };
 
 // ---------- soort onderwijs ----------
 const isHoger = () => inst.niveau === 'hogeschool' || inst.niveau === 'universiteit';
@@ -149,9 +149,9 @@ function bewerk(soort, item, start = {}) {
   const sluit = () => d.close();
   form.append(el('div', 'knoppen',
     el('button', 'knop', 'Opslaan'),
-    knop('knop stil', sluit, 'Annuleer'),
+    knop('knop stil', sluit, 'Annuleren'),
     ...(BEKIJK && r?.bron && r.eigen ? [knop('knop stil', () => doe(async () => { await zetRij(r, { eigen: null, verwijderd: false, gezien: null }); sluit(); }), 'Terug naar Smartschool')] : []),
-    r && knop('knop stil rood', async () => { if (await bevestig('Dit item verwijderen?')) doe(async () => { await verwijderItem(r); sluit(); }); }, 'Verwijder')));
+    r && knop('knop stil rood', async () => { if (await bevestig('Dit item verwijderen?')) doe(async () => { await verwijderItem(r); sluit(); }); }, 'Verwijderen')));
   let opslaan = false;
   form.onsubmit = e => {
     e.preventDefault();
@@ -193,7 +193,7 @@ function metSpaties(n) { if (n.tagName !== 'svg') for (const x of [...n.children
 function zegNaam(k, ...uitleg) { metSpaties(k); k.setAttribute('aria-label', [...zichtTekst(k), ...uitleg].filter(Boolean).join(', ').replace(/,(\s*,)+/g, ',')); return k; }
 // Wat uit Smartschool komt, krijgt geen knopje: tik het item aan om er een fout over te melden.
 const ligtVast = item => !!item?.rij?.bron && !BEKIJK;
-const meldKnop = (soort, item) => !aan('melden') ? null : knop('meldklein', () => { if ($('venster').open) $('venster').close(); meldVenster(soort, item); }, 'Klopt er iets niet?');
+const meldKnop = (soort, item) => !aan('melden') ? null : knop('meldklein', () => { if ($('venster').open) $('venster').close(); meldVenster(soort, item); }, 'Fout melden');
 
 // Een venster dat zelf een veld of knop kiest, geeft op een gsm meteen een keuzelijst of toetsenbord,
 // en op een Mac een (in Safari halve) blauwe rand. Daarom gaat de aandacht eerst naar de titel.
@@ -263,7 +263,7 @@ function detailPunt(p) {
   markeerGezien(p);
   detailVenster(hoofd(p.titel || 'Toets'), kleurVan(p.vak), [vakKaal(p.vak), kort(p.datum)].filter(Boolean).join(', '),
     [['Punt', p.score], ['Telt mee', f ? 'Nee, formatief' : 'Ja'], ['Soort', soortPunt(p)], ['Periode', p.periode], ['Leerkracht', p.leerkracht], ['Klas', p.klas?.length && p.klas.join(', ')], ['Beschrijving', p.beschrijving], ['Feedback', p.feedback]], null,
-    [knop('knop stil', () => { $('venster').close(); zetFormatief(p); }, f ? 'Toch laten meetellen' : 'Formatief maken'), ligtVast(p) ? meldKnop('punt', p) : knop('knop stil', () => { sluitDetail(); bewerk('punt', p); }, 'Aanpassen')], 'p' + p.id, p.vak);
+    [knop('knop stil', () => { $('venster').close(); zetFormatief(p); }, f ? 'Laten meetellen' : 'Formatief maken'), ligtVast(p) ? meldKnop('punt', p) : knop('knop stil', () => { sluitDetail(); bewerk('punt', p); }, 'Aanpassen')], 'p' + p.id, p.vak);
 }
 
 
@@ -320,7 +320,7 @@ function hEvolutie(vakken, doel) {
     const spOpen = open.reduce((a, v) => a + v.sp, 0), spMet = vakken.map(hogerVak).filter(v => v.punt !== null).reduce((a, v) => a + v.sp, 0);
     if (!doel || !spOpen) return null;
     const x = (doel * (spMet + spOpen) - (o.gemiddelde || 0) * spMet) / spOpen;
-    return el('p', 'uitkomst', x > 20 ? `Je doel ${getal(doel)}/20 is niet meer haalbaar met de vakken zonder punt.` : x <= 0 ? `Je doel ${getal(doel)}/20 haal je sowieso.`
+    return el('p', 'uitkomst', x > 20 ? `Je doel ${getal(doel)}/20 is niet meer haalbaar met de vakken zonder punt.` : x <= 0 ? `Je doel ${getal(doel)}/20 haal je in elk geval.`
       : `Voor ${getal(doel)}/20 heb je op je vakken zonder punt (${getal(spOpen)} SP) gemiddeld ${getal(Math.ceil(x * 10 - 1e-6) / 10)}/20 nodig.`);
   };
   return el('section', 'kaart evolutie', el('div', 'rij', el('h3', '', 'Evolutie van je gemiddelde'), el('span', 'rechts', doelKnop(doel, '/20', () => doelVenster('Doel voor je gemiddelde', doel, 20, zetDoelTotaal('hoger'))))),
@@ -446,16 +446,16 @@ function begin() {
     if ($('venster').open && $('venster').dataset.haal) vensterOphalen(0, 'De extensie antwoordt niet', 'Herlaad ze in chrome://extensions en herlaad daarna deze pagina.', 'fout', knop('knop', () => location.reload(), 'Pagina herladen'));
   }, 10000);
 }
-const haalFout = v => v.fouten.some(f => /ongeldige koppeling/i.test(f)) ? ['Deze computer is losgekoppeld', 'De koppeling van deze computer is verwijderd. Koppel opnieuw bij Profiel, Smartschool.', 'Niet gekoppeld'] : v.fouten.some(f => /iemand anders/i.test(f)) ? ['Iemand anders is aangemeld', 'Op Smartschool is niet dezelfde leerling aangemeld als bij het koppelen. Er is niets veranderd. Meld je daar aan met je eigen account, of koppel de extensie opnieuw bij Profiel.', 'Andere leerling'] : v.fouten.some(f => /meld je aan|aangemeld/i.test(f)) ? ['Je bent afgemeld bij Smartschool', 'Open Smartschool in Chrome en meld je aan. Probeer het daarna opnieuw.', 'Niet aangemeld'] : v.fouten.some(f => /onderbroken/i.test(f)) ? ['Het ophalen is gestopt', 'Laat Chrome open tot alles binnen is.', 'Ophalen gestopt'] : ['Niet alles is binnen', v.fouten.join('. '), 'Niet alles is binnen'];
+const haalFout = v => v.fouten.some(f => /ongeldige koppeling/i.test(f)) ? ['Deze computer is losgekoppeld', 'De koppeling van deze computer is verwijderd. Koppel opnieuw bij Profiel, Smartschool.', 'Niet gekoppeld'] : v.fouten.some(f => /iemand anders/i.test(f)) ? ['Ander account aangemeld', 'Op Smartschool is niet dezelfde leerling aangemeld als bij het koppelen. Er is niets veranderd. Meld je daar aan met je eigen account, of koppel de extensie opnieuw bij Profiel.', 'Andere leerling'] : v.fouten.some(f => /meld je aan|aangemeld/i.test(f)) ? ['Je bent afgemeld bij Smartschool', 'Open Smartschool in Chrome en meld je aan. Probeer het daarna opnieuw.', 'Niet aangemeld'] : v.fouten.some(f => /onderbroken/i.test(f)) ? ['Het ophalen is gestopt', 'Laat Chrome geopend tot alles is opgehaald.', 'Ophalen gestopt'] : ['Niet alle gegevens zijn opgehaald', v.fouten.join('. '), 'Niet alle gegevens zijn opgehaald'];
 const toonHaalfout = v => vensterOphalen(0, ...haalFout(v).slice(0, 2), 'fout', knop('knop', haalNu, 'Opnieuw proberen'));
 function haalNu() { begin(); window.postMessage({ gradus: 'haal' }, location.origin); }
 function volgOphalen(v) {
   const d = $('venster');
   if (!d.open || !d.dataset.haal || v.tijd < ophaalStart - 1000) return;
   clearTimeout(ophaalWacht);
-  if (v.bezig) vensterOphalen(v.pct || 1, 'Je gegevens komen binnen', v.stap || 'Even geduld');
+  if (v.bezig) vensterOphalen(v.pct || 1, 'Je gegevens worden opgehaald', v.stap || 'Even geduld');
   else if (v.fouten?.length) toonHaalfout(v);
-  else vensterOphalen(100, 'Alles is binnen', 'Je gegevens staan in Gradus.', 'klaar', knop('knop', () => { $('venster').close(); reveal(); }, 'Bekijk je overzicht'));
+  else vensterOphalen(100, 'Alle gegevens zijn opgehaald', 'Je gegevens staan in Gradus.', 'klaar', knop('knop', () => { $('venster').close(); reveal(); }, 'Bekijk je overzicht'));
 }
 
 // ---------- profiel en koppelen ----------
@@ -481,28 +481,28 @@ function naarWachtwoord() {
   k.querySelector('input[name=nieuw]').focus({ preventScroll: true });
 }
 // Eén veld, met een knop om te zien wat je typt. Bij het versturen gaat het weer dicht: zo bewaart een wachtwoordmanager het juist.
-function wwZet(v, open) { const i = v.querySelector('input'), k = v.querySelector('.wwtoon'); if ((i.type === 'text') === open) return; const [a, b] = [i.selectionStart, i.selectionEnd], bezig_ = document.activeElement === i; i.type = open ? 'text' : 'password'; k.textContent = open ? 'Verberg' : 'Toon'; k.setAttribute('aria-label', k.textContent + ' je wachtwoord'); if (bezig_) try { i.setSelectionRange(a, b); } catch (_) {} }
+function wwZet(v, open) { const i = v.querySelector('input'), k = v.querySelector('.wwtoon'); if ((i.type === 'text') === open) return; const [a, b] = [i.selectionStart, i.selectionEnd], bezig_ = document.activeElement === i; i.type = open ? 'text' : 'password'; k.textContent = open ? 'Verbergen' : 'Tonen'; k.setAttribute('aria-label', k.textContent + ' je wachtwoord'); if (bezig_) try { i.setSelectionRange(a, b); } catch (_) {} }
 const wwDicht = n => n.querySelectorAll('.wwvak').forEach(v => wwZet(v, false));
 document.addEventListener('pointerdown', e => { if (e.target.closest?.('.wwtoon')) e.preventDefault(); }, true); // de aandacht blijft in het veld, dus het toetsenbord blijft staan
 document.addEventListener('mousedown', e => { if (e.target.closest?.('.wwtoon')) e.preventDefault(); }, true);
-document.addEventListener('click', e => { const k = e.target.closest?.('.wwtoon'); if (!k) return; e.preventDefault(); wwZet(k.parentElement, k.textContent === 'Toon'); });
+document.addEventListener('click', e => { const k = e.target.closest?.('.wwtoon'); if (!k) return; e.preventDefault(); wwZet(k.parentElement, k.textContent === 'Tonen'); });
 document.addEventListener('submit', e => wwDicht(e.target), true);
 function wachtwoordFormulier() {
   const een = el('input'), status = el('p', 'mut'); Object.assign(een, { type: 'password', name: 'nieuw', autocomplete: 'new-password', autocapitalize: 'off', spellcheck: false, minLength: 8, required: true, ariaLabel: 'Nieuw wachtwoord, minstens 8 tekens' });
   const mail = el('input'); Object.assign(mail, { type: 'email', autocomplete: 'username', value: gebruiker?.email || '', hidden: true });
   const meter = el('div', 'wwmeter', el('span', '', el('i')), el('small')); meter.hidden = true;
   een.addEventListener('input', () => wwSterkte(een.value, meter));
-  const toonKnop = knop('wwtoon', () => {}, 'Toon'); toonKnop.setAttribute('aria-label', 'Toon je wachtwoord');
-  const form = el('form', 'wwform', mail, el('label', '', 'Nieuw wachtwoord (minstens 8 tekens)', el('span', 'wwvak', een, toonKnop)), meter, el('button', 'knop', heeftWachtwoord() ? 'Bewaar' : 'Wachtwoord instellen'), status);
+  const toonKnop = knop('wwtoon', () => {}, 'Tonen'); toonKnop.setAttribute('aria-label', 'Toon je wachtwoord');
+  const form = el('form', 'wwform', mail, el('label', '', 'Nieuw wachtwoord (minstens 8 tekens)', el('span', 'wwvak', een, toonKnop)), meter, el('button', 'knop', heeftWachtwoord() ? 'Opslaan' : 'Wachtwoord instellen'), status);
   form.onsubmit = e => { e.preventDefault(); return metSlot(form.querySelector('.knop'), () => bewaarWw(e)); };
   const bewaarWw = async e => {
-    status.textContent = 'Bewaren…';
+    status.textContent = 'Opslaan…';
     let { error } = await db.auth.updateUser({ password: een.value, data: { wachtwoord: true } });
     // "Zelfde als het vorige" betekent dat er al een was: dat enkel nog onthouden.
     if (error && /different from the old/i.test(error.message)) ({ error } = await db.auth.updateUser({ data: { wachtwoord: true } }));
     if (error) { status.textContent = vertaal(error.message); return; }
     form.reset(); wwDicht(form); meter.hidden = true;
-    toast('Je wachtwoord is bewaard.');
+    toast('Je wachtwoord is opgeslagen.');
   };
   return form;
 }
@@ -736,8 +736,8 @@ function voortgang(v) {
   s.hidden = !(actief || mis);
   if (!s.hidden) {
     s.classList.toggle('fout', !!mis); s.style.setProperty('--p', (actief ? v.pct : 0) / 100);
-    s.querySelector('b').textContent = actief ? `Ophalen, ${v.pct}%` : haalFout(v)[2]; s.querySelector('small').textContent = actief ? v.stap || '' : haalFout(v)[2] === 'Niet aangemeld' ? 'Bij Smartschool' : 'Bekijk waarom';
-    s.onclick = () => { ophaalStart = v.tijd || 0; if (mis) toonHaalfout(v); else { vensterOphalen(v.pct || 1, 'Je gegevens komen binnen', v.stap || 'Even geduld'); } };
+    s.querySelector('b').textContent = actief ? `Ophalen, ${v.pct}%` : haalFout(v)[2]; s.querySelector('small').textContent = actief ? v.stap || '' : haalFout(v)[2] === 'Niet aangemeld' ? 'Bij Smartschool' : 'Reden bekijken';
+    s.onclick = () => { ophaalStart = v.tijd || 0; if (mis) toonHaalfout(v); else { vensterOphalen(v.pct || 1, 'Je gegevens worden opgehaald', v.stap || 'Even geduld'); } };
   }
   volgOphalen(v);
   if (bezig && !actief) ververs();
@@ -811,7 +811,7 @@ function wwSterkte(w, m) {
   const n = eis.filter(e => e[0]).length;
   m.hidden = !w; m.dataset.n = n;
   m.querySelector('i').style.width = n * 25 + '%';
-  m.querySelector('small').textContent = n === 4 ? 'Sterk wachtwoord' : n >= 2 && w.length >= 8 ? 'Goed genoeg. Nog nodig voor sterk: ' + eis.filter(e => !e[0]).map(e => e[1]).join(', ') : 'Nog nodig: ' + eis.filter(e => !e[0]).map(e => e[1]).join(', ');
+  m.querySelector('small').textContent = n === 4 ? 'Sterk wachtwoord' : n >= 2 && w.length >= 8 ? 'Voldoende. Nodig voor een sterk wachtwoord: ' + eis.filter(e => !e[0]).map(e => e[1]).join(', ') : 'Nog nodig: ' + eis.filter(e => !e[0]).map(e => e[1]).join(', ');
 }
 $('login').noValidate = true;
 $('login').addEventListener('input', () => { loginKnop(); if (!wizard && loginStap === 4) wwSterkte($('nieuwww').value, $('wwmeter')); });
@@ -821,7 +821,7 @@ const demoMail = () => /@gradus\.test$/i.test($('email').value.trim());
 async function demoAanmelden() {
   try {
     const r = await fetch(GRADUS.url + '/functions/v1/demo', { method: 'POST', headers: { apikey: GRADUS.sleutel, 'content-type': 'application/json' }, body: JSON.stringify({ doe: 'aanmelden', email: $('email').value.trim(), code: $('code').value.trim() }) }), j = await r.json();
-    return j.token_hash ? await db.auth.verifyOtp({ token_hash: j.token_hash, type: 'email' }) : { error: { message: j.fout || 'Niet gelukt.' } };
+    return j.token_hash ? await db.auth.verifyOtp({ token_hash: j.token_hash, type: 'email' }) : { error: { message: j.fout || 'Mislukt.' } };
   } catch (_) { return { error: { message: 'Failed to fetch' } }; }
 }
 let demoStart = DEMO ? new URLSearchParams(location.hash.slice(1)) : null;
@@ -836,7 +836,7 @@ const meldAan = async e => {
   if (loginStap === 1 || loginStap === 2 && demoMail()) { if (demoMail() && !DEMO) $('code').value = ''; return stuurCode(); }
   if (loginStap === 4) {
     if ($('nieuwww').value.length < 8) { $('loginstatus').textContent = 'Kies minstens 8 tekens.'; return; }
-    $('loginstatus').textContent = 'Bewaren…'; const nieuw_ = nieuwWw; nieuwWw = false;
+    $('loginstatus').textContent = 'Opslaan…'; const nieuw_ = nieuwWw; nieuwWw = false;
     let { error } = await db.auth.updateUser({ password: $('nieuwww').value, data: { wachtwoord: true } });
     if (error && /different from the old/i.test(error.message)) ({ error } = await db.auth.updateUser({ data: { wachtwoord: true } }));
     $('loginstatus').textContent = error ? vertaal(error.message) : ''; if (error) nieuwWw = nieuw_;
@@ -846,7 +846,7 @@ const meldAan = async e => {
   if (loginStap === 3) {
     $('loginstatus').textContent = 'Controleren…';
     nieuwWw = codeVan === 2 && !demoMail(); const { error } = demoMail() ? await demoAanmelden() : await db.auth.verifyOtp({ email: $('email').value.trim(), token: $('code').value.trim(), type: 'email' });
-    $('loginstatus').textContent = error ? (/expired|invalid/i.test(error.message) ? 'Die code klopt niet of is verlopen. Vraag een nieuwe aan.' : vertaal(error.message)) : '';
+    $('loginstatus').textContent = error ? (/expired|invalid/i.test(error.message) ? 'De code is onjuist of verlopen. Vraag een nieuwe aan.' : vertaal(error.message)) : '';
     if (error) nieuwWw = false; else $('code').value = '';
     return;
   }
@@ -912,7 +912,7 @@ db.auth.onAuthStateChange((_, sessie) => setTimeout(async () => {
   const kopie_ = uitKopie && !standVers; if (gebruiker.id === vorige && !wachtOpWw && !(kopie_ && !kopieGezien)) { if (hadWachtwoord !== heeftWachtwoord()) { hadWachtwoord = heeftWachtwoord(); teken(); } return; }
   if (kopie_) kopieGezien = true; hadWachtwoord = heeftWachtwoord(); wachtOpWw = false;
   // Het aanmeldscherm blijft staan tot je gegevens er zijn en vloeit dan over in Vandaag, of in de eerste instelling.
-  if (!kopie_) laadBegint(); if (vanAanmelden) { podStatus('Je gegevens komen binnen'); $('lvolg').classList.add('wacht_'); }
+  if (!kopie_) laadBegint(); if (vanAanmelden) { podStatus('Je gegevens worden opgehaald'); $('lvolg').classList.add('wacht_'); }
   if (!kopie_) teken(); const wacht_ = ververs(); if (vanAanmelden) await Promise.race([wacht_, new Promise(r => setTimeout(r, 9000))]); else await wacht_;
   await laatKlaar;
   $('lvolg').classList.remove('wacht_'); if (vanAanmelden && !wizard) moetInstellen() && geladen && !BEKIJK ? instellen() : (podDicht(), laadStand_());
@@ -928,16 +928,16 @@ function installStappen() {
   if ((!ios && !android) || navigator.standalone || matchMedia('(display-mode: standalone)').matches) return null;
   return android
     ? ['Tik rechtsboven op ⋮ (het menu van je browser).', 'Kies "App installeren" of "Toevoegen aan startscherm".', 'Open Gradus via het nieuwe icoon.']
-    : [...(/CriOS|FxiOS|EdgiOS/.test(ua) ? ['Open deze pagina eerst in Safari.'] : []), 'Tik op de deelknop (vierkant met een pijl omhoog). Zie je die niet, tik dan eerst op ⋯.', 'Scrol naar beneden en kies "Zet op beginscherm".', 'Tik op "Voeg toe" en open Gradus via het nieuwe icoon.'];
+    : [...(/CriOS|FxiOS|EdgiOS/.test(ua) ? ['Open deze pagina eerst in Safari.'] : []), 'Tik op de deelknop (vierkant met een pijl omhoog). Zie je die niet, tik dan eerst op ⋯.', 'Scrol naar beneden en kies "Zet op beginscherm".', 'Tik op "Toevoegen" en open Gradus via het nieuwe icoon.'];
 }
 function vraagInstallatie() {
   const stappen = installStappen();
   if (!stappen || BEKIJK) return;
   const d = $('installeer');
-  d.replaceChildren(el('div', 'merk', Object.assign(el('img'), { src: 'logo.svg', alt: '', width: 48, height: 48 }), el('h3', '', 'Zet Gradus op je beginscherm')),
+  d.replaceChildren(el('div', 'merk', Object.assign(el('img'), { src: 'logo.svg', alt: '', width: 48, height: 48 }), el('h3', '', 'Gradus toevoegen aan je beginscherm')),
     el('p', '', 'Dan opent het als een echte app, op volledig scherm.'), el('ol', '', ...stappen.map(t => el('li', '', t))),
     el('p', 'mut', 'Meld je in de app aan met je e-mailadres en een code die we mailen, of met je wachtwoord.'),
-    knop('knop stil', () => d.close(), 'Toch verder in de browser'));
+    knop('knop stil', () => d.close(), 'Verdergaan in de browser'));
   d.onclose = () => { if (gebruiker) naStart(); };
   toonDialoog(d);
 }
@@ -954,10 +954,10 @@ function zetThema(t) {
   clearTimeout(zetThema.tijd); zetThema.tijd = setTimeout(() => r.classList.remove('themawissel'), 500);
 }
 // ---------- reveal: intro, schermvullende slides en veegbare kaarten (naar de reveal van Quest) ----------
-const trendTekst = v => v.trend > 0 ? 'Gaat omhoog' : v.trend < 0 ? 'Gaat omlaag' : 'Stabiel';
+const trendTekst = v => v.trend > 0 ? 'Stijgend' : v.trend < 0 ? 'Dalend' : 'Stabiel';
 function revIntro(c, open, volg) {
   const klas = [inst.klas, schoolVan(inst.school)?.naam].filter(Boolean).join(', ');
-  const regels = [klas || 'Jouw schooljaar', `${c.vakken.length} vakken`, `${c.punten.length} punten`, open ? `${open} taken open` : 'Alles afgewerkt', 'Dit is wat Gradus van je weet.'].filter(Boolean);
+  const regels = [klas || 'Je schooljaar', `${c.vakken.length} vakken`, `${c.punten.length} punten`, open ? `${open} taken open` : 'Alles afgewerkt', 'Een overzicht van je gegevens in Gradus.'].filter(Boolean);
   const chips = [...c.vakken.slice(0, 7).map(v => v.naam), ...(klas ? [inst.klas].filter(Boolean) : []), open ? open + ' taken' : 'Rustig', 'Agenda', 'Punten'];
   const s = el('section', 'revslide intro actief');
   const bg = el('div', 'wachtvlek'), vlot = el('div', 'revvlot'), tekst = el('div', 'revtype'), knopje = el('button', 'revglas', 'Reveal'); knopje.type = 'button'; knopje.onclick = volg;
@@ -990,13 +990,13 @@ function reveal() {
   const volg = () => pager.scrollTo({ top: pager.clientHeight, behavior: zacht_() });
   const secties = [
     revIntro(c, open, volg),
-    tekstSlide(['Dit is je schooljaar tot nu toe.', 'Je overzicht', 'oranje', n ? `${n} punten in ${c.vakken.length} vakken` : 'Nog geen punten binnen']),
+    tekstSlide(['Dit is je schooljaar tot nu toe.', 'Je overzicht', 'oranje', n ? `${n} punten in ${c.vakken.length} vakken` : 'Nog geen punten beschikbaar']),
     sterk && tekstSlide([`${sterk.naam} is je sterkste vak.`, 'Sterkste vak', 'groen', pct(sterk.totaal, doelVak(sterk.naam))]),
     c.rang.length > 1 && revKaarten('Je sterktes', c.rang.slice(0, 3), 'groen'),
-    zwak && tekstSlide([`Bij ${zwak.naam} valt de meeste winst te halen.`, 'Meeste winst', 'paars', pct(zwak.totaal, doelVak(zwak.naam))]),
-    c.rang.length > 1 && revKaarten('Hier valt winst te halen', [...c.rang].slice(-3).reverse(), 'paars'),
+    zwak && tekstSlide([`Voor ${zwak.naam} is de meeste vooruitgang mogelijk.`, 'Aandachtspunt', 'paars', pct(zwak.totaal, doelVak(zwak.naam))]),
+    c.rang.length > 1 && revKaarten('Aandachtspunten', [...c.rang].slice(-3).reverse(), 'paars'),
     c.totaal !== null && tekstSlide([`Samen sta je op ${pct(c.totaal, doelVan('totaal'))}.`, 'Totaal', 'blauw', 'gemiddelde van al je vakken']),
-    tekstSlide([open ? `Nog ${open} ${open === 1 ? 'taak' : 'taken'} te doen.` : 'Je hebt niets meer open staan.', 'Taken', 'oranje', open ? 'Vink ze af in je agenda' : 'Geniet ervan']),
+    tekstSlide([open ? `Nog ${open} ${open === 1 ? 'taak' : 'taken'} te doen.` : 'Je hebt geen openstaande taken.', 'Taken', 'oranje', open ? 'Vink ze af in je agenda' : 'Alles is afgewerkt']),
   ].filter(Boolean);
   secties.forEach((s, i) => { s.dataset.i = i; pager.append(s); });
   const sluit = knop('revsluit', () => { o.classList.add('weg'); setTimeout(() => o.remove(), 350); document.removeEventListener('keydown', esc); }, '✕'); sluit.setAttribute('aria-label', 'Sluiten');

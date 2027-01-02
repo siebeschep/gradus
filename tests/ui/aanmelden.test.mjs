@@ -2,7 +2,7 @@
 import test, { before, after } from 'node:test'; import assert from 'node:assert/strict'; import { bouw } from '../hulp/nep.mjs'; import { browser, open, akkoord, GSM, LAPTOP } from '../hulp/scherm.mjs';
 let N, b, sch; before(async () => { N = await bouw(); b = await browser(); sch = (await N.sql("select id from scholen where afkorting='KvRi'"))[0].id; }); after(async () => { await b.close(); await N.stop(); });
 const knop = (p, naam) => p.getByRole('button', { name: naam, exact: true }).click().then(() => p.waitForTimeout(700)), foto = (x, n) => process.env.FOTO && x.pg.screenshot({ path: `${process.env.FOTO}/${n}.png` });
-const WEGEN = { nieuw: async (p, m) => { await knop(p, 'Maak een account'); await p.locator('#email').fill(m); await knop(p, 'Stuur me een code'); }, al: async (p, m) => { await knop(p, 'Ik heb al een account'); await p.locator('#email').fill(m); } };
+const WEGEN = { nieuw: async (p, m) => { await knop(p, 'Maak een account'); await p.locator('#email').fill(m); await knop(p, 'Code aanvragen'); }, al: async (p, m) => { await knop(p, 'Ik heb al een account'); await p.locator('#email').fill(m); } };
 for (const [naam, toestel] of [['gsm', GSM], ['laptop', LAPTOP]]) {
   test('8: een bestaand en een onbekend adres geven precies hetzelfde, ' + naam, async () => {
     await N.gebruiker(`bestaat${naam}@test.be`, { school: sch }, { akkoord }); const uit = [], kaal = (t, m) => t.replaceAll(m, 'X');
@@ -23,7 +23,7 @@ for (const [naam, toestel] of [['gsm', GSM], ['laptop', LAPTOP]]) {
   });
   test('8: wisselen en terug, ' + naam, async () => {
     const x = await open(b, N, { toestel }), p = x.pg; await knop(p, 'Maak een account'); assert.ok(await p.locator('#wachtwoord').isHidden()); await p.locator('#email').fill('ik@test.be'); await knop(p, 'Ik heb al een account'); assert.ok(await p.locator('#wachtwoord').isVisible()); assert.equal(await p.locator('#email').inputValue(), 'ik@test.be');
-    await knop(p, 'Wachtwoord vergeten?'); await knop(p, 'Terug'); assert.match(await p.locator('#ptitel').innerText(), /Welkom terug/); await knop(p, 'Maak een account'); assert.ok(await p.locator('#wachtwoord').isHidden()); await knop(p, 'Stuur me een code'); await knop(p, 'Terug'); assert.match(await p.locator('#ptitel').innerText(), /e-mailadres/); await knop(p, 'Terug'); assert.match(await p.locator('#ptitel').innerText(), /Gradus/); assert.ok(await p.getByRole('button', { name: 'Ik heb al een account' }).isVisible()); assert.deepEqual(x.fouten, []); await x.sluit();
+    await knop(p, 'Wachtwoord vergeten?'); await knop(p, 'Terug'); assert.match(await p.locator('#ptitel').innerText(), /Welkom terug/); await knop(p, 'Maak een account'); assert.ok(await p.locator('#wachtwoord').isHidden()); await knop(p, 'Code aanvragen'); await knop(p, 'Terug'); assert.match(await p.locator('#ptitel').innerText(), /e-mailadres/); await knop(p, 'Terug'); assert.match(await p.locator('#ptitel').innerText(), /Gradus/); assert.ok(await p.getByRole('button', { name: 'Ik heb al een account' }).isVisible()); assert.deepEqual(x.fouten, []); await x.sluit();
   });
 }
 for (const [naam, toestel] of [['gsm', GSM], ['laptop', LAPTOP]]) test('21: een verlopen link uit de mail krijgt uitleg op het startscherm, ' + naam, async () => {

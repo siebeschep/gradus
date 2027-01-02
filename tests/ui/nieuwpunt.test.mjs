@@ -6,7 +6,7 @@ async function leerling(mail, punten, inst = {}) {
   const id = await N.gebruiker(mail, { school: sch, aandeel: 40, ...inst }, { akkoord }); for (const [i, vak, titel, score, uren, x] of punten) { await N.sql("insert into items (user_id, soort, id, bron, toegevoegd) values ($1,'punt',$2,$3, now() - make_interval(hours => $4))", [id, i, { vak, titel, score, datum: dag(uren > 200 ? 20 : 1), onderdeel: 'DW', periode: 'Semester 1', ...x }, uren]); }
   return id;
 }
-const oud = [['a', 'Chemie', 'Start', '64/100', 900], ['f', 'Frans', 'Start', '57/100', 900]], nieuw = [['b', 'Chemie', 'Zuren en basen', '15/20', 3]];
+const oud = [['a', 'Chemie', 'Starten', '64/100', 900], ['f', 'Frans', 'Starten', '57/100', 900]], nieuw = [['b', 'Chemie', 'Zuren en basen', '15/20', 3]];
 test('21: gsm: het vlak op Vandaag, met het juiste effect, en weg na openen', async () => {
   const id = await leerling('g@test.be', [...oud, ...nieuw]), x = await open(b, N, { wie: id, toestel: GSM }), p = x.pg; await rust(p); const v = p.locator('.npvlak'); assert.match((await v.innerText()).replace(/\s+/g, ' '), /Nieuw punt Zuren en basen 15\/20 Chemie gaat van 64% naar 66%/); assert.ok(await p.evaluate(() => { const l = [...document.querySelectorAll('#scherm [data-deel]')].map(n => n.dataset.deel), i = l.indexOf('nieuwepunten'); return i >= 0 && l.slice(0, i).every(k => ['les', 'binnenkort', 'leren', 'boekentas'].includes(k)); }), 'na wat vandaag en morgen telt'); await foto(x, 'np_gsm');
   assert.equal(await p.evaluate(() => pct(cijfers().vakken.find(v => v.naam === 'Chemie').totaal)), '66%', 'zelfde getal als bij Vakken'); assert.equal(await p.locator('[data-deel=punten]').getByText('Zuren en basen').count(), 0, 'niet dubbel');

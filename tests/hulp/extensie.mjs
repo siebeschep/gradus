@@ -15,7 +15,7 @@ export class School {
     if (p.startsWith('/planner/')) return j(p.endsWith(w) && new Date(u.searchParams.get('from')) <= new Date('2026-12-15') && new Date(u.searchParams.get('to')) > new Date('2026-12-15') ? this.planner[w] || [] : []);
     if (u.searchParams.get('file') === 'dispatcher') { const c = String(o.body), X = d => `<?xml version="1.0"?><server><response><status>ok</status><actions><action><data>${d}</data></action></actions></response></server>`, l = this.berichten[w] || []; return t(/message\+list|message list/.test(c) ? X('<messages>' + l.map(b => `<message><id>${b.id}</id><from>${b.van}</from><subject>${b.onderwerp}</subject><date>2026-12-20 10:00</date><status>1</status><attachment>0</attachment></message>`).join('') + '</messages>') : X(`<message><body>Tekst van ${w}</body></message>`)); }
     if (p === '/Topnav/getCourseConfig') return j({ own: [] });
-    if (/Download/.test(p) || u.searchParams.get('file') === 'download') return t('bestand van ' + w);
+    if (/Downloaden/.test(p) || u.searchParams.get('file') === 'download') return t('bestand van ' + w);
     return t('', 404);
   }
 }

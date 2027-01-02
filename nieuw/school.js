@@ -36,18 +36,18 @@ function schoolKaart(s, rij, mis, { stapel, opnieuw, open }) {
   const buitenK = () => buiten('Openen in Smartschool', s.url, 'knop stil'), groot = s.kb > 25600;
   const teken_ = (titel, tekst, ...k) => { const x = el('div', 'dockaart', s.tegel(), el('b', '', titel), el('p', '', tekst), el('div', 'knoppen', ...k.filter(Boolean))); stapel.replaceChildren(x); return x; };
   if (mis) return mis === 'aanmelden' ? teken_('Meld je aan bij Smartschool', 'Doe dat in dezelfde browser en probeer dan opnieuw.', buiten('Naar Smartschool', new URL(s.url).origin, 'knop'), knop('knop stil', opnieuw, 'Probeer opnieuw'))
-    : teken_('Dit bestand komt niet door', mis === 'weg' ? 'Het staat niet meer op Smartschool, of je mag het niet zien.' : 'De extensie kreeg het niet van Smartschool.', knop('knop', opnieuw, 'Probeer opnieuw'), buitenK());
+    : teken_('Dit bestand kan niet worden geladen', mis === 'weg' ? 'Het staat niet meer op Smartschool, of je mag het niet zien.' : 'De extensie kreeg het niet van Smartschool.', knop('knop', opnieuw, 'Probeer opnieuw'), buitenK());
   if (muis() && extensie && !extKan()) return teken_('Werk de extensie bij', 'Met de nieuwste versie van de Gradus-extensie opent dit bestand hier meteen.', buitenK());
   if (groot) return teken_('Te groot om klaar te zetten', `Dit bestand is ${grGrootte(s.kb * 1024)}. In Chrome op je laptop opent Gradus het wel, met de extensie.`, buitenK());
   const wacht = () => {
-    teken_('Wordt klaargezet', 'Zodra je laptop met Chrome aanstaat, zet de extensie het hier klaar. Dat duurt dan een paar minuten. Laat je dit open, dan verschijnt het vanzelf.', buitenK());
+    teken_('Wordt klaargezet', 'Zodra je laptop met Chrome aanstaat, zet de extensie het hier klaar. Dat duurt dan een paar minuten. Het bestand verschijnt dan automatisch.', buitenK());
     const kijk = async () => { if (!open() || !stapel.querySelector('.dockaart')) return; try { const r = await schoolRij(s); if (r?.gezet) return opnieuw(); if (r?.fout) return mislukt(r.fout); } catch (_) {} setTimeout(kijk, 8000); }; setTimeout(kijk, 8000);
   };
   const vraag = async () => { const { error } = await db.rpc('vraag_schoolbestand', { p_id: s.id, p_url: s.url, p_versie: s.versie || '' }); if (error) return meldFout(error.message); wacht(); };
-  const mislukt = f => teken_(f === 'te groot' ? 'Te groot om klaar te zetten' : f === 'leeg' ? 'Dit bestand is leeg' : 'Klaarzetten lukte niet', f === 'te groot' ? 'In Chrome op je laptop opent Gradus het wel, met de extensie.' : f === 'leeg' ? 'In Smartschool staat enkel een titel.' : 'Het staat misschien niet meer op Smartschool.', f === 'te groot' || f === 'leeg' ? null : knop('knop', vraag, 'Probeer opnieuw'), f === 'leeg' ? null : buitenK());
+  const mislukt = f => teken_(f === 'te groot' ? 'Te groot om klaar te zetten' : f === 'leeg' ? 'Dit bestand is leeg' : 'Klaarzetten is mislukt', f === 'te groot' ? 'In Chrome op je laptop opent Gradus het wel, met de extensie.' : f === 'leeg' ? 'In Smartschool staat enkel een titel.' : 'Het staat misschien niet meer op Smartschool.', f === 'te groot' || f === 'leeg' ? null : knop('knop', vraag, 'Probeer opnieuw'), f === 'leeg' ? null : buitenK());
   if (rij?.fout) return mislukt(rij.fout); if (rij?.gevraagd && !rij.gezet) return wacht();
   if (!gekoppeld) return teken_('Nog niet in Gradus', 'Koppel eerst de Gradus-extensie op je laptop. Daarna open je bestanden hier.', buitenK());
-  teken_('Staat nog niet klaar', 'Grotere en oudere bestanden zet Gradus niet vanzelf klaar. Vraag het één keer, dan blijft het hier staan.', knop('knop', vraag, 'Zet dit klaar'), buitenK());
+  teken_('Staat nog niet klaar', 'Grotere en oudere bestanden zet Gradus niet automatisch klaar. Na één aanvraag blijft het bestand hier beschikbaar.', knop('knop', vraag, 'Klaarzetten'), buitenK());
 }
 // s: { id, naam, sub, url, versie, kb, bericht, tegel }
 function openSchool(s) {

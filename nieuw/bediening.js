@@ -56,10 +56,10 @@ document.addEventListener('contextmenu', e => {
 });
 const itemWeg = r => async () => { if (await bevestig('Dit item verwijderen?')) doe(() => verwijderItem(r)); };
 const wijzigActie = (soort, x) => x.rij?.bron && !BEKIJK ? ['Fout melden', () => bewerk(soort, x)] : ['Aanpassen', () => bewerk(soort, x)];
-const taakActies = t => [[isToetsTaak(t) ? t.klaar ? 'Toch niet geleerd' : 'Geleerd' : t.klaar ? 'Toch niet af' : 'Afvinken', () => zetKlaar(t)], ['Details', () => detailItem(t)],
+const taakActies = t => [[isToetsTaak(t) ? t.klaar ? 'Markeren als niet geleerd' : 'Geleerd' : t.klaar ? 'Markeren als niet afgewerkt' : 'Afvinken', () => zetKlaar(t)], ['Details', () => detailItem(t)],
   !t.klaar && !BEKIJK && !t.groepTaak && aan('focus') && !timer() && ['Focus hierop', () => leerNu(t)], !t.klaar && kanLeren() && !t.groepTaak && isToets(t) && new Date(t.van) > new Date() && ['Leren inplannen', () => inplanVenster(t)],
   !t.groepTaak && wijzigActie('agenda', t), t.rij && !t.rij.bron && !t.groepTaak && ['Verwijderen', itemWeg(t.rij), true]];
-const puntActies = p => [['Details', () => detailPunt(p)], [isFormatief(p) ? 'Toch laten meetellen' : 'Formatief maken', () => zetFormatief(p)], wijzigActie('punt', p), p.rij && !p.rij.bron && ['Verwijderen', itemWeg(p.rij), true]];
+const puntActies = p => [['Details', () => detailPunt(p)], [isFormatief(p) ? 'Laten meetellen' : 'Formatief maken', () => zetFormatief(p)], wijzigActie('punt', p), p.rij && !p.rij.bron && ['Verwijderen', itemWeg(p.rij), true]];
 
 // ---------- tooltip: naam van een knop met enkel een icoon, of de volledige naam van afgekapte tekst ----------
 let tip = null, tipTijd;
@@ -157,10 +157,10 @@ function foutTekst(i) {
   if (v.customError) return i.validationMessage;
   if (v.valueMissing) return i.type === 'checkbox' ? 'Vink dit aan om verder te gaan.' : 'Dit moet je invullen.';
   if (v.badInput) return i.type === 'number' ? 'Vul een getal in.' : 'Dit is niet volledig ingevuld.';
-  if (v.typeMismatch || v.patternMismatch) return i.dataset.fout || i.title || (i.type === 'email' ? 'Dit is geen geldig e-mailadres.' : i.type === 'url' ? 'Een link begint met https://' : 'Dit klopt nog niet.');
+  if (v.typeMismatch || v.patternMismatch) return i.dataset.fout || i.title || (i.type === 'email' ? 'Dit is geen geldig e-mailadres.' : i.type === 'url' ? 'Een link begint met https://' : 'Deze invoer is ongeldig.');
   if (v.tooShort) return `Minstens ${i.minLength} tekens.`;
-  if (v.rangeUnderflow || v.rangeOverflow) return i.min !== '' && i.max !== '' ? `Kies een getal van ${i.min} tot ${i.max}.` : v.rangeUnderflow ? `Minstens ${i.min}.` : `Hoogstens ${i.max}.`;
-  return 'Dit klopt nog niet.';
+  if (v.rangeUnderflow || v.rangeOverflow) return i.min !== '' && i.max !== '' ? `Kies een getal van ${i.min} tot ${i.max}.` : v.rangeUnderflow ? `Minstens ${i.min}.` : `Maximaal ${i.max}.`;
+  return 'Deze invoer is ongeldig.';
 }
 let foutNr = 0;
 function toonVeldFout(i, tekst) {
@@ -191,7 +191,7 @@ async function metSlot(k, werk) {
 let laadFout = '';
 function netBalk() {
   const b = $('netbalk'); if (!b) return;
-  const uit = navigator.onLine === false, tekst = uit ? 'Geen internet. Afvinken kan, de rest wordt niet bewaard.' : laadFout ? 'Vernieuwen lukt niet. Je ziet de laatst geladen gegevens.' : '';
+  const uit = navigator.onLine === false, tekst = uit ? 'Geen internet. Je kan enkel afvinken. Andere wijzigingen worden niet opgeslagen.' : laadFout ? 'Vernieuwen is mislukt. Je ziet de laatst geladen gegevens.' : '';
   b.hidden = !tekst; if (tekst) b.replaceChildren(el('span', 'groei', tekst), ...(uit ? [] : [knop('knop', () => ververs(), 'Opnieuw')]));
 }
 const zetLaadFout = t => { laadFout = t; netBalk(); };
@@ -200,7 +200,7 @@ addEventListener('online', () => { netBalk(); if (typeof gebruiker !== 'undefine
 
 // ---------- blad (gsm) en lade (laptop) ----------
 const vuil = d => d.dataset.vuil === '1';
-async function sluitRustig(d) { if (!vuil(d) || await bevestig('Wat je invulde weggooien?', 'Weggooien')) { delete d.dataset.vuil; d.close(); return true; } return false; }
+async function sluitRustig(d) { if (!vuil(d) || await bevestig('Ingevulde gegevens verwijderen?', 'Verwijderen')) { delete d.dataset.vuil; d.close(); return true; } return false; }
 function maakBlad(d) {
   d.addEventListener('input', () => { if (d.querySelector('form')) d.dataset.vuil = '1'; });
   d.addEventListener('close', () => { delete d.dataset.vuil; d.style.transform = ''; d.classList.remove('sleept'); });
@@ -278,7 +278,7 @@ function openPalet() {
   i.oninput = toon;
   d.onkeydown = e => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (nu.length) { nr = (nr + (e.key === 'ArrowDown' ? 1 : -1) + nu.length) % nu.length; merk(); } } else if (e.key === 'Enter' && nu[nr]) { e.preventDefault(); kies(nu[nr]); } };
   d.addEventListener('cancel', e => { e.preventDefault(); sluit(); }); d.addEventListener('click', e => { if (e.target === d) sluit(); });
-  d.append(el('div', 'palethoofd', i, knop('knop stil', sluit, 'Sluit')), l); document.body.append(d); toon(); d.showModal(); i.focus();
+  d.append(el('div', 'palethoofd', i, knop('knop stil', sluit, 'Sluiten')), l); document.body.append(d); toon(); d.showModal(); i.focus();
 }
 document.addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k') { e.preventDefault(); const p = document.querySelector('dialog.palet[open]'); p ? p.dispatchEvent(new Event('cancel', { cancelable: true })) : openPalet(); } });
 
@@ -320,7 +320,7 @@ function navSnel(n) {
   const open = [NAAM(n) + ' openen', () => gaNaar(n)];
   return { vandaag: [open, snelTaak, ['Zoeken', openPalet]], punten: [open, snelPunt(), lijst('rapport').length && ['Rapport bekijken', () => { weergave = 'rapport'; gaNaar('punten'); }]],
     agenda: [open, snelTaak, ['Naar deze week', () => { week = 0; dagNr = null; agBeeld = 'week'; gaNaar('agenda'); }], ['Maand', () => { agBeeld = 'maand'; gaNaar('agenda'); }], ['Te doen', () => { agBeeld = 'lijst'; gaNaar('agenda'); }], kanLeren() && ['Planner', () => { agBeeld = 'planner'; gaNaar('agenda'); }]],
-    groepen: [open, metGroepen() && ['Nieuwe groep', nieuweGroep], metGroepen() && ['Ik heb een code', toetreden]],
+    groepen: [open, metGroepen() && ['Nieuwe groep', nieuweGroep], metGroepen() && ['Deelnemen met code', toetreden]],
     profiel: [open, ['Meldingen instellen', () => { gaNaar('profiel'); profielPagina = 'meldingen'; teken(); }], ['Kleuren en iconen', () => { gaNaar('profiel'); instelOpen('kleuren'); }], ['Thema en beweging', () => { gaNaar('profiel'); profielPagina = 'uitzicht'; teken(); }]] }[n] || [open];
 }
 let ingedrukt = 0; const naIngedrukt = () => Date.now() - ingedrukt < 700;

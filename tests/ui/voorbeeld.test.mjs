@@ -14,7 +14,7 @@ for (const [naam, toestel] of [['gsm', GSM], ['laptop', LAPTOP]]) {
     }
     // Elk vak, elke chat en elke pagina van Profiel gaat open.
     await p.evaluate(() => gaNaar('groepen')); await rust(p); await p.locator('.gesprek', { hasText: 'Labo biologie' }).click(); await rust(p); assert.match(await p.locator('main').innerText(), /Dan neem ik de inleiding/); await foto(x, 'v_chat_' + naam);
-    await p.getByLabel('Bericht', { exact: true }).fill('Dag allemaal'); await p.getByRole('button', { name: 'Stuur' }).click(); await rust(p); assert.ok(await p.locator('.chatlijf', { hasText: 'Dag allemaal' }).isVisible());
+    await p.getByLabel('Bericht', { exact: true }).fill('Dag allemaal'); await p.getByRole('button', { name: 'Versturen' }).click(); await rust(p); assert.ok(await p.locator('.chatlijf', { hasText: 'Dag allemaal' }).isVisible());
     for (const k of await p.evaluate(() => Object.keys(IPAG))) { await p.evaluate(k => { scherm = 'profiel'; instelOpen(k); }, k); await rust(p, 350); }
     // Wat enkel met een eigen account kan, zegt dat ook.
     await p.evaluate(() => db.rpc('koppel', {}).then(r => meldFout(r.error.message))); await rust(p, 300); assert.match(await p.locator('#toast').innerText(), /Dit is een voorbeeld\. Dat kan met je eigen account\./);

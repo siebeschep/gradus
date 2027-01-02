@@ -1,7 +1,7 @@
 // Afvinken werkt ook zonder internet. Elk vinkje gaat eerst in een wachtrij op dit toestel, per account, en vertrekt zodra er verbinding is.
 // In die wachtrij staan enkel nummers en ja of nee, geen namen. Per taak telt enkel wat je het laatst koos.
 // Wordt vóór app.js geladen: hier staan enkel functies.
-const AFVINK = 'gradus-afvinken:', AFVINK_NET = 'net', AFVINK_WACHT = 'Bewaard. We sturen het door zodra je internet hebt.';
+const AFVINK = 'gradus-afvinken:', AFVINK_NET = 'net', AFVINK_WACHT = 'Opgeslagen. Dit wordt verstuurd zodra je verbinding hebt.';
 const afSleutel = () => AFVINK + (gebruiker?.id || ''), afRij = () => gebruiker && !BEKIJK && !VOORBEELD ? bewaard(afSleutel()) || [] : afLos;
 let afLos = [], afNr = 0, afLoopt = null; // afLos: in het voorbeeld bewaren we niets
 const zetAfRij = l => { if (VOORBEELD || BEKIJK || !gebruiker) afLos = l; else zetBewaard(afSleutel(), l.length ? l : null); };
@@ -44,7 +44,7 @@ function stuurAfvink() {
 // Vanzelf doorsturen: bij het openen, bij nieuw internet en elke keer dat we de server vragen of er iets nieuws is.
 async function afvinkBij() {
   if (!gebruiker || BEKIJK || !afRij().length) return; const mis = [...(await stuurAfvink()).values()].filter(u => u && u !== AFVINK_NET);
-  if (mis.length) { if (magTekenen()) teken(); toast(gewoneTaal('Niet gelukt: ' + mis[0]) + (mis.length > 1 ? ` (${mis.length} keer)` : ' Je vinkje is teruggezet.'), null, '', true); }
+  if (mis.length) { if (magTekenen()) teken(); toast(gewoneTaal('Mislukt: ' + mis[0]) + (mis.length > 1 ? ` (${mis.length} keer)` : ' Je vinkje is teruggezet.'), null, '', true); }
 }
 // l = taken, klaar = ja of nee. Het vinkje staat er meteen.
 async function vinkAf(l, klaar, zin) {
@@ -55,14 +55,14 @@ async function vinkAf(l, klaar, zin) {
   teken(); const eigen = l.filter(t => !t.groepTaak); for (const t of eigen) await noteerTaak(t, klaar);
   const terug = klaar && eigen.length ? () => vinkAf(eigen.map(t => waarde(actueel(t.rij))), false) : null; if (afLoopt) await afLoopt; const uit = await stuurAfvink(), van = l.map(t => uit.get((t.groepTaak ? 'g' : '') + (t.groepTaak || t.rij.id)) ?? ''), mis = van.find(u => u && u !== AFVINK_NET);
   if (l.some(t => t.groepTaak) && !van.includes(AFVINK_NET)) await laadGroepAgenda().catch(() => {}); teken();
-  if (mis) return meldFout('Niet gelukt: ' + mis); if (van.includes(AFVINK_NET)) { toast(AFVINK_WACHT, terug); $('toast').classList.add('grijs'); return; }
+  if (mis) return meldFout('Mislukt: ' + mis); if (van.includes(AFVINK_NET)) { toast(AFVINK_WACHT, terug); $('toast').classList.add('grijs'); return; }
   if (klaar && zin) toast(zin, terug);
 }
 // ---------- afmelden ----------
 // Staat er nog iets klaar, dan sturen we het eerst door. Lukt dat niet, dan vragen we het voor we het wissen.
 async function meldAf(verder) {
   if (afRij().length) await Promise.race([stuurAfvink(), new Promise(k => setTimeout(k, 3000))]); const n = afRij().length;
-  if (n) { await laatKlaar; if (!await bevestig(`${n === 1 ? 'Eén vinkje is' : n + ' vinkjes zijn'} nog niet doorgestuurd. Toch afmelden? Zonder internet gaat dat verloren.`, 'Toch afmelden')) return false; }
+  if (n) { await laatKlaar; if (!await bevestig(`${n === 1 ? 'Eén vinkje is' : n + ' vinkjes zijn'} nog niet doorgestuurd. Toch afmelden? Zonder verbinding gaan ze verloren.`, 'Toch afmelden')) return false; }
   wisAfvink(); await verder(); return true;
 }
 function wisAfvink() { const ids = afRij().map(x => x.id); if (gebruiker) zetBewaard(afSleutel(), null); afLos = []; const w = (bewaard(WACHTRIJ) || []).filter(x => !ids.includes(x.weg) && !(x.soort === 'taak' && ids.includes(x.item_id))); zetBewaard(WACHTRIJ, w.length ? w : null); }
