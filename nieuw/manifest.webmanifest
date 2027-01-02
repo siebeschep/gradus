@@ -9,12 +9,12 @@
  "theme_color": "#FFC629",
  "icons": [
   {
-   "src": "beginscherm192.png",
+   "src": "beginscherm192.png?a=2",
    "sizes": "192x192",
    "type": "image/png"
   },
   {
-   "src": "beginscherm512.png",
+   "src": "beginscherm512.png?a=2",
    "sizes": "512x512",
    "type": "image/png"
   }
