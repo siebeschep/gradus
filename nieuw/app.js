@@ -996,7 +996,7 @@ function reveal() {
     zwak && tekstSlide([`Voor ${zwak.naam} is de meeste vooruitgang mogelijk.`, 'Aandachtspunt', 'paars', pct(zwak.totaal, doelVak(zwak.naam))]),
     c.rang.length > 1 && revKaarten('Aandachtspunten', [...c.rang].slice(-3).reverse(), 'paars'),
     c.totaal !== null && tekstSlide([`Samen sta je op ${pct(c.totaal, doelVan('totaal'))}.`, 'Totaal', 'blauw', 'gemiddelde van al je vakken']),
-    tekstSlide([open ? `Nog ${open} ${open === 1 ? 'taak' : 'taken'} te doen.` : 'Je hebt geen openstaande taken.', 'Taken', 'oranje', open ? 'Vink ze af in je agenda' : 'Alles is afgewerkt']),
+    tekstSlide([open ? `Nog ${open} ${open === 1 ? 'openstaande taak' : 'openstaande taken'}.` : 'Je hebt geen openstaande taken.', 'Taken', 'oranje', open ? 'Vink ze af in je agenda' : 'Alles is afgewerkt']),
   ].filter(Boolean);
   secties.forEach((s, i) => { s.dataset.i = i; pager.append(s); });
   const sluit = knop('revsluit', () => { o.classList.add('weg'); setTimeout(() => o.remove(), 350); document.removeEventListener('keydown', esc); }, '✕'); sluit.setAttribute('aria-label', 'Sluiten');

@@ -158,7 +158,7 @@ const VDELEN = {
     if (bijna.length) uit.push(deel('Deadline ' + (volg ? dagNaam(volg.d) : 'morgen'), uit.length ? '' : nieuw_, ...bijna.map(volg ? taakRijKort : taakRij)));
     if (later.length && (stuk === 'alles' || !uit.length)) uit.push(laterDeel(later, !!uit.length, uit.length ? '' : nieuw_));
     if (!uit.length && p) return null; // tijdens de examens geen leeg blok
-    if (!uit.length) uit.push(deel('Te doen', nieuw_, el('p', 'stil_', 'Je hebt geen openstaande taken.')));
+    if (!uit.length) uit.push(deel('To-do', nieuw_, el('p', 'stil_', 'Je hebt geen openstaande taken.')));
     const doos = el('div', 'deelgroep', ...uit); return doos;
   },
   // Op gsm, in de standaardvolgorde, komt Later pas na je punten en berichten.
@@ -233,7 +233,7 @@ function puntRij(p, nieuw_) {
 const VSTANDAARD = ['les', 'leren', 'binnenkort', 'nieuwepunten', 'alarm', 'boekentas', 'examens', 'punten', 'berichten', 'aftellen', 'vakantie', 'streak', 'kpis'];
 // Gsm: eerst wat vandaag en morgen telt, dan je punten en berichten, en pas daarna wat later komt.
 const VGSM = ['les', 'binnenkort', 'leren', 'boekentas', 'nieuwepunten', 'punten', 'berichten', 'later', 'alarm', 'examens', 'aftellen', 'vakantie', 'streak', 'kpis'];
-const VNAAM = () => ({ les: 'Je lessen', binnenkort: 'Te doen', leren: 'Leren', nieuwepunten: 'Nieuwe punten', alarm: 'Let op', boekentas: 'Boekentas', examens: 'Examens', punten: isHoger() ? '2e zit' : 'Laatste punten', berichten: 'Nieuwe berichten', aftellen: 'Aftellen', vakantie: 'Vrije dagen', streak: 'Studeren', kpis: 'Overzicht' });
+const VNAAM = () => ({ les: 'Je lessen', binnenkort: 'To-do', leren: 'Leren', nieuwepunten: 'Nieuwe punten', alarm: 'Let op', boekentas: 'Boekentas', examens: 'Examens', punten: isHoger() ? '2e zit' : 'Laatste punten', berichten: 'Nieuwe berichten', aftellen: 'Aftellen', vakantie: 'Vrije dagen', streak: 'Studeren', kpis: 'Overzicht' });
 const vandaagWeg = () => new Set([...(inst.vandaag?.uit || []), ...(inst.vandaag?.aan ? [] : ['kpis'])]); // het overzicht staat al bij Vakken: enkel als je het zelf aanzet
 function vandaagVolgorde() {
   const eigen = eigenVolgorde(), uit = [...eigen];
