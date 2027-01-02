@@ -59,7 +59,7 @@
 .vandaagrij :is(.regelrij,.taakrij){break-inside:avoid}
 /* laptop met grote tekst: twee kolommen en een menu in het midden, met de naam naast het teken */
 @media (min-width:28.01em) and (max-width:999px){
- .groteletter #menu{left:50%!important;right:auto!important;width:max-content;max-width:calc(100% - 180px);transform:translateX(-50%)}.groteletter #menu button,.groteletter #menu button[aria-current]{flex:0 1 auto;flex-direction:row;gap:var(--s8);padding:0 var(--s24);font-size:1.05rem}.groteletter #menu .teller{position:static;font-size:.8rem;min-width:1.5em;height:1.5em}
+ .groteletter #menu{left:50%!important;right:auto!important;width:max-content;max-width:calc(100% - 180px);transform:translateX(-50%)}.groteletter #menu button,.groteletter #menu button[aria-current]{flex:0 1 auto;min-width:0;flex-direction:row;gap:var(--s8);padding:0 var(--s24);font-size:1.05rem}.groteletter #menu .teller{position:static;font-size:.8rem;min-width:1.5em;height:1.5em}
  .groteletter #snelplus{bottom:calc(16px + env(safe-area-inset-bottom))}
  .groteletter #scherm{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
  .groteletter .vandaagrij{display:block;columns:2;column-gap:var(--s24)}.groteletter .vandaagrij>*,.groteletter .vandaagrij>.deelgroep>*{break-inside:avoid;margin-bottom:var(--s24)}.groteletter .vandaagrij>.deelgroep{display:block;break-inside:auto;margin:0}
@@ -71,7 +71,7 @@
  :root:not(.groteletter){--rail:calc(82px + env(safe-area-inset-left));--kol:248px;--boven_:var(--vbh,0px);--rand-x:16px}
  :root:not(.groteletter) #menu{left:0!important;right:auto!important;top:var(--boven_);bottom:0!important;width:var(--rail);height:auto;flex-direction:column;justify-content:flex-start;gap:2px;padding:var(--s8) var(--s8) 84px calc(var(--s8) + env(safe-area-inset-left));border-radius:0;box-shadow:1px 0 0 var(--streep_)}
  :root:not(.groteletter):not(.klavier) body:not(:has(.app[hidden])) #menu{display:flex!important}
- :root:not(.groteletter) #menu button,:root:not(.groteletter) #menu button[aria-current]{flex:0 1 62px;flex-direction:column;justify-content:center;gap:2px;height:auto;padding:0;min-height:44px;width:100%;font-size:var(--t13);border-radius:var(--h20)}:root:not(.groteletter) #menu button>span{display:block}:root:not(.groteletter) #menu .teller{left:calc(50% + 4px)}:root:not(.groteletter) #menu .schuifbalk{border-radius:var(--h20)}
+ :root:not(.groteletter) #menu button,:root:not(.groteletter) #menu button[aria-current]{flex:0 1 62px;min-width:0;flex-direction:column;justify-content:center;gap:2px;height:auto;padding:0;min-height:44px;width:100%;font-size:var(--t13);border-radius:var(--h20)}:root:not(.groteletter) #menu button>span{display:block}:root:not(.groteletter) #menu .teller{left:calc(50% + 4px)}:root:not(.groteletter) #menu .schuifbalk{border-radius:var(--h20)}
  :root:not(.groteletter) #snelplus{left:calc(13px + env(safe-area-inset-left));right:auto;bottom:calc(12px + env(safe-area-inset-bottom)*.4)!important}
  :root:not(.groteletter) .plusrond{width:56px;height:56px;border-radius:var(--h20);background:#fff;color:#16181D;box-shadow:none}
  :root:not(.groteletter) .pluslijst{left:76px;right:auto;bottom:0;justify-items:start;gap:var(--s8)}:root:not(.groteletter) .plusicoon{width:50px;height:50px}:root:not(.groteletter) .pluskeus{flex-direction:row-reverse;transform-origin:0 100%}
