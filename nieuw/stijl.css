@@ -497,7 +497,8 @@ body:has(#venster.lade[open]) .puntrij.isopen{outline:none;border-radius:var(--h
 /* ruimte tussen blokken: altijd, wat er ook boven staat */
 #scherm>:is(.punttabel,.puntlijst,.vaklijst,.lijstbalk,.bestandlijst)+:is(.deel,.notities,.vakvoet){margin-top:var(--s32)}
 #scherm>.deel~.knop{margin-top:var(--s24)}
-@media (max-width:999px){body[data-plek=agenda] #kopsub:has(.nupil){margin-top:var(--s8)}}
+/* De knop is even hoog als de regel, zo springen de tabs niet als je een andere dag bekijkt. Het tikvlak is groter. */
+@media (max-width:999px){#kopsub .nupil{min-height:0;height:auto;margin:-2px 0;padding:1px var(--s8);border-radius:var(--h8);font-size:var(--t13);line-height:1.4;top:3px}#kopsub .nupil::after{inset:-12px -8px}}
 
 /* Zweven onderstreept, afvinken schrapt. Bij weggaan verdwijnt de onderstreping meteen, anders flitst er even een schrap doorheen. */
 .rijtekst b,.tasnaam{text-decoration:none;transition:opacity var(--gewoon)}.taakrij.af .rijtekst b,.tasrij.af .tasnaam{text-decoration:line-through 2px currentColor;animation:schrap var(--gewoon) ease-out}@keyframes schrap{from{text-decoration-color:transparent}}
