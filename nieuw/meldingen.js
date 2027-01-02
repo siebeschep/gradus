@@ -38,10 +38,10 @@ function notiVenster() {
   const inPop = !smal(), d = inPop ? { close: () => sluitPop() } : $('venster'), kop = el('h3', '', 'Meldingen'); kop.id = 'vtitel'; // laptop: paneeltje aan het belletje
   const regels = notis.map(n => knop('noti' + (n.gelezen ? '' : ' nieuw'), () => { sluitPop(); markeer([n]); openScherm(n.scherm, n.id); },
     el('b', '', n.titel), n.tekst ? el('span', '', n.tekst) : null, el('small', 'mut', wanneer(n.aangemaakt))));
-  const inhoud = el('div', '', kop, regels.length ? el('div', 'notilijst', ...(() => { const nu = new Date().toDateString(), vers = notis.map(n => new Date(n.aangemaakt).toDateString() === nu), i = vers.indexOf(false); return vers.includes(true) && i > 0 ? [el('h4', '', 'Vandaag'), ...regels.slice(0, i), el('h4', '', 'Eerder'), ...regels.slice(i)] : regels; })()) : el('p', 'mut', 'Nog geen meldingen.'),
-    el('div', 'knoppen', knop('knop stil', () => d.close(), 'Sluiten'),
-      notis.length ? knop('knop stil', async () => { const ids = notis.map(n => n.id); notis = []; tekenBel(); d.close(); await db.from('notificaties').delete().in('id', ids); }, 'Alles wissen') : null,
-      knop('knop stil', () => { d.close(); scherm = 'profiel'; profielPagina = 'meldingen'; teken(); }, 'Instellingen')));
+  const sluitK = knop('detailknop', () => d.close(), ikoon('M6 6l12 12M18 6L6 18')); sluitK.setAttribute('aria-label', 'Sluiten');
+  const inhoud = el('div', 'notivak', el('div', 'notikop', kop, sluitK), regels.length ? el('div', 'notilijst', ...(() => { const nu = new Date().toDateString(), vers = notis.map(n => new Date(n.aangemaakt).toDateString() === nu), i = vers.indexOf(false); return vers.includes(true) && i > 0 ? [el('h4', '', 'Vandaag'), ...regels.slice(0, i), el('h4', '', 'Eerder'), ...regels.slice(i)] : regels; })()) : el('p', 'mut', 'Nog geen meldingen.'),
+    el('div', 'knoppen', knop('knop stil', () => { d.close(); scherm = 'profiel'; profielPagina = 'meldingen'; teken(); }, 'Instellingen'),
+      notis.length ? knop('knop stil', async () => { const ids = notis.map(n => n.id); notis = []; tekenBel(); d.close(); await db.from('notificaties').delete().in('id', ids); }, 'Alles wissen') : null));
   if (inPop) { const b = $('bel'); openPop(inhoud, b.getBoundingClientRect(), { klas: 'notipop', rechts: true, van: b }); kop.tabIndex = -1; kop.focus({ preventScroll: true }); }
   else { delete d.dataset.uitleg; delete d.dataset.haal; d.replaceChildren(inhoud); toonDialoog(d); }
   markeer(notis);

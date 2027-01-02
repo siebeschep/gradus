@@ -418,6 +418,9 @@ body:has(#venster.lade[open]) .regelrij.isopen{outline:none;border-radius:var(--
 
 :root[data-thema=donker] body[data-plek=profiel]{--plek:var(--vlak2)}@media (prefers-color-scheme:dark){:root:not([data-thema=licht]) body[data-plek=profiel]{--plek:var(--vlak2)}}
 .terug{display:inline-flex;align-items:center;gap:var(--s4);min-height:44px;padding:0 var(--s16) 0 var(--s8);border-radius:var(--h16);font-weight:700}.terug .ikoon{width:20px;height:20px}.menurij>span .ikoon,.tasvakrij>span>.ikoon{width:20px;height:20px}
+/* meldingen: enkel de lijst schuift, de titel en de knoppen blijven altijd volledig in beeld */
+.zweefvak.notipop{display:flex;flex-direction:column;width:min(400px,calc(100vw - 16px));padding:var(--s16)}.zweefvak.notipop>.notivak,#venster>.notivak{flex:0 1 auto;min-height:0;display:flex;flex-direction:column}#venster[open]:has(>.notivak){display:flex;flex-direction:column}.notikop{display:flex;flex:none;align-items:center;justify-content:space-between;gap:var(--s12)}.notikop h3{margin:0!important}
+.notivak>.notilijst{flex:0 1 auto;min-height:140px;max-height:none;gap:var(--s4);align-content:start;margin:var(--s8) calc(-1*var(--s12)) 0;padding-bottom:var(--s16);overscroll-behavior:contain;-webkit-mask-image:linear-gradient(#000 calc(100% - 20px),transparent);mask-image:linear-gradient(#000 calc(100% - 20px),transparent)}.notivak>.notilijst:not(:has(>:nth-child(3))){min-height:0;padding-bottom:var(--s8);-webkit-mask-image:none;mask-image:none}.notivak>.notilijst h4{padding:0 var(--s12)}.notivak>.knoppen{display:grid;flex:none;grid-template-columns:repeat(auto-fit,minmax(min(100%,8em),1fr));gap:var(--s8);margin:var(--s4) 0 0!important}.notivak>.knoppen .knop{width:100%;margin:0}
 .notilijst h4{margin:var(--s12) 0 var(--s4);font-size:var(--t15);color:var(--zachttekst)}
 /* vinkje: de rand blijft ook bij lichte vakkleuren zichtbaar op wit */
 .vinkje:not(.kies){box-shadow:inset 0 0 0 3px var(--vd,var(--vk))}
