@@ -97,7 +97,7 @@ body[data-plek=profiel] #kop{color:#fff}
 .teller{display:grid;place-items:center;min-width:24px;height:24px;padding:0 var(--s4);border-radius:var(--h12);background:var(--koraal);color:var(--inkt);font:700 var(--t15)/1 Bricolage,sans-serif;font-style:normal}
 #menu [aria-current] .teller{background:var(--inkt);color:#fff}
 @media (min-width:1000px){
- .huisstijl{display:flex;align-items:center;gap:var(--s12);padding:0 0 var(--s16)}.huisstijl h1{margin:0;font-size:var(--t20);letter-spacing:-.03em}.huisstijl svg{width:38px;height:38px;flex:none}
+ .huisstijl{display:flex;align-items:center;gap:var(--s12);padding:0 0 var(--s16)}.huisstijl h1{margin:0;font-size:var(--t20);letter-spacing:-.03em}.huisstijl svg{width:38px;height:38px;flex:none}.hvlak{fill:#fff}:root[data-thema=donker] .hvlak{fill:#101218}@media (prefers-color-scheme:dark){:root:not([data-thema=licht]) .hvlak{fill:#101218}}
  #menu{display:flex;flex-direction:column;gap:var(--s4);margin:0}
  #menu button{display:flex;align-items:center;gap:var(--s12);height:var(--k44);padding:0 var(--s12);border-radius:var(--h16);font-size:var(--t17);text-align:left}#menu .teller{margin-left:auto}#menu .schuifbalk{border-radius:var(--h16)}
  #zij{display:grid;gap:var(--s16);margin:var(--s12) 0 var(--s12);padding-top:var(--s16);border-top:2px solid var(--menu2)}#zij section{display:grid;gap:2px}#zij h2{margin:0;padding:0 var(--s12) var(--s4);font-size:var(--t15);font-weight:700;letter-spacing:0;color:var(--menutekst)}
