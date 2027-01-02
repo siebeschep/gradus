@@ -7,7 +7,7 @@ const vlakLicht = k => { const f = c => c <= .04045 ? c / 12.92 : ((c + .055) / 
 // Waar staat er echt iets? Tekst, tekens en beelden.
 function inhoudVan(n) {
   let l = Infinity, t = Infinity, re = -Infinity, o = -Infinity; const bij = (q, h) => { q = { left: q.left, top: q.top, right: q.right, bottom: q.bottom }; for (; h && h !== n.parentElement; h = h.parentElement) if (getComputedStyle(h).overflowX !== 'visible') { const k = h.getBoundingClientRect(); q.left = Math.max(q.left, k.left); q.right = Math.min(q.right, k.right); q.top = Math.max(q.top, k.top); q.bottom = Math.min(q.bottom, k.bottom); } if (q.right > q.left && q.bottom > q.top) { l = Math.min(l, q.left); t = Math.min(t, q.top); re = Math.max(re, q.right); o = Math.max(o, q.bottom); } };
-  const w = document.createTreeWalker(n, 5), g = document.createRange(); let x = n; do { if (x.nodeType === 3 ? x.data.trim() : x !== n && (x.matches('svg,img') || vlakKleur(x).a > .05)) { if (x.nodeType === 3) { g.selectNodeContents(x); for (const q of g.getClientRects()) bij(q, x.parentElement); } else bij(x.getBoundingClientRect(), x.parentElement); } } while (x = w.nextNode());
+  const w = document.createTreeWalker(n, 5), g = document.createRange(); let x = n; do { if (x.nodeType === 3 ? x.data.trim() : x !== n && (x.matches('svg,img') || vlakKleur(x).a > .05)) { if (x.nodeType === 3) { if (getComputedStyle(x.parentElement).opacity === '0') continue; g.selectNodeContents(x); for (const q of g.getClientRects()) bij(q, x.parentElement); } else bij(x.getBoundingClientRect(), x.parentElement); } } while (x = w.nextNode());
   return re > l ? { left: l, top: t, right: re, bottom: o } : null;
 }
 // Hoeveel het vlak buiten het onderdeel mag komen, per kant.
