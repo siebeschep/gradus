@@ -37,12 +37,12 @@ const koppelInhoud = () => [koppelStand() === 0 && !opGsm() && !isChrome() ? and
 // De laatste stap van het instellen.
 function koppelStap() {
   const klaar = koppelStand() > 1, a = klaar ? null : koppelActie(), over = ['Later', () => podSlot(instelKlaar)];
-  return { kleur: PKLEUR.koraal, titel: 'Koppel Smartschool', sub: KOPPELSUB, inhoud: opGsm() && !klaar ? [el('p', 'puitl_ groot_', 'Koppelen is eenmalig en gebeurt op je laptop, in Chrome. Daarna zijn je gegevens ook beschikbaar op je gsm.')] : koppelInhoud(), tekst: a ? a[0] : 'Naar Gradus', doe: a?.[1], stil: a ? over : null };
+  return { kleur: PKLEUR.koraal, titel: 'Smartschool koppelen', sub: KOPPELSUB, inhoud: opGsm() && !klaar ? [el('p', 'puitl_ groot_', 'Koppelen is eenmalig en gebeurt op je laptop, in Chrome. Daarna zijn je gegevens ook beschikbaar op je gsm.')] : koppelInhoud(), tekst: a ? a[0] : 'Naar Gradus', doe: a?.[1], stil: a ? over : null };
 }
 // Op Vandaag: één ingeklapte regel.
 let koppelOpen = false;
 function koppelRegel() {
   const over = 3 - koppelStand(), id = 'koppeluit', a = koppelActie(), uit = el('div', 'kuit', ...koppelInhoud(), a ? knop('knop', a[1], a[0]) : null); uit.id = id; uit.hidden = !koppelOpen;
-  const k = knop('regelrij vlak', () => { koppelOpen = !koppelOpen; uit.hidden = !koppelOpen; n.classList.toggle('open', koppelOpen); k.setAttribute('aria-expanded', koppelOpen); }, icoonTegel('M10 14l4-4M9 9l-3 3a3.500 3.500 0 005 5l2-2M15 15l3-3a3.500 3.500 0 00-5-5l-2 2'), el('span', 'groei', el('b', '', koppelStand() === 2 ? 'Je bent gekoppeld' : 'Koppel Smartschool'), el('span', '', koppelStand() === 2 ? 'Je gegevens worden opgehaald' : `Nog ${telTekst(over, 'stap', 'stappen')}`)), el('span', 'klappijl', teken_('M6 9.500l6 6 6-6')));
+  const k = knop('regelrij vlak', () => { koppelOpen = !koppelOpen; uit.hidden = !koppelOpen; n.classList.toggle('open', koppelOpen); k.setAttribute('aria-expanded', koppelOpen); }, icoonTegel('M10 14l4-4M9 9l-3 3a3.500 3.500 0 005 5l2-2M15 15l3-3a3.500 3.500 0 00-5-5l-2 2'), el('span', 'groei', el('b', '', koppelStand() === 2 ? 'Je bent gekoppeld' : 'Smartschool koppelen'), el('span', '', koppelStand() === 2 ? 'Je gegevens worden opgehaald' : `Nog ${telTekst(over, 'stap', 'stappen')}`)), el('span', 'klappijl', teken_('M6 9.500l6 6 6-6')));
   k.setAttribute('aria-expanded', koppelOpen); k.setAttribute('aria-controls', id); const n = el('div', 'koppelregel' + (koppelOpen ? ' open' : ''), k, uit); return n;
 }

@@ -39,7 +39,7 @@ function instelZij() {
 }
 function instelMenu() {
   const naam = (inst.naam || gebruiker?.email?.split('@')[0] || 'Profiel').trim(), foto = el('span', 'iletter', naam[0].toUpperCase()), sub = [inst.klas, isHoger() ? inst.jaar : '', schoolVan(inst.school)?.naam].filter(Boolean).join(', '); foto.setAttribute('aria-hidden', 'true');
-  return [!isHoger() && gekoppeld === false ? el('div', 'ikaart let_', el('div', 'groei', el('b', '', 'Koppel Smartschool'), el('span', '', extensie ? 'Je punten, rooster en taken worden dan automatisch opgehaald.' : opGsm() ? 'Dit is eenmalig, op je laptop in Chrome.' : 'Dit is eenmalig, in Chrome.')), extensie ? knop('knop klein', koppel, 'Koppelen') : null) : null,
+  return [!isHoger() && gekoppeld === false ? el('div', 'ikaart let_', el('div', 'groei', el('b', '', 'Smartschool koppelen'), el('span', '', extensie ? 'Je punten, rooster en taken worden dan automatisch opgehaald.' : opGsm() ? 'Dit is eenmalig, op je laptop in Chrome.' : 'Dit is eenmalig, in Chrome.')), extensie ? knop('knop klein', koppel, 'Koppelen') : null) : null,
     el('div', 'ipagina imenus', knop('iprofiel', () => instelOpen('gegevens'), foto, el('span', 'groei', el('b', '', naam), el('span', '', sub || 'Je naam, klas en school')), pijl_()),
       ...IHOOFD.map(l => el('div', 'ilijst iblok', ...l.filter(instelKan).map(k => { const w = instelWaarde(k); return knop('imenu', () => instelOpen(k), itegel(k), el('span', 'groei', el('b', '', IPAG[k][0]), w ? el('span', '', w) : null), pijl_()); }))))].filter(Boolean);
 }
@@ -67,7 +67,7 @@ const ikol = (...n) => el('div', 'ikol', ...n.filter(Boolean));
 function koppelRij(k) {
   const hier = k.hash === mijnKoppel(), naam = (k.naam || 'Chrome') + (hier ? ', deze computer' : ''), weg = iknop('Verwijderen', async () => {
     if (await bevestig(`${k.naam || 'Deze computer'} loskoppelen? Via die computer worden dan geen gegevens meer opgehaald. Bestaande gegevens blijven behouden.`, 'Loskoppelen')) doe(async () => { const { error } = await db.from('koppelingen').delete().eq('hash', k.hash); fout(error); await leesKoppeling(); teken(); toast('Losgekoppeld.'); });
-  }); weg.setAttribute('aria-label', 'Verwijderen ' + naam); return irij(naam, k.laatst ? 'Laatst opgehaald ' + wanneer(k.laatst) : 'Gekoppeld ' + wanneer(k.gemaakt), weg);
+  }); weg.setAttribute('aria-label', naam + ' verwijderen'); return irij(naam, k.laatst ? 'Laatst opgehaald ' + wanneer(k.laatst) : 'Gekoppeld ' + wanneer(k.gemaakt), weg);
 }
 // Je schooljaar als balk: twee semesters, met je vakanties en examens erin en een streep op vandaag.
 function jaarBalk() {

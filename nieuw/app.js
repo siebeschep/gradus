@@ -481,7 +481,7 @@ function naarWachtwoord() {
   k.querySelector('input[name=nieuw]').focus({ preventScroll: true });
 }
 // Eén veld, met een knop om te zien wat je typt. Bij het versturen gaat het weer dicht: zo bewaart een wachtwoordmanager het juist.
-function wwZet(v, open) { const i = v.querySelector('input'), k = v.querySelector('.wwtoon'); if ((i.type === 'text') === open) return; const [a, b] = [i.selectionStart, i.selectionEnd], bezig_ = document.activeElement === i; i.type = open ? 'text' : 'password'; k.textContent = open ? 'Verbergen' : 'Tonen'; k.setAttribute('aria-label', k.textContent + ' je wachtwoord'); if (bezig_) try { i.setSelectionRange(a, b); } catch (_) {} }
+function wwZet(v, open) { const i = v.querySelector('input'), k = v.querySelector('.wwtoon'); if ((i.type === 'text') === open) return; const [a, b] = [i.selectionStart, i.selectionEnd], bezig_ = document.activeElement === i; i.type = open ? 'text' : 'password'; k.textContent = open ? 'Verbergen' : 'Tonen'; k.setAttribute('aria-label', 'Wachtwoord ' + k.textContent.toLowerCase()); if (bezig_) try { i.setSelectionRange(a, b); } catch (_) {} }
 const wwDicht = n => n.querySelectorAll('.wwvak').forEach(v => wwZet(v, false));
 document.addEventListener('pointerdown', e => { if (e.target.closest?.('.wwtoon')) e.preventDefault(); }, true); // de aandacht blijft in het veld, dus het toetsenbord blijft staan
 document.addEventListener('mousedown', e => { if (e.target.closest?.('.wwtoon')) e.preventDefault(); }, true);
@@ -492,7 +492,7 @@ function wachtwoordFormulier() {
   const mail = el('input'); Object.assign(mail, { type: 'email', autocomplete: 'username', value: gebruiker?.email || '', hidden: true });
   const meter = el('div', 'wwmeter', el('span', '', el('i')), el('small')); meter.hidden = true;
   een.addEventListener('input', () => wwSterkte(een.value, meter));
-  const toonKnop = knop('wwtoon', () => {}, 'Tonen'); toonKnop.setAttribute('aria-label', 'Toon je wachtwoord');
+  const toonKnop = knop('wwtoon', () => {}, 'Tonen'); toonKnop.setAttribute('aria-label', 'Wachtwoord tonen');
   const form = el('form', 'wwform', mail, el('label', '', 'Nieuw wachtwoord (minstens 8 tekens)', el('span', 'wwvak', een, toonKnop)), meter, el('button', 'knop', heeftWachtwoord() ? 'Opslaan' : 'Wachtwoord instellen'), status);
   form.onsubmit = e => { e.preventDefault(); return metSlot(form.querySelector('.knop'), () => bewaarWw(e)); };
   const bewaarWw = async e => {

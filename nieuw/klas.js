@@ -37,11 +37,11 @@ function klasKaart() {
   const s = klasStand(); if (s?.s !== 'kaart') return null; const w = s.wissel, id = klasId(), n = gr.klasTel?.id === id ? gr.klasTel.n : null;
   const zin = n => w ? `Je verlaat dan ${w.naam}` : n === 0 ? 'Je bent de eerste van je klas' : n ? `${telTekst(n, 'klasgenoot zit', 'klasgenoten zitten')} er al` : 'Een klasgenoot keurt je aanvraag goed', sub = el('span', 'knip', zin(n));
   if (!w && gr.klasTel?.id !== id) klasTel(inst.school, inst.klas).then(n => { gr.klasTel = { id, n }; if (sub.isConnected) sub.textContent = zin(n); });
-  return knop('klasrij', () => klasVenster(w), klasTegel(HOED), el('span', 'groei', el('b', '', w ? 'Klasgroep wijzigen' : 'Deelnemen aan je klasgroep'), sub), ikoon(TEKEN.pijl));
+  return knop('klasrij', () => klasVenster(w), klasTegel(HOED), el('span', 'groei', el('b', '', w ? 'Klasgroep wijzigen' : 'Klasgroep toevoegen'), sub), ikoon(TEKEN.pijl));
 }
 function klasVenster(w) {
   const eerste = !w && gr.klasTel?.id === klasId() && gr.klasTel.n === 0;
-  vormVenster({ klein: true, kleur: '#FFC629', titel: w ? 'Klasgroep wijzigen' : 'Deelnemen aan je klasgroep', sub: klasNaam(), inhoud: [el('p', 'klasuit', w ? `Je verlaat dan ${w.naam}. Een klasgenoot uit je nieuwe klas keurt je aanvraag goed.` : eerste ? 'Je bent de eerste van je klas. Klasgenoten kunnen er later bij.' : 'Je klas krijgt een melding. Na goedkeuring heb je toegang tot de chat.'), knop('deelknop', () => { nfDicht(); klasNiet(); }, 'Niet meer tonen')], sluitTekst: 'Later', bewaar: eerste ? 'Groep starten' : w ? 'Wisselen' : 'Toegang aanvragen', opslaan: () => doe(async () => { await klasVraag(!!w); nfDicht(); }) });
+  vormVenster({ klein: true, kleur: '#FFC629', titel: w ? 'Klasgroep wijzigen' : 'Klasgroep toevoegen', sub: klasNaam(), inhoud: [el('p', 'klasuit', w ? `Je verlaat dan ${w.naam}. Een klasgenoot uit je nieuwe klas keurt je aanvraag goed.` : eerste ? 'Je bent de eerste van je klas. Klasgenoten kunnen er later bij.' : 'Je klas krijgt een melding. Na goedkeuring heb je toegang tot de chat.'), knop('deelknop', () => { nfDicht(); klasNiet(); }, 'Niet meer tonen')], sluitTekst: 'Later', bewaar: eerste ? 'Groep starten' : w ? 'Wisselen' : 'Toegang aanvragen', opslaan: () => doe(async () => { await klasVraag(!!w); nfDicht(); }) });
 }
 function klasRij(o) {
   const s = klasStand(); if (!s || s.s === 'kaart') return null; const nee = s.s === 'nee';
@@ -62,7 +62,7 @@ function klasVragen(g) {
     await laadGroepen(); if (gr.vak?.g === g.id) gr.vak.vraagt(); laadNotis?.()?.catch?.(() => {}); toast(data === 'toegelaten' ? `${x.naam} is toegevoegd aan de klasgroep.` : data === 'geweigerd' ? `${x.naam} is geweigerd.` : 'Deze aanvraag is al ingetrokken.');
   }));
   const ja = knop('', () => antwoord(true, ja), 'Toelaten'), nee = knop('', async () => { if (await bevestig(`${x.naam} weigeren? Opnieuw aanvragen kan pas morgen.`, 'Weigeren', true)) antwoord(false, nee); }, 'Weigeren');
-  return el('section', 'kaartk vraag_', el('div', 'rijk', r, el('div', '', el('b', '', `${x.naam} vraagt toegang tot de klasgroep`), el('p', '', l.length > 1 ? `Laat enkel personen toe die je kent. Nog ${telTekst(l.length - 1, 'vraag', 'vragen')} hierna.` : 'Laat enkel personen toe die je kent.'))), el('div', 'kduo', ja, nee));
+  return el('section', 'kaartk vraag_', el('div', 'rijk', r, el('div', '', el('b', '', `${x.naam} vraagt toegang`), el('p', '', l.length > 1 ? `Laat enkel personen toe die je kent. Nog ${telTekst(l.length - 1, 'vraag', 'vragen')} hierna.` : 'Laat enkel personen toe die je kent.'))), el('div', 'kduo', ja, nee));
 }
 
 // ---------- bij de eerste instelling, onder je klas ----------

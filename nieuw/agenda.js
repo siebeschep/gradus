@@ -300,7 +300,7 @@ function lesInfo(b) {
 }
 // Je eigen notitie bij een les of taak. Bewaart vanzelf als je stopt met typen.
 function notitieVeld(e, bij = 'deze les') {
-  const i = el('textarea'); i.rows = 2; i.maxLength = 1000; i.value = inst.lesnotitie?.[e.id] || ''; i.placeholder = 'Schrijf iets op bij ' + bij; i.setAttribute('aria-label', 'Notitie');
+  const i = el('textarea'); i.rows = 2; i.maxLength = 1000; i.value = inst.lesnotitie?.[e.id] || ''; i.placeholder = 'Notitie bij ' + bij; i.setAttribute('aria-label', 'Notitie');
   const zegt = el('span', '', ''); let t = null, was = i.value;
   const bewaar = () => { clearTimeout(t); const w = i.value.trim(); if (w === was) return; was = w; const l = { ...inst.lesnotitie }; if (w) l[e.id] = w; else delete l[e.id]; bewaarInst({ lesnotitie: l }).then(() => { zegt.textContent = 'Opgeslagen'; if (lesOpen && smal()) teken(); }, x => { was = null; meldFout('Je notitie is niet opgeslagen: ' + x.message); }); };
   i.oninput = () => { zegt.textContent = ''; clearTimeout(t); t = setTimeout(bewaar, 900); }; i.onblur = bewaar;

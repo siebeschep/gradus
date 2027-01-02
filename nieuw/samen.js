@@ -191,7 +191,7 @@ function samenOrde(gl, sl) {
   for (const x of l) if (x.vers) samenVers.add(x.id); return l.sort((x, y) => samenVers.has(y.id) - samenVers.has(x.id) || y.t - x.t);
 }
 const samenWeg = () => { samenVers.clear(); samenBinnen = false; };
-const groepRij_ = (g, o, merk) => metMenu(gesprekRij(groepRond(g, g.soort === 'prive' ? '' : 'gvier'), grNaam(g), vragenVan(g).length ? `${vragenVan(g)[0].naam} vraagt toegang tot de klasgroep` : voorproef(laatsteVan(g), g.soort === 'prive'), wanneerKort(laatsteVan(g)?.aangemaakt), nieuwIn(g) + vragenVan(g).length, () => openGroep(g.id), o?.g === g, grMij(g)?.stil, false, merk && (g.soort === 'prive' ? GSOORT.chat : GSOORT.groep)), () => groepActies(g));
+const groepRij_ = (g, o, merk) => metMenu(gesprekRij(groepRond(g, g.soort === 'prive' ? '' : 'gvier'), grNaam(g), vragenVan(g).length ? `${vragenVan(g)[0].naam} vraagt toegang` : voorproef(laatsteVan(g), g.soort === 'prive'), wanneerKort(laatsteVan(g)?.aangemaakt), nieuwIn(g) + vragenVan(g).length, () => openGroep(g.id), o?.g === g, grMij(g)?.stil, false, merk && (g.soort === 'prive' ? GSOORT.chat : GSOORT.groep)), () => groepActies(g));
 const schoolRij_ = (b, o, merk) => metMenu(gesprekRij(rondje(b.van), b.van || 'Smartschool', b.onderwerp || '(geen onderwerp)', wanneerKort(b.datum), b.ongelezen ? 1 : 0, () => openBericht(b.id), o?.b?.id === b.id, false, !!(bijlagenVan(b).length || b.bijlageAantal), merk && GSOORT.school), () => berichtActies_(b));
 function gesprekken() {
   const o = samenOpen(), q = zoek.trim().toLowerCase(), uit = [], G = metGroepen() && samenToon !== 'school', S = metSchool() && samenToon !== 'groepen', nieuw = samenToon === 'nieuw';
@@ -380,7 +380,7 @@ function chatActies(b, g) {
   const eigen = b.user_id === gr.ik;
   return [eigen && (gr.leden[g.id] || []).length > 2 && ['Gelezen door', () => standVenster(g, b)], b.tekst !== '📎' && ['Tekst kopiëren', () => kopieer(b.tekst, 'Gekopieerd.')], aan('agenda') && b.tekst !== '📎' && ['Taak maken', () => bewerk('agenda', null, { soort: 'taak', naam: b.tekst.slice(0, 120) })],
     eigen ? ['Verwijderen', async () => { if (await bevestig('Dit bericht voor iedereen verwijderen?')) doe(async () => { const { error } = await db.from('berichten').update({ verwijderd: true }).eq('id', b.id); if (error) throw error; await db.from('groep_bestanden').delete().eq('bericht_id', b.id); await Promise.all([laadBerichten(g.id), laadRecent()]); }); }, true] : ['Melden', () => melden('bericht', String(b.id))],
-    !eigen && ['Blokkeren ' + (gr.namen[b.user_id] || 'deze persoon'), () => blokkeer(b.user_id), true]];
+    !eigen && [(gr.namen[b.user_id] || 'deze persoon') + ' blokkeren', () => blokkeer(b.user_id), true]];
 }
 
 // ---------- organiseren ----------
