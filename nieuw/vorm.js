@@ -183,7 +183,7 @@ let nfRand = null; // op gsm neemt de balk bij de klok de kleur van het formulie
 // Welke kleur ligt er nu bovenaan? Van boven naar onder: een foto of document, het onderhoudsscherm, een venster met zijn waas, het plusmenu en dan de kop.
 const kleurDelen = t => { t = String(t).trim(); if (t[0] === '#') { const h = t.length < 6 ? [...t.slice(1)].map(c => c + c).join('') : t.slice(1); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); } return (t.match(/[\d.]+/g) || []).map(Number); };
 function bovenKleur() {
-  const grond = getComputedStyle(document.documentElement).getPropertyValue('--grond').trim(), z = zonderKop(); if (document.querySelector('dialog.fotokijk[open]')) return '#0B0C10';
+  const grond = getComputedStyle(document.documentElement).getPropertyValue('--grond').trim(), z = zonderKop(); const kijk = document.querySelector('dialog.fotokijk[open]:not(.dicht_,.sluit_)'); if (kijk) return smal() ? kijk.matches('.dockijk') ? '#16191F' : '#0B0C10' : grond;
   if (z && typeof pod !== 'undefined' && (smal() || pod.vorm !== 'stap')) return metWaas(pod.balk || podGrond()); if (!smal() || z) return grond;
   if (nfRand && echteKleur(nfRand)) return [...document.querySelectorAll('dialog.bevestig[open],.ksblad:not(.weg_)')].length ? metWaas(echteKleur(nfRand), 1) : echteKleur(nfRand);
   if (!$('onderhoud').hidden) return metWaas(grond); let k = VOORBEELD ? '#16181D' : kopEcht(); if ($('snelplus')?.classList.contains('open')) { const a = kleurDelen(grond); k = `rgb(${kleurDelen(k).slice(0, 3).map((v, i) => Math.round(v * .05 + a[i] * .95)).join(', ')})`; }

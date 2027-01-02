@@ -74,7 +74,7 @@ function toonFoto(lijst, id, klein) {
   const heel = { transform: 'none', clipPath: 'inset(0px 0px round 0px)' };
   function sluit(snel) {
     if (dicht) return; dicht = true; sluitPop(); clearTimeout(kaalTijd); lijst.forEach((_, i) => img(i)?.pause?.()); const weg = () => { if (!d.isConnected) return; lijst.forEach((_, i) => { const m = img(i); if (m?.pause) { m.removeAttribute('src'); m.load(); } }); d.close(); d.remove(); klein?.closest('button')?.focus({ preventScroll: true }); };
-    if (snel || rustig()) return weg(); const m = img(), sleep = m?.style.transform || 'none'; if (m) { m.style.transition = 'none'; m.style.transform = ''; } const v = vorm(); d.classList.add('dicht_');
+    if (snel || rustig()) return weg(); const m = img(), sleep = m?.style.transform || 'none'; if (m) { m.style.transition = 'none'; m.style.transform = ''; } const v = vorm(); d.classList.add('dicht_'); balkKleur();
     const a = m && v ? m.animate([{ transform: sleep, clipPath: heel.clipPath }, v], { duration: GEWOON, easing: FOTOVEER, fill: 'forwards' }) : d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: SNEL, fill: 'forwards' }); a.onfinish = weg; setTimeout(weg, 500);
   }
 

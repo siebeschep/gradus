@@ -14,6 +14,8 @@ for (const colorScheme of ['light', 'dark']) {
     for (const s of ['vandaag', 'agenda', 'punten', 'groepen', 'profiel']) { await p.evaluate(s => gaNaar(s), s); await klopt(p, s); }
     await p.evaluate("gaNaar('agenda')"); await p.locator('.plusrond').click(); await klopt(p, 'plusmenu'); await p.locator('.pluskeus', { hasText: 'Taak' }).click(); await klopt(p, 'formulier'); await p.evaluate("document.querySelector('dialog[open]').close()"); await klopt(p, 'formulier dicht');
     await p.evaluate("void bevestig('Zeker?', 'Ja')"); await klopt(p, 'bevestigen'); await p.keyboard.press('Escape'); await klopt(p, 'bevestigen dicht');
+    await p.evaluate("toonDocument({ naam: 'a.txt', titel: 'A', sub: 'b', src: async () => 'data:text/plain,hallo' })"); await klopt(p, 'document'); await p.getByRole('button', { name: 'Sluiten' }).click(); await klopt(p, 'document dicht');
+    await p.evaluate("toonFoto([{ id: 'f', naam: 'f.gif', sub: '', src: async () => 'data:image/gif;base64,R0lGODlhAQABAAAAACw=', acties: () => [] }], 'f')"); await klopt(p, 'foto'); await p.getByRole('button', { name: 'Sluiten' }).click(); await klopt(p, 'foto dicht');
     await p.evaluate("vraagBlad({ titel: 'T', tekst: 'x', klein: 'y', ja: 'Ja', doe() {} })"); await klopt(p, 'vraag'); await p.getByRole('button', { name: 'Later' }).click(); await klopt(p, 'vraag dicht'); assert.deepEqual(x.fouten, []); await x.sluit();
   });
   test('Beheer: de klokbalk volgt alles wat bovenaan ligt, ' + colorScheme, async () => {

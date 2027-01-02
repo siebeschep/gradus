@@ -149,7 +149,7 @@ function toonDocument(f) {
   const tekenEerst = async (n, teken_, zicht) => { zicht.add(n); await teken_(n); };
   function sluit(snel) {
     if (dicht) return; dicht = true; sluitPop(); clearTimeout(hertijd); const weg = () => { if (!d.isConnected) return; opruim(); d.close(); d.remove(); }; if (snel === true || rustig()) return weg();
-    d.style.pointerEvents = 'none'; d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: SNEL, fill: 'forwards' }); const nuY = kader.style.transform || 'none'; kader.animate([{ transform: nuY }, { transform: nuY === 'none' ? 'translateY(26px)' : 'translateY(60vh)' }], { duration: SNEL, easing: 'ease-in', fill: 'forwards' }).onfinish = weg; setTimeout(weg, 500);
+    d.style.pointerEvents = 'none'; d.classList.add('sluit_'); balkKleur(); d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: SNEL, fill: 'forwards' }); const nuY = kader.style.transform || 'none'; kader.animate([{ transform: nuY }, { transform: nuY === 'none' ? 'translateY(26px)' : 'translateY(60vh)' }], { duration: SNEL, easing: 'ease-in', fill: 'forwards' }).onfinish = weg; setTimeout(weg, 500);
   }
 
   // Vingers: gewoon scrollen doet het toestel zelf, knijpen en naar beneden trekken doen wij.
