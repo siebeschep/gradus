@@ -1,6 +1,6 @@
-// De schermen van de beheerapp. Vier plekken: Te doen, Mensen, Scholen en Gradus.
-const PLEK = { doen: ['Te doen', 'vink', '--geel'], mensen: ['Mensen', 'groep', '--blauw'], scholen: ['Scholen', 'school', '--groen'], gradus: ['Gradus', 'regel', '--koraal'] };
-let plek = 'doen', sub = { doen: 'alles', mensen: 'alles', scholen: 'scholen', gradus: 'functies' }, open_ = null, zoek = '';
+// De schermen van de beheerapp. Vijf plekken: To-do, Mensen, Scholen, Gradus en Systeem (systeem.js).
+const PLEK = { doen: ['To-do', 'vink', '--kgeel'], mensen: ['Mensen', 'groep', '--kblauw'], scholen: ['Scholen', 'school', '--kgroen'], gradus: ['Gradus', 'regel', '--kkoraal'], systeem: ['Systeem', 'meter', '--kroze'] };
+let plek = 'doen', sub = { doen: 'alles', mensen: 'alles', scholen: 'scholen', gradus: 'functies', systeem: 'opslag' }, open_ = null, zoek = '';
 
 // ---------- te doen ----------
 const RAPSOORT = { bericht: 'Gemeld bericht', groep: 'Gemelde groep', notitie: 'Gemelde samenvatting', bestand: 'Gemeld bestand', gebruiker: 'Gemelde persoon' };
@@ -87,10 +87,10 @@ function doenScherm() {
   const niets = f === 'klaar' ? leeg('vink', 'Nog niets afgehandeld') : leeg('vink', 'Niets te doen', 'Fouten, gemelde berichten en nieuwe scholen komen hier.');
   const onderhoud = info.onderhoud ? kleed(el('div', 'wk', rij(tegel('slot'), 'Onderhoud staat aan', 'Enkel jij kan in Gradus'), el('div', 'kns', knop('kn', () => ga('gradus', 'app'), 'Bekijk'))), 'var(--geel)') : null;
   const nieuw = echt().filter(g => new Date(g.aangemaakt) > Date.now() - 14 * 864e5).slice(0, 3).map(g => rij(persoonTegel(g), naamVan(g), waar(g), el('small', '', geleden(g.aangemaakt, true)), () => ga('mensen', 'alles', { t: 'persoon', id: g.id })));
-  if (smal()) return { titel: 'Te doen', sub: zin, inhoud: [onderhoud, ...(f === 'klaar' ? [knop('kn s', () => ga('doen', 'alles'), 'Terug naar wat wacht'), l.length ? el('div', '', ...l.map(x => rij(tegel(x.teken), x.titel, x.sub, pijl(), () => ga('doen', 'klaar', { t: x.t, id: x.id })))) : niets] : [...l.map(taakKaart), l.length ? null : niets, deel('Deze week', null, cijfers()), nieuw.length ? deel('Nieuw', null, ...nieuw) : null, taken('klaar').length ? knop('kn s', () => ga('doen', 'klaar'), 'Bekijk wat afgehandeld is') : null])].filter(Boolean) };
+  if (smal()) return { titel: 'To-do', sub: zin, inhoud: [onderhoud, ...(f === 'klaar' ? [knop('kn s', () => ga('doen', 'alles'), 'Terug naar wat wacht'), l.length ? el('div', '', ...l.map(x => rij(tegel(x.teken), x.titel, x.sub, pijl(), () => ga('doen', 'klaar', { t: x.t, id: x.id })))) : niets] : [...l.map(taakKaart), l.length ? null : niets, deel('Deze week', null, cijfers()), nieuw.length ? deel('Nieuw', null, ...nieuw) : null, taken('klaar').length ? knop('kn s', () => ga('doen', 'klaar'), 'Bekijk wat afgehandeld is') : null])].filter(Boolean) };
   const o = open_ && detailVan(open_) ? open_ : l[0] || null, knoppen = l.map(x => { const k = knop('kaartkeus', () => ga('doen', f, { t: x.t, id: x.id }, true), rij(tegel(x.teken, x.kleur, '#16181D'), x.titel, x.sub)); kleed(k, x.kleur); if (o && o.t === x.t && o.id === x.id) k.setAttribute('aria-current', 'true'); return k; });
   const kn2 = knoppen.length ? el('div', 'kform', ...knoppen) : null; if (kn2) kn2.style.gap = '9px';
-  return { titel: 'Te doen', sub: zin, inhoud: [onderhoud, el('div', l.length ? 'kol3' : 'kol2', ...(l.length ? [kn2, detailVan(o)] : [niets]), el('div', 'kform', deel('Deze week', null, cijfers()), nieuw.length ? deel('Nieuw', null, ...nieuw) : null))].filter(Boolean) };
+  return { titel: 'To-do', sub: zin, inhoud: [onderhoud, el('div', l.length ? 'kol3' : 'kol2', ...(l.length ? [kn2, detailVan(o)] : [niets]), el('div', 'kform', deel('Deze week', null, cijfers()), nieuw.length ? deel('Nieuw', null, ...nieuw) : null))].filter(Boolean) };
 }
 
 // ---------- mensen ----------

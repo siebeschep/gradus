@@ -17,11 +17,27 @@ function tekenKop(s) {
   $('kop').className = 'kop' + (pag ? ' pag' : ''); const vast = [z && !g ? z : pag && g ? null : rondKnop('zoek', 'Zoeken', zoekAlles), pag && g ? null : rondKnop('bel', 'Meldingen voor jou', belVenster, ongelezen())];
   $('kop').replaceChildren(...[el('div', 'kr', pag ? rondKnop('terug', 'Terug', terugNaar) : null, el('div', 'gr', el('h1', '', s.titel), s.sub ? el('p', '', s.sub) : null), ...(s.rechts || []), ...vast), segN, g ? z : null].filter(Boolean)); document.title = `${s.titel}, Gradus Beheer`;
 }
-const ZIJ = { doen: ['Tonen', () => Object.entries(FILTERS).map(([k, [t, i]]) => [k, t, i, k === 'klaar' ? 0 : taken(k).length])], mensen: ['Tonen', () => Object.entries(MFILTER).map(([k, [t, i]]) => [k, t, i, k === 'groepen' ? groepen.length : mensen(k).length])], scholen: ['Bekijken', () => Object.entries(SSUB).map(([k, [t, i]]) => [k, t, i])], gradus: ['Bekijken', () => Object.entries(GSUB).map(([k, [t, i]]) => [k, t, i])] };
+const ZIJ = { doen: ['Tonen', () => Object.entries(FILTERS).map(([k, [t, i]]) => [k, t, i, k === 'klaar' ? 0 : taken(k).length])], mensen: ['Tonen', () => Object.entries(MFILTER).map(([k, [t, i]]) => [k, t, i, k === 'groepen' ? groepen.length : mensen(k).length])], scholen: ['Bekijken', () => Object.entries(SSUB).map(([k, [t, i]]) => [k, t, i])], gradus: ['Bekijken', () => Object.entries(GSUB).map(([k, [t, i]]) => [k, t, i])], systeem: ['Bekijken', () => Object.entries(YSUB).map(([k, [t, i]]) => [k, t, i])] };
 const LOGO = () => { const s = document.createElement('span'); s.innerHTML = '<svg class="blogo" width="38" height="38" viewBox="0 0 1024 1024" aria-hidden="true"><rect class="lgv" width="1024" height="1024" rx="280"/><rect class="lgl" x="250" y="186" width="68" height="652" rx="34"/><circle class="lgr" cx="284" cy="690" r="92" fill="#8FD3FF" stroke-width="28"/><rect class="lgl" x="478" y="186" width="68" height="652" rx="34"/><circle class="lgr" cx="512" cy="512" r="92" fill="#5BE08A" stroke-width="28"/><rect class="lgl" x="706" y="186" width="68" height="652" rx="34"/><circle class="lgr" cx="740" cy="334" r="92" fill="#FFC629" stroke-width="28"/></svg>'; return s.firstChild; };
+// De balk op gsm blijft staan: alles staat meteen juist en schuift daarna enkel met transform naar zijn nieuwe plaats.
+const rustig = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
+function menuMaat() {
+  const nav = $('menu'), k = nav.querySelector('[aria-current]'); if (!smal() || !nav.offsetWidth) return; nav.style.removeProperty('--naam');
+  nav.style.setProperty('--naam', Math.ceil(Math.max(...[...nav.querySelectorAll('button>span')].map(n => n.scrollWidth))) + 'px'); if (k) { nav.style.setProperty('--sx', k.offsetLeft + 'px'); nav.style.setProperty('--sb', k.offsetWidth + 'px'); }
+}
+addEventListener('resize', menuMaat); document.fonts?.ready.then(menuMaat);
+function tekenBalk(n) {
+  const nav = $('menu'); if (!nav.children.length) nav.append(...Object.entries(PLEK).map(([k, [t]]) => { const b = knop('', () => ga(k, k === 'mensen' || k === 'doen' ? 'alles' : null), menuTeken(k), el('span', '', t)); b.dataset.plek = k; b.setAttribute('aria-label', t); return b; }));
+  const l = [...nav.children], was = l.find(b => b.hasAttribute('aria-current')), nu = l.find(b => b.dataset.plek === plek), doen = l[0]; doen.querySelector('i')?.remove(); if (n && plek !== 'doen') doen.append(el('i', '', n > 9 ? '9+' : n)); doen.setAttribute('aria-label', 'To-do' + (n ? `, ${n} wachten` : '')); if (was === nu) return menuMaat();
+  const glij = was && smal() && !rustig(), maat = () => l.map(b => b.firstChild.getBoundingClientRect().left), voor = glij && maat(); l.forEach(b => b.getAnimations().forEach(a => a.cancel())); was?.removeAttribute('aria-current'); nu.setAttribute('aria-current', 'page'); menuMaat();
+  if (glij) { const na = maat(); l.forEach((b, i) => { const d = voor[i] - na[i]; if (Math.abs(d) >= .5) b.animate([{ transform: `translateX(${d}px)` }, { transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.22,1,.36,1)' }); }); }
+}
+// De balk met de klok heeft de kleur van de kop.
+const klokKleur = () => { const k = wie ? PLEK[plek][2] : '--grond'; $('balkmeta').content = getComputedStyle(document.documentElement).getPropertyValue(k).trim(); };
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change', klokKleur);
 function tekenMenu() {
-  const n = geladen ? taken().length : 0, naar = k => () => ga(k, k === 'mensen' ? 'alles' : k === 'doen' ? 'alles' : null), maak = (klas, k, [t, i]) => { const b = knop(klas, naar(k), ikoon(i), el('span', '', t), k === 'doen' && n && (klas || plek !== 'doen') ? el('i', '', n) : null); if (k === plek) b.setAttribute('aria-current', 'page'); return b; };
-  document.body.style.setProperty('--p', `var(${PLEK[plek][2]})`); $('menu').replaceChildren(...Object.entries(PLEK).map(([k, x]) => maak('', k, x)));
+  const n = geladen ? taken().length : 0, maak = (klas, k, [t]) => { const b = knop(klas, () => ga(k, k === 'mensen' || k === 'doen' ? 'alles' : null), menuTeken(k), el('span', '', t), k === 'doen' && n ? el('i', '', n) : null); if (k === plek) b.setAttribute('aria-current', 'page'); return b; };
+  document.body.style.setProperty('--p', `var(${PLEK[plek][2]})`); tekenBalk(n); klokKleur();
   const [kop, l] = ZIJ[plek], ik = wieIs(wie); $('zij').replaceChildren(el('div', 'hs', LOGO(), el('div', '', el('b', '', 'Gradus'), el('small', '', 'Beheer'))), ...Object.entries(PLEK).map(([k, x]) => maak('m', k, x)), ...(geladen ? [el('h4', '', kop), ...l().map(([k, t, i, a]) => { const b = knop('q', () => { if (plek === 'gradus') voorWieF = 'iedereen'; ga(plek, k); }, ikoon(i), t, a ? el('em', '', a) : null); if (sub[plek] === k) b.setAttribute('aria-current', 'true'); return b; })] : []),
     el('div', 'ond', (() => { const k = knop('plus', () => menu(k, PLUS.map(([t, , , doe]) => [t, doe])), ikoon('plus'), 'Toevoegen'); return k; })(), knop('wie', () => ga('gradus', 'app'), tegel((ik ? naamVan(ik) : 'S').charAt(0).toUpperCase(), '#fff', '#16181D', 34), ik ? naamVan(ik) : 'Jij')));
 }
@@ -36,7 +52,7 @@ const PLUS = [['Demo-account', 'proef', '--geel', () => nieuweDemo()], ['Bericht
 function sluitPlus() { document.querySelector('.pluslaag')?.remove(); document.body.classList.remove('plusopen'); $('plus').setAttribute('aria-expanded', 'false'); $('plus').setAttribute('aria-label', 'Toevoegen'); $('scherm').inert = $('kop').inert = false; }
 $('plus').append(ikoon('plus'));
 $('plus').onclick = () => {
-  if (document.body.classList.contains('plusopen')) return sluitPlus(); if (!geladen) return; const l = el('div', 'pluslaag vers', el('h2', '', 'Wat wil je toevoegen?'), ...PLUS.map(([t, i, k, doe]) => kleed(knop('pluskeus', () => { sluitPlus(); doe(); }, tegel(i), t), `var(${k})`))); l.addEventListener('click', e => { if (e.target === l) sluitPlus(); });
+  if (document.body.classList.contains('plusopen')) return sluitPlus(); if (!geladen) return; const l = el('div', 'pluslaag vers', el('h2', '', 'Wat wil je toevoegen?'), ...PLUS.map(([t, i, k, doe]) => kleed(knop('pluskeus', () => { sluitPlus(); doe(); }, tegel(i, `var(${k})`, '#16181D'), el('span', '', t)), `var(${k})`))); [...l.querySelectorAll('.pluskeus')].forEach((b, i, a) => b.style.setProperty('--nr', a.length - 1 - i)); l.addEventListener('click', e => { if (e.target === l) sluitPlus(); });
   $('app').append(l); document.body.classList.add('plusopen'); $('plus').setAttribute('aria-expanded', 'true'); $('plus').setAttribute('aria-label', 'Sluiten'); $('scherm').inert = $('kop').inert = true;
 };
 document.addEventListener('keydown', e => { if (e.key === 'Escape') sluitPlus(); if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k' && geladen && $('bekijk').hidden) { e.preventDefault(); zoekAlles(); } });
@@ -84,10 +100,10 @@ addEventListener('focus', () => { if (wie && !inGebruik()) ververs(); }); setInt
 matchMedia('(max-width:820px)').addEventListener('change', () => { if (wie) { sluitPlus(); teken(); } });
 $('login').onsubmit = e => { e.preventDefault(); bezig($('loginknop'), async () => { $('loginstatus').textContent = ''; const { error } = await db.auth.signInWithPassword({ email: $('email').value.trim(), password: $('wachtwoord').value }); if (error) $('loginstatus').textContent = /fetch|network|load/i.test(error.message) ? 'Geen verbinding.' : 'E-mailadres of wachtwoord klopt niet.'; else $('wachtwoord').value = ''; }); };
 db.auth.onAuthStateChange((_, sessie) => setTimeout(async () => {
-  const id = sessie?.user?.id || null; if (id && id === wie) return; wie = id; geladen = false; $('app').hidden = !id; $('aanmelden').hidden = !!id;
+  const id = sessie?.user?.id || null; if (id && id === wie) return; wie = id; geladen = false; $('app').hidden = !id; $('aanmelden').hidden = !!id; klokKleur();
   if (!id) { gebruikers = []; demos = []; meldingen = []; notis = []; items = null; pushAan = false; for (const d of ['kies', 'venster']) $(d).close(); return; }
   history.replaceState({ beheer: staat(), n: 0 }, '', location.pathname); teken(); const { data, error } = await db.rpc('is_beheerder');
-  if (!error && data !== true) { $('app').hidden = true; $('aanmelden').hidden = false; $('loginstatus').textContent = 'Dit account heeft geen toegang tot de beheerapp.'; wie = null; return; }
+  if (!error && data !== true) { $('app').hidden = true; $('aanmelden').hidden = false; $('loginstatus').textContent = 'Dit account heeft geen toegang tot de beheerapp.'; wie = null; klokKleur(); return; }
   await ververs(); if (startScherm) { ga(...(NAAR[startScherm] || ['doen', 'alles']), null, true); startScherm = null; } kijkVersie(); volgPush();
 }, 0));
 const VERSIE = document.querySelector('meta[name=versie]').content; let genegeerd = null;
