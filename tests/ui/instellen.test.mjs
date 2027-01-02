@@ -32,3 +32,12 @@ for (const [naam, toestel] of [['gsm', GSM], ['laptop', LAPTOP]]) {
   });
 }
 test('9: wie al een account had, krijgt de vraag niet', async () => { const id = await N.gebruiker('oud@test.be', { school: sch }, { akkoord }), van = new Date(Date.now() + 864e5).toISOString(); await N.sql("insert into items (user_id, soort, id, eigen) values ($1,'agenda','eigen-1',$2)", [id, { soort: 'taak', type: 'Toets', vak: 'Fysica', naam: 'Krachten', van, tot: van }]); const x = await open(b, N, { wie: id, toestel: GSM }); await rust(x.pg); assert.equal(await x.pg.locator('.toetsvraag').count(), 0); await x.sluit(); });
+
+for (const [naam, toestel] of [['gsm', GSM], ['laptop', LAPTOP]]) test('vanaf het beginscherm vraagt Gradus één keer of meldingen aan mogen, ' + naam, async () => {
+  const voor = c => c.addInitScript(() => { Object.defineProperty(window, 'PushManager', { value: class {}, configurable: true }); class N_ { static permission = 'default'; static requestPermission() { window.gevraagd = (window.gevraagd || 0) + 1; return Promise.resolve('denied'); } } Object.defineProperty(window, 'Notification', { value: N_, configurable: true }); });
+  const id = await N.gebruiker(`app${naam}@test.be`, { school: sch, toetsvraag: 'straks' }, { akkoord }), van = new Date(Date.now() + 864e5).toISOString(); await N.sql("insert into items (user_id, soort, id, eigen) values ($1,'agenda','eigen-1',$2)", [id, { soort: 'taak', type: 'Toets', vak: 'Fysica', naam: 'Krachten', van, tot: van }]);
+  const oud = await N.gebruiker(`web${naam}@test.be`, { school: sch }, { akkoord }); let x = await open(b, N, { wie: oud, toestel, appvraag: true, beginscherm: false, voor }); await rust(x.pg); assert.equal(await x.pg.locator('.toetsvraag').count(), 0, 'in de browser geen vraag'); await x.sluit();
+  x = await open(b, N, { wie: id, toestel, appvraag: true, voor }); const p = x.pg, v = p.locator('.toetsvraag'); await rust(p); assert.match(await v.innerText(), /Meldingen inschakelen\?/); await foto(x, 'appvraag_' + naam); assert.equal(await p.evaluate('window.gevraagd'), undefined);
+  await v.getByRole('button', { name: naam === 'gsm' ? 'Inschakelen' : 'Later' }).click(); await rust(p); assert.equal(await p.evaluate('window.gevraagd'), naam === 'gsm' ? 1 : undefined);
+  await p.evaluate('teken()'); await rust(p); assert.equal(await v.count(), 0, 'geen tweede vraag erachteraan'); await p.reload(); await rust(p); assert.doesNotMatch((await v.count()) ? await v.innerText() : '', /Meldingen inschakelen\?/); assert.deepEqual(x.fouten, []); await x.sluit();
+});

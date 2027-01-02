@@ -884,7 +884,7 @@ let hadWachtwoord = false;
 let accountVan = null;
 function wisAccount() {
   wisStapel();
-  vergeetStand(); kijkt = null; uitKopie = false; wisKopie(); toetsVraagOpen?.remove(); toetsVraagOpen = null;
+  vergeetStand(); kijkt = null; uitKopie = false; wisKopie(); toetsVraagOpen?.remove(); toetsVraagOpen = null; pushNagekeken = appGevraagd = false;
   db.removeAllChannels(); for (const t of [standTijd, leerTijd]) clearTimeout(t); leerTijd = null; leerWacht.clear(); instRij.zet({}, true); instBasis = {};
   gr = { geladen: false, lijst: [], leden: {}, namen: {}, open: null, berichten: [], kanaal: null, ik: null }; grPlan = { g: null, taken: [], voorstellen: [], links: [], klaar: false }; grAgendaItems = []; grUrls = {}; for (const k in grPlannen) delete grPlannen[k]; grBeelden.clear(); samenBezig = null; standWacht = {}; samenWas = ''; samenPaneel = 'plan'; samenToon = 'alles'; orgKeuze = {};
   schoolBewaard.clear(); schoolVragen.clear(); koppels = new Map(); alsStand = new Map(); alsExtra = null; nodigKeuze = {}; tabWeg = new Set(); typeWeg = new Set(); tabVak = ''; lijnVak = null; leerCache = null; vakRegels = []; gezienGemigreerd = false; gekozenRapport = ''; kiesAan = null; agBeeld = null; maandNr = 0; dagNr = null; lesOpen = paneelOpen = null; balkStand.clear();
@@ -917,7 +917,7 @@ db.auth.onAuthStateChange((_, sessie) => setTimeout(async () => {
   await laatKlaar;
   $('lvolg').classList.remove('wacht_'); if (vanAanmelden && !wizard) moetInstellen() && geladen && !BEKIJK ? instellen() : (podDicht(), laadStand_());
   if (BEKIJK) return;
-  await volgPush(); volgStartMelding();
+  await volgPush(); pushNagekeken = kanPush(); volgStartMelding(); queueMicrotask(toetsVraag);
   window.postMessage({ gradus: 'ping' }, location.origin); await naStart();
 }, 0));
 

@@ -122,17 +122,32 @@ function volgStartMelding() {
 // Bij het instellen vragen we niets over meldingen. Pas als er een toets in je agenda staat, weet je waarvoor het dient. Het blijft bij één keer.
 const eersteToets = () => zichtbareAgenda().filter(t => isToets(t) && !t.klaar && new Date(t.van) > new Date()).sort((a, b) => new Date(a.van) - new Date(b.van))[0];
 let toetsVraagOpen = null;
-function toetsVraag() {
-  if (toetsVraagOpen || inst.toetsvraag !== 'straks' || !laatAf || !geladen || !standVers || BEKIJK || DEMO || podAan() || wizard || pop || !aan('meldingen') || !['vandaag', 'agenda'].includes(scherm) || pushToestel() !== 'uit' || document.querySelector('dialog[open]')) return;
-  const t = eersteToets(); if (!t) return; const d = el(smal() ? 'dialog' : 'section', 'toetsvraag'), wie = document.activeElement, dag = dagTekst(t.van), uur = t.heleDag ? '' : ` om ${uurVan(t.van)}`;
-  const klaar = async ja => {
-    if (!toetsVraagOpen) return; toetsVraagOpen = null; d.close?.(); d.remove(); if (muis()) wie?.focus?.({ preventScroll: true });
-    const bewaar = bewaarInst({ toetsvraag: ja ? 'ja' : 'nee', ...(ja ? { meld: { ...meldKeuze(), taken: true, tas: false, studie: false, week: false } } : {}) }).catch(e => meldFout('Mislukt: ' + e.message)); // enkel aanzetten waar je ja op zei
-    if (ja) await zetPushAan(); await bewaar;
-  }, h = el('h3', '', 'Je eerste toets is toegevoegd'), tegel_ = el('span', 'vt', ikoon('M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0')); h.id = 'tvkop_'; h.tabIndex = -1; d.setAttribute('aria-labelledby', 'tvkop_'); if (!smal()) d.setAttribute('role', 'dialog');
-  d.append(el('div', 'tvkop', tegel_, h), el('p', '', `${vakKaal(t.vak || '') || titelTaak(t)}, ${dag}${uur}. Wil je de dag voor een toets of taak een herinnering?`), el('small', '', 'Dan krijg je ook een melding bij nieuwe punten en berichten. De rest kies je bij Profiel.'), el('div', '', knop('knop', () => klaar(true), 'Herinneringen inschakelen'), knop('knop stil', () => klaar(false), 'Later')));
+const vraagKan = () => !(toetsVraagOpen || !laatAf || !geladen || !standVers || BEKIJK || DEMO || VOORBEELD || podAan() || wizard || pop || !aan('meldingen') || !['vandaag', 'agenda'].includes(scherm) || pushToestel() !== 'uit' || document.querySelector('dialog[open]'));
+// Het venster van beide vragen: een blad op gsm, een kaart rechtsonder op laptop.
+function vraagBlad({ titel, tekst, klein, ja, doe }) {
+  const d = el(smal() ? 'dialog' : 'section', 'toetsvraag'), wie = document.activeElement;
+  const klaar = k => { if (!toetsVraagOpen) return; toetsVraagOpen = null; d.close?.(); d.remove(); if (muis()) wie?.focus?.({ preventScroll: true }); doe(k); };
+  const h = el('h3', '', titel), tegel_ = el('span', 'vt', ikoon('M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0')); h.id = 'tvkop_'; h.tabIndex = -1; d.setAttribute('aria-labelledby', 'tvkop_'); if (!smal()) d.setAttribute('role', 'dialog');
+  d.append(el('div', 'tvkop', tegel_, h), el('p', '', tekst), el('small', '', klein), el('div', '', knop('knop', () => klaar(true), ja), knop('knop stil', () => klaar(false), 'Later')));
   toetsVraagOpen = d; d.addEventListener('cancel', e => { e.preventDefault(); klaar(false); }); d.addEventListener('keydown', e => { if (e.key === 'Escape' && !smal()) { e.stopPropagation(); klaar(false); } });
   document.body.append(d); if (smal()) d.showModal(); h.focus({ preventScroll: true });
+}
+function toetsVraag() {
+  if (alsApp && kanPush() && !pushNagekeken || appVraag() || appGevraagd || inst.toetsvraag !== 'straks' || !vraagKan()) return;
+  const t = eersteToets(); if (!t) return; const dag = dagTekst(t.van), uur = t.heleDag ? '' : ` om ${uurVan(t.van)}`;
+  vraagBlad({ titel: 'Je eerste toets is toegevoegd', tekst: `${vakKaal(t.vak || '') || titelTaak(t)}, ${dag}${uur}. Wil je de dag voor een toets of taak een herinnering?`, klein: 'Dan krijg je ook een melding bij nieuwe punten en berichten. De rest kies je bij Profiel.', ja: 'Herinneringen inschakelen', doe: async ja => {
+    const bewaar = bewaarInst({ toetsvraag: ja ? 'ja' : 'nee', ...(ja ? { meld: { ...meldKeuze(), taken: true, tas: false, studie: false, week: false } } : {}) }).catch(e => meldFout('Mislukt: ' + e.message)); // enkel aanzetten waar je ja op zei
+    if (ja) await zetPushAan(); await bewaar;
+  } });
+}
+// Net op je beginscherm gezet? Dan is dat voor je toestel een nieuwe app, zonder meldingen. Eén keer vragen per toestel en per account.
+// Haal je de app weg en zet je ze er opnieuw op, dan is ook dit vergeten en vraagt Gradus het opnieuw.
+const APPVRAAG = 'gradus-appvraag'; let pushNagekeken = false, appGevraagd = false;
+function appVraag() {
+  if (!alsApp || !pushNagekeken || Notification.permission !== 'default' || localStorage.getItem(APPVRAAG) === gebruiker?.id || !vraagKan()) return false;
+  appGevraagd = true;
+  vraagBlad({ titel: 'Meldingen inschakelen?', tekst: 'Je krijgt dan een melding bij nieuwe punten, berichten en toetsen, ook als Gradus dicht is.', klein: 'Bij Instellingen kies je waarvoor je meldingen krijgt.', ja: 'Inschakelen', doe: ja => { try { localStorage.setItem(APPVRAAG, gebruiker.id); } catch (_) {} if (ja) zetPushAan(); } });
+  return true;
 }
 
 // ---------- voorkeuren ----------
