@@ -11,6 +11,9 @@ const taakVan = {
   school: s => ({ t: 'school', id: s.id, kleur: 'var(--groen)', teken: 'school', titel: 'Nieuwe school', sub: [s.naam, s.gemeente].filter(Boolean).join(' in ') + (s.door ? `, door ${naamVan(wieIs(s.door))}` : ''), op: s.aangemaakt })
 };
 // Semesterdatums die er vorig jaar wel waren en nu (of vanaf augustus: voor september) ontbreken. Intussen gebruikt de app die van vorig jaar.
+// Per schooljaar en per doelgroep hoort er maar één regel met semesterdatums te zijn.
+const schooljaarVan = d => d.slice(5) >= '07-01' ? d.slice(0, 4) : String(d.slice(0, 4) - 1);
+const zelfdeSemester = (r, niet) => semesters.filter(y => y.id !== niet && y.bereik === r.bereik && (y.doel || '') === (r.doel || '') && schooljaarVan(y.start1) === schooljaarVan(r.start1)).sort((a, b) => b.id - a.id)[0];
 function semesterMist(nu = vandaagS()) {
   const start = nu.slice(5) >= '08-01' ? nu.slice(0, 4) : String(nu.slice(0, 4) - 1), jaarVan = x => x.start1.slice(5) >= '07-01' ? x.start1.slice(0, 4) : String(x.start1.slice(0, 4) - 1), uit = new Map();
   for (const x of semesters) { const k = x.bereik + ':' + (x.doel || ''); if (jaarVan(x) >= start) uit.set(k, null); else if (uit.get(k) !== null && (!uit.get(k) || uit.get(k).start1 < x.start1)) uit.set(k, x); }
@@ -253,7 +256,7 @@ function periodeDelen(t, x) {
   const wis = knop('kn r', async () => { if (!await bevestig(sem ? 'Deze semesterdatums verwijderen?' : `${x.naam} verwijderen?`, 'Dit verandert de agenda van iedereen voor wie het geldt.', 'Verwijder')) return; try { ok(await db.from(T).delete().eq('id', x.id)); sluit(); open_ = null; await laad(); teken(); toast('Verwijderd.'); } catch (er) { mis(er); } }, 'Verwijder');
   return { inhoud: [sem ? null : veld('Naam', n), el('div', 'twee', veld(sem ? 'Semester 1 begint' : 'Van', v), veld(sem ? 'Semester 2 begint' : 'Tot en met', e)), veld('Voor wie', w)].filter(Boolean), extra: x?.id ? [wis] : [],
     meld: meldVak({ doelen: () => { const r = lees(); return [[r.bereik, r.doel]]; }, titel: sem ? 'Semesterdatums aangepast' : t === 'examen' ? (x ? 'Examenperiode aangepast' : 'Nieuwe examenperiode') : x ? 'Vakantie aangepast' : 'Nieuwe vrije periode', tekst: () => { const r = lees(); return sem ? (r.start1 && r.start2 ? `Semester 1 begint op ${dagKort(r.start1)}, semester 2 op ${dagKort(r.start2)}.` : '') : r.van ? `${r.naam}: ${periodeZin({ t, van: r.van, tot: r.tot })}.` : ''; }, scherm: sem ? 'punten' : t === 'examen' ? 'examens' : 'agenda' }),
-    opslaan: async () => { const r = lees(); if (sem) { if (!r.start1 || !r.start2) return 'Vul beide datums in.'; if (r.start2 <= r.start1) return 'Semester 2 moet na semester 1 beginnen.'; } else { if (!r.naam || !r.van) return 'Vul een naam en een datum in.'; if (r.tot < r.van) return 'Het einde ligt voor het begin. Kies een later einde.'; } ok(x?.id ? await db.from(T).update(r).eq('id', x.id) : await db.from(T).insert(r)); } };
+    opslaan: async () => { const r = lees(); if (sem) { if (!r.start1 || !r.start2) return 'Vul beide datums in.'; if (r.start2 <= r.start1) return 'Semester 2 moet na semester 1 beginnen.'; const al = zelfdeSemester(r, x?.id); if (al && x?.id) return 'Voor deze leerlingen en dit schooljaar staan er al semesterdatums. Pas die aan of verwijder ze.'; if (al) { ok(await db.from(T).update(r).eq('id', al.id)); return; } } else { if (!r.naam || !r.van) return 'Vul een naam en een datum in.'; if (r.tot < r.van) return 'Het einde ligt voor het begin. Kies een later einde.'; } ok(x?.id ? await db.from(T).update(r).eq('id', x.id) : await db.from(T).insert(r)); } };
 }
 const periodeVenster = (t, x) => formulier({ titel: x ? (t === 'semester' ? 'Semesters' : x.naam) : PSOORT[t][3], kleur: PSOORT[t][1], ...periodeDelen(t, x) });
 function kalenderScherm() {

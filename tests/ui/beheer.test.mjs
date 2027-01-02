@@ -6,3 +6,11 @@ for (const [naam, toestel] of [['gsm', GSM], ['laptop', LAPTOP]]) test('26: ontb
   await p.getByRole('button', { name: 'Vul in' }).first().click(); await p.clock.runFor(800); assert.deepEqual(await p.locator('dialog[open] input[type=date]').evaluateAll(l => l.map(i => i.value)), ['2026-09-01', '2027-01-05']); await p.locator('dialog[open] button[type=submit]').click(); await p.waitForTimeout(500); await p.clock.runFor(1500); await p.waitForTimeout(500);
   assert.equal((await N.sql("select 1 from semesters where start1='2026-09-01' and bereik='niveau'")).length, 1); assert.equal((await N.sql('select 1 from semesters')).length, 2); assert.doesNotMatch(await p.locator('main').innerText(), /Semesterdatums ontbreken/); assert.deepEqual(x.fouten, []); await x.sluit();
 });
+test('semesterdatums: opnieuw invoeren past de regel van dat schooljaar aan, en de app volgt meteen', async () => {
+  await N.sql("delete from semesters"); await N.sql("insert into semesters (start1, start2, bereik, doel) values ('2026-09-01', '2027-01-01', 'niveau', 'secundair')"); const wie = await N.gebruiker('lid@test.be', { naam: 'Lid', niveau: 'secundair' });
+  const a = await open(b, N, { wie, toestel: GSM, tijd: '2027-01-02T12:00:00+01:00' }); await a.pg.clock.runFor(1500); assert.equal(await a.pg.evaluate('huidigSemester()'), '2'); await a.sluit();
+  const x = await open(b, N, { wie: id, toestel: LAPTOP, pad: '/beheer/', tijd: '2027-01-02T12:00:00+01:00' }), p = x.pg; await p.clock.runFor(2000); await p.waitForTimeout(400);
+  await p.evaluate("periodeVenster('semester', null)"); await p.clock.runFor(500); await p.evaluate("(() => { const [v, e] = document.querySelectorAll('#vform input[type=date]'); v.value = '2026-09-01'; e.value = '2027-01-04'; document.querySelector('#vform').requestSubmit(); })()"); await p.clock.runFor(1500); await p.waitForTimeout(800);
+  const r = await N.sql("select start2::text from semesters"); assert.deepEqual(r.map(q => q.start2), ['2027-01-04']); assert.deepEqual(x.fouten, []); await x.sluit();
+  const c = await open(b, N, { wie, toestel: GSM, tijd: '2027-01-02T12:00:00+01:00' }); await c.pg.clock.runFor(1500); assert.equal(await c.pg.evaluate('huidigSemester()'), '1'); await c.sluit();
+});
