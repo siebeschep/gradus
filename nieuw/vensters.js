@@ -173,7 +173,7 @@ function nieuweGroep() {
 }
 function codeVenster(g, nieuw) {
   const tekst = `Neem deel aan "${g.soort === 'prive' ? 'mijn privéchat' : g.naam}" in Gradus met de code ${g.code}.`, deelt = !!navigator.share && !muis();
-  vormVenster({ klein: true, kleur: '#FF9E8A', titel: nieuw ? 'Je groep staat klaar' : 'Code van de groep', sub: g.soort === 'prive' ? 'Privéchat' : g.naam, inhoud: [Object.assign(knop('codegroot', e => kopieer(g.code, 'Code gekopieerd.', null), toonCode(g.code)), { ariaLabel: `Code ${g.code}, tik om te kopiëren` }), nfUitleg('Met deze code kan iemand deelnemen via Samen, Deelnemen met code.')], sluitTekst: nieuw ? 'Naar de groep' : 'Sluiten', bewaar: deelt ? 'Code delen' : 'Code kopiëren', opslaan: () => { if (deelt) navigator.share({ text: tekst }).catch(() => {}); else kopieer(g.code, 'Code gekopieerd.', null); } });
+  vormVenster({ klein: true, kleur: '#FF9E8A', titel: nieuw ? 'Je groep staat klaar' : 'Code van de groep', sub: g.soort === 'prive' ? 'Privéchat' : g.naam, inhoud: [Object.assign(knop('codegroot', e => kopieer(g.code, 'Code gekopieerd.', null), toonCode(g.code)), { ariaLabel: `Code ${g.code}, tik om te kopiëren` }), nfUitleg('Met deze code kan iemand deelnemen via Berichten, Deelnemen met code.')], sluitTekst: nieuw ? 'Naar de groep' : 'Sluiten', bewaar: deelt ? 'Code delen' : 'Code kopiëren', opslaan: () => { if (deelt) navigator.share({ text: tekst }).catch(() => {}); else kopieer(g.code, 'Code gekopieerd.', null); } });
 }
 function toetreden() {
   const i = el('input', 'nfin codeveld'); Object.assign(i, { type: 'text', maxLength: 9, placeholder: '3F9A 12BC', autocapitalize: 'characters', autocomplete: 'off', spellcheck: false }); i.setAttribute('aria-label', 'Code'); const C = nfVeld('Code', i);

@@ -38,7 +38,7 @@ function verandering(reeks) {
 const verschilTekst = n => n === 0 ? 'gelijk' : (n > 0 ? '+' : '−') + Math.abs(n) + '%';
 
 // ---------- wisselen van beeld ----------
-const VAKBEELD = { overzicht: ['Punten', 'M4 6h16M4 12h11M4 18h7'], grafiek: ['Grafiek', 'M4 4v16h16M7.500 15l4-5 3 3 5-7'], tabel: ['Alle punten', 'M4 5h16v14H4zM4 10h16M4 14.500h16M10 5v14'], watals: ['Simulatie', 'M4 8h9M19 8h1M16 5.500v5M4 16h1M11 16h9M8 13.500v5'], rapport: ['Rapport', 'M6 3h9l4 4v14H6zM14.500 3.500V8H19M9 13h7M9 17h5'], bestanden: ['Bestanden', 'M4 6h6l2 2.500h8V19H4z'] };
+const VAKBEELD = { overzicht: ['Overzicht', 'M4 6h16M4 12h11M4 18h7'], grafiek: ['Grafiek', 'M4 4v16h16M7.500 15l4-5 3 3 5-7'], tabel: ['Alle punten', 'M4 5h16v14H4zM4 10h16M4 14.500h16M10 5v14'], watals: ['Simulatie', 'M4 8h9M19 8h1M16 5.500v5M4 16h1M11 16h9M8 13.500v5'], rapport: ['Rapport', 'M6 3h9l4 4v14H6zM14.500 3.500V8H19M9 13h7M9 17h5'], bestanden: ['Bestanden', 'M4 6h6l2 2.500h8V19H4z'] };
 const vakBeelden = () => [...(zichtbaar('punten') ? ['overzicht', ...(isHoger() ? [] : [aan('grafieken') && 'grafiek', 'tabel', aan('halen') && 'watals', lijst('rapport').length && 'rapport'])] : []), zichtbaar('bestanden') && 'bestanden'].filter(Boolean);
 const vakBeeldNu = () => scherm === 'bestanden' ? 'bestanden' : vakBeelden().includes(weergave) ? weergave : 'overzicht';
 function vakNaar(b) {
@@ -94,7 +94,7 @@ function vakkenKop_() {
   if (b === 'watals') return { titel: 'Simulatie', sub: 'Test punten. Er wordt niets opgeslagen.', delen: null, knoppen: alsStand.size && !gsm ? [knop('nupil', () => { alsStand.clear(); teken(); }, 'Opnieuw')] : [], ...terug };
   if (b === 'rapport') { const r = rapportNu(); if (gsm) return { titel: 'Rapport', sub: [r.klas, r.datum && dagMaand(r.datum)].filter(Boolean).join(', '), delen: rapportSeg() }; return { titel: r.naam || r.titel || 'Rapport', sub: [r.klas, r.schooljaar, r.datum && dagMaand(r.datum)].filter(Boolean).join(', '), knoppen: r.link && !gsm ? [isSchoolBestand({ url: r.link }) ? schoolLink(buiten('Origineel rapport', r.link, 'nupil'), schoolVanRapport(r)) : buiten('Origineel rapport', r.link, 'nupil')] : [], delen: null }; }
   if (gsm) deel_.delen = semMetWatAls(c);
-  if (!met.length) return { titel: 'Vakken', sub: 'Nog geen punten' + (gsm ? '' : ' van ' + semNaam()), ...deel_ };
+  if (!met.length) return { titel: 'Punten', sub: 'Nog geen punten' + (gsm ? '' : ' van ' + semNaam()), ...deel_ };
   const d = verandering(totaalVerloop(c.punten)), doel = doelVan('totaal'), metDoel = met.filter(v => doelVak(v.naam)), gehaald = metDoel.filter(v => v.totaal >= doelVak(v.naam) - 1e-9).length;
   const zinnen = [d && (d.n ? `was ${pct(d.was, doel)} in ${d.maand}` : `Gelijk met ${d.maand}`), doel ? `doel ${getal(doel)}%` : metDoel.length ? `${gehaald} van je ${metDoel.length} ${metDoel.length === 1 ? 'doel' : 'doelen'} gehaald` : !d && telTekst(met.length, 'vak', 'vakken')].filter(Boolean);
   return gsm ? { titel: pct(c.totaal, doel), sub: ['Gemiddeld', ...zinnen.slice(-1)].join(', ').replace('Gelijk', 'gelijk'), ...deel_ } : { titel: pct(c.totaal, doel) + ' gemiddeld', sub: hoofd(zinnen.join(', ')), ...deel_ };
@@ -475,7 +475,7 @@ function bestandenScherm() {
 // ---------- hoger onderwijs: op 20, met studiepunten ----------
 function hogerKop() {
   const o = hogerOverzicht(hVakken()), gsm = smal(), leeg_ = o.gemiddelde === null;
-  return { titel: leeg_ ? 'Vakken' : `${getal(o.gemiddelde)} op 20`, sub: hVakken().length ? [`${getal(o.spBehaald)} van ${getal(o.spTotaal)} studiepunten`, o.tweedeZit && telTekst(o.tweedeZit, 'vak', 'vakken') + ' in 2e zit'].filter(Boolean).join(', ') : 'Nog geen vakken', delen: gsm ? periodeSeg() : null, knoppen: gsm ? [] : [periodeSeg()] };
+  return { titel: leeg_ ? 'Punten' : `${getal(o.gemiddelde)} op 20`, sub: hVakken().length ? [`${getal(o.spBehaald)} van ${getal(o.spTotaal)} studiepunten`, o.tweedeZit && telTekst(o.tweedeZit, 'vak', 'vakken') + ' in 2e zit'].filter(Boolean).join(', ') : 'Nog geen vakken', delen: gsm ? periodeSeg() : null, knoppen: gsm ? [] : [periodeSeg()] };
 }
 function hogerRij(v) {
   const s = hogerVak(v), k = knop('vakrij_', () => bewerk('hvak', v), vakBalk(v.naam, s.punt === null ? 0 : s.punt * 5, `${getal(s.sp)} SP, ${v.semester === 'jaar' ? 'jaarvak' : 'semester ' + v.semester}${s.zit2 !== null ? ', 2e zit' : ''}${Number(v.doel) ? ', doel ' + getal(Number(v.doel)) : ''}`),

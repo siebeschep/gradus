@@ -43,7 +43,7 @@ function vakTegel(naam, om = true, klas = '') {
 const icoonTegel = (d, klas = '') => { const n = el('span', 'vt grijs ' + klas, teken_(d)); n.setAttribute('aria-hidden', 'true'); return n; };
 
 // ---------- vier plekken ----------
-const PLEKKEN = { vandaag: { naam: 'Vandaag', ic: 'zon', in: ['vandaag', 'examens', 'focus'] }, agenda: { naam: 'Agenda', ic: 'kalender', in: ['agenda'] }, vakken: { naam: 'Vakken', ic: 'boek', in: ['punten', 'bestanden'] }, samen: { naam: 'Samen', ic: 'praat', in: ['groepen', 'berichten'] } };
+const PLEKKEN = { vandaag: { naam: 'Vandaag', ic: 'huis', in: ['vandaag', 'examens', 'focus'] }, agenda: { naam: 'Agenda', ic: 'dag', in: ['agenda'] }, vakken: { naam: 'Punten', ic: 'hoed', in: ['punten', 'bestanden'] }, samen: { naam: 'Berichten', ic: 'ballon', in: ['groepen', 'berichten'] } };
 const plekVan = s => Object.keys(PLEKKEN).find(p => PLEKKEN[p].in.includes(s)) || 'profiel';
 const laatstIn = {}; // per plek het deel waar je het laatst was
 const deelVan = p => { const l = PLEKKEN[p].in.filter(zichtbaar).filter(s => p !== 'vandaag' || s === 'vandaag'); return l.includes(laatstIn[p]) ? laatstIn[p] : l[0]; };
@@ -51,17 +51,41 @@ const plekken = () => Object.keys(PLEKKEN).filter(p => deelVan(p));
 const DEELNAAM = {}, DEELICOON = {};
 const ongelezenBerichten = () => geladen && !BEKIJK && zichtbaar('berichten') ? lijst('bericht').filter(b => b.ongelezen) : [];
 
+// De vier tekens van het menu: lijnen met een lichte vulling (klasse d), die wit wordt waar je bent. Dezelfde staan in bron.html.
+const MENUTEKEN = {
+  huis: [['M4 11.300l6.600-6a2.100 2.100 0 012.800 0l6.600 6v6.400a2.800 2.800 0 01-2.800 2.800H6.800A2.800 2.800 0 014 17.700z', 'd'], ['M9.500 20.300v-3.600a2.500 2.500 0 015 0v3.600']],
+  dag: [['M8 5h8a4.500 4.500 0 014.500 4.500V16a4.500 4.500 0 01-4.500 4.500H8A4.500 4.500 0 013.500 16V9.500A4.500 4.500 0 018 5z', 'd'], ['M8 3v4M16 3v4M3.500 10.300h17'], ['M15.700 15.400h.01', 'stip']],
+  hoed: [['M6.400 11v5.200c0 1.500 2.500 2.800 5.600 2.800s5.600-1.300 5.600-2.800V11z', 'd'], ['M12 4.800L2.600 9.500 12 14.200l9.400-4.700z', 'd'], ['M21.400 9.500v5.200']],
+  ballon: [['M12 4c-4.700 0-8.500 3.200-8.500 7.200 0 2.300 1.200 4.300 3.200 5.600L6.200 20.300l3.900-2.100c.600.100 1.200.200 1.900.200 4.700 0 8.500-3.200 8.500-7.200S16.700 4 12 4z', 'd'], ['M8.600 11.200h.01M12 11.200h.01M15.400 11.200h.01']] };
+function menuTeken(n) { const svg = ikoon(''); svg.replaceChildren(...MENUTEKEN[n].map(([d, klas]) => { const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', d); if (klas) p.setAttribute('class', klas); return p; })); return svg; }
+// De knoppen blijven staan en worden enkel bijgewerkt. Zo schuift de kleur mee en klapt de naam open in plaats van te verspringen.
+let menuRust = 0;
+const MENUGLIJ = { duration: GEWOON, easing: 'cubic-bezier(.22,1,.36,1)' };
+function menuNaar(nav, hier) {
+  const l = [...nav.querySelectorAll(':scope > button')], was = l.find(k => k.hasAttribute('aria-current')), nu = l.find(k => k.dataset.plek === hier); if (was === nu) return;
+  const maat = () => l.map(k => k.getBoundingClientRect().width), voor = maat(); l.forEach(k => k.getAnimations({ subtree: true }).forEach(a => a.id === 'menu' && a.cancel()));
+  was?.removeAttribute('aria-current'); nu?.setAttribute('aria-current', 'page');
+  if (!smal() || rustig() || !was || !nu) return;
+  const na = maat(); if (na.every((w, i) => Math.abs(w - voor[i]) < 2)) return;
+  menuRust = 0; zetBalk(nav, 'nav', nu); menuRust = performance.now() + GEWOON + 40;
+  l.forEach((k, i) => { if (Math.abs(na[i] - voor[i]) >= 1) k.animate([{ width: voor[i] + 'px' }, { width: na[i] + 'px' }], { ...MENUGLIJ, id: 'menu' }); });
+  nu.querySelector('span').animate([{ opacity: 0 }, { opacity: 1 }], { duration: GEWOON, easing: 'ease-out', id: 'menu' });
+  setTimeout(() => balken(), GEWOON + 60);
+}
 function menu() {
   const nav = $('menu'), hier = plekVan(scherm), nieuw = nieuwSamen();
   if (PLEKKEN[hier]) laatstIn[hier] = scherm === 'examens' || scherm === 'focus' ? 'vandaag' : scherm;
-  nav.querySelectorAll(':scope > button').forEach(x => x.remove());
-  nav.append(...plekken().map(p => {
-    const k = knop('', () => { if (naIngedrukt()) return; if (p === 'vakken') weergave = 'overzicht'; gaNaar(p === 'vakken' && hier === p && zichtbaar('punten') ? 'punten' : deelVan(p)); }, teken_(PLEKKEN[p].ic), el('span', '', PLEKKEN[p].naam));
-    k.dataset.plek = p; k.dataset.scherm = deelVan(p); metMenu(k, () => navSnel(deelVan(p)));
-    if (p === hier) k.setAttribute('aria-current', 'page');
-    if (p === 'samen' && nieuw) { k.append(el('i', 'teller', nieuw > 9 ? '9+' : nieuw)); k.setAttribute('aria-label', `Samen, ${nieuw > 9 ? '9+' : nieuw} nieuw`); }
+  const rij = plekken(), sleutel = rij.join();
+  if (nav.dataset.rij !== sleutel) { nav.dataset.rij = sleutel; nav.querySelectorAll(':scope > button').forEach(x => x.remove());
+  nav.append(...rij.map(p => {
+    const k = knop('', () => { if (naIngedrukt()) return; if (p === 'vakken') weergave = 'overzicht'; gaNaar(p === 'vakken' && plekVan(scherm) === p && zichtbaar('punten') ? 'punten' : deelVan(p)); }, menuTeken(PLEKKEN[p].ic), el('span', '', PLEKKEN[p].naam));
+    k.dataset.plek = p; metMenu(k, () => navSnel(deelVan(p))); if (p === hier) k.setAttribute('aria-current', 'page');
     return k;
-  }));
+  })); }
+  for (const k of nav.querySelectorAll(':scope > button')) { const p = k.dataset.plek, n = p === 'samen' && nieuw ? nieuw > 9 ? '9+' : String(nieuw) : ''; k.dataset.scherm = deelVan(p);
+    if ((k.querySelector('.teller')?.textContent || '') !== n) { k.querySelector('.teller')?.remove(); if (n) k.append(el('i', 'teller', n)); }
+    k.setAttribute('aria-label', PLEKKEN[p].naam + (n ? `, ${n} nieuw` : '')); }
+  menuNaar(nav, hier);
   const wie = $('wieknop'), naam = (inst.naam || gebruiker?.email || '?').trim(), koppel_ = gekoppeld === false && !isHoger();
   $('avatar').dataset.l = naam[0].toUpperCase(); $('avatar').replaceChildren(koppel_ ? el('i', '', '!') : ''); $('avatar').setAttribute('aria-label', koppel_ ? 'Profiel, koppel de extensie' : 'Profiel'); $('avatar').hidden = !!BEKIJK;
   wie.hidden = !!BEKIJK; const letter = el('span', 'wie'); letter.dataset.l = naam[0].toUpperCase(); wie.replaceChildren(letter, el('span', 'groei', inst.naam?.split(' ')[0] || 'Profiel'), koppel_ ? el('i', 'teller', '!') : '');
@@ -102,14 +126,11 @@ let kopPlek = null;
 let paginaNu = 'Gradus';
 function zetPagina(naam) { paginaNu = naam ? naam + ', Gradus' : 'Gradus'; if (!focusTitelAan) document.title = paginaNu; }
 function paginaNaam(k) {
-  if (scherm === 'punten' && !isHoger()) return vakIsOpen() ? k.titel : VAKBEELD[vakBeeldNu()][0];
+  if (scherm === 'punten' && !isHoger()) return vakIsOpen() ? k.titel : vakBeeldNu() === 'overzicht' ? 'Punten' : VAKBEELD[vakBeeldNu()][0];
   if (scherm === 'agenda' && ['lijst', 'planner'].includes(beeld())) return k.titel;
   if (scherm === 'profiel') return instelNu() ? k.titel || IPAG[instelNu()]?.[0] : 'Profiel';
   return plekVan(scherm) === 'samen' && k.terug ? k.titel : SCHERMEN[scherm].titel;
 }
-// Achter het menu vloeit de inhoud weg. Vanaf het midden van het menu zie je er niets meer van.
-function meetWaas() { const m = $('menu'); if (!m.offsetHeight || !smal()) return; document.documentElement.style.setProperty('--menumid', (parseFloat(getComputedStyle(m).bottom) || 0) + m.offsetHeight / 2 + 'px'); }
-addEventListener('resize', () => meetWaas()); if (window.ResizeObserver) new ResizeObserver(() => meetWaas()).observe(document.getElementById('menu'));
 function tekenKop() {
   const s = SCHERMEN[scherm], k = geladen && s.kop ? s.kop() : {}, plek = plekVan(scherm);
   $('titel').textContent = k.titel || s.titel; $('kopsub').textContent = k.sub || ''; $('kopsub').hidden = !k.sub;
@@ -119,7 +140,6 @@ function tekenKop() {
   if (delen.length > 1) { const seg = el('div', 'seg delen', ...delen.map(x => { const b = knop('', () => gaNaar(x), DEELNAAM[x]); b.setAttribute('aria-pressed', x === scherm); return b; })); onder.push(seg); }
   if (k.delen) onder.push(k.delen);
   if (k.onder) onder.push(k.onder);
-  meetWaas();
   $('koponder').replaceChildren(...onder); $('koponder').hidden = !onder.length;
   const kop = $('kop'), sleutel = k.kleur || plek, kleur_ = kopVar(k.kleur || KOPKLEUR[plek]); kop.dataset.scherm = scherm;
   // Een vak open op gsm: de kop krijgt de kleur van het vak, met een knop terug.

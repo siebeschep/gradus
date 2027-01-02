@@ -69,7 +69,7 @@ function klasVragen(g) {
 function klasInstel(w) {
   w.klasgroep ??= true; const sub = el('p', '', klasZin(null)), vlak = el('button', 'kaartk kschakel', el('div', 'rijk', klasTegel(HOED), el('div', '', el('b', '', 'Word lid van je klasgroep'), sub), el('i', 'schuifje')));
   vlak.type = 'button'; vlak.setAttribute('role', 'switch'); let nr = 0, tijd;
-  const zet = () => { vlak.setAttribute('aria-checked', w.klasgroep); if (!w.klasgroep) sub.textContent = 'Je bent niet toegevoegd aan de groep. Dat kan later nog via Samen.'; };
+  const zet = () => { vlak.setAttribute('aria-checked', w.klasgroep); if (!w.klasgroep) sub.textContent = 'Je bent niet toegevoegd aan de groep. Dat kan later nog via Berichten.'; };
   const kijk = async () => { const n = ++nr, t = await klasTel(w.school, w.klas); if (n === nr && w.klasgroep) sub.textContent = klasZin(t); };
   vlak.onclick = () => { w.klasgroep = !w.klasgroep; zet(); if (w.klasgroep) { sub.textContent = klasZin(null); kijk(); } };
   const toon = () => { const k = !!klasSleutel(w.klas); clearTimeout(tijd); if (k && vlak.hidden && !rustig() && vlak.isConnected) vlak.animate([{ opacity: 0, transform: 'translateY(-10px)' }, { opacity: 1, transform: 'none' }], { duration: GEWOON, easing: 'cubic-bezier(.22,1,.36,1)' }); vlak.hidden = !k; if (k && w.klasgroep) tijd = setTimeout(kijk, 350); };

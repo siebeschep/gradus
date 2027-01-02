@@ -6,7 +6,7 @@ const RAPPORT = `rijen.push({ soort: 'rapport', id: 'r1', bron: { naam: 'Semeste
 for (const [naam, toestel, groot, thema] of [['gsm', GSM, 0, ''], ['donker', GSM, 0, 'donker'], ['klein', { ...GSM, viewport: { width: 320, height: 640 } }, 0, ''], ['200', GSM, 1, '']]) for (const per of ['1', '2', '']) test(`Vakken: tabs op dezelfde plaats, ${naam}, periode ${per || 'jaar'}`, async () => {
   const x = await open(groot ? B200 : b, N, { toestel, pad: '/nieuw/?voorbeeld' }), p = x.pg; if (thema) await p.evaluate(`inst.thema="${thema}"`);
   await p.evaluate(`${RAPPORT}; gaNaar('punten'); periode = '${per}'; teken()`); await p.waitForTimeout(400); let eerst = null;
-  for (const t of ['Alle punten', 'Rapport', 'Bestanden', 'Punten']) {
+  for (const t of ['Alle punten', 'Rapport', 'Bestanden', 'Overzicht']) {
     await p.locator('.vakseg').getByRole('button', { name: t, exact: true }).click(); await p.waitForTimeout(450); await foto(p, `${naam}_${per || 'jaar'}_${t.replace(' ', '')}`);
     const m = await p.evaluate(() => ({ kop: document.querySelector('#kop').offsetHeight, tab: Math.round(document.querySelector('.vakseg').getBoundingClientRect().top), breed: document.documentElement.scrollWidth <= innerWidth, balk: document.querySelector('#koponder').getBoundingClientRect().right <= innerWidth }));
     assert.ok(m.breed && m.balk, 'past'); if (!groot) assert.deepEqual(m, eerst ||= m, t);

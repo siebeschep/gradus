@@ -153,7 +153,7 @@ function samenKop() {
   if (smal() && o?.w) return { titel: o.w.v.klas, eenregel: true, sub: o.w.s === 'nee' ? 'Niet toegelaten' : 'Wacht op een klasgenoot', terug: samenTerug };
   if (smal() && o?.b) return { titel: o.b.onderwerp || '(geen onderwerp)', leeskop: true, terug: samenTerug };
   const beide = metGroepen() && metSchool(), vr = nieuweVragen();
-  return { titel: 'Samen', knoppen: [samenNieuw()], sub: n ? [n - vr && `${n - vr} ongelezen`, vr && (smal() ? telTekst(vr, 'vraag', 'vragen') : telTekst(vr, 'klasgenoot wil erbij', 'klasgenoten willen erbij'))].filter(Boolean).join(', ') : 'Alles gelezen', onder: smal() && beide ? samenSeg([['alles', 'Alles'], ['nieuw', 'Ongelezen'], ['groepen', 'Groepen'], ['school', 'Smartschool']], samenToon, k => { samenToon = k; teken(); }) : null };
+  return { titel: 'Berichten', knoppen: [samenNieuw()], sub: n ? [n - vr && `${n - vr} ongelezen`, vr && (smal() ? telTekst(vr, 'vraag', 'vragen') : telTekst(vr, 'klasgenoot wil erbij', 'klasgenoten willen erbij'))].filter(Boolean).join(', ') : 'Alles gelezen', onder: smal() && beide ? samenSeg([['alles', 'Alles'], ['nieuw', 'Ongelezen'], ['groepen', 'Groepen'], ['school', 'Smartschool']], samenToon, k => { samenToon = k; teken(); }) : null };
 }
 function samenZij() {
   const uit = [], kies = (k, t, d) => { const b = knop('zijkeus', () => { samenToon = k; teken(); }, ikoon(d), t); if (samenToon === k) b.setAttribute('aria-current', 'true'); return b; };
@@ -166,7 +166,7 @@ function samenNieuw() {
   if (BEKIJK) return null; const l = [metGroepen() && ['Nieuwe groep', () => nieuweGroep(), 'M9 11a3.500 3.500 0 100-7 3.500 3.500 0 000 7M3 20a6 6 0 0112 0M16 4.500a3.500 3.500 0 010 6.500M17.500 14.500A6 6 0 0121 20', '#FF9E8A'], metGroepen() && ['Deelnemen met code', () => toetreden(), 'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 017 0v3', '#FF9E8A'], metSchool() && ['Eigen bericht', eigenBericht, 'M4 20l1-4L16.500 4.500l3 3L8 19z', '#FF9E8A']].filter(Boolean); if (!l.length) return null;
   const k = knop('rondknop samenplus', () => {
     if (!smal()) { if (pop?.van === k) return sluitPop(); openMenu(k.getBoundingClientRect(), l.map(([t, f]) => [t, f]), k); pop.n.classList.add('plusmenu'); [...pop.n.querySelectorAll('[role=menuitem]')].forEach((b, i) => { const x = el('span', 'plusicoon', ikoon(l[i][2])); x.style.setProperty('--pk', l[i][3]); x.style.setProperty('--pt', '#16181D'); b.prepend(x); }); return plaatsBij(pop.n, k.getBoundingClientRect(), true); }
-    vormVenster({ klein: true, kleur: '#FF9E8A', titel: 'Nieuw', sub: 'Bij Samen', inhoud: [el('div', 'snkeuzes', ...l.map(([t, f, d, kl]) => { const x = icoonTegel(d); x.style.background = kl; x.style.color = '#16181D'; return knop('snkeus', () => { nfDicht(); f(); }, x, el('b', '', t)); }))], sluitTekst: 'Sluiten' });
+    vormVenster({ klein: true, kleur: '#FF9E8A', titel: 'Nieuw', sub: 'Bij Berichten', inhoud: [el('div', 'snkeuzes', ...l.map(([t, f, d, kl]) => { const x = icoonTegel(d); x.style.background = kl; x.style.color = '#16181D'; return knop('snkeus', () => { nfDicht(); f(); }, x, el('b', '', t)); }))], sluitTekst: 'Sluiten' });
   }, ikoon('M12 5v14M5 12h14')); k.setAttribute('aria-label', 'Nieuw'); k.dataset.tip = 'Nieuw'; k.setAttribute('aria-haspopup', smal() ? 'dialog' : 'menu'); return k;
 }
 const eigenBericht = () => bewerk('bericht', null, { van: 'Ik', datum: new Date().toISOString() });
@@ -210,7 +210,7 @@ function gesprekken() {
   if (nieuw && !uit.some(x => x.matches('.gdeel'))) uit.push(leeg('Je hebt alles gelezen.'));
   else if (q && !gl.length && !sl.length) uit.push(leeg(`Niets gevonden voor “${zoek.trim()}”.`));
   if (BEKIJK) uit.push(el('p', 'glegetekst', 'Groepen zijn privé en worden hier niet getoond.'));
-  if (!uit.length) uit.push(leeg('Samen staat uit. Je beheerder kan het aanzetten.'));
+  if (!uit.length) uit.push(leeg('Berichten staat uit. Je beheerder kan het aanzetten.'));
   return uit;
 }
 const lijstVak = () => el('div', 'gesprekken blijfstaan', ...gesprekken());

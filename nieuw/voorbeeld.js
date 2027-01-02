@@ -47,7 +47,7 @@ function voorbeeldDb() {
     groep_leden: [...leden(KLAS, [ELIF, 'eigenaar'], [IK], [MILAN], [WARD]), ...leden(LABO, [IK, 'eigenaar'], [ELIF], [MILAN]), ...leden(PRIVE, [IK, 'eigenaar'], [MILAN])], berichten: chat,
     groep_taken: [{ id: 'vb-t1', groep_id: LABO, titel: 'Grafiek maken', wie: IK, deadline: dagTekst(plus(vandaag, 4)), uur: null, klaar: false, door: IK, aangemaakt: geleden(1600) }, { id: 'vb-t2', groep_id: LABO, titel: 'Besluit schrijven', wie: ELIF, deadline: dagTekst(plus(vandaag, 5)), uur: null, klaar: false, door: ELIF, aangemaakt: geleden(1500) }],
     groep_voorstellen: [{ id: 'vb-v1', groep_id: LABO, titel: 'Samen afwerken', opties: stem, stemmen: { [ELIF]: [stem[0]], [MILAN]: [stem[0], stem[1]] }, gekozen: null, door: ELIF, aangemaakt: geleden(1400) }], groep_links: [], gedeelde_notities: [],
-    notificaties: [{ id: 1, titel: 'Nieuw punt voor Biologie', tekst: 'Bekijk het bij Vakken.', scherm: 'punten', soort: 'punt', aangemaakt: geleden(200), gelezen: false }],
+    notificaties: [{ id: 1, titel: 'Nieuw punt voor Biologie', tekst: 'Bekijk het bij Punten.', scherm: 'punten', soort: 'punt', aangemaakt: geleden(200), gelezen: false }],
     activiteit: [[1, 45, 'Biologie', 'vb-taak-3'], [2, 25, 'Frans', 'vb-taak-4'], [3, 40, 'Wiskunde', ''], [4, 25, 'Biologie', 'vb-taak-3']].map(([d, min, vak, item_id], i) => ({ id: 'vb-a' + i, user_id: IK, soort: 'focus', begon: avond(-d, '17:00'), dag: dagTekst(plus(vandaag, -d)), seconden: min * 60, vak, titel: '', item_id })),
     notities: [{ id: 'vb-n1', vak_id: 'vb-vak-Biologie', titel: 'Afweer in drie stappen', tekst: 'Eerst de huid en de slijmvliezen.\nDan de vreetcellen.\nDan de lymfocyten, die onthouden wie er al eens was.', bijgewerkt: geleden(1500) }]
   };

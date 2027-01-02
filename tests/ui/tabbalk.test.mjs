@@ -14,6 +14,6 @@ for (const [naam, toestel, groot, thema] of [['gsm', GSM, 0, ''], ['donker', GSM
   if (naam === 'gsm') {
     await p.locator(T).getByRole('button', { name: 'Maand' }).click(); await p.waitForTimeout(500); const was = await p.locator('#titel').innerText(), v = await p.locator('.maandknop').last().innerText(); await p.locator('.maandknop').last().click(); await p.waitForTimeout(500); assert.match(await p.locator('#titel').innerText(), new RegExp(v, 'i')); await p.locator('.maandknop').first().click(); await p.waitForTimeout(500); assert.equal(await p.locator('#titel').innerText(), was);
   }
-  await p.locator('#menu button', { hasText: 'Vakken' }).click(); await p.waitForTimeout(500); assert.equal(await p.locator(T).count(), 0); assert.deepEqual(x.fouten || [], []); await x.sluit();
+  await p.locator('#menu button', { hasText: 'Punten' }).click(); await p.waitForTimeout(500); assert.equal(await p.locator(T).count(), 0); assert.deepEqual(x.fouten || [], []); await x.sluit();
 });
 test('14: op laptop staan ze in de zijbalk', async () => { const x = await open(b, N, { toestel: LAPTOP, pad: '/nieuw/?voorbeeld' }), p = x.pg; await p.locator('#menu button', { hasText: 'Agenda' }).click(); await p.waitForTimeout(500); assert.equal(await p.locator(T).count(), 0); await x.sluit(); });

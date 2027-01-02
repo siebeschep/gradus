@@ -20,7 +20,7 @@ for (const [naam, toe] of [['gsm', GSM], ['laptop', LAPTOP]]) test(`punt openen 
   assert.deepEqual(x.fouten, []); await x.sluit();
 });
 test('elk scherm heeft zijn eigen paginatitel', async () => {
-  const wil = { vandaag: 'Vandaag, Gradus', vakken: 'Punten, Gradus', grafiek: 'Grafiek, Gradus', tabel: 'Alle punten, Gradus', bestanden: 'Bestanden, Gradus', agenda: 'Agenda, Gradus', samen: 'Samen, Gradus', focus: 'Focus, Gradus' };
+  const wil = { vandaag: 'Vandaag, Gradus', vakken: 'Punten, Gradus', grafiek: 'Grafiek, Gradus', tabel: 'Alle punten, Gradus', bestanden: 'Bestanden, Gradus', agenda: 'Agenda, Gradus', samen: 'Berichten, Gradus', focus: 'Focus, Gradus' };
   for (const toe of [GSM, LAPTOP]) { const x = await open(b, P.N, { wie: P.id, toestel: toe, tijd: DAG }), p = x.pg, uit = {}; for (const k in wil) { await p.evaluate(`(() => { ${SCHERMEN[k]} })()`); uit[k] = await p.title(); } assert.deepEqual(uit, wil);
     await p.evaluate("gaNaar('profiel')"); assert.match(await p.title(), /, Gradus$/); if (toe === GSM) { await p.evaluate("openVak('Wiskunde')"); assert.equal(await p.title(), 'Wiskunde, Gradus'); } await x.sluit(); }
   const y = await open(b, P.N, { toestel: GSM }); assert.equal(await y.pg.title(), 'Aanmelden, Gradus'); await y.sluit();

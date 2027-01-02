@@ -135,7 +135,7 @@ const IPAGINA = {
     const bewaar = (k, w) => { if ((inst[k] || '') === w.trim()) return; stilBewaar({ [k]: w.trim() }).then(() => { menu(); if (k === 'klas') { toonKlas(); if (klasStand()?.s === 'kaart') return toast('Opgeslagen.', () => { gaNaar('groepen'); }, 'Naar je klasgroep'); } toast('Opgeslagen.'); }); };
     const veld = (naam, k, plek) => { const i = nfTekst(inst[k], { maxLength: 60, placeholder: plek, enterKeyHint: 'done' }, () => {}); i.onchange = () => bewaar(k, i.value); i.onkeydown = e => { if (e.key === 'Enter') i.blur(); }; return el('label', 'irij iveldrij', el('b', '', naam), i, teken_('potlood')); };
     const kl = el('div', 'iklas'), toonKlas = () => { const r = klasProfiel(); kl.replaceChildren(...(r ? [r] : [])); kl.hidden = !r; }; toonKlas(); if (!gr.geladen) laadSamen()?.then(() => kl.isConnected && toonKlas());
-    return [ikol(iblok('', 'Jij', [veld('Naam', 'naam', 'Je naam'), veld(isHoger() ? 'Opleiding' : 'Klas', 'klas', isHoger() ? 'Bv. Handelsingenieur' : 'Bv. 5BTCSW1'), isHoger() ? veld('Jaar', 'jaar', 'Bv. 1e bachelor') : null, kl], 'Deze naam zien je klasgenoten in Samen.'),
+    return [ikol(iblok('', 'Jij', [veld('Naam', 'naam', 'Je naam'), veld(isHoger() ? 'Opleiding' : 'Klas', 'klas', isHoger() ? 'Bv. Handelsingenieur' : 'Bv. 5BTCSW1'), isHoger() ? veld('Jaar', 'jaar', 'Bv. 1e bachelor') : null, kl], 'Deze naam zien je klasgenoten in Berichten.'),
       iblok('', 'Onderwijs', [irij('Niveau', '', el('span', 'iwaarde', NIVEAUS[inst.niveau || 'secundair'][0])), irij('School', '', el('span', 'iwaarde', schoolVan(inst.school)?.naam || 'Nog niet gekozen')), itik('Niveau of school wijzigen', '', '', () => instellen())]))];
   },
   // Kleuren, totaal en semesters. Op de laptop staan al je vakken er meteen.

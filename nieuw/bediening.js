@@ -246,7 +246,7 @@ function paletBron() {
   // Elke plaats één keer, met de naam die er ook boven staat, en precies daarheen. Enkel wat er voor jou is.
   const kan = s => zichtbaar(s) && (!SCHERMFUNCTIE[s] || aan(SCHERMFUNCTIE[s])), ag = b => () => { agBeeld = b; zetBewaard('gradus-agenda', { beeld: b }); paneelOpen = null; }, sm = t => () => { gr.open = null; gr.wacht = false; gr.tab = 'chat'; samenToon = metGroepen() && metSchool() ? t : 'alles'; };
   for (const [ok, naam, s, voor, ook] of [[true, 'Vandaag', 'vandaag'], [kan('examens'), 'Examens', 'examens'], [kan('agenda'), 'Agenda', 'agenda', ag('week'), 'week dag rooster'], [kan('agenda'), 'To-do', 'agenda', ag('lijst'), 'te doen todo lijst taken toetsen'], [kan('agenda') && kanLeren(), 'Planner', 'agenda', ag('planner'), 'studieplanner leren'],
-    [kan('punten'), 'Vakken', 'punten', () => { weergave = 'overzicht'; }, 'punten'], [kan('punten') && vakBeelden().includes('rapport'), 'Rapport', 'punten', () => { weergave = 'rapport'; }], [kan('bestanden'), 'Bestanden', 'bestanden', () => { pad = []; }], [metGroepen(), 'Groepen', 'groepen', sm('groepen'), 'samen chat klas'], [metSchool(), 'Berichten', 'berichten', sm('school'), 'samen smartschool'], [kan('focus'), 'Focus', 'focus', null, 'timer'], [kan('profiel'), 'Profiel', 'profiel', () => { profielVan = plaats === 'profiel' ? profielVan : plaats; }, 'instellingen']]) if (ok) zet('Ga naar', naam, naar(s, voor), '', ook);
+    [kan('punten'), 'Punten', 'punten', () => { weergave = 'overzicht'; }, 'vakken overzicht'], [kan('punten') && vakBeelden().includes('rapport'), 'Rapport', 'punten', () => { weergave = 'rapport'; }], [kan('bestanden'), 'Bestanden', 'bestanden', () => { pad = []; }], [metGroepen(), 'Groepen', 'groepen', sm('groepen'), 'samen chat klas'], [metSchool() || metGroepen(), 'Berichten', metSchool() ? 'berichten' : 'groepen', sm('alles'), 'samen smartschool chat'], [kan('focus'), 'Focus', 'focus', null, 'timer'], [kan('profiel'), 'Profiel', 'profiel', () => { profielVan = plaats === 'profiel' ? profielVan : plaats; }, 'instellingen']]) if (ok) zet('Ga naar', naam, naar(s, voor), '', ook);
   if (aan('agenda')) zet('Doen', 'Taak toevoegen', () => bewerk('agenda', null, { soort: 'taak' }));
   if (aan('punten')) zet('Doen', isHoger() ? 'Vak toevoegen' : 'Punt toevoegen', () => isHoger() ? nieuwVak() : bewerk('punt', null, { vak: gekozenVak, datum: dagSleutel(new Date()) }));
   zet('Doen', 'Meldingen bekijken', () => $('bel').onclick());
@@ -306,7 +306,7 @@ document.addEventListener('keydown', e => {
 });
 
 // ---------- navigatie op gsm: vier hoofdtabs, de rest groeit uit de balk ----------
-const NAAM = n => ['groepen', 'berichten'].includes(n) ? 'Samen' : n === 'bestanden' ? 'Vakken' : SCHERMEN[n].titel;
+const NAAM = n => ['groepen', 'berichten'].includes(n) ? 'Berichten' : n === 'bestanden' ? 'Punten' : SCHERMEN[n].titel;
 // Vegen gaat van plek naar plek: Vandaag, Agenda, Vakken, Samen.
 const alleTabs = () => plekken().map(p => plekVan(scherm) === p ? scherm : deelVan(p));
 // De inhoud schuift, niet #scherm zelf. Anders wordt de pagina breder dan de gsm en trekt iOS bij het vegen ook de kop mee.
