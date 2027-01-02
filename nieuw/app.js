@@ -917,7 +917,7 @@ db.auth.onAuthStateChange((_, sessie) => setTimeout(async () => {
   await laatKlaar;
   $('lvolg').classList.remove('wacht_'); if (vanAanmelden && !wizard) moetInstellen() && geladen && !BEKIJK ? instellen() : (podDicht(), laadStand_());
   if (BEKIJK) return;
-  await volgPush(); pushNagekeken = kanPush(); volgStartMelding(); queueMicrotask(toetsVraag);
+  await volgPush(); volgStartMelding(); setTimeout(() => { if (gebruiker) { pushNagekeken = kanPush(); toetsVraag(); } }, 700); // pas als het opstarten klaar is, dan neemt iOS de kleur bij de klok mee
   window.postMessage({ gradus: 'ping' }, location.origin); await naStart();
 }, 0));
 

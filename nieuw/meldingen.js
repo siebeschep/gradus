@@ -130,7 +130,7 @@ function vraagBlad({ titel, tekst, klein, ja, doe }) {
   const h = el('h3', '', titel), tegel_ = el('span', 'vt', ikoon('M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0')); h.id = 'tvkop_'; h.tabIndex = -1; d.setAttribute('aria-labelledby', 'tvkop_'); if (!smal()) d.setAttribute('role', 'dialog');
   d.append(el('div', 'tvkop', tegel_, h), el('p', '', tekst), el('small', '', klein), el('div', '', knop('knop', () => klaar(true), ja), knop('knop stil', () => klaar(false), 'Later')));
   toetsVraagOpen = d; d.addEventListener('cancel', e => { e.preventDefault(); klaar(false); }); d.addEventListener('keydown', e => { if (e.key === 'Escape' && !smal()) { e.stopPropagation(); klaar(false); } });
-  document.body.append(d); if (smal()) d.showModal(); h.focus({ preventScroll: true });
+  document.body.append(d); if (smal()) { d.showModal(); setTimeout(() => { randWas = ''; balkKleur(); }, 400); } h.focus({ preventScroll: true });
 }
 function toetsVraag() {
   if (alsApp && kanPush() && !pushNagekeken || appVraag() || appGevraagd || inst.toetsvraag !== 'straks' || !vraagKan()) return;
