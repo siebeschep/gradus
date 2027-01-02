@@ -173,27 +173,41 @@ const kopEcht = () => echteKleur(kopWas); // een kop met een variabele wisselt m
 // Is de app zelf niet te zien (aanmelden, eerste instelling), dan is er geen gekleurde kop en neemt de balk de achtergrond over.
 const zonderKop = () => document.getElementById('app').hidden || !document.getElementById('aanmelden').hidden;
 // Ligt er een waas over de app (een blad van onderaan), dan ligt ze ook over de balk bij de klok.
-function metWaas(k) {
-  const d = [...document.querySelectorAll('dialog[open]:not(.rondleiding,.fotokijk,.focusvol),.ksblad:not(.weg_)')].filter(n => n.matches('.ksblad') || n.matches(':modal')).length; if (!d) return k;
-  const lees = t => { t = String(t).trim(); if (t[0] === '#') { const h = t.length < 6 ? [...t.slice(1)].map(c => c + c).join('') : t.slice(1); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); } return (t.match(/[\d.]+/g) || []).map(Number); };
-  let c = lees(k); const [r, g, b, a = 1] = lees(getComputedStyle(document.documentElement).getPropertyValue('--waas')); if (c.length < 3) return k;
+function metWaas(k, vast) {
+  const d = vast || [...document.querySelectorAll('dialog[open]:not(.rondleiding,.fotokijk,.focusvol),.ksblad:not(.weg_)')].filter(n => n.matches('.ksblad') || n.matches(':modal')).length; if (!d) return k;
+  let c = kleurDelen(k); const [r, g, b, a = 1] = kleurDelen(getComputedStyle(document.documentElement).getPropertyValue('--waas')); if (c.length < 3) return k;
   for (let i = 0; i < d; i++) c = c.slice(0, 3).map((v, j) => v * (1 - a) + [r, g, b][j] * a); return `rgb(${c.map(Math.round).join(', ')})`;
 }
 new MutationObserver(() => { if (smal()) balkKleur(); }).observe(document.documentElement, { attributes: true, subtree: true, attributeFilter: ['open'] });
 let nfRand = null; // op gsm neemt de balk bij de klok de kleur van het formulier over
-function balkKleur() { const z = zonderKop(), vol = z && typeof pod !== 'undefined' && (smal() || pod.vorm !== 'stap'); const k = vol ? metWaas(pod.balk || podGrond()) : smal() && !z ? nfRand && echteKleur(nfRand) || metWaas(VOORBEELD ? '#16181D' : kopEcht()) : getComputedStyle(document.documentElement).getPropertyValue('--grond').trim(); document.querySelectorAll('meta[name=theme-color]').forEach(m => { if (m.content !== k) m.content = k; }); randKleur(k); }
+// Welke kleur ligt er nu bovenaan? Van boven naar onder: een foto of document, het onderhoudsscherm, een venster met zijn waas, het plusmenu en dan de kop.
+const kleurDelen = t => { t = String(t).trim(); if (t[0] === '#') { const h = t.length < 6 ? [...t.slice(1)].map(c => c + c).join('') : t.slice(1); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); } return (t.match(/[\d.]+/g) || []).map(Number); };
+function bovenKleur() {
+  const grond = getComputedStyle(document.documentElement).getPropertyValue('--grond').trim(), z = zonderKop(); if (document.querySelector('dialog.fotokijk[open]')) return '#0B0C10';
+  if (z && typeof pod !== 'undefined' && (smal() || pod.vorm !== 'stap')) return metWaas(pod.balk || podGrond()); if (!smal() || z) return grond;
+  if (nfRand && echteKleur(nfRand)) return [...document.querySelectorAll('dialog.bevestig[open],.ksblad:not(.weg_)')].length ? metWaas(echteKleur(nfRand), 1) : echteKleur(nfRand);
+  if (!$('onderhoud').hidden) return metWaas(grond); let k = VOORBEELD ? '#16181D' : kopEcht(); if ($('snelplus')?.classList.contains('open')) { const a = kleurDelen(grond); k = `rgb(${kleurDelen(k).slice(0, 3).map((v, i) => Math.round(v * .05 + a[i] * .95)).join(', ')})`; }
+  return metWaas(k);
+}
+function balkKleur() { const k = bovenKleur(); document.querySelectorAll('meta[name=theme-color]').forEach(m => { if (m.content !== k) m.content = k; }); randKleur(k); }
 new MutationObserver(balkKleur).observe(document.documentElement, { attributes: true, attributeFilter: ['data-thema'] });
 for (const [id, wat] of [['app', 'hidden'], ['aanmelden', 'hidden']]) new MutationObserver(balkKleur).observe(document.getElementById(id), { attributes: true, attributeFilter: [wat] });
 for (const q of ['(prefers-color-scheme:dark)', SMAL_]) matchMedia(q).addEventListener('change', balkKleur);
 // De strook waar iOS de kleur van de statusbalk van overneemt. iOS onthoudt de kleur van een element, dus bij een andere kleur komt er een nieuw.
 // Ze staat los van #app en boven het aanmeldscherm: anders is ze daar verborgen en neemt iOS de donkere achtergrond.
 // Meteen, niet na de animatie van de kop: iOS mengt zelf nog een tiende seconde.
-let randWas = '';
-function randKleur(kleur) {
+// iOS kijkt enkel naar wat vooraan ligt. Ligt er een venster of lijst open, dan komt het strookje daar nog voor (popover), anders mist iOS de kleur.
+// Een wissel tijdens een animatie of net na het openen gaat soms verloren: daarom komt er even later nog één keer een vers strookje.
+let randWas = '', randLaag = null, randTijd = 0;
+function randKleur(kleur, nog) {
   // Achter een schermvullend venster ziet iOS het strookje niet. Dan hangt het in dat venster zelf.
-  const thuis = typeof focusLaag !== 'undefined' && focusLaag || document.body, oud = $('bovenrand'); if (kleur === randWas && oud.parentNode === thuis) return;
-  randWas = kleur; const n = oud.cloneNode(false); n.style.backgroundColor = kleur; oud.remove(); thuis === document.body ? thuis.prepend(n) : thuis.querySelector('.finhoud').before(n);
+  const lagen = smal() ? [...document.querySelectorAll('dialog[open],.ksblad:not(.weg_)')].filter(n => !n.matches('.focusvol') && (n.matches('.ksblad') || n.matches(':modal'))) : [], laag = lagen.at(-1) || null;
+  const thuis = !laag && typeof focusLaag !== 'undefined' && focusLaag || document.body, oud = $('bovenrand'); if (!nog && kleur === randWas && oud.parentNode === thuis && laag === randLaag) return;
+  const voor = laag || !nog && randLaag && thuis === document.body; randWas = kleur; randLaag = laag; const n = oud.cloneNode(false); n.removeAttribute('popover'); n.style.backgroundColor = kleur; oud.remove(); thuis === document.body ? thuis.prepend(n) : thuis.querySelector('.finhoud').before(n);
+  if (voor && n.showPopover) { n.popover = 'manual'; n.showPopover(); }
+  clearTimeout(randTijd); if (!nog && smal()) randTijd = setTimeout(() => { if (!document.hidden) randKleur(bovenKleur(), true); }, 450);
 }
+for (const w of ['visibilitychange', 'pageshow']) addEventListener(w, () => { if (!document.hidden && smal()) { randWas = ''; balkKleur(); } }, true);
 let kopWas = 'var(--kgeel)';
 // 38: een leeg scherm toont de blokken die er straks staan. Enkel versiering: een schermlezer slaat ze over.
 const LEEGTEL = { vakken: 3, agenda: 5, samen: 2 }, leegTekening = soort => { const n = el('div', 'tekening t_' + soort, ...Array.from({ length: LEEGTEL[soort] }, () => el('i'))); n.setAttribute('aria-hidden', 'true'); return n; };

@@ -32,9 +32,20 @@ function tekenBalk(n) {
   const glij = was && smal() && !rustig(), maat = () => l.map(b => b.firstChild.getBoundingClientRect().left), voor = glij && maat(); l.forEach(b => b.getAnimations().forEach(a => a.cancel())); was?.removeAttribute('aria-current'); nu.setAttribute('aria-current', 'page'); menuMaat();
   if (glij) { const na = maat(); l.forEach((b, i) => { const d = voor[i] - na[i]; if (Math.abs(d) >= .5) b.animate([{ transform: `translateX(${d}px)` }, { transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.22,1,.36,1)' }); }); }
 }
-// De balk met de klok heeft de kleur van de kop.
-const klokKleur = () => { const k = wie ? PLEK[plek][2] : '--grond'; $('balkmeta').content = getComputedStyle(document.documentElement).getPropertyValue(k).trim(); };
-matchMedia('(prefers-color-scheme:dark)').addEventListener('change', klokKleur);
+// De balk met de klok heeft de kleur van wat bovenaan ligt: de kop, het plusmenu of de waas van een venster. iOS leest die van een onzichtbaar strookje en
+// onthoudt de kleur per element: bij elke wissel komt er een nieuw, vóór een open venster (popover), en even later nog eens als de animatie klaar is.
+const kleurDelen = t => { t = String(t).trim(); if (t[0] === '#') { const h = t.length < 6 ? [...t.slice(1)].map(c => c + c).join('') : t.slice(1); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); } return (t.match(/[\d.]+/g) || []).map(Number); };
+const mengKleur = (k, over, a) => `rgb(${kleurDelen(k).slice(0, 3).map((v, i) => Math.round(v * (1 - a) + over[i] * a)).join(', ')})`;
+let randWas = '', randLaag = null, randTijd = 0;
+function klokKleur(nog) {
+  const v = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim(), lagen = [...document.querySelectorAll('dialog[open]')].filter(d => d.matches(':modal')), laag = lagen.at(-1) || null; let k = !wie ? v('--grond') : !$('bekijk').hidden ? v('--kop') : smal() ? v(PLEK[plek][2]) : v('--grond');
+  if (wie && document.body.classList.contains('plusopen')) k = mengKleur(k, kleurDelen(v('--grond')), .95); const w = kleurDelen(v('--waas')); for (const _ of lagen) k = mengKleur(k, w, w[3] ?? 1);
+  if (nog !== true && k === randWas && laag === randLaag) return; const voor = laag || nog !== true && randLaag; randWas = k; randLaag = laag; $('balkmeta').content = k;
+  const oud = $('bovenrand'), n = oud.cloneNode(false); n.removeAttribute('popover'); n.style.backgroundColor = k; oud.remove(); document.body.prepend(n); if (voor && n.showPopover) { n.popover = 'manual'; n.showPopover(); }
+  clearTimeout(randTijd); if (nog !== true) randTijd = setTimeout(() => { if (!document.hidden) klokKleur(true); }, 450);
+}
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change', () => klokKleur()); new MutationObserver(() => klokKleur()).observe(document.body, { attributes: true, subtree: true, attributeFilter: ['open', 'hidden'] });
+for (const w of ['visibilitychange', 'pageshow']) addEventListener(w, () => { if (!document.hidden) { randWas = ''; klokKleur(); } }, true);
 function tekenMenu() {
   const n = geladen ? taken().length : 0, maak = (klas, k, [t]) => { const b = knop(klas, () => ga(k, k === 'mensen' || k === 'doen' ? 'alles' : null), menuTeken(k), el('span', '', t), k === 'doen' && n ? el('i', '', n) : null); if (k === plek) b.setAttribute('aria-current', 'page'); return b; };
   document.body.style.setProperty('--p', `var(${PLEK[plek][2]})`); tekenBalk(n); klokKleur();
@@ -49,11 +60,11 @@ function teken(vers = false) {
 
 // ---------- toevoegen ----------
 const PLUS = [['Demo-account', 'proef', '--geel', () => nieuweDemo()], ['Bericht aan leerlingen', 'mail', '--koraal', () => { ber = { soort: 'iedereen', doel: '', titel: '', tekst: '', scherm: 'vandaag' }; ga('gradus', 'berichten'); }], ['School', 'school', '--groen', () => schoolVenster()], ['Vakantie of vrije dag', 'zon', '--groen', () => periodeVenster('vakantie')], ['Examenperiode', 'potlood', '--groen', () => periodeVenster('examen')], ['Semester', 'kalender', '--groen', () => periodeVenster('semester')], ['Andere naam voor een vak', 'boek', '--groen', () => vaknaamVenster()]];
-function sluitPlus() { document.querySelector('.pluslaag')?.remove(); document.body.classList.remove('plusopen'); $('plus').setAttribute('aria-expanded', 'false'); $('plus').setAttribute('aria-label', 'Toevoegen'); $('scherm').inert = $('kop').inert = false; }
+function sluitPlus() { document.querySelector('.pluslaag')?.remove(); document.body.classList.remove('plusopen'); klokKleur(); $('plus').setAttribute('aria-expanded', 'false'); $('plus').setAttribute('aria-label', 'Toevoegen'); $('scherm').inert = $('kop').inert = false; }
 $('plus').append(ikoon('plus'));
 $('plus').onclick = () => {
   if (document.body.classList.contains('plusopen')) return sluitPlus(); if (!geladen) return; const l = el('div', 'pluslaag vers', el('h2', '', 'Wat wil je toevoegen?'), ...PLUS.map(([t, i, k, doe]) => kleed(knop('pluskeus', () => { sluitPlus(); doe(); }, tegel(i, `var(${k})`, '#16181D'), el('span', '', t)), `var(${k})`))); [...l.querySelectorAll('.pluskeus')].forEach((b, i, a) => b.style.setProperty('--nr', a.length - 1 - i)); l.addEventListener('click', e => { if (e.target === l) sluitPlus(); });
-  $('app').append(l); document.body.classList.add('plusopen'); $('plus').setAttribute('aria-expanded', 'true'); $('plus').setAttribute('aria-label', 'Sluiten'); $('scherm').inert = $('kop').inert = true;
+  $('app').append(l); document.body.classList.add('plusopen'); klokKleur(); $('plus').setAttribute('aria-expanded', 'true'); $('plus').setAttribute('aria-label', 'Sluiten'); $('scherm').inert = $('kop').inert = true;
 };
 document.addEventListener('keydown', e => { if (e.key === 'Escape') sluitPlus(); if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k' && geladen && $('bekijk').hidden) { e.preventDefault(); zoekAlles(); } });
 

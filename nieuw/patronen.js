@@ -66,7 +66,7 @@ function kiesPlus(s) {
 }
 function sluitPlus(terug) {
   const n = $('snelplus'); if (!n?.classList.contains('open')) return;
-  n.classList.remove('open'); terugKijk(); const k = n.querySelector('.plusrond'); k.setAttribute('aria-expanded', 'false'); k.setAttribute('aria-label', 'Toevoegen'); n.querySelector('.pluslijst').inert = true;
+  n.classList.remove('open'); balkKleur(); terugKijk(); const k = n.querySelector('.plusrond'); k.setAttribute('aria-expanded', 'false'); k.setAttribute('aria-label', 'Toevoegen'); n.querySelector('.pluslijst').inert = true;
   if (terug) k.focus({ preventScroll: true });
 }
 // Op gsm op elk scherm, naast de navigatiebalk; op de laptop enkel bij Vandaag, want elders staat de knop al bovenaan.
@@ -78,7 +78,7 @@ function tekenPlus() {
   oud?.remove(); if (!l.length) return;
   const rond = knop('plusrond', () => {
     if (n.classList.contains('open')) return sluitPlus();
-    sluitPop(); $('toast').hidden = true; n.classList.add('open'); terugKijk(); rond.setAttribute('aria-expanded', 'true'); rond.setAttribute('aria-label', 'Sluiten'); lijst_.inert = false; navigator.vibrate?.(6);
+    sluitPop(); $('toast').hidden = true; n.classList.add('open'); balkKleur(); terugKijk(); rond.setAttribute('aria-expanded', 'true'); rond.setAttribute('aria-label', 'Sluiten'); lijst_.inert = false; navigator.vibrate?.(6);
   }, ikoon('M12 5v14M5 12h14'));
   rond.setAttribute('aria-expanded', 'false'); rond.setAttribute('aria-label', 'Toevoegen');
   const lijst_ = el('div', 'pluslijst', ...l.map((s, i) => { const naam = s === 'punt' && isHoger() ? 'Vak' : PLUSJES[s][0], k = knop('pluskeus', () => { sluitPlus(); kiesPlus(s); }, el('span', 'plusnaam', naam), el('span', 'plusicoon', ikoon(PLUSJES[s][1]))); const [vlak, op_] = PLUSKLEUR[s] || []; if (vlak) { k.style.setProperty('--pk', vlak); k.style.setProperty('--pt', op_); } k.style.setProperty('--nr', l.length - 1 - i); return k; }));

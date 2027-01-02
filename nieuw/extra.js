@@ -39,7 +39,7 @@ function tekenOnderhoud() {
   const vak = $('onderhoud'), actief = onderhoud.aan && !!gebruiker && !BEKIJK;
   vak.hidden = !actief || beheerder;
   $('onderhoudtekst').textContent = onderhoud.tekst || 'We werken aan Gradus. Kom straks even terug.';
-  $('onderhoudmelding').hidden = !(actief && beheerder);
+  $('onderhoudmelding').hidden = !(actief && beheerder); balkKleur();
 }
 
 // ---------- focustimer ----------

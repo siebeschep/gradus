@@ -517,7 +517,7 @@ body:has(#venster.lade[open]) .puntrij.isopen{outline:none;border-radius:var(--h
 /* schuifbalk naast de cijfers, niet ertegen */
 @media (min-width:1000px){:is(.vakkolommen,.mapkolommen)>*{padding-right:var(--s16)}:is(.vakkolommen,.mapkolommen){gap:var(--s12)}}
 /* iPhone kleurt de statusbalk naar wat er bovenaan vast staat: dat is altijd de kleur van de kop */
-#bovenrand{display:none}@media (max-width:999px){:root.app-strook #bovenrand{display:block;position:fixed;z-index:61;pointer-events:none;top:0;left:0;right:0;height:12px;background-color:var(--plek);-webkit-background-clip:text;background-clip:text}}
+#bovenrand{display:none}#bovenrand[popover]{bottom:auto;width:auto;margin:0;padding:0;border:0;overflow:hidden}@media (max-width:999px){:root.app-strook #bovenrand{display:block;position:fixed;z-index:61;pointer-events:none;top:0;left:0;right:0;height:12px;background-color:var(--plek);-webkit-background-clip:text;background-clip:text}}
 /* studiemoment: streepje bij de bolletjes, klokje in de maand */
 .stippen i.leer{width:12px;height:5px;border-radius:3px;background:var(--vk);box-shadow:none}:root{--leermix:24%}:root[data-thema=donker]{--leermix:36%}@media (prefers-color-scheme:dark){:root:not([data-thema=licht]){--leermix:36%}}.lospil.leer{background:color-mix(in srgb,var(--vk) var(--leermix),var(--grond));box-shadow:none}.lospil.leer .vt{background:var(--vk);color:var(--op)}
 .planblok:not(.laag,.hoog) .blokboven b:not(.blokvan){white-space:nowrap}
