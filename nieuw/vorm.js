@@ -58,19 +58,21 @@ const MENUTEKEN = {
   hoed: [['M6.400 11v5.200c0 1.500 2.500 2.800 5.600 2.800s5.600-1.300 5.600-2.800V11z', 'd'], ['M12 4.800L2.600 9.500 12 14.200l9.400-4.700z', 'd'], ['M21.400 9.500v5.200']],
   ballon: [['M12 4c-4.700 0-8.500 3.200-8.500 7.200 0 2.300 1.200 4.300 3.200 5.600L6.200 20.300l3.900-2.100c.600.100 1.200.200 1.900.200 4.700 0 8.500-3.200 8.500-7.200S16.700 4 12 4z', 'd'], ['M8.600 11.200h.01M12 11.200h.01M15.400 11.200h.01']] };
 function menuTeken(n) { const svg = ikoon(''); svg.replaceChildren(...MENUTEKEN[n].map(([d, klas]) => { const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', d); if (klas) p.setAttribute('class', klas); return p; })); return svg; }
-// De knoppen blijven staan en worden enkel bijgewerkt. Zo schuift de kleur mee en klapt de naam open in plaats van te verspringen.
-let menuRust = 0;
-const MENUGLIJ = { duration: GEWOON, easing: 'cubic-bezier(.22,1,.36,1)' };
+// De knoppen blijven staan en de balk blijft even breed: je plek is altijd zo breed als de langste naam. Alles staat meteen juist en schuift daarna
+// enkel met transform van de oude naar de nieuwe plaats. Dat doet de gsm zelf, dus het hapert niet terwijl het scherm nog tekent.
+const MENUGLIJ = { duration: GEWOON, easing: 'cubic-bezier(.22,1,.36,1)', id: 'menu' };
+let menuMaat = '';
+function menuBreed(nav) {
+  const sleutel = [innerWidth, document.fonts?.status, nav.dataset.rij].join(); if (!smal() || !nav.offsetWidth || menuMaat === sleutel) return; menuMaat = sleutel; nav.style.removeProperty('--naam');
+  const l = [...nav.querySelectorAll(':scope > button>span:not(.teller)')], w = Math.ceil(Math.max(0, ...l.map(n => n.scrollWidth))); if (w) nav.style.setProperty('--naam', w + 'px');
+}
+addEventListener('resize', () => menuBreed($('menu'))); document.fonts?.ready.then(() => { const n = $('menu'); if (n.dataset.rij) { menuBreed(n); balken(); } });
 function menuNaar(nav, hier) {
   const l = [...nav.querySelectorAll(':scope > button')], was = l.find(k => k.hasAttribute('aria-current')), nu = l.find(k => k.dataset.plek === hier); if (was === nu) return;
-  const maat = () => l.map(k => k.getBoundingClientRect().width), voor = maat(); l.forEach(k => k.getAnimations({ subtree: true }).forEach(a => a.id === 'menu' && a.cancel()));
-  was?.removeAttribute('aria-current'); nu?.setAttribute('aria-current', 'page');
-  if (!smal() || rustig() || !was || !nu) return;
-  const na = maat(); if (na.every((w, i) => Math.abs(w - voor[i]) < 2)) return;
-  menuRust = 0; zetBalk(nav, 'nav', nu); menuRust = performance.now() + GEWOON + 40;
-  l.forEach((k, i) => { if (Math.abs(na[i] - voor[i]) >= 1) k.animate([{ width: voor[i] + 'px' }, { width: na[i] + 'px' }], { ...MENUGLIJ, id: 'menu' }); });
-  nu.querySelector('span').animate([{ opacity: 0 }, { opacity: 1 }], { duration: GEWOON, easing: 'ease-out', id: 'menu' });
-  setTimeout(() => balken(), GEWOON + 60);
+  const glij = smal() && !rustig() && was && nu, maat = () => l.map(k => k.querySelector('svg').getBoundingClientRect().left), voor = glij && maat();
+  l.forEach(k => k.getAnimations().forEach(a => a.id === 'menu' && a.cancel()));
+  was?.removeAttribute('aria-current'); nu?.setAttribute('aria-current', 'page'); if (!glij) return;
+  const na = maat(); l.forEach((k, i) => { const d = voor[i] - na[i]; if (Math.abs(d) >= .5) k.animate([{ transform: `translateX(${d}px)` }, { transform: 'none' }], MENUGLIJ); });
 }
 function menu() {
   const nav = $('menu'), hier = plekVan(scherm), nieuw = nieuwSamen();
@@ -85,7 +87,7 @@ function menu() {
   for (const k of nav.querySelectorAll(':scope > button')) { const p = k.dataset.plek, n = p === 'samen' && nieuw ? nieuw > 9 ? '9+' : String(nieuw) : ''; k.dataset.scherm = deelVan(p);
     if ((k.querySelector('.teller')?.textContent || '') !== n) { k.querySelector('.teller')?.remove(); if (n) k.append(el('i', 'teller', n)); }
     k.setAttribute('aria-label', PLEKKEN[p].naam + (n ? `, ${n} nieuw` : '')); }
-  menuNaar(nav, hier);
+  menuBreed(nav); menuNaar(nav, hier);
   const wie = $('wieknop'), naam = (inst.naam || gebruiker?.email || '?').trim(), koppel_ = gekoppeld === false && !isHoger();
   $('avatar').dataset.l = naam[0].toUpperCase(); $('avatar').replaceChildren(koppel_ ? el('i', '', '!') : ''); $('avatar').setAttribute('aria-label', koppel_ ? 'Profiel, koppel de extensie' : 'Profiel'); $('avatar').hidden = !!BEKIJK;
   wie.hidden = !!BEKIJK; const letter = el('span', 'wie'); letter.dataset.l = naam[0].toUpperCase(); wie.replaceChildren(letter, el('span', 'groei', inst.naam?.split(' ')[0] || 'Profiel'), koppel_ ? el('i', 'teller', '!') : '');

@@ -93,7 +93,7 @@ body[data-plek=profiel] #kop{color:#fff}
 
 /* ---------- menu ---------- */
 #menu{position:relative}#menu .schuifbalk{background:var(--plek)}
-#menu button{position:relative;z-index:1;background:none;color:#fff;font-weight:600;transition:color var(--gewoon),transform var(--snel) var(--vloei)}#menu button[aria-current]{color:var(--inkt)}#menu .d{fill:rgb(255 255 255/.16);transition:fill var(--gewoon)}#menu [aria-current] .d{fill:#fff}#menu .stip{stroke-width:3.2}
+#menu button{position:relative;z-index:1;background:none;color:#fff;font-weight:600;transition:color var(--gewoon),transform var(--snel) var(--vloei)}#menu button[aria-current]{color:var(--inkt)}#menu .d{fill:color-mix(in srgb,#fff 18%,var(--menu));transition:fill var(--gewoon)}#menu [aria-current] .d{fill:#fff}#menu .stip{stroke-width:3.2}
 .teller{display:grid;place-items:center;min-width:24px;height:24px;padding:0 var(--s4);border-radius:var(--h12);background:var(--koraal);color:var(--inkt);font:700 var(--t15)/1 Bricolage,sans-serif;font-style:normal}
 #menu [aria-current] .teller{background:var(--inkt);color:#fff}
 @media (min-width:1000px){
@@ -114,7 +114,7 @@ body[data-plek=profiel] #kop{color:#fff}
 /* een wit eiland: iconen, en de naam enkel waar je bent. De plus staat los, altijd op dezelfde plaats rechts. De lijst loopt er gewoon onderdoor. */
  :root{--eiland:var(--grond);--eilandrand:0 0 0 1px var(--streep_),0 6px 20px rgb(22 24 29/.14)}
  #menu{position:fixed;z-index:6;left:var(--s16);bottom:calc(10px + env(safe-area-inset-bottom));display:flex;gap:2px;height:var(--k52);padding:var(--s4);margin:0;border-radius:var(--h28);background:var(--eiland);-webkit-user-select:none;user-select:none;box-shadow:var(--eilandrand)}
- #menu button{flex:none;display:flex;align-items:center;justify-content:center;gap:var(--s8);min-width:47px;height:var(--k44);padding:0;border-radius:var(--rond);color:var(--zachttekst);font-size:var(--t15);letter-spacing:-.01em}#menu button[aria-current]{padding:0 var(--s16);color:var(--inkt)}#menu button>span{display:none;min-width:0;overflow:hidden;white-space:nowrap}#menu [aria-current]>span{display:block}#menu .ikoon{width:25px;height:25px}#menu .d{fill:var(--vlak)}#menu .schuifbalk{border-radius:var(--rond);transition-duration:var(--gewoon)}#menu :focus-visible{outline-color:var(--tekst)}
+ #menu button{flex:none;display:flex;align-items:center;justify-content:center;gap:var(--s8);min-width:47px;height:var(--k44);padding:0;border-radius:var(--rond);color:var(--zachttekst);font-size:var(--t15);letter-spacing:-.01em}#menu button[aria-current]{min-width:calc(var(--naam,0px) + var(--rest,65px));color:var(--inkt)}#menu button>span{position:absolute;left:44px;font-weight:700;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity var(--tik)}#menu [aria-current]>span{position:static;opacity:1;transition:opacity var(--gewoon)}#menu .ikoon{width:25px;height:25px}#menu .d{fill:var(--vlak)}#menu .schuifbalk{border-radius:var(--rond);transition-duration:var(--gewoon)}#menu :focus-visible{outline-color:var(--tekst)}
  #menu .teller{position:absolute;top:1px;left:27px;min-width:18px;height:18px;padding:0 var(--s4);font-size:var(--t13);box-shadow:0 0 0 2px var(--eiland)}#menu [aria-current] .teller{display:none}
  :root.app-modus #menu{bottom:calc(10px + max(env(safe-area-inset-bottom),var(--gat,0px)))}
  #sync.ophaal{position:fixed;z-index:5;left:12px;right:12px;width:auto;bottom:calc(88px + env(safe-area-inset-bottom))}
@@ -370,10 +370,10 @@ a.knop{display:inline-flex;align-items:center;justify-content:center;text-decora
 /* kleine gsm */
 @media (max-width:360px){
  #kop{padding-left:var(--s16);padding-right:var(--s16)}.kopknoppen{gap:var(--s4)}.kopknoppen .rondknop{width:var(--k44);height:var(--k44)}.koprij{gap:var(--s8)}
- #menu{left:var(--s8);gap:0}#menu button{min-width:44px}#menu button[aria-current]{padding:0 var(--s12);letter-spacing:-.03em}#menu .teller{left:25px}#snelplus{right:var(--s8)}
+ #menu{left:var(--s8);gap:0}#menu button{min-width:44px;letter-spacing:-.03em}#menu{--rest:57px}#menu .teller{left:25px}#snelplus{right:var(--s8)}
  .lestegel{gap:var(--s8);padding:var(--s8) var(--s8) var(--s8) var(--s8)}.lestegel b{font-size:var(--t15);letter-spacing:-.03em}.lestegel .label,.lestegel .merk{padding:var(--s4) var(--s8);font-size:var(--t13)}.nunaam{font-size:var(--t20)}
 }
-@media (max-width:340px){#kop:is([data-scherm=groepen],[data-scherm=berichten]):not(.eenregel) #titel{font-size:var(--t20)}#menu button[aria-current]{gap:var(--s4);padding:0 var(--s8);font-size:var(--t13)}}
+@media (max-width:340px){#kop:is([data-scherm=groepen],[data-scherm=berichten]):not(.eenregel) #titel{font-size:var(--t20)}#menu button{font-size:var(--t13)}#menu{--rest:45px}#menu button[aria-current]{gap:var(--s4)}}
 .koprij,.koprij .groei,#koponder,#kop{min-width:0;max-width:100%}
 a{color:inherit}
 @media (max-width:400px){#titel{font-size:calc(23px + (100vw - 320px)*.112)}}

@@ -70,8 +70,9 @@ function sluitPlus(terug) {
   if (terug) k.focus({ preventScroll: true });
 }
 // Op gsm op elk scherm, naast de navigatiebalk; op de laptop enkel bij Vandaag, want elders staat de knop al bovenaan.
+let oudePlusPlek = null;
 function tekenPlus() {
-  const l = geladen && smal() && scherm !== 'profiel' ? plusKeuzes() : [], sleutel = scherm + l.join() + isHoger();
+  const l = geladen && smal() && scherm !== 'profiel' ? plusKeuzes() : [], sleutel = l.join() + isHoger(); if (oudePlusPlek !== scherm) { oudePlusPlek = scherm; sluitPlus(); }
   document.body.classList.toggle('metplus', !!l.length);
   const oud = $('snelplus'); if (oud?.dataset.sleutel === sleutel) return;
   oud?.remove(); if (!l.length) return;

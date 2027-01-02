@@ -576,14 +576,14 @@ function zetBalk(doos, sleutel, actief) {
 }
 function balken() {
   const nav = $('menu');
-  if (nav && performance.now() > menuRust) zetBalk(nav, 'nav', nav.querySelector('button[aria-current]'));
+  if (nav) zetBalk(nav, 'nav', nav.querySelector('button[aria-current]'));
   document.querySelectorAll('main .seg').forEach((s, i) => zetBalk(s, `${s.classList.contains('delen') ? 'delen' + plekVan(scherm) : s.classList.contains('vakseg') ? 'vakseg' : scherm + '#' + i}`, s.querySelector('button[aria-pressed=true]')));
 }
 // Tabs die niet het hele scherm hertekenen (Focus): het vlak schuift mee met wat je koos.
 document.addEventListener('click', e => { if (e.target.closest?.('main .seg button')) requestAnimationFrame(balken); });
 addEventListener('resize', () => { balkStand.delete('nav'); requestAnimationFrame(balken); });
 // Komt de plusknop erbij of gaat hij weg, dan worden de knoppen smaller of breder: de markering volgt.
-if (window.ResizeObserver && $('menu')) new ResizeObserver(() => { const n = $('menu'); if (n.offsetWidth && performance.now() > menuRust) zetBalk(n, 'nav', n.querySelector('button[aria-current]')); }).observe($('menu'));
+if (window.ResizeObserver && $('menu')) new ResizeObserver(() => { const n = $('menu'); if (n.offsetWidth) zetBalk(n, 'nav', n.querySelector('button[aria-current]')); }).observe($('menu'));
 // Opnieuw tekenen op hetzelfde scherm mag de lijsten niet terug naar boven laten springen.
 let getekend = '';
 function tekenInhoud() {
