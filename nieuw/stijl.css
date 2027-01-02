@@ -47,6 +47,7 @@ button,input,select,textarea{font-family:inherit}button{font:inherit;color:inher
 @media (max-width:999px){
  aside{display:contents}
  #scherm{padding:var(--s16) var(--rand-x) calc(116px + env(safe-area-inset-bottom))}
+ #scherm{overflow-x:clip}#scherm.schuift>*{translate:var(--schuif,0) 0}#scherm.schuifterug{transition:opacity var(--snel)}#scherm.schuifterug>*{transition:translate var(--snel) var(--glad)}
  html,body{overscroll-behavior-y:none}
  :root.app-modus,:root.app-modus body{height:100%;height:100lvh;min-height:100lvh;overflow:hidden}
  :root.app-modus main{position:fixed;inset:0;bottom:calc(-1*var(--gat,0px));overflow:hidden auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:var(--grond)}
@@ -67,7 +68,7 @@ body[data-plek=profiel] #kop{color:#fff}
 #acties :is(.seg,.pijlen){background:rgba(255,255,255,.55)}#acties .knop{min-height:var(--k44);padding:0 var(--s16)}#acties input[type=search]{background:#fff;color:var(--inkt)}
 #acties .knop.stil{background:#fff;color:var(--inkt)}#acties .knop:not(.stil){background:var(--inkt);color:#fff}#acties .ksknop{background:#fff;color:var(--inkt)}
 #titel .kiezer{display:block;font-size:var(--t17);letter-spacing:0;font-weight:500}#titel .weektitel{font-size:var(--t15);color:inherit}
-#koponder{display:grid;gap:var(--s12)}#koponder .seg{background:#fff}
+#koponder{display:grid;gap:var(--s12);grid-template-columns:minmax(0,1fr)}.rapportseg{grid-auto-columns:minmax(max-content,1fr);overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}.rapportseg button{padding:0 var(--s8);white-space:nowrap}#koponder .seg{background:#fff}
 @media (max-width:999px){
  #kop{border-radius:0 0 var(--h28) var(--h28);padding:calc(env(safe-area-inset-top) + var(--s16)) var(--rand-x) var(--s16);display:grid;gap:var(--s12)}
  #titel{font-size:var(--t28)}#kopsub{font-size:var(--t15)}
@@ -429,7 +430,7 @@ body:has(#venster.lade[open]) .regelrij.isopen{outline:none;border-radius:var(--
 .vakseg{margin:0 0 var(--s12);grid-auto-columns:auto}.vakseg button{padding:0 var(--s4);min-height:var(--k44);white-space:nowrap}@media (max-width:374px){.vakseg{gap:2px;padding:var(--s4)}.vakseg button{padding:0 2px;font-size:var(--t13);letter-spacing:-.02em}}
 .oudregel{margin:var(--s24) 0 0;font-size:var(--t15);line-height:1.35;color:var(--zachttekst)}
 /* balk per vak */
-.vaklijst{display:grid;align-content:start;gap:var(--s8);min-width:0}.vaklijst>.deel{margin-top:var(--s24)}
+.vaklijst{display:grid;align-content:start;gap:var(--s8);min-width:0}.vaklijst>.deel{margin-top:var(--s24)}.vaklijst>.deel:first-child{margin-top:0}
 .vakrij_{display:flex;align-items:center;gap:var(--s12);width:100%;padding:0;background:none;border-radius:var(--h20);text-align:left}
 .vakbalk{position:relative;flex:1;min-width:0;display:block;height:62px;border-radius:var(--h20);background:var(--vlak);overflow:hidden}
 .balklaag{position:absolute;inset:0;display:flex;align-items:center;gap:var(--s12);padding:0 var(--s12) 0 var(--s8);color:var(--tekst)}.balklaag .vt{--s:42px}.balklaag .groei{display:grid;gap:1px;min-width:0}.balklaag b{font-size:var(--t17);line-height:1.15;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.balklaag .groei span{font-size:var(--t15);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.balklaag.leeg_ .groei span{color:var(--zachttekst)}
@@ -1000,7 +1001,7 @@ dialog.bevestig{width:min(400px,calc(100vw - 32px));max-width:none;padding:var(-
 .seg :is(button,a):focus-visible{outline-offset:-3px}.seg :is([aria-pressed=true],[aria-current],[aria-selected=true]):focus-visible{outline-color:var(--opnadruk);outline-offset:-5px;outline-width:2px}
 @media (min-width:1000px){.zijkeus:has(.vt){gap:var(--s8)}}
 /* smalle gsm: alles past nog, met dezelfde maten */
-@media (max-width:374px){#menu{padding:var(--s4)}#menu button,#menu .schuifbalk{border-radius:calc(var(--h28) - var(--s4))}#menu button{letter-spacing:-.04em}#kopsub,#koponder .seg button{font-size:var(--t13)}}
+@media (max-width:374px){.rapportseg button{letter-spacing:-.03em;padding:0 var(--s4)}#menu{padding:var(--s4)}#menu button,#menu .schuifbalk{border-radius:calc(var(--h28) - var(--s4))}#menu button{letter-spacing:-.04em}#kopsub,#koponder .seg button{font-size:var(--t13)}}
 :is(.lestegel,.rijtekst,.regelrij) b{overflow-wrap:break-word;-webkit-hyphens:auto;hyphens:auto;hyphenate-limit-chars:8 4 4}
 @media (max-width:374px){:is(.lestegel,.dagtegelkop){gap:var(--s8);padding-left:var(--s8);padding-right:var(--s8)}:is(.lestegel,.dagtegelkop) .groei b{font-size:var(--t15);letter-spacing:-.04em}}
 

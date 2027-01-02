@@ -80,7 +80,9 @@ function periodeSeg() {
   const n = el('div', 'seg delen periodeseg', ...[...sem.map(s => [String(s), 'Semester ' + s]), ['', 'Heel jaar']].map(([w, t]) => { const k = knop('', () => { periode = w; alsStand.clear(); teken(); }, t); k.setAttribute('aria-pressed', periode === w); return k; }));
   n.setAttribute('role', 'group'); n.setAttribute('aria-label', 'Periode'); return n;
 }
-function vakkenKop() {
+// Op gsm is de kop in elke tab van Vakken even hoog: titel en regel eronder op één lijn, daaronder één balk. Zo springen de tabs niet.
+function vakkenKop() { const k = vakkenKop_(); return smal() && !isHoger() && !k.terug ? { ...k, eenregel: true } : k; }
+function vakkenKop_() {
   const b = vakBeeldNu(), gsm = smal();
   if (isHoger()) return hogerKop();
   const c = cijfers(), met = c.vakken.filter(v => v.totaal !== null);
@@ -88,11 +90,11 @@ function vakkenKop() {
   const deel_ = { delen: gsm ? periodeSeg() : null, knoppen: gsm ? [] : [periodeSeg()] };
   const terug = achterPunten(b) ? { terug: () => { lijnVak = null; lijnen = []; vakNaar('overzicht'); } } : {};
   if (b === 'grafiek') return { titel: 'Je evolutie', sub: hoofd(semNaam()), ...deel_, ...terug };
-  if (b === 'tabel') { const n = tabPunten(c).length; return { titel: 'Alle punten', sub: telTekst(n, 'punt', 'punten') + ' van ' + semNaam(), delen: deel_.delen, knoppen: gsm ? [] : [n ? knop('nupil csvknop', naarExcel, ikoon('M12 4v11M7.500 11l4.500 4.500 4.500-4.500M5 20h14'), 'Exporteren naar Excel') : null, periodeSeg()] }; }
+  if (b === 'tabel') { const n = tabPunten(c).length; return { titel: 'Alle punten', sub: n ? telTekst(n, 'punt', 'punten') + ' van ' + semNaam() : 'Nog geen punten', delen: deel_.delen, knoppen: gsm ? [] : [n ? knop('nupil csvknop', naarExcel, ikoon('M12 4v11M7.500 11l4.500 4.500 4.500-4.500M5 20h14'), 'Exporteren naar Excel') : null, periodeSeg()] }; }
   if (b === 'watals') return { titel: 'Simulatie', sub: 'Test punten. Er wordt niets opgeslagen.', delen: null, knoppen: alsStand.size && !gsm ? [knop('nupil', () => { alsStand.clear(); teken(); }, 'Opnieuw')] : [], ...terug };
-  if (b === 'rapport') { const r = rapportNu(); return { titel: r.naam || r.titel || 'Rapport', sub: [r.klas, r.schooljaar, r.datum && dagMaand(r.datum)].filter(Boolean).join(', '), knoppen: r.link && !gsm ? [isSchoolBestand({ url: r.link }) ? schoolLink(buiten('Origineel rapport', r.link, 'nupil'), schoolVanRapport(r)) : buiten('Origineel rapport', r.link, 'nupil')] : [], delen: null }; }
+  if (b === 'rapport') { const r = rapportNu(); if (gsm) return { titel: 'Rapport', sub: [r.klas, r.datum && dagMaand(r.datum)].filter(Boolean).join(', '), delen: rapportSeg() }; return { titel: r.naam || r.titel || 'Rapport', sub: [r.klas, r.schooljaar, r.datum && dagMaand(r.datum)].filter(Boolean).join(', '), knoppen: r.link && !gsm ? [isSchoolBestand({ url: r.link }) ? schoolLink(buiten('Origineel rapport', r.link, 'nupil'), schoolVanRapport(r)) : buiten('Origineel rapport', r.link, 'nupil')] : [], delen: null }; }
   if (gsm) deel_.delen = semMetWatAls(c);
-  if (!met.length) return { titel: 'Vakken', sub: 'Nog geen punten van ' + semNaam(), ...deel_ };
+  if (!met.length) return { titel: 'Vakken', sub: 'Nog geen punten' + (gsm ? '' : ' van ' + semNaam()), ...deel_ };
   const d = verandering(totaalVerloop(c.punten)), doel = doelVan('totaal'), metDoel = met.filter(v => doelVak(v.naam)), gehaald = metDoel.filter(v => v.totaal >= doelVak(v.naam) - 1e-9).length;
   const zinnen = [d && (d.n ? `was ${pct(d.was, doel)} in ${d.maand}` : `Gelijk met ${d.maand}`), doel ? `doel ${getal(doel)}%` : metDoel.length ? `${gehaald} van je ${metDoel.length} ${metDoel.length === 1 ? 'doel' : 'doelen'} gehaald` : !d && telTekst(met.length, 'vak', 'vakken')].filter(Boolean);
   return gsm ? { titel: pct(c.totaal, doel), sub: ['Gemiddeld', ...zinnen.slice(-1)].join(', ').replace('Gelijk', 'gelijk'), ...deel_ } : { titel: pct(c.totaal, doel) + ' gemiddeld', sub: hoofd(zinnen.join(', ')), ...deel_ };
@@ -398,9 +400,17 @@ function rapportNu() {
   if (!alle.some(r => r.id === gekozenRapport)) gekozenRapport = (alle.find(r => !r.datum || Date.parse(r.datum) <= Date.now()) || alle[0]).id;
   return alle.find(x => x.id === gekozenRapport);
 }
+const rapporten = () => lijst('rapport').sort((x, y) => (y.datum || '').localeCompare(x.datum || ''));
+// Op gsm kies je het rapport in de kop, op de plaats waar je bij Punten je semester kiest.
+function rapportSeg() {
+  const nu = rapportNu(), n = el('div', 'seg delen rapportseg', ...rapporten().map(x => { const k = knop('', () => { gekozenRapport = x.id; teken(); }, x.naam || x.titel || 'Rapport'); k.setAttribute('aria-pressed', x.id === nu.id); return k; }));
+  n.setAttribute('role', 'group'); n.setAttribute('aria-label', 'Rapport kiezen');
+  requestAnimationFrame(() => { const k = n.querySelector('[aria-pressed=true]'); if (k && n.scrollWidth > n.clientWidth) n.scrollLeft = k.offsetLeft - (n.clientWidth - k.offsetWidth) / 2; });
+  return n;
+}
 function rapportScherm() {
-  const r = rapportNu(), alle = lijst('rapport').sort((x, y) => (y.datum || '').localeCompare(x.datum || ''));
-  const kiezer = alle.length > 1 ? el('div', 'lijstbalk', ...alle.map(x => { const k = knop('kiesknop kies' + (x.id === r.id ? ' aan' : ''), () => { gekozenRapport = x.id; teken(); }, x.naam || x.titel); k.setAttribute('aria-pressed', x.id === r.id); return k; })) : null;
+  const r = rapportNu(), alle = rapporten();
+  const kiezer = alle.length > 1 && !smal() ? el('div', 'lijstbalk', ...alle.map(x => { const k = knop('kiesknop kies' + (x.id === r.id ? ' aan' : ''), () => { gekozenRapport = x.id; teken(); }, x.naam || x.titel); k.setAttribute('aria-pressed', x.id === r.id); return k; })) : null;
   const vakken = r.vakken.filter(v => v.dw !== null || v.pw !== null || v.pct !== null), kol = (w, klas = '', d) => el('td', klas, w === null || w === undefined ? '–' : pct(w, d)), metDoel = vakken.some(v => doelVak(v.naam)), breed = metDoel && !smal();
   const kop = t => { const th = el('th', '', t); th.scope = 'col'; return th; };
   const tabel = vakken.length ? el('table', 'punttabel rapporttabel', el('thead', '', el('tr', '', kop('Vak'), kop(smal() ? 'DW' : 'Dagelijks werk'), kop(smal() ? 'PW' : 'Proefwerk'), kop('Totaal'), breed ? kop('Doel') : null)), el('tbody', '', ...vakken.map(v => { const t = v.pct ?? v.dw, d = doelVak(v.naam);
@@ -435,7 +445,7 @@ function bestandenKop() {
   const n = alleBestanden().length, v = mapVakken().find(x => x.id === gekozenMap);
   if (mapOpen() && v) return { titel: pad.at(-1) || mapNaam(v), sub: pad.length ? [mapNaam(v), ...pad.slice(0, -1)].join(', ') : v.leerkracht || 'Bestanden', kleur: kleurVan(mapNaam(v)), op: tekstOp(kleurVan(mapNaam(v))), terug: () => { if (pad.length) { pad = pad.slice(0, -1); teken(); } else terugNaarVakken(); } };
   const z = $('zoek')?.closest('#koponder') ? $('zoek') : zoekveld('Zoek een bestand'); if (z.value !== zoek) z.value = zoek;
-  return { titel: 'Bestanden', sub: n ? telTekst(n, 'bestand', 'bestanden') + ' en links' : 'Je bestanden, links en notities per vak', knoppen: smal() || BEKIJK ? [] : [knop('nupil', bestandPlus, '+ Link'), knop('nupil licht_', nieuwMapVak, '+ Vak')], onder: z };
+  return { titel: 'Bestanden', eenregel: smal(), sub: n ? telTekst(n, 'bestand', 'bestanden') + ' en links' : smal() ? 'Per vak' : 'Je bestanden, links en notities per vak', knoppen: smal() || BEKIJK ? [] : [knop('nupil', bestandPlus, '+ Link'), knop('nupil licht_', nieuwMapVak, '+ Vak')], onder: z };
 }
 function mapInhoud(v, bestanden) {
   const eigen = bestanden.filter(f => f.vak === v.id), paden = [...(v.mappen || []), ...eigen.map(f => f.pad || [])].flatMap(p => p.map((_, i) => p.slice(0, i + 1)));

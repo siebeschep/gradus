@@ -309,9 +309,11 @@ document.addEventListener('keydown', e => {
 const NAAM = n => ['groepen', 'berichten'].includes(n) ? 'Samen' : n === 'bestanden' ? 'Vakken' : SCHERMEN[n].titel;
 // Vegen gaat van plek naar plek: Vandaag, Agenda, Vakken, Samen.
 const alleTabs = () => plekken().map(p => plekVan(scherm) === p ? scherm : deelVan(p));
+// De inhoud schuift, niet #scherm zelf. Anders wordt de pagina breder dan de gsm en trekt iOS bij het vegen ook de kop mee.
+function schuifIn(van, dek) { const o = { duration: SNEL, easing: GLAD }; $('scherm').animate([{ opacity: dek }, { opacity: 1 }], o); for (const n of $('scherm').children) n.animate([{ translate: van + 'px 0' }, { translate: '0 0' }], o); }
 function gaNaar(n, kant = 0) {
   sluitPop(); if (n === 'profiel' && scherm !== 'profiel') profielVan = scherm; scherm = n; lesOpen = null; zoek = ''; detail = false; profielPagina = null; gr.open = null; gr.tab = 'chat'; teken(); naarHoogte(0);
-  if (kant && !rustig()) $('scherm').animate([{ opacity: .3, transform: `translateX(${kant * 60}px)` }, { opacity: 1, transform: 'none' }], { duration: SNEL, easing: GLAD });
+  if (kant && !rustig()) schuifIn(kant * 60, .3);
 }
 const snelTaak = ['Taak toevoegen', () => bewerk('agenda', null, { soort: 'taak' })];
 const snelPunt = () => isHoger() ? ['Vak toevoegen', () => nieuwVak()] : ['Punt toevoegen', () => bewerk('punt', null, { vak: gekozenVak, datum: dagSleutel(new Date()) })];
@@ -364,14 +366,16 @@ const n_open = () => !!document.querySelector('.rijacties'); // een punt staat o
     if (!s.aan) { if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { s = null; return; } if (Math.abs(dx) < 14 || Math.abs(dx) < Math.abs(dy) * 1.8) return; if (s.rij && (dx < 0 || n_open())) { s = null; return; } s.aan = true; }
     const tabs = alleTabs(), i = tabs.indexOf(scherm);
     s.naar = s.t ? (dx > 0 ? 'terug' : null) : tabs[i + (dx < 0 ? 1 : -1)] && i >= 0 ? tabs[i + (dx < 0 ? 1 : -1)] : null; s.dx = dx;
-    const w = $('scherm').style; w.transition = 'none'; w.transform = `translateX(${dx * (s.naar ? .55 : .15)}px)`; w.opacity = String(1 - Math.min(.5, Math.abs(dx) / (s.naar ? 420 : 2000)));
+    const w = $('scherm').style; $('scherm').classList.remove('schuifterug'); $('scherm').classList.add('schuift'); w.setProperty('--schuif', dx * (s.naar ? .55 : .15) + 'px'); w.opacity = String(1 - Math.min(.5, Math.abs(dx) / (s.naar ? 420 : 2000)));
   }, { passive: true });
   const los = () => {
     if (!s) return; const { aan: a, dx, naar, t } = s; s = null; if (!a) return;
     const w = $('scherm').style; const ver = Math.abs(dx) > 80 && naar;
-    if (!ver) { w.transition = 'transform var(--snel) var(--glad),opacity var(--snel)'; w.transform = ''; w.opacity = ''; setTimeout(() => { w.transition = ''; }, 260); return; }
-    w.transition = w.transform = w.opacity = '';
-    if (naar === 'terug') { t.click(); if (!rustig()) $('scherm').animate([{ opacity: 0, transform: 'translateX(-40px)' }, { opacity: 1, transform: 'none' }], { duration: SNEL, easing: GLAD }); } else gaNaar(naar, dx < 0 ? 1 : -1);
+    const c = $('scherm').classList, klaar = () => { c.remove('schuift', 'schuifterug'); w.removeProperty('--schuif'); };
+    w.opacity = '';
+    if (!ver) { c.add('schuifterug'); w.setProperty('--schuif', '0px'); setTimeout(() => { if (c.contains('schuifterug')) klaar(); }, 260); return; }
+    klaar();
+    if (naar === 'terug') { t.click(); if (!rustig()) schuifIn(-40, 0); } else gaNaar(naar, dx < 0 ? 1 : -1);
   };
   document.addEventListener('touchend', los); document.addEventListener('touchcancel', () => { if (s) s.naar = null; los(); });
 })();
