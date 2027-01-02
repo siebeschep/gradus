@@ -99,3 +99,5 @@ dialog{border:0;padding:0;color:var(--t);background:var(--grond)}dialog::backdro
 .ftab{--kol:40px minmax(128px,1.5fr) 146px 1fr 1fr 1fr}
 @media (min-width:821px) and (max-width:940px){.ftab{--kol:38px minmax(100px,1.3fr) 128px .8fr .95fr .95fr}.ftab .tr{gap:5px}}
 @media (max-width:820px){.vi[type=date]{padding:0 12px}.vi[type=date]::-webkit-calendar-picker-indicator{display:none}}
+/* het logo volgt het thema, net als het icoon op je beginscherm */
+.blogo{flex:none}.blogo .lgv{fill:#fff}.blogo .lgl{fill:#DDE1E9}.blogo .lgr{stroke:#fff}@media (prefers-color-scheme:dark){.blogo .lgv{fill:#101218}.blogo .lgl{fill:#3A404D}.blogo .lgr{stroke:#101218}}
